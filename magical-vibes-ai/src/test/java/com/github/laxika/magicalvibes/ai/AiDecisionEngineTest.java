@@ -1,5 +1,12 @@
 package com.github.laxika.magicalvibes.ai;
 
+import java.util.HashSet;
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
+import com.github.laxika.magicalvibes.cards.p.PhyrexianTribute;
+import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
+import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
+import com.github.laxika.magicalvibes.cards.d.Drought;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.DeckFormat;
@@ -231,40 +238,6 @@ class AiDecisionEngineTest {
         // Should skip KuldothaRebirth (no artifact) and cast GrizzlyBears
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Grizzly Bears");
-    }
-
-    // ===== selectSacrificeTarget =====
-
-    @Test
-    @DisplayName("selectSacrificeTarget picks weakest creature for a sacrifice-a-creature cost")
-    void selectSacrificeTargetPicksWeakestCreature() {
-        Permanent elves = new Permanent(new LlanowarElves()); // 1/1
-        Permanent bears = new Permanent(new GrizzlyBears()); // 2/2
-        Permanent angel = new Permanent(new SerraAngel()); // 4/4
-        gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(elves, bears, angel));
-
-        var result = ai.selectSacrificeTarget(gd, new Vivisection());
-
-        assertThat(result).isEqualTo(elves.getId());
-    }
-
-    @Test
-    @DisplayName("selectSacrificeTarget returns null for card with no sacrifice cost")
-    void selectSacrificeTargetReturnsNullForNoCost() {
-        Permanent bears = new Permanent(new GrizzlyBears());
-        gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
-
-        var result = ai.selectSacrificeTarget(gd, new GrizzlyBears());
-
-        assertThat(result).isNull();
-    }
-
-    @Test
-    @DisplayName("selectSacrificeTarget returns null when no creature available")
-    void selectSacrificeTargetReturnsNullWhenNoCreature() {
-        var result = ai.selectSacrificeTarget(gd, new Vivisection());
-
-        assertThat(result).isNull();
     }
 
     // ===== AI casts sacrifice-cost spell end-to-end =====
@@ -3335,6 +3308,104 @@ class AiDecisionEngineTest {
             assertThat(retargeted).isEqualTo(new AiDecisionEngine.SpellCastingPlan(
                     2, null, shock, second, null, null, null, null, null,
                     new AiDecisionEngine.BeholdSelection(null, null), 3));
+        }
+    }
+
+    @Nested
+    @DisplayName("Cost objects a cast names, picked from the engine's candidates")
+    class PlannedCostObjects {
+
+        @Test
+        @CardUsed({Vivisection.class, LlanowarElves.class, GrizzlyBears.class, Island.class})
+        @DisplayName("Sacrifices the weakest creature that can be chosen, not one that can't be chosen")
+        void sacrificeSkipsCreatureThatCantBeChosen() {
+            giveAiPriority();
+            for (int i = 0; i < 4; i++) {
+                addUntappedLand(aiPlayer, Island.class);
+            }
+            LlanowarElves unchoosable = new LlanowarElves();
+            unchoosable.addStaticEffect(new CantBeChosenEffect());
+            Permanent elves = new Permanent(unchoosable);
+            Permanent bears = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(elves, bears));
+            harness.setHand(aiPlayer, List.of(new Vivisection()));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Vivisection");
+            assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(elves).doesNotContain(bears);
+        }
+
+        @Test
+        @CardUsed({Drought.class, TyphoidRats.class, Swamp.class})
+        @DisplayName("Pays Drought's imposed sacrifice with a Swamp that can be chosen")
+        void imposedSacrificeSkipsSwampThatCantBeChosen() {
+            giveAiPriority();
+            gd.playerBattlefields.get(human.getId()).add(new Permanent(new Drought()));
+            Swamp unchoosable = new Swamp();
+            unchoosable.addStaticEffect(new CantBeChosenEffect());
+            Permanent guarded = new Permanent(unchoosable);
+            guarded.setSummoningSick(false);
+            gd.playerBattlefields.get(aiPlayer.getId()).add(guarded);
+            Permanent swamp = addUntappedLand(aiPlayer, Swamp.class);
+            harness.setHand(aiPlayer, List.of(new TyphoidRats()));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Typhoid Rats");
+            assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(guarded).doesNotContain(swamp);
+        }
+
+        @Test
+        @CardUsed({PhyrexianTribute.class, LlanowarElves.class, GrizzlyBears.class, SerraAngel.class})
+        @DisplayName("Names the weakest creatures for a fixed sacrifice, leaving out those another cost names")
+        void fixedSacrificeTakesWeakestNotYetNamed() {
+            PhyrexianTribute tribute = new PhyrexianTribute();
+            harness.setHand(aiPlayer, List.of(tribute));
+            Permanent elves = new Permanent(new LlanowarElves());
+            Permanent bears = new Permanent(new GrizzlyBears());
+            Permanent angel = new Permanent(new SerraAngel());
+            Permanent otherBears = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(elves, bears, angel, otherBears));
+            Set<UUID> named = new HashSet<>(Set.of(elves.getId()));
+
+            List<CostPayment> payments = ai.planPermanentCostPayments(gd, tribute, null, part -> true, named);
+
+            assertThat(payments).singleElement().satisfies(payment -> assertThat(payment.permanentIds())
+                    .containsExactlyInAnyOrder(bears.getId(), otherBears.getId()));
+            assertThat(named).containsExactlyInAnyOrder(elves.getId(), bears.getId(), otherBears.getId());
+        }
+
+        @Test
+        @CardUsed({PhyrexianTribute.class, GrizzlyBears.class})
+        @DisplayName("Plans no payment when a cost lacks the permanents it takes")
+        void unpayableCostPlansNothing() {
+            PhyrexianTribute tribute = new PhyrexianTribute();
+            harness.setHand(aiPlayer, List.of(tribute));
+            gd.playerBattlefields.get(aiPlayer.getId()).add(new Permanent(new GrizzlyBears()));
+
+            assertThat(ai.planPermanentCostPayments(gd, tribute, null, part -> true, new HashSet<>())).isNull();
+        }
+
+        @Test
+        @CardUsed({BurnAtTheStake.class, GrizzlyBears.class})
+        @DisplayName("Taps every untapped creature for a cost that taps any number of them")
+        void tapAnyNumberTapsEveryUntappedCreature() {
+            BurnAtTheStake burn = new BurnAtTheStake();
+            harness.setHand(aiPlayer, List.of(burn));
+            Permanent first = new Permanent(new GrizzlyBears());
+            Permanent second = new Permanent(new GrizzlyBears());
+            Permanent tapped = new Permanent(new GrizzlyBears());
+            tapped.tap();
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(first, second, tapped));
+
+            List<CostPayment> payments = ai.planPermanentCostPayments(gd, burn, null,
+                    part -> !AiDecisionEngine.namedBeforeMana(part), new HashSet<>());
+
+            assertThat(payments).singleElement().satisfies(payment -> assertThat(payment.permanentIds())
+                    .containsExactlyInAnyOrder(first.getId(), second.getId()));
         }
     }
 }

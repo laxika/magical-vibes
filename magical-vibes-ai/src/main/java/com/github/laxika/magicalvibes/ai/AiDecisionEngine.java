@@ -11,6 +11,9 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
+import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.service.ActingSeat;
@@ -124,6 +127,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -151,6 +155,10 @@ public abstract class AiDecisionEngine {
     private static final int MAX_ATTACKER_DECLARATION_PASSES = 8;
     /** A cost paid while a spell or ability resolves. */
     private static final ManaPaidFor RESOLUTION_COST = new ManaPaidFor.ResolutionCost();
+    /** What the costs {@link #planPermanentCostPayments} pays do with the permanents they take. */
+    private static final Set<CostAction> PERMANENT_COST_ACTIONS = Set.of(CostAction.SACRIFICE,
+            CostAction.EXILE_PERMANENT, CostAction.TAP, CostAction.RETURN_TO_HAND, CostAction.REMOVE_COUNTERS,
+            CostAction.PUT_COUNTERS);
 
     protected final UUID gameId;
     protected final Player aiPlayer;
@@ -169,6 +177,8 @@ public abstract class AiDecisionEngine {
     protected final AiTargetSelector targetSelector;
     protected final AiChoiceHandler choiceHandler;
     private final AiCastPayment castPayment;
+    /** The default {@link CostValuation}: hand cards valued by a spell evaluator of this AI's own. */
+    private final CostValuation valuationByValue;
 
     /**
      * Per card id, the X {@link #prepareModalSpellCast} planned for an ordinary {X} modal spell beside the mode
@@ -230,6 +240,36 @@ public abstract class AiDecisionEngine {
         this.choiceHandler = new AiChoiceHandler(gameId, aiPlayer.getId(), gameQueryService, gameActions);
         this.castPayment = new AiCastPayment(manaManager, castingCostService,
                 actionAvailabilityService.additionalSpellCostService(), true);
+        this.valuationByValue = CostValuation.byValue(new SpellEvaluator(gameQueryService, boardEvaluator,
+                actionAvailabilityService.manaSpendRules()));
+    }
+
+    /**
+     * How this AI judges what its casts' costs give up ({@link #costPlanner}): a hand card is worth its spell value,
+     * and a cost the AI may decline is paid when {@link CostValuation#byValue} pays it, or when it is an optional
+     * counter its modal spell needs to choose every mode ({@link #declinesOptionalCostForSingleModalMode}).
+     */
+    protected CostValuation costValuation() {
+        CostValuation byValue = valuationByValue;
+        return new CostValuation() {
+            @Override
+            public double handCardValue(GameData gameData, UUID playerId, Card card) {
+                return byValue.handCardValue(gameData, playerId, card);
+            }
+
+            @Override
+            public boolean worthPaying(GameData gameData, UUID playerId, Card spell, CostCandidates part,
+                                       Object cost) {
+                return byValue.worthPaying(gameData, playerId, spell, part, cost)
+                        || cost instanceof PutCounterOnControlledCreatureCost counters && counters.optional()
+                        && !declinesOptionalCostForSingleModalMode(spell, counters);
+            }
+        };
+    }
+
+    /** The planner that picks the objects this AI's casts pay their costs with, judged by {@link #costValuation}. */
+    protected AiCostPlanner costPlanner() {
+        return new AiCostPlanner(gameQueryService, castingCostService, costValuation());
     }
 
     // ===== Internal Decision Dispatch =====
@@ -382,9 +422,11 @@ public abstract class AiDecisionEngine {
                     ? manaManager.calculateSmartX(gameData, playerId, card, target, virtualPool,
                         tax + targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
             if (tapManaForSpell(gameData, card, x, tax + targetingTax)) return true; // payment opened a decision; resume after it
+            List<CostPayment> costPayments = planPermanentCostPayments(gameData, card, x, part -> true,
+                    new HashSet<>());
+            if (costPayments == null) continue;
             var request = buildSpellPlayCardRequest(gameData, card, 0, x, target, null, targets,
-                    List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null,
-                    List.of(), List.of(), null).withCommandSource(card.getId());
+                    List.of(), List.of(), costPayments, null, null, null, null).withCommandSource(card.getId());
             send(() -> gameActions.handlePlayCard(request));
             if (gameData.playerCommandZones.getOrDefault(playerId, List.of()).stream().noneMatch(c -> c.getId().equals(card.getId()))
                     || gameData.interaction.isAwaitingInput()) return true;
@@ -425,9 +467,11 @@ public abstract class AiDecisionEngine {
                         ? manaManager.calculateSmartX(gameData, playerId, card, target, virtualPool,
                             targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
                 if (tapManaForSpell(gameData, card, x, targetingTax)) return true; // payment opened a decision; resume after it
+                List<CostPayment> costPayments = planPermanentCostPayments(gameData, card, x, part -> true,
+                        new HashSet<>());
+                if (costPayments == null) continue;
                 request = buildSpellPlayCardRequest(gameData, card, index, x, target, null, targets,
-                        List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null,
-                        List.of(), List.of(), null).withHandOwner(ownerId);
+                        List.of(), List.of(), costPayments, null, null, null, null).withHandOwner(ownerId);
             }
             log.info("AI: Playing {} from an opponent's hand in game {}", card.getName(), gameId);
             PlayCardRequest finalRequest = request;
@@ -3002,8 +3046,9 @@ public abstract class AiDecisionEngine {
     /**
      * Everything an AI decided before paying for a hand cast: the card, its hand position (and the other player's
      * hand it is cast from, for Sen Triplets; null for the AI's own hand), its targets, X (or the mode index of a
-     * modal spell), divided damage, the single sacrifice, the graveyard cards to exile (including delve), the behold
-     * selection and the targeting tax its targets add. Built by {@link #buildSpellCastingPlan}; paid and sent by
+     * modal spell), divided damage, the payments of the costs that take one permanent of its own, named before its
+     * mana is paid ({@link #namedBeforeMana}), the graveyard cards to exile (including delve), the behold selection and
+     * the targeting tax its targets add. Built by {@link #buildSpellCastingPlan}; paid and sent by
      * {@link #executeSpellCast} / {@link #sendPlannedCast}.
      */
     protected record SpellCastingPlan(
@@ -3014,16 +3059,20 @@ public abstract class AiDecisionEngine {
             List<UUID> multiTargetIds,
             Integer xValue,
             Map<UUID, Integer> damageAssignments,
-            UUID sacrificePermanentId,
+            List<CostPayment> costPayments,
             List<Integer> exileGraveyardCardIndices,
             BeholdSelection beholdSelection,
             int targetingTax
     ) {
 
+        protected SpellCastingPlan {
+            costPayments = costPayments == null ? List.of() : List.copyOf(costPayments);
+        }
+
         /** This plan aimed at {@code newTargetId}, with the targeting tax that target adds. */
         protected SpellCastingPlan retargeted(UUID newTargetId, int newTargetingTax) {
             return new SpellCastingPlan(handIndex, handOwnerId, card, newTargetId, multiTargetIds, xValue,
-                    damageAssignments, sacrificePermanentId, exileGraveyardCardIndices, beholdSelection,
+                    damageAssignments, costPayments, exileGraveyardCardIndices, beholdSelection,
                     newTargetingTax);
         }
     }
@@ -3129,7 +3178,11 @@ public abstract class AiDecisionEngine {
             return null;
         }
 
-        UUID sacrificePermanentId = selectSacrificeTarget(gameData, card);
+        List<CostPayment> costPayments = planPermanentCostPayments(gameData, card, null,
+                AiDecisionEngine::namedBeforeMana, new HashSet<>());
+        if (costPayments == null) {
+            return null;
+        }
 
         List<Integer> exileGraveyardCardIndices = null;
         ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
@@ -3221,7 +3274,7 @@ public abstract class AiDecisionEngine {
         }
 
         return new SpellCastingPlan(handIndex, handOwnerId, card, targetId, multiTargetIds, xValue,
-                damageAssignments, sacrificePermanentId, exileGraveyardCardIndices,
+                damageAssignments, costPayments, exileGraveyardCardIndices,
                 beholdSelection, targetingTax);
     }
 
@@ -3240,7 +3293,7 @@ public abstract class AiDecisionEngine {
         }
         Set<UUID> reservedPaymentPermanentIds = reservedSpellPaymentPermanentIds(
                 plan.card(), plan.targetId(), plan.multiTargetIds(), plan.damageAssignments(),
-                plan.sacrificePermanentId(), plan.beholdSelection(), costReductionPlan);
+                plan.costPayments(), plan.beholdSelection(), costReductionPlan);
         boolean manaPayable = canPayManaForSpell(gameData, plan.card(), plan.xValue(), plan.targetingTax(),
                 delveReduction, costReductionPlan.reduction(), reservedPaymentPermanentIds);
         return new CastPayment(delveReduction, costReductionPlan, reservedPaymentPermanentIds, manaPayable);
@@ -3258,10 +3311,9 @@ public abstract class AiDecisionEngine {
 
     /**
      * Pays for a planned cast and sends it: picks the cost reduction, taps mana, names the remaining cost objects
-     * and sends the cast request. With {@code prefillCostObjects} the request also names convoke creatures, the
-     * discard costs, the multi-permanent cost and the imposed sacrifice (counting the plan's single sacrifice);
-     * without it — the burn-to-face path — it names only the imposed sacrifice, chosen without regard to the
-     * plan's single sacrifice.
+     * and sends the cast request. The permanents its other costs take are chosen after the mana is tapped, so none
+     * the mana payment sacrificed is named: with {@code prefillCostObjects} every such cost, convoke creatures and the
+     * discard costs; without it — the burn-to-face path — only the sacrifice a permanent imposes on the spell.
      */
     protected CastOutcome sendPlannedCast(GameData gameData, SpellCastingPlan plan, boolean prefillCostObjects) {
         CastPayment payment = planCastPayment(gameData, plan);
@@ -3285,26 +3337,32 @@ public abstract class AiDecisionEngine {
                     gameData, plan.card(), handCostIndex, plan.xValue(), plan.targetingTax());
             List<Integer> discardHandCardIndices = chooseDiscardCostIndices(
                     gameData, plan.card(), handCostIndex, plan.xValue() != null ? plan.xValue() : 0);
-            List<UUID> multiSacrificeIds = selectMultiPermanentCostIds(gameData, plan.card());
-            List<UUID> imposedSacrificeIds = selectImposedSacrificePermanentIds(
-                    gameData, plan.card(), plan.sacrificePermanentId(), multiSacrificeIds);
-            if (imposedSacrificeIds == null) {
+            List<CostPayment> afterManaPayments = planPermanentCostPayments(gameData, plan.card(), plan.xValue(),
+                    part -> !namedBeforeMana(part), plannedPermanentIds(plan));
+            if (afterManaPayments == null) {
                 return CastOutcome.NOT_SENT;
             }
             request = buildSpellPlayCardRequest(gameData, plan, convokeCreatureIds,
                     payment.costReduction().permanentIds(), discardHandCardIndex, discardHandCardIndices,
-                    imposedSacrificeIds, multiSacrificeIds);
+                    afterManaPayments);
         } else {
-            List<UUID> imposedSacrificeIds = selectImposedSacrificePermanentIds(
-                    gameData, plan.card(), null, List.of());
-            if (imposedSacrificeIds == null) {
+            List<CostPayment> imposedPayments = planPermanentCostPayments(gameData, plan.card(), plan.xValue(),
+                    AiDecisionEngine::imposed, plannedPermanentIds(plan));
+            if (imposedPayments == null) {
                 return CastOutcome.NOT_SENT;
             }
             request = buildSpellPlayCardRequest(gameData, plan, null, payment.costReduction().permanentIds(),
-                    null, null, imposedSacrificeIds, List.of());
+                    null, null, imposedPayments);
         }
         send(() -> gameActions.handlePlayCard(request));
         return CastOutcome.SENT;
+    }
+
+    /** The permanents {@code plan}'s cost payments already name. */
+    private static Set<UUID> plannedPermanentIds(SpellCastingPlan plan) {
+        Set<UUID> named = new HashSet<>();
+        plan.costPayments().forEach(payment -> named.addAll(payment.permanentIds()));
+        return named;
     }
 
     /**
@@ -3356,9 +3414,10 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * {@link #buildSpellPlayCardRequest(GameData, Card, int, Integer, UUID, Map, List, List, List, UUID, List,
-     * Integer, List, List, List, BeholdSelection)} for a planned cast, naming the plan's hand owner when it is cast
-     * from another player's hand.
+     * {@link #buildSpellPlayCardRequest(GameData, Card, int, Integer, UUID, Map, List, List, List, List, List,
+     * Integer, List, BeholdSelection)} for a planned cast, paying its cost payments and {@code afterManaPayments},
+     * those chosen once its mana was tapped, and naming the plan's hand owner when it is cast from another player's
+     * hand.
      */
     protected PlayCardRequest buildSpellPlayCardRequest(
             GameData gameData,
@@ -3367,21 +3426,21 @@ public abstract class AiDecisionEngine {
             List<UUID> costReductionPermanentIds,
             Integer discardHandCardIndex,
             List<Integer> discardHandCardIndices,
-            List<UUID> imposedSacrificePermanentIds,
-            List<UUID> additionalCostSacrificePermanentIds) {
+            List<CostPayment> afterManaPayments) {
+        List<CostPayment> costPayments = new ArrayList<>(plan.costPayments());
+        costPayments.addAll(afterManaPayments);
         PlayCardRequest request = buildSpellPlayCardRequest(gameData, plan.card(), plan.handIndex(), plan.xValue(),
                 plan.targetId(), plan.damageAssignments(), plan.multiTargetIds(), convokeCreatureIds,
-                costReductionPermanentIds, plan.sacrificePermanentId(), plan.exileGraveyardCardIndices(),
-                discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, plan.beholdSelection());
+                costReductionPermanentIds, costPayments, plan.exileGraveyardCardIndices(),
+                discardHandCardIndex, discardHandCardIndices, plan.beholdSelection());
         return plan.handOwnerId() != null ? request.withHandOwner(plan.handOwnerId()) : request;
     }
 
     /**
      * Builds the common spell cast request, including selected objects for behold and additional costs.
-     * The other additional-cost fields mirror the request shape used by all AI spell paths.
-     * {@code costReductionPermanentIds} are those sacrificed or rid of counters to reduce the spell's cost, an optional
-     * additional cost named with {@code additionalCostSacrificePermanentIds}' cost. A {@code discardHandCardIndex}
+     * The other additional-cost fields mirror the request shape used by all AI spell paths. {@code costPayments} pay
+     * the costs that take permanents, each keyed to its cost ({@link #planPermanentCostPayments}).
+     * {@code costReductionPermanentIds} are those sacrificed or rid of counters to reduce the spell's cost. A {@code discardHandCardIndex}
      * for a card with no discard cost of its own is the card its printed alternative cost exiles or reveals from hand
      * ({@link #chooseDiscardCostIndex}): the request then names that alternative cost and keys the card to its part.
      */
@@ -3395,12 +3454,10 @@ public abstract class AiDecisionEngine {
             List<UUID> targetIds,
             List<UUID> convokeCreatureIds,
             List<UUID> costReductionPermanentIds,
-            UUID sacrificePermanentId,
+            List<CostPayment> costPayments,
             List<Integer> exileGraveyardCardIndices,
             Integer discardHandCardIndex,
             List<Integer> discardHandCardIndices,
-            List<UUID> imposedSacrificePermanentIds,
-            List<UUID> additionalCostSacrificePermanentIds,
             BeholdSelection beholdSelection) {
         BeholdSelection selection = beholdSelection != null
                 ? beholdSelection
@@ -3427,6 +3484,7 @@ public abstract class AiDecisionEngine {
         List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, aiPlayer.getId(), card);
         PlayCardRequest.Builder request = PlayCardRequest.forCard(cardIndex);
         lifeForManaReductionKeys(gameData, card, parts).forEach(request::announce);
+        (costPayments == null ? List.<CostPayment>of() : costPayments).forEach(request::pay);
         return request.xValue(effectiveXValue)
                 .targetId(collectEvidencePlan.targetId()).damageAssignments(damageAssignments)
                 .targetIds(collectEvidencePlan.targetIds()).convokeCreatureIds(convokeCreatureIds)
@@ -3434,8 +3492,6 @@ public abstract class AiDecisionEngine {
                         : chosenAdditionalCostCreatureType.name())
                 .chosenCreatureType(chosenCreatureType == null ? null : chosenCreatureType.name())
                 .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId)
-                .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENT,
-                        sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId), List.of(), List.of()))
                 .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS, costReductionPermanentIds,
                         List.of(), List.of()))
                 .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.GRAVEYARD_CARDS, List.of(), List.of(),
@@ -3446,9 +3502,6 @@ public abstract class AiDecisionEngine {
                                 discardHandCardIndex == null ? List.of() : List.of(discardHandCardIndex), List.of()))
                 .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARDS, List.of(), discardHandCardIndices,
                         List.of()))
-                .pay(CostPayment.permanents(CastCosts.IMPOSED_SACRIFICE, imposedSacrificePermanentIds))
-                .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS,
-                        additionalCostSacrificePermanentIds, List.of(), List.of()))
                 .pay(selection.payment(parts))
                 .build()
                 .withModalXValue(announcedModalXValue(card, xValue))
@@ -3848,54 +3901,96 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Selects a permanent to sacrifice for the card's sacrifice cost, if any.
-     * Picks the weakest creature (lowest effective power + toughness) for creature
-     * sacrifice costs, or the first matching permanent for other sacrifice types.
-     * Returns null if the card has no sacrifice cost.
+     * The payments naming what the AI's cast of {@code card}, with X {@code xValue}, gives up for the costs
+     * {@code family} picks among those that take its permanents, each chosen by {@link #costPlanner} from the
+     * candidates the engine offers for it ({@link CastingCostService#costCandidates}). The permanents already in
+     * {@code named} aren't offered again, and those chosen are added to it. Of an "[A] or [B]" cost one side is paid
+     * at most, none that takes permanents while the cast may discard for it instead
+     * ({@link #hasAvailableDiscardAlternative}), and a side that can't be paid is left for another. Costs inside a modal
+     * spell's modes, an optional cost that buys modes the AI doesn't choose
+     * ({@link #declinesOptionalCostForSingleModalMode}) and the sacrifices that reduce its cost
+     * ({@link #selectCostReductionPlan}) aren't paid here.
+     *
+     * @return the payments, or null when a cost {@code family} picks can't be paid
      */
-    protected UUID selectSacrificeTarget(GameData gameData, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of());
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (!(effect instanceof CostEffect cost)) {
+    protected List<CostPayment> planPermanentCostPayments(GameData gameData, Card card, Integer xValue,
+                                                          Predicate<CostCandidates> family, Set<UUID> named) {
+        UUID playerId = aiPlayer.getId();
+        Map<CostKey, Object> records = new HashMap<>();
+        castingCostService.additionalCostParts(gameData, playerId, card)
+                .forEach(part -> records.put(part.key(), part.cost()));
+        boolean discards = card.getCastingCosts().stream()
+                .anyMatch(cost -> hasAvailableDiscardAlternative(gameData, card, cost));
+        AiCostPlanner planner = costPlanner();
+        List<CostPayment> payments = new ArrayList<>();
+        Set<Integer> sidesPaid = new HashSet<>();
+        for (CostCandidates part : castingCostService.costCandidates(gameData, playerId, card.getId(),
+                new CastCosts.CastChoices(null, null, false, false), xValue == null ? 0 : xValue)) {
+            boolean side = part.key().choosesAlternative();
+            Object record = records.get(part.key());
+            if (!family.test(part) || !takesPermanents(part, card, record)
+                    || side && (discards || sidesPaid.contains(part.key().part()))
+                    || record instanceof CostEffect cost && declinesOptionalCostForSingleModalMode(card, cost)) {
                 continue;
             }
-            if (declinesOptionalCostForSingleModalMode(card, cost)) {
+            CostCandidates open = new CostCandidates(part.key(), part.action(),
+                    part.permanents().stream().filter(id -> !named.contains(id)).toList(), part.cards(),
+                    part.cardZone(), part.exiledCards(), part.creatureTypes(), part.minimum(), part.maximum(),
+                    part.minimumTotalPower(), part.minimumTotalManaValue(), part.prompt());
+            List<UUID> chosen = planner.choose(gameData, playerId, card, open);
+            if (chosen == null && !side) {
+                return null;
+            }
+            if (chosen == null || chosen.isEmpty()) {
                 continue;
             }
-            // Multi-permanent costs ride on additionalCostSacrificePermanentIds — see
-            // selectMultiPermanentCostIds.
-            if (effect instanceof SacrificePermanentCost multipleSacrifice && multipleSacrifice.multiple()
-                    || effect instanceof TapAnyNumberOfPermanentsCost
-                    || effect instanceof TapMultiplePermanentsCost
-                    || effect instanceof TeamworkCost
-                    || effect instanceof WaterbendCost
-                    || effect instanceof ReturnPermanentToHandCost anyNumberReturn && anyNumberReturn.anyNumber()) {
-                continue;
+            if (side) {
+                sidesPaid.add(part.key().part());
             }
-            // "Sacrifice a creature" — pick the weakest (lowest effective power + toughness).
-            if (hasAvailableDiscardAlternative(gameData, card, effect)) {
-                continue;
+            named.addAll(chosen);
+            List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+            List<Integer> graveyardIndices = new ArrayList<>();
+            for (int i = 0; i < graveyard.size(); i++) {
+                if (chosen.contains(graveyard.get(i).getId())) {
+                    graveyardIndices.add(i);
+                }
             }
-            if (cost.sacrificesChosenCreature()) {
-                return battlefield.stream()
-                        .filter(p -> gameQueryService.isCreature(gameData, p))
-                        .min(Comparator.comparingInt(p -> gameQueryService.getEffectivePower(gameData, p)
-                                + gameQueryService.getEffectiveToughness(gameData, p)))
-                        .map(Permanent::getId)
-                        .orElse(null);
-            }
-            // Artifact / filtered-permanent sacrifice — pick the first matching permanent.
-            PermanentPredicate filter = cost.consumedPermanentFilter();
-            if (filter != null) {
-                return battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, filter))
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .findFirst()
-                        .map(Permanent::getId)
-                        .orElse(null);
-            }
+            payments.add(CostPayment.of(part.key(), chosen.stream().filter(part.permanents()::contains).toList(),
+                    List.of(), graveyardIndices));
         }
-        return null;
+        return payments;
+    }
+
+    /**
+     * Whether {@code part}, a cost of {@code card} whose record is {@code record} (null for one a permanent imposes),
+     * takes permanents: a sacrifice, exile, return, tap, counters or forage of the spell's own additional costs (a
+     * forage may exile graveyard cards instead), or a sacrifice a permanent imposes on it (Drought).
+     */
+    private static boolean takesPermanents(CostCandidates part, Card card, Object record) {
+        boolean forage = part.action() == CostAction.FORAGE;
+        if (!forage && (!part.cards().isEmpty() || !PERMANENT_COST_ACTIONS.contains(part.action()))
+                || !part.exiledCards().isEmpty() || !part.creatureTypes().isEmpty()) {
+            return false;
+        }
+        if (part.key().group() == CostKey.Group.IMPOSED) {
+            return true;
+        }
+        return part.key().group() == CostKey.Group.ADDITIONAL && record instanceof CostEffect
+                && card.getCastingCostsAndSpellEffects().stream().anyMatch(effect -> effect.equals(record)
+                || effect instanceof AnyOfCost anyOf && anyOf.alternatives().contains(record));
+    }
+
+    /**
+     * Whether {@code part} is a cost the AI names before tapping mana for its cast, so the mana payment leaves its
+     * permanent alone: one permanent the spell's own additional costs take.
+     */
+    protected static boolean namedBeforeMana(CostCandidates part) {
+        return part.key().group() == CostKey.Group.ADDITIONAL && part.maximum() == 1;
+    }
+
+    /** Whether {@code part} is a cost a permanent imposes on the spell (Drought's "Sacrifice a Swamp"). */
+    protected static boolean imposed(CostCandidates part) {
+        return part.key().group() == CostKey.Group.IMPOSED;
     }
 
     /**
@@ -3911,158 +4006,6 @@ public abstract class AiDecisionEngine {
         List<Integer> validDiscardIndices = castingCostService.validDiscardCostIndices(
                 gameData, aiPlayer.getId(), card);
         return validDiscardIndices != null && !validDiscardIndices.isEmpty();
-    }
-
-    /**
-     * Selects the permanents required by battlefield-imposed cast taxes such as Drought's
-     * per-black-symbol Swamp sacrifice. The selection is made after mana payment by callers so
-     * a permanent sacrificed while producing that mana cannot also pay this tax.
-     *
-     * @return the selected permanent ids, an empty list when no imposed tax applies, or null when
-     *         the tax became unpayable after mana payment
-     */
-    protected List<UUID> selectImposedSacrificePermanentIds(
-            GameData gameData, Card card, UUID singleConsumedPermanentId,
-            List<UUID> otherConsumedPermanentIds) {
-        CastingCostService.ImposedSacrificeRequirement requirement =
-                castingCostService.getImposedSacrificeRequirementForSpell(gameData, card);
-        if (requirement == null || requirement.isEmpty()) {
-            return List.of();
-        }
-
-        Set<UUID> unavailableIds = new HashSet<>();
-        if (singleConsumedPermanentId != null) {
-            unavailableIds.add(singleConsumedPermanentId);
-        }
-        if (otherConsumedPermanentIds != null) {
-            unavailableIds.addAll(otherConsumedPermanentIds);
-        }
-
-        List<UUID> selectedIds = gameData.playerBattlefields
-                .getOrDefault(aiPlayer.getId(), List.of())
-                .stream()
-                .filter(permanent -> !unavailableIds.contains(permanent.getId()))
-                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, requirement.filter()))
-                .limit(requirement.count())
-                .map(Permanent::getId)
-                .toList();
-        return selectedIds.size() == requirement.count() ? selectedIds : null;
-    }
-
-    /**
-     * Selects the permanents paying a card's multi-permanent additional cast cost — the ids all
-     * ride on {@code PlayCardRequest.additionalCostSacrificePermanentIds}. A multi-permanent
-     * sacrifice (Phyrexian Tribute's "sacrifice two creatures") gives up the weakest matching
-     * permanents; a "tap any number of permanents you control" cost (Burn at the Stake) taps every
-     * untapped matching permanent, and a "return any number" cost (Infernal Harvest) returns every
-     * matching permanent, since the count feeds the payoff. Returns an empty list when the card has
-     * no such cost or too few matching permanents.
-     */
-    protected List<UUID> selectMultiPermanentCostIds(GameData gameData, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of());
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof SacrificePermanentCost cost && cost.multiple()) {
-                // The all form needs no ids (every matching permanent is sacrificed) and the X form is an activation
-                // cost only.
-                if (cost.allForm() || cost.xForm()) {
-                    continue;
-                }
-                if (cost.anyNumberForm()) {
-                    return battlefield.stream()
-                            .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                            .limit(cost.count())
-                            .map(Permanent::getId)
-                            .toList();
-                }
-                if (cost.halfForm()) {
-                    List<Permanent> matching = battlefield.stream()
-                            .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                            .toList();
-                    int required = cost.halfOf(matching.size());
-                    return matching.stream()
-                            .sorted(Comparator.comparingInt(p -> gameQueryService.getEffectivePower(gameData, p)
-                                    + gameQueryService.getEffectiveToughness(gameData, p)))
-                            .limit(required)
-                            .map(Permanent::getId)
-                            .toList();
-                }
-                List<UUID> chosen = battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .sorted(Comparator.comparingInt(p -> gameQueryService.getEffectivePower(gameData, p)
-                                + gameQueryService.getEffectiveToughness(gameData, p)))
-                        .limit(cost.count())
-                        .map(Permanent::getId)
-                        .toList();
-                return chosen.size() == cost.count() ? chosen : List.of();
-            }
-            if (effect instanceof TapMultiplePermanentsCost cost
-                    && cost.count() instanceof Fixed fixed) {
-                List<UUID> chosen = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .limit(fixed.value())
-                        .map(Permanent::getId)
-                        .toList();
-                return chosen.size() == fixed.value() ? chosen : List.of();
-            }
-            if (effect instanceof TeamworkCost cost) {
-                int totalPower = 0;
-                List<UUID> chosen = new ArrayList<>();
-                List<Permanent> candidates = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .filter(p -> gameQueryService.isCreature(gameData, p))
-                        .sorted(Comparator.comparingInt(
-                                (Permanent p) -> gameQueryService.getEffectivePower(gameData, p)).reversed())
-                        .toList();
-                for (Permanent candidate : candidates) {
-                    chosen.add(candidate.getId());
-                    totalPower += gameQueryService.getEffectivePower(gameData, candidate);
-                    if (totalPower >= cost.requiredPower()) {
-                        return chosen;
-                    }
-                }
-                return List.of();
-            }
-            if (effect instanceof WaterbendCost cost) {
-                return battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .filter(p -> gameQueryService.isArtifact(gameData, p)
-                                || gameQueryService.isCreature(gameData, p))
-                        .limit(cost.amount())
-                        .map(Permanent::getId)
-                        .toList();
-            }
-            if (effect instanceof TapAnyNumberOfPermanentsCost cost) {
-                return battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .map(Permanent::getId)
-                        .toList();
-            }
-            if (effect instanceof TapMultiplePermanentsCost cost && cost.count() instanceof Fixed fixed) {
-                List<UUID> chosen = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .limit(fixed.value())
-                        .map(Permanent::getId)
-                        .toList();
-                return chosen.size() == fixed.value() ? chosen : List.of();
-            }
-            if (effect instanceof ReturnPermanentToHandCost cost && cost.anyNumber()) {
-                return battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .map(Permanent::getId)
-                        .toList();
-            }
-        }
-        return List.of();
     }
 
     /**
@@ -5107,11 +5050,11 @@ public abstract class AiDecisionEngine {
     }
 
     protected Set<UUID> reservedSpellCostPermanentIds(
-            UUID sacrificePermanentId, BeholdSelection beholdSelection,
+            List<CostPayment> costPayments, BeholdSelection beholdSelection,
             CostReductionPlan costReductionPlan) {
         Set<UUID> reservedIds = new HashSet<>();
-        if (sacrificePermanentId != null) {
-            reservedIds.add(sacrificePermanentId);
+        if (costPayments != null) {
+            costPayments.forEach(payment -> reservedIds.addAll(payment.permanentIds()));
         }
         if (beholdSelection != null && beholdSelection.permanentId() != null) {
             reservedIds.add(beholdSelection.permanentId());
@@ -5130,10 +5073,10 @@ public abstract class AiDecisionEngine {
      */
     protected Set<UUID> reservedSpellPaymentPermanentIds(
             Card card, UUID targetId, List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-            UUID sacrificePermanentId, BeholdSelection beholdSelection,
+            List<CostPayment> costPayments, BeholdSelection beholdSelection,
             CostReductionPlan costReductionPlan) {
         Set<UUID> reservedIds = new HashSet<>(reservedSpellCostPermanentIds(
-                sacrificePermanentId, beholdSelection, costReductionPlan));
+                costPayments, beholdSelection, costReductionPlan));
         if (EffectResolution.needsSpellCastTarget(card)) {
             if (targetId != null) {
                 reservedIds.add(targetId);

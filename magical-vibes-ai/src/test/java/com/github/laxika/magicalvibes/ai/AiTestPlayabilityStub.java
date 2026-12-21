@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -44,6 +50,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
  *       engine query so tests that stage an unpayable sacrifice cost still see the AI decline.</li>
  *   <li>{@link CastingCostService#additionalCostParts} — the parts of the card's own additional costs, so the AI
  *       keys the objects it names for them.</li>
+ *   <li>{@link CastingCostService#costCandidates} — for each of those parts that takes permanents, the caster's
+ *       permanents of the kind its cost consumes ({@link #costCandidates}).</li>
  * </ul>
  */
 final class AiTestPlayabilityStub {
@@ -74,6 +82,10 @@ final class AiTestPlayabilityStub {
                                     (com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry) null)
                                     .peek(card).extractedCosts(), card);
                 });
+        Mockito.lenient().when(castingCostService.costCandidates(any(GameData.class), any(UUID.class), any(UUID.class),
+                        any(CastCosts.CastChoices.class), anyInt()))
+                .thenAnswer(inv -> costCandidates(castingCostService, gameQueryService, inv.getArgument(0),
+                        inv.getArgument(1), inv.getArgument(2)));
         // Mirror of the card-level discard-cost query: null = no discard cost on the card,
         // else the indices of every other hand card (predicate treated as satisfiable).
         Mockito.lenient().when(castingCostService.validDiscardCostIndices(
@@ -155,6 +167,43 @@ final class AiTestPlayabilityStub {
     static void runQueryScopesInline(GameQueryService gameQueryService) {
         Mockito.lenient().doAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get())
                 .when(gameQueryService).withQueryScope(any(), any());
+    }
+
+    /**
+     * Board-driven mirror of {@link CastingCostService#costCandidates} for the costs of the card {@code cardId} that
+     * take permanents: the caster's permanents its cost consumes ({@code CostEffect.consumedPermanentFilter}), a
+     * creature filter judged by the suite's {@code isCreature} stubs or the card's type, an artifact filter by the
+     * card's type, any other filter treated as matching every permanent; untapped ones for a tap. A part asking for a
+     * fixed number takes exactly that many, a part whose caster picks how many any number of them.
+     */
+    private static List<CostCandidates> costCandidates(CastingCostService castingCostService,
+                                                       GameQueryService gameQueryService, GameData gameData,
+                                                       UUID playerId, UUID cardId) {
+        Card card = gameData.playerHands.values().stream().flatMap(List::stream)
+                .filter(candidate -> candidate.getId().equals(cardId)).findFirst().orElse(null);
+        if (card == null) {
+            return List.of();
+        }
+        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+        List<CostCandidates> candidates = new java.util.ArrayList<>();
+        for (CastCosts.PayableCost part : castingCostService.additionalCostParts(gameData, playerId, card)) {
+            if (part.permanents() == Takes.NONE || !(part.cost() instanceof CostEffect cost)) {
+                continue;
+            }
+            PermanentPredicate filter = cost.consumedPermanentFilter();
+            List<UUID> ids = battlefield.stream()
+                    .filter(permanent -> part.action() != CostAction.TAP || !permanent.isTapped())
+                    .filter(permanent -> filter instanceof PermanentIsCreaturePredicate
+                            ? gameQueryService.isCreature(gameData, permanent)
+                            || permanent.getCard().hasType(CardType.CREATURE)
+                            : !(filter instanceof PermanentIsArtifactPredicate)
+                            || permanent.getCard().hasType(CardType.ARTIFACT))
+                    .map(Permanent::getId).toList();
+            int maximum = part.permanents() == Takes.ONE ? 1 : part.count() > 0 ? part.count() : Integer.MAX_VALUE;
+            candidates.add(CostCandidates.ofPermanents(part.key(), part.action(), ids, part.count(), maximum,
+                    part.label()));
+        }
+        return candidates;
     }
 
     /**

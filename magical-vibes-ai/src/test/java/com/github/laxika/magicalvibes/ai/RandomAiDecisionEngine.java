@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -732,9 +734,13 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 continue;
             }
 
+            List<CastCosts.PayableCost> costParts = castingCostService.additionalCostParts(
+                    gameData, aiPlayer.getId(), card);
+            CostPayment sacrificePayment = CastCosts.additionalPayment(costParts, CastCosts.AdditionalSlot.PERMANENT,
+                    sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId), List.of(), List.of());
             SpellCastingPlan plan = new SpellCastingPlan(cardIndex, null, card, targetId, multiTargetIds, xValue,
-                    damageAssignments, sacrificePermanentId, exileGraveyardCardIndices, beholdSelection,
-                    targetingTax);
+                    damageAssignments, sacrificePayment == null ? List.of() : List.of(sacrificePayment),
+                    exileGraveyardCardIndices, beholdSelection, targetingTax);
             CastPayment payment = planCastPayment(gameData, plan);
             if (payment.costReduction() == null) {
                 telemetry.recordSkip("spell: sacrifice-for-reduction cost unpayable", card.getName());
@@ -837,9 +843,13 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 telemetry.recordSkip("spell: multi-permanent sacrifice cost unpayable", card.getName());
                 continue;
             }
-            List<UUID> imposedSacrificeIds = selectImposedSacrificePermanentIds(
-                    gameData, card, sacrificePermanentId, multiSacrificeIds);
-            if (imposedSacrificeIds == null) {
+            Set<UUID> namedPermanentIds = new HashSet<>(multiSacrificeIds);
+            if (sacrificePermanentId != null) {
+                namedPermanentIds.add(sacrificePermanentId);
+            }
+            List<CostPayment> afterManaPayments = planPermanentCostPayments(gameData, card, xValue,
+                    AiDecisionEngine::imposed, namedPermanentIds);
+            if (afterManaPayments == null) {
                 telemetry.recordSkip("spell: imposed sacrifice cost unpayable", card.getName());
                 continue;
             }
@@ -850,9 +860,15 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             // For plot cards, a present empty list explicitly selects the alternate hand cast.
             // Ordinary casts without a sacrifice-for-reduction selection must omit the field.
             List<UUID> costReductionIds = payment.costReduction().permanentIds();
+            CostPayment multiSacrificePayment = CastCosts.additionalPayment(costParts,
+                    CastCosts.AdditionalSlot.PERMANENTS, multiSacrificeIds, List.of(), List.of());
+            if (multiSacrificePayment != null) {
+                afterManaPayments = new ArrayList<>(afterManaPayments);
+                afterManaPayments.add(multiSacrificePayment);
+            }
             PlayCardRequest request = buildSpellPlayCardRequest(gameData, plan, convokeCreatureIds,
                     costReductionIds.isEmpty() ? null : costReductionIds,
-                    discardHandCardIndex, chosenDiscardHandCardIndices, imposedSacrificeIds, multiSacrificeIds);
+                    discardHandCardIndex, chosenDiscardHandCardIndices, afterManaPayments);
             send(() -> gameActions.handlePlayCard(request));
 
             // Game may have ended while paying costs (e.g. Manabarbs killing the caster

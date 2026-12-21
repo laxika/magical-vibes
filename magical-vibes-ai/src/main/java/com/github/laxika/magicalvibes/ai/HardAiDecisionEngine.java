@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -2659,10 +2660,15 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (delveIndices == null) {
                 continue;
             }
+            List<CostPayment> costPayments = planPermanentCostPayments(gameData, burnCard, null,
+                    AiDecisionEngine::namedBeforeMana, new HashSet<>());
+            if (costPayments == null) {
+                continue;
+            }
             // Aimed at the opponent with no X, no targeting tax and no other cost objects than the single
-            // sacrifice, delve and behold; the cast names only the imposed sacrifice besides them.
+            // permanent its costs take, delve and behold; the cast names only the imposed sacrifice besides them.
             SpellCastingPlan plan = new SpellCastingPlan(cardIndex, null, burnCard, opponentId, null, null, null,
-                    selectSacrificeTarget(gameData, burnCard), delveIndices, beholdSelection, 0);
+                    costPayments, delveIndices, beholdSelection, 0);
             CastOutcome outcome = sendPlannedCast(gameData, plan, false);
             if (outcome == CastOutcome.PAUSED) {
                 return true; // Mana ability triggered a pending choice

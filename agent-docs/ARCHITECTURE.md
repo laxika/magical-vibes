@@ -61,7 +61,9 @@ application → engine, websocket, ai (config @Imports)
 - **`magical-vibes-ai`**: computer opponents. `AiDecisionEngine` reads live `GameData` and
   `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. Every live hand cast (Easy,
   Medium, Hard) is planned by `AiDecisionEngine.buildSpellCastingPlan` into a `SpellCastingPlan` (Hard's
-  burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`. MCTS simulation
+  burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`; the permanents its
+  costs take are named per cost key by `planPermanentCostPayments` (the AI's `AiCostPlanner` over the engine's
+  `CastingCostService.costCandidates`). MCTS simulation
   is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast`), branching on the
   answers to a cast's face, modes, cost way, kicker, buyback, X and targets (`AnswerCastStep`, taken from each prompt's
   legal options) and answering its other steps by `CastStepPolicy`, which takes the objects a cost pays with from
