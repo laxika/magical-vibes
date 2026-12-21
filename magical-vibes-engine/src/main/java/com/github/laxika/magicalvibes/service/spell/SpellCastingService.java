@@ -364,6 +364,10 @@ public class SpellCastingService {
     private CastAnnouncer castAnnouncer;
 
     @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private CastCostQuestions castCostQuestions;
+
+    @org.springframework.beans.factory.annotation.Autowired
     private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -12690,30 +12694,11 @@ public class SpellCastingService {
      */
     private UnnamedCastCost unnamedObject(GameData gameData, UUID playerId, Card face, CostKey key, CostEffect cost,
                                           boolean targetsAnnounced) {
-        if (cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional()) {
-            List<UUID> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, sacrifice.filter())
-                            && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
-                    .map(Permanent::getId).toList();
-            return candidates.isEmpty() ? null : new UnnamedCastCost(key, candidates, List.of(),
-                    "Choose " + sacrifice.description() + " to sacrifice to cast " + face.getName() + ".");
-        }
-        if (cost instanceof BeholdAndExileCost behold) {
-            List<UUID> candidates = new ArrayList<>(gameQueryService.choosablePermanentIds(gameData,
-                    gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                            .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                    gameData, permanent,
-                                    new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(
-                                            behold.subtype())))
-                            .map(Permanent::getId).toList()));
-            gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                    .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
-                            new com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate(
-                                    behold.subtype()), card.getId(), gameData))
-                    .map(Card::getId).forEach(candidates::add);
-            return candidates.isEmpty() ? null : new UnnamedCastCost(key, candidates, List.of(),
-                    "Choose a permanent or hand card to behold for " + face.getName() + ".");
+        if (cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional()
+                || cost instanceof BeholdAndExileCost) {
+            CostCandidates question = castCostQuestions.singleObject(gameData, playerId, face, key, cost);
+            return question == null || question.available() == 0 ? null
+                    : new UnnamedCastCost(key, question.objectIds(), List.of(), question.prompt());
         }
         if (cost instanceof DiscardCardTypeCost discard && discard.count() == 1 && (targetsAnnounced
                 || !EffectResolution.needsTarget(face)

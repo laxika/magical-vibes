@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
-import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -20,9 +19,7 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
-import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -80,7 +77,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -144,6 +140,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingCostService castingCostService;
     @Autowired @Lazy private CastCosts castCosts;
+    @Autowired @Lazy private CastCostQuestions castCostQuestions;
     @Autowired @Lazy private PotentialManaService potentialManaService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.GameActionAvailabilityService
             gameActionAvailabilityService;
@@ -427,7 +424,7 @@ public class CastAnnouncer {
         }
         List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
         boolean payable = cost instanceof TeamworkCost teamwork
-                ? totalPower(gameData, candidates) >= teamwork.requiredPower()
+                ? castCostQuestions.totalPower(gameData, candidates) >= teamwork.requiredPower()
                 : !candidates.isEmpty();
         return payable ? Map.of(PAY_FOR_ALL_MODES, ChoiceContext.CastStepChoice.ALL_MODES) : Map.of();
     }
@@ -486,8 +483,8 @@ public class CastAnnouncer {
             int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0,
                     source == null ? Zone.HAND : source.zone());
             ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-            return new ManaCost(cost).canPay(potential, spendContext(gameData, playerId, potential, face,
-                    source == null ? null : source.resolution()), 0, modifier);
+            return new ManaCost(cost).canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
+                    face, source == null ? null : source.resolution()), 0, modifier);
         }
         if (escalate.discards()) {
             return additionalSpellCostService.costCardCandidates(gameData, playerId, cardId,
@@ -533,18 +530,6 @@ public class CastAnnouncer {
             every.add(i);
         }
         return withModes(cast.request(), castModal, every);
-    }
-
-    /** The total power of the permanents {@code permanentIds}. */
-    private int totalPower(GameData gameData, List<UUID> permanentIds) {
-        int total = 0;
-        for (UUID id : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent != null) {
-                total += gameQueryService.getEffectivePower(gameData, permanent);
-            }
-        }
-        return total;
     }
 
     /**
@@ -694,7 +679,7 @@ public class CastAnnouncer {
         }
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         return new ManaCost(cost == null || cost.isBlank() ? "{0}" : cost).canPay(potential,
-                spendContext(gameData, playerId, potential, half, resolution), 0, modifier)
+                castCostQuestions.spendContext(gameData, playerId, potential, half, resolution), 0, modifier)
                 || price == null && offersAlternativeCost(gameData, playerId, half,
                 zone);
     }
@@ -1072,7 +1057,8 @@ public class CastAnnouncer {
         most = Math.min(most, cardsForRepeats(gameData, playerId, physicalCardId, face) - earlier);
         int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        var context = spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution());
+        var context = castCostQuestions.spendContext(gameData, playerId, potential, face,
+                source == null ? null : source.resolution());
         int payable = 0;
         while (payable < most) {
             String cost = paid + option.manaCost().repeat(payable + 1);
@@ -1126,7 +1112,7 @@ public class CastAnnouncer {
      * The mana the cast of {@code face} from {@code source} pays besides its repeatable additional cost, its X 0: its
      * mana cost, or the price the effect sets, and its kicker when it is kicked.
      */
-    private static String paidMana(GameData gameData, Card face, CastRequest request, CastSource source,
+    static String paidMana(GameData gameData, Card face, CastRequest request, CastSource source,
                                    UUID physicalCardId) {
         return paidMana(gameData, face, request.kicked(), source, physicalCardId);
     }
@@ -1217,14 +1203,10 @@ public class CastAnnouncer {
             return request.answering(CastStep.REVEAL);
         }
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        CostCandidates question = castCostQuestions.reveal(gameData, playerId, face, key, reveal);
         Map<String, Integer> answers = new LinkedHashMap<>();
-        for (int index = 0; index < hand.size(); index++) {
-            Card card = hand.get(index);
-            if (!card.getId().equals(face.getId()) && (reveal.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(card, reveal.predicate(), card.getId(),
-                    gameData))) {
-                answers.putIfAbsent("Reveal " + card.getName(), index);
-            }
+        for (Card card : question.cards()) {
+            answers.putIfAbsent("Reveal " + card.getName(), hand.indexOf(card));
         }
         if (answers.isEmpty()) {
             return request.answering(CastStep.REVEAL);
@@ -1237,12 +1219,10 @@ public class CastAnnouncer {
         }
         List<String> options = new ArrayList<>(answers.keySet());
         answers.put(ChoiceContext.CastStepChoice.COST_POSITION, key.part());
-        String label = reveal.label() == null ? "a card" : "a " + reveal.label() + " card";
         throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
                 new PendingInteraction.ColorChoice(playerId, null, null,
                         new ChoiceContext.CastStepChoice(cast, CastStep.REVEAL, face, answers, List.of()), options,
-                        (reveal.optional() ? "You may reveal " : "Reveal ") + label + " from your hand to cast "
-                                + face.getName() + ".")));
+                        question.prompt())));
     }
 
     /**
@@ -1272,28 +1252,16 @@ public class CastAnnouncer {
         if (key == null || request.names(key)) {
             return request.answering(CastStep.DELVE);
         }
-        List<Card> candidates = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> !card.getId().equals(physicalCard.getId())).toList();
-        int x = announcedX(physicalCard, face, request);
-        String paidManaCost = paidManaCost(gameData, playerId, paysManaCost, xPrice);
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, null, request.kicked(),
-                false);
-        int most = Math.min(candidates.size(), castingCostService.maximumDelveReduction(gameData, playerId, face, x,
-                modifier, paidManaCost));
-        if (most <= 0) {
+        CostCandidates question = castCostQuestions.delve(gameData, playerId,
+                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, xPrice), key);
+        if (question == null) {
             return request.answering(CastStep.DELVE);
         }
-        int fewest = leastGenericReduction(gameData, playerId, physicalCard, face, request, paysManaCost, xPrice,
-                most);
-        String prompt = fewest > 0
-                ? "Choose " + fewest + " to " + most + " cards to exile from your graveyard for delve to cast "
-                + face.getName() + "."
-                : "Choose up to " + most + " cards to exile from your graveyard for delve to cast " + face.getName()
-                + ".";
         throw new CastStepStop(request, cast -> {
             gameData.graveyardTargetOperation.castCostCards =
                     new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.DELVE, Zone.GRAVEYARD);
-            playerInputService.beginMultiGraveyardChoice(gameData, playerId, candidates, most, fewest, prompt);
+            playerInputService.beginMultiGraveyardChoice(gameData, playerId, question.cards(), question.maximum(),
+                    question.minimum(), question.prompt());
         });
     }
 
@@ -1310,211 +1278,28 @@ public class CastAnnouncer {
     private CastRequest announceConvoke(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                                         CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice) {
         CastRequest answered = request.answering(CastStep.CONVOKE);
-        if (faceDown || !request.convokeCreatureIds().isEmpty() || !face.getKeywords().contains(Keyword.CONVOKE)
-                && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, face, Keyword.CONVOKE, zone)) {
+        if (!request.convokeCreatureIds().isEmpty()) {
             return answered;
         }
-        String paid = paysManaCost ? gameData.baseManaCostOf(face) : paidManaCost(gameData, playerId, false, xPrice);
-        if (paid == null || paid.isBlank()) {
+        CastCostQuestions.ConvokeCandidates convoke = castCostQuestions.convoke(gameData, playerId,
+                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, xPrice), faceDown);
+        if (convoke == null) {
             return answered;
         }
-        ManaCost cost = new ManaCost(paid);
-        int x = announcedX(physicalCard, face, request);
-        int additionalGeneric = castingCostService.getCastCostModifier(gameData, playerId, face, x, null,
-                request.kicked(), false) + (cost.hasX() ? x * cost.getXSymbolCount() : 0);
-        int colored = cost.getManaValue() - cost.getGenericCost();
-        int mana = Math.min(cost.getManaValue() + (cost.hasX() ? x * cost.getXSymbolCount() : 0),
-                colored + Math.max(0, cost.getGenericCost() + additionalGeneric));
-        Map<Set<ManaColor>, List<UUID>> creaturesByColors = new LinkedHashMap<>();
-        for (Permanent creature : convokeCandidates(gameData, playerId)) {
-            creaturesByColors.computeIfAbsent(convokeColors(gameData, creature), colors -> new ArrayList<>())
-                    .add(creature.getId());
-        }
-        List<UUID> candidates = creaturesByColors.values().stream().flatMap(List::stream).toList();
-        int most = Math.min(mana, candidates.size());
-        if (most <= 0) {
-            return answered;
-        }
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        CastSource source = gameData.castSourceOf(playerId);
-        var context = spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution());
-        List<UUID> fewest = null;
-        int least = 0;
-        while (least <= most && fewest == null) {
-            fewest = convokeSet(cost, potential, context, additionalGeneric,
-                    new ArrayList<>(creaturesByColors.entrySet()), 0, least, new ArrayList<>(), new ArrayList<>());
-            if (fewest == null) {
-                least++;
-            }
-        }
-        if (fewest == null) {
-            return answered;
-        }
-        if (least == candidates.size()) {
+        List<UUID> candidates = convoke.candidates();
+        if (convoke.minimum() == candidates.size()) {
             return answered.toBuilder().convokeCreatureIds(candidates).build();
         }
-        int minimum = least;
-        List<UUID> witness = fewest;
-        String prompt = (minimum > 0 ? "Choose " + minimum + " to " + most : "You may choose up to " + most)
-                + " untapped creatures to tap for convoke to cast " + face.getName() + ".";
         throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
-                candidates, most, new MultiPermanentChoiceContext.CastStepConvoke(cast, minimum, paid,
-                        additionalGeneric, context, witness), prompt));
-    }
-
-    /**
-     * A set of {@code count} creatures, taken from the groups of creatures of the same colors from {@code index} on,
-     * whose convoke together with {@code pool} pays {@code cost} with {@code additionalGeneric} more generic mana
-     * (CR 702.51a), the colors of the ones taken so far in {@code colors}; {@code null} when there is none.
-     */
-    private static List<UUID> convokeSet(ManaCost cost, ManaPool pool, ManaSpendContext context, int additionalGeneric,
-                                         List<Map.Entry<Set<ManaColor>, List<UUID>>> groups, int index, int count,
-                                         List<Set<ManaColor>> colors, List<UUID> taken) {
-        if (count == 0) {
-            return ConvokePaymentSupport.choose(cost, pool, context, additionalGeneric, colors) != null
-                    ? List.copyOf(taken) : null;
-        }
-        if (index == groups.size()) {
-            return null;
-        }
-        Map.Entry<Set<ManaColor>, List<UUID>> group = groups.get(index);
-        for (int fromGroup = Math.min(count, group.getValue().size()); fromGroup >= 0; fromGroup--) {
-            for (int i = 0; i < fromGroup; i++) {
-                colors.add(group.getKey());
-                taken.add(group.getValue().get(i));
-            }
-            List<UUID> found = convokeSet(cost, pool, context, additionalGeneric, groups, index + 1,
-                    count - fromGroup, colors, taken);
-            for (int i = 0; i < fromGroup; i++) {
-                colors.removeLast();
-                taken.removeLast();
-            }
-            if (found != null) {
-                return found;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Whether the untapped creatures {@code creatureIds} of {@code playerId}, at least {@code convoke}'s minimum, may be
-     * tapped for convoke and, with their mana and mana abilities, pay the total cost {@code convoke} names
-     * (CR 702.51a, 601.2h).
-     */
-    boolean convokePays(GameData gameData, UUID playerId, MultiPermanentChoiceContext.CastStepConvoke convoke,
-                        List<UUID> creatureIds) {
-        if (creatureIds.size() < convoke.minimum()) {
-            return false;
-        }
-        List<Permanent> candidates = convokeCandidates(gameData, playerId);
-        List<Set<ManaColor>> colors = new ArrayList<>();
-        for (UUID id : creatureIds) {
-            Permanent creature = candidates.stream().filter(permanent -> permanent.getId().equals(id)).findFirst()
-                    .orElse(null);
-            if (creature == null) {
-                return false;
-            }
-            colors.add(convokeColors(gameData, creature));
-        }
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return ConvokePaymentSupport.choose(new ManaCost(convoke.totalCost()), potential, convoke.spendContext(),
-                convoke.additionalGeneric(), colors) != null;
-    }
-
-    /** {@code playerId}'s untapped creatures that could be tapped for convoke. */
-    private List<Permanent> convokeCandidates(GameData gameData, UUID playerId) {
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent) && !permanent.isTapped()
-                        && !permanent.isTapRestrictedUnlessAttacking()
-                        && !gameQueryService.cantBeChosen(gameData, permanent))
-                .toList();
-    }
-
-    /** The colors of mana {@code creature} may pay for convoke: its colors (CR 702.51a). */
-    private Set<ManaColor> convokeColors(GameData gameData, Permanent creature) {
-        return gameQueryService.getEffectiveColors(gameData, creature).stream()
-                .map(color -> ManaColor.fromCode(color.getCode()))
-                .filter(java.util.Objects::nonNull)
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+                candidates, convoke.maximum(), new MultiPermanentChoiceContext.CastStepConvoke(cast,
+                        convoke.minimum(), convoke.totalCost(), convoke.additionalGeneric(), convoke.spendContext(),
+                        convoke.fewest()), convoke.prompt()));
     }
 
     /** The X the cast {@code request} announces for {@code face}: a modal spell's, or a back face's, its modal X. */
-    private static int announcedX(Card physicalCard, Card face, CastRequest request) {
+    static int announcedX(Card physicalCard, Card face, CastRequest request) {
         boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
         return modalX ? (request.modalXValue() == null ? 0 : request.modalXValue()) : request.xValue();
-    }
-
-    /**
-     * The mana a cast that doesn't pay its mana cost pays instead: the price the effect sets, or the price with {X}
-     * ({@code xPrice}), else nothing; {@code null} when it pays its mana cost.
-     */
-    private static String paidManaCost(GameData gameData, UUID playerId, boolean paysManaCost, String xPrice) {
-        CastSource source = gameData.castSourceOf(playerId);
-        String price = source == null || source.resolution() == null ? null
-                : source.resolution().replacementManaCost();
-        return paysManaCost ? null : price != null ? price : xPrice != null ? xPrice : "";
-    }
-
-    /**
-     * The fewest generic mana, up to {@code most}, a reduction of the total cost of the cast {@code request} of
-     * {@code face} must take off for its caster's mana and mana abilities to pay the rest (CR 601.2h): its mana cost or
-     * the price paid instead, its kicker and its repeated costs, with the cost changes that apply to it.
-     */
-    private int leastGenericReduction(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                      CastRequest request, boolean paysManaCost, String xPrice, int most) {
-        return Math.min(most, reductionNeeded(gameData, playerId, physicalCard, face, request, paysManaCost, xPrice,
-                "", most));
-    }
-
-    /**
-     * The fewest generic mana, up to {@code most}, a reduction must take off the total cost of the cast
-     * {@code request} of {@code face} with {@code extraMana} more to pay ({@link #leastGenericReduction}) for its
-     * caster's mana and mana abilities to pay the rest (CR 601.2h), or {@code most + 1} when even {@code most} isn't
-     * enough.
-     */
-    private int reductionNeeded(GameData gameData, UUID playerId, Card physicalCard, Card face, CastRequest request,
-                                boolean paysManaCost, String xPrice, String extraMana, int most) {
-        int least = 0;
-        while (least <= most && !totalPayable(gameData, playerId, physicalCard, face, request, paysManaCost, xPrice,
-                extraMana, least)) {
-            least++;
-        }
-        return least;
-    }
-
-    /**
-     * Whether its caster's mana and mana abilities could pay the total cost of the cast {@code request} of
-     * {@code face}, with {@code extraMana} more to pay and {@code reduction} generic mana less (CR 601.2f, 601.2h):
-     * its mana cost or the price paid instead, its kicker, its repeated costs and the escalate or entwine mana its
-     * modes owe, with the cost changes that apply.
-     */
-    private boolean totalPayable(GameData gameData, UUID playerId, Card physicalCard, Card face, CastRequest request,
-                                 boolean paysManaCost, String xPrice, String extraMana, int reduction) {
-        int x = announcedX(physicalCard, face, request);
-        CastSource source = gameData.castSourceOf(playerId);
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, null, request.kicked(),
-                false);
-        String cost = (paysManaCost ? gameData.baseManaCostOf(face) : paidManaCost(gameData, playerId, false, xPrice))
-                + (request.kicked() && gameData.kickerOf(face) != null && gameData.kickerOf(face).hasManaCost()
-                ? gameData.kickerOf(face).cost() : "")
-                + String.join("", request.repeatedAdditionalCosts()) + escalateMana(face, request) + extraMana;
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        var context = spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution());
-        ManaCost total = new ManaCost(cost == null || cost.isBlank() ? "{0}" : cost);
-        return total.canPay(potential, context, x, modifier - reduction);
-    }
-
-    /**
-     * The escalate or entwine mana the modes the cast {@code request} of {@code face} chose owe (CR 702.42a,
-     * 702.120a), empty when it has none or its modes aren't chosen yet.
-     */
-    private String escalateMana(Card face, CastRequest request) {
-        EscalateCost escalate = escalateOf(face);
-        if (escalate == null || escalate.manaCost() == null || request.isOpen(CastStep.MODES)) {
-            return "";
-        }
-        return additionalSpellCostService.escalateManaSuffix(face, escalate,
-                additionalSpellCostService.countChosenModes(face, request.xValue()));
     }
 
     /**
@@ -1530,8 +1315,10 @@ public class CastAnnouncer {
                 int taps = additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend).size();
                 int mana = potentialManaService.buildManaWindowPool(gameData, playerId).getTotalAllMana();
                 int generic = 0;
-                while (generic < mana && totalPayable(gameData, playerId, physicalCard, face, request, paysManaCost,
-                        xPrice, "{" + (generic + 1) + "}", 0)) {
+                CastCostQuestions.Cast cast = new CastCostQuestions.Cast(null, physicalCard, face, request,
+                        paysManaCost, xPrice);
+                while (generic < mana && castCostQuestions.totalPayable(gameData, playerId, cast,
+                        "{" + (generic + 1) + "}", 0)) {
                     generic++;
                 }
                 most = Math.min(most, taps + generic);
@@ -1896,7 +1683,8 @@ public class CastAnnouncer {
             }
             for (int side = 0; side < anyOf.alternatives().size(); side++) {
                 if (anyOf.alternatives().get(side) instanceof PayManaCost mana
-                        && manaSidePayable(gameData, playerId, zone, physicalCard, face, request, mana)) {
+                        && castCostQuestions.manaSidePayable(gameData, playerId, zone, physicalCard, face, request,
+                        mana)) {
                     answers.put(AdditionalSpellCostService.alternativeLabel(mana), side);
                 }
             }
@@ -1915,22 +1703,6 @@ public class CastAnnouncer {
             }
         }
         return request.answering(CastStep.COST_WAY);
-    }
-
-    /**
-     * Whether its caster's mana and mana abilities could pay {@code mana}, a side of an "[A] or [B]" additional cost of
-     * the cast {@code request} of {@code face}, beside the mana the cast pays otherwise, its X 0, with the cost changes
-     * that apply to it (CR 601.2h).
-     */
-    private boolean manaSidePayable(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
-                                    CastRequest request, PayManaCost mana) {
-        CastSource source = gameData.castSourceOf(playerId);
-        String cost = paidMana(gameData, face, request, source, physicalCard.getId()) + mana.manaCost();
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(cost.isEmpty() ? "{0}" : cost).canPay(potential,
-                spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution()), 0,
-                modifier);
     }
 
     /**
@@ -1960,51 +1732,59 @@ public class CastAnnouncer {
                     : request.names(key)) {
                 continue;
             }
+            CastCostQuestions.Cast costing = new CastCostQuestions.Cast(zone, physicalCard, face, request,
+                    paysManaCost, xPrice);
             if (key.group() == CostKey.Group.REPEATED) {
-                request = askCostCards(gameData, playerId, face, request, key,
-                        repeatedCardsQuestion(gameData, playerId, physicalCard, face, part));
+                request = askCostCards(gameData, playerId, face, request,
+                        castCostQuestions.repeatedCards(gameData, playerId, costing, part));
                 continue;
             }
             if (key.group() == CostKey.Group.KICKER && part.cost() instanceof KickerEffect kicker) {
-                request = announceKickerObjects(gameData, playerId, physicalCard, face, request, part, kicker);
+                request = announceKickerObjects(gameData, playerId, costing, part, kicker);
                 continue;
             }
             if (key.group() == CostKey.Group.BUYBACK && part.cost() instanceof BuybackEffect buyback) {
-                request = announceBuybackObjects(gameData, playerId, physicalCard, face, request, part, buyback);
+                request = askPartObjects(gameData, playerId, face, request,
+                        castCostQuestions.buybackObjects(gameData, playerId, costing, part, buyback),
+                        "The buyback of " + face.getName() + " can't be paid");
                 continue;
             }
             if (!(part.cost() instanceof CostEffect cost)) {
                 continue;
             }
             if (cost instanceof EscalateCost escalate) {
-                request = announceEscalate(gameData, playerId, physicalCard, face, request, key, escalate);
+                CostCandidates question = castCostQuestions.escalateObjects(gameData, playerId, costing, key, escalate);
+                if (question != null) {
+                    request = askPartObjects(gameData, playerId, face, request, question,
+                            "The " + escalate.verb() + " cost of " + face.getName() + " can't be paid");
+                }
                 continue;
             }
             if (cost instanceof ForageCost forage) {
                 if (key.choosesAlternative()) {
-                    request = announceForage(gameData, playerId, physicalCard, face, request, key, forage);
+                    request = announceForage(gameData, playerId, face, request,
+                            castCostQuestions.forage(gameData, playerId, costing, key, forage));
                 }
                 continue;
             }
             if (asksChosenObjects(face, cost)) {
-                request = announceChoosingCost(gameData, playerId, zone, physicalCard, face, request, key, cost,
-                        paysManaCost, xPrice);
+                request = announceChoosingCost(gameData, playerId, costing, key, cost);
                 continue;
             }
             if (asksCards(cost, key.choosesAlternative())) {
-                CardCostQuestion question = cardCostQuestion(gameData, playerId, zone, physicalCard, face, request,
-                        cost, paysManaCost, xPrice);
+                CostCandidates question = castCostQuestions.cardCost(gameData, playerId, costing, key, part.action(),
+                        cost);
                 if (question != null) {
-                    request = askCostCards(gameData, playerId, face, request, key, question);
+                    request = askCostCards(gameData, playerId, face, request, question);
                 }
                 continue;
             }
             if (!asksPermanents(face, cost)) {
                 continue;
             }
-            List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
-            CostObjectQuestion question = costObjectQuestion(gameData, playerId, physicalCard, face, request, cost,
-                    candidates.size(), paysManaCost, xPrice);
+            CostCandidates question = castCostQuestions.permanentCost(gameData, playerId, costing, key, part.action(),
+                    cost);
+            List<UUID> candidates = question.permanents();
             if (candidates.size() < question.minimum()) {
                 throw new IllegalStateException("The additional cost of " + face.getName() + " can't be paid");
             }
@@ -2025,133 +1805,54 @@ public class CastAnnouncer {
     }
 
     /**
-     * Names or asks the objects {@code part}, a cost of the kicker the cast {@code request} pays, takes (CR 702.33a,
-     * 601.2h): the permanents it sacrifices, the untapped permanent it taps or the permanent it returns to its owner's
-     * hand, among those its caster controls that could pay it; the card of their hand it discards; or a forage's Food
-     * or graveyard cards (CR 701.61a). The objects are named unasked when only they could pay it.
+     * Names or asks the objects {@code part}, a cost of the kicker the cast pays, takes (CR 702.33a, 601.2h): the
+     * permanents it sacrifices, the untapped permanent it taps or the permanent it returns to its owner's hand, among
+     * those its caster controls that could pay it; the card of their hand it discards; or a forage's Food or graveyard
+     * cards (CR 701.61a). The objects are named unasked when only they could pay it.
      *
      * @return the request with the objects named
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when the kicker can't be paid
      */
-    private CastRequest announceKickerObjects(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                              CastRequest request, CastCosts.PayableCost part, KickerEffect kicker) {
-        CostKey key = part.key();
-        String forKicker = " for the kicker of " + face.getName() + ".";
-        CostEffect cost = CastPayability.nonManaKickerCosts(kicker).stream()
-                .filter(candidate -> switch (part.action()) {
-                    case SACRIFICE -> candidate instanceof SacrificePermanentCost;
-                    case TAP -> candidate instanceof TapMultiplePermanentsCost;
-                    case RETURN_TO_HAND -> candidate instanceof ReturnPermanentToHandCost;
-                    case DISCARD -> candidate instanceof DiscardCardTypeCost;
-                    case FORAGE -> candidate instanceof ForageCost;
-                    default -> false;
-                })
-                .findFirst().orElseThrow(() -> new IllegalStateException("No kicker cost for " + part.label()));
-        if (cost instanceof ForageCost forage) {
-            return announceForage(gameData, playerId, physicalCard, face, request, key, forage);
+    private CastRequest announceKickerObjects(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
+                                              CastCosts.PayableCost part, KickerEffect kicker) {
+        Card face = cast.face();
+        if (CastCostQuestions.kickerCost(part, kicker) instanceof ForageCost forage) {
+            return announceForage(gameData, playerId, face, cast.request(),
+                    castCostQuestions.forage(gameData, playerId, cast, part.key(), forage));
         }
-        if (cost instanceof DiscardCardTypeCost discard) {
-            List<Card> candidates = additionalSpellCostService.costCardCandidates(gameData, playerId,
-                    physicalCard.getId(), discard);
-            return askCostCards(gameData, playerId, face, request, key, new CardCostQuestion(Zone.HAND, candidates,
-                    1, 1, null, "Choose a " + kicker.discardDescription() + " card to discard" + forKicker));
-        }
-        String prompt = switch (cost) {
-            case SacrificePermanentCost ignored -> "Choose " + kicker.sacrificeDescription() + " to sacrifice"
-                    + forKicker;
-            case TapMultiplePermanentsCost ignored -> "Choose " + kicker.tapDescription() + " to tap" + forKicker;
-            default -> "Choose " + kicker.returnDescription() + " to return to its owner's hand" + forKicker;
-        };
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
-        int count = part.count();
-        if (candidates.size() < count) {
-            throw new IllegalStateException("The kicker of " + face.getName() + " can't be paid");
-        }
-        if (candidates.size() == count) {
-            return request.toBuilder().pay(CostPayment.permanents(key, candidates)).build();
-        }
-        CastRequest asked = request;
-        throw new CastStepStop(asked, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
-                candidates, count, new MultiPermanentChoiceContext.CastStepCosts(cast, key, count), prompt));
+        return askPartObjects(gameData, playerId, face, cast.request(),
+                castCostQuestions.kickerObjects(gameData, playerId, cast, part, kicker),
+                "The kicker of " + face.getName() + " can't be paid");
     }
 
     /**
-     * Names or asks the objects {@code part}, a cost of the buyback the cast {@code request} pays, takes (CR 702.27a,
-     * 601.2h): the permanents it sacrifices, among those its caster controls that could pay it, or the cards of their
-     * hand it discards. The objects are named unasked when only they could pay it; a random discard names none.
+     * Names or asks the objects {@code question}, a kicker's, a buyback's or an escalate's cost that takes an exact
+     * number of them ({@link CastCostQuestions}), says it takes: the cards of its caster's hand it discards
+     * ({@link #askCostCards}), or the permanents it sacrifices, taps or returns, named unasked when only they could pay
+     * it.
      *
      * @return the request with the objects named
      * @throws CastStepStop when its caster is asked
-     * @throws IllegalStateException when the buyback can't be paid
+     * @throws IllegalStateException with {@code unpayable} when the permanents can't pay it
      */
-    private CastRequest announceBuybackObjects(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                               CastRequest request, CastCosts.PayableCost part, BuybackEffect buyback) {
-        CostKey key = part.key();
-        int count = part.count();
-        String forBuyback = " for the buyback of " + face.getName() + ".";
-        if (part.action() == CostAction.DISCARD) {
-            List<Card> candidates = additionalSpellCostService.costCardCandidates(gameData, playerId,
-                    physicalCard.getId(), new DiscardCardTypeCost(null, "card", count));
-            return askCostCards(gameData, playerId, face, request, key, new CardCostQuestion(Zone.HAND, candidates,
-                    count, count, null, "Choose " + (count == 1 ? "a card" : count + " cards") + " to discard"
-                    + forBuyback));
+    private CastRequest askPartObjects(GameData gameData, UUID playerId, Card face, CastRequest request,
+                                       CostCandidates question, String unpayable) {
+        if (question.cardZone() != null) {
+            return askCostCards(gameData, playerId, face, request, question);
         }
-        SacrificePermanentCost sacrifice = count > 1
-                ? SacrificePermanentCost.of(count, buyback.sacrificePredicate(), buyback.sacrificeDescription())
-                : new SacrificePermanentCost(buyback.sacrificePredicate(), buyback.sacrificeDescription());
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, sacrifice);
+        List<UUID> candidates = question.permanents();
+        int count = question.minimum();
+        CostKey key = question.key();
         if (candidates.size() < count) {
-            throw new IllegalStateException("The buyback of " + face.getName() + " can't be paid");
+            throw new IllegalStateException(unpayable);
         }
         if (candidates.size() == count) {
             return request.toBuilder().pay(CostPayment.permanents(key, candidates)).build();
         }
-        CastRequest asked = request;
-        throw new CastStepStop(asked, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
-                candidates, count, new MultiPermanentChoiceContext.CastStepCosts(cast, key, count),
-                "Choose " + buyback.sacrificeDescription() + " to sacrifice" + forBuyback));
-    }
-
-    /**
-     * Names or asks the objects {@code escalate}, the escalate or entwine cost of {@code face} keyed {@code key}, takes
-     * for the modes the cast {@code request} chose (CR 702.42a, 702.120a, 601.2h): a card of its caster's hand to
-     * discard, a permanent to tap, or the permanents to sacrifice, for each payment owed. A mana cost, or no payment
-     * owed, takes none: its mana is paid with the spell's. Every object that could pay it is named unasked when the
-     * payments take them all.
-     *
-     * @return the request with the objects named, or as it was
-     * @throws CastStepStop when its caster is asked
-     * @throws IllegalStateException when the cost can't be paid
-     */
-    private CastRequest announceEscalate(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                         CastRequest request, CostKey key, EscalateCost escalate) {
-        int payments = additionalSpellCostService.escalatePayments(face, escalate,
-                additionalSpellCostService.countChosenModes(face, request.xValue()));
-        if (payments == 0 || escalate.manaCost() != null) {
-            return request;
-        }
-        String to = " to " + escalate.verb() + " " + face.getName() + ".";
-        if (escalate.discards()) {
-            return askCostCards(gameData, playerId, face, request, key, new CardCostQuestion(Zone.HAND,
-                    additionalSpellCostService.costCardCandidates(gameData, playerId, physicalCard.getId(),
-                            escalate.perModeCost()), payments, payments, null,
-                    "Choose " + payments + " " + cards(payments) + " to discard" + to));
-        }
-        int required = escalate.permanentsPerPayment() * payments;
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
-                escalate.perModeCost());
-        if (candidates.size() < required) {
-            throw new IllegalStateException("The " + escalate.verb() + " cost of " + face.getName()
-                    + " can't be paid");
-        }
-        if (candidates.size() == required) {
-            return request.toBuilder().pay(CostPayment.permanents(key, candidates)).build();
-        }
-        String prompt = "Choose " + required + " " + (required == 1 ? "permanent" : "permanents") + " to "
-                + (escalate.sacrifices() ? "sacrifice" : "tap") + to;
         throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
-                candidates, required, new MultiPermanentChoiceContext.CastStepCosts(cast, key, required), prompt));
+                candidates, count, new MultiPermanentChoiceContext.CastStepCosts(cast, key, count),
+                question.prompt()));
     }
 
     /**
@@ -2172,10 +1873,11 @@ public class CastAnnouncer {
 
     /**
      * Announces what {@code face}'s additional costs that take no object choose, as the costs step's first questions
-     * (CR 601.2b): the creature type "choose a creature type" names, every creature type offered, those most common
-     * among the creatures on the battlefield first; and the creature its caster controls or warped creature card they
-     * own in exile a cost chooses, or the card an opponent owns in exile it puts into that player's graveyard, each
-     * named unasked when it is the only one. Each is kept on the request, not as a payment.
+     * (CR 601.2b, {@link CastCostQuestions#costChoices}): the creature type "choose a creature type" names, every
+     * creature type offered, those most common among the creatures on the battlefield first; and the creature its
+     * caster controls or warped creature card they own in exile a cost chooses, or the card an opponent owns in exile
+     * it puts into that player's graveyard, each named unasked when it is the only one. Each is kept on the request,
+     * not as a payment.
      *
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when no object could be chosen
@@ -2184,18 +1886,20 @@ public class CastAnnouncer {
         List<CostEffect> costs = face.getCastingCosts();
         for (int position = 0; position < costs.size(); position++) {
             CostEffect cost = costs.get(position);
+            CostKey key = CostKey.additional(position);
             if (cost instanceof ChooseCreatureTypeCost && request.beholdChosenSubtype() == null) {
-                askCreatureType(gameData, playerId, face, request, CostKey.additional(position),
-                        creatureTypesByCount(gameData), false, "Choose a creature type to cast " + face.getName()
-                                + ".");
+                askCreatureType(gameData, playerId, face, request, key,
+                        castCostQuestions.creatureTypesByCount(gameData), false,
+                        "Choose a creature type to cast " + face.getName() + ".");
             }
             if (!(cost instanceof ChooseCreatureOrWarpedCardCost
                     || cost instanceof PutOpponentOwnedExiledCardIntoGraveyardCost)
                     || request.chosenAdditionalCostObjectId() != null) {
                 continue;
             }
-            List<UUID> permanents = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
-            List<UUID> exiled = additionalSpellCostService.costExiledCardCandidates(gameData, playerId, cost);
+            CostCandidates question = castCostQuestions.chosenObject(gameData, playerId, face, key, cost);
+            List<UUID> permanents = question.permanents();
+            List<UUID> exiled = question.exiledCards();
             if (permanents.isEmpty() && exiled.isEmpty()) {
                 throw new IllegalStateException("The additional cost of " + face.getName() + " can't be paid");
             }
@@ -2204,22 +1908,16 @@ public class CastAnnouncer {
                         : permanents.getFirst()).build();
                 continue;
             }
-            CostKey key = CostKey.additional(position);
-            String prompt = cost instanceof ChooseCreatureOrWarpedCardCost
-                    ? "Choose a creature you control or a warped creature card you own in exile to cast "
-                    + face.getName() + "."
-                    : "Choose a card an opponent owns in exile to put into its owner's graveyard to cast "
-                    + face.getName() + ".";
             throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
                     permanents, exiled, 1, new MultiPermanentChoiceContext.CastStepCosts(cast, key, 1, false, 0,
-                            true), prompt));
+                            true), question.prompt()));
         }
         return request;
     }
 
     /**
-     * Names or asks what {@code cost}, keyed {@code key}, takes or chooses for the cast {@code request} of
-     * {@code face} ({@link #asksChosenObjects}):
+     * Names or asks what {@code cost}, keyed {@code key}, takes or chooses for {@code cast}
+     * ({@link #asksChosenObjects}), from the objects {@link CastCostQuestions#choosingCost} offers:
      * <ul>
      *   <li>casualty: a creature with the power it names, or X announced, or greater to sacrifice, or none
      *       (CR 702.153a);</li>
@@ -2241,128 +1939,69 @@ public class CastAnnouncer {
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when the cost can't be paid
      */
-    private CastRequest announceChoosingCost(GameData gameData, UUID playerId, Zone zone, Card physicalCard,
-                                             Card face, CastRequest request, CostKey key, CostEffect cost,
-                                             boolean paysManaCost, String xPrice) {
-        String to = " to cast " + face.getName() + ".";
+    private CastRequest announceChoosingCost(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
+                                             CostKey key, CostEffect cost) {
+        Card face = cast.face();
+        CastRequest request = cast.request();
         boolean allModesCost = cost.equals(allModesCost(face));
         if (allModesCost && !choosesEveryMode(face, request)) {
             return request.toBuilder().announce(key).build();
         }
         switch (cost) {
-            case CasualtyCost casualty -> {
-                int power = casualty.powerAtLeastChosenX() ? announcedX(physicalCard, face, request)
-                        : casualty.minimumPower();
-                List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
-                        casualty).stream().filter(id -> totalPower(gameData, List.of(id)) >= power).toList();
-                return askCostObjects(gameData, playerId, request, key, candidates, List.of(), 0, 1, 0,
-                        "You may choose a creature with power " + power + " or greater to sacrifice for casualty"
-                                + to);
-            }
             case TeamworkCost teamwork -> {
-                List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
-                        teamwork);
-                if (totalPower(gameData, candidates) < teamwork.requiredPower()) {
+                CostCandidates question = castCostQuestions.choosingCost(gameData, playerId, cast, key, teamwork);
+                if (castCostQuestions.totalPower(gameData, question.permanents()) < teamwork.requiredPower()) {
                     if (allModesCost) {
                         throw new IllegalStateException("The additional cost of " + face.getName()
                                 + " can't be paid");
                     }
                     return request.toBuilder().announce(key).build();
                 }
-                return askCostObjects(gameData, playerId, request, key, candidates, List.of(), allModesCost ? 1 : 0,
-                        Integer.MAX_VALUE, teamwork.requiredPower(), (allModesCost ? "Choose" : "You may choose")
-                                + " untapped creatures with total power " + teamwork.requiredPower()
-                                + " or greater to tap for teamwork" + to);
+                return askCostObjects(gameData, playerId, request, question);
             }
             case WaterbendCost waterbend -> {
-                return announceWaterbend(gameData, playerId, physicalCard, face, request, key, waterbend,
-                        paysManaCost, xPrice);
+                return announceWaterbend(gameData, playerId, cast, key, waterbend);
             }
-            case BeholdCost behold when behold.chosenCreatureType() -> {
-                if (request.beholdChosenSubtype() == null) {
-                    List<CardSubtype> types = creatureTypesByCount(gameData).stream()
-                            .filter(type -> additionalSpellCostService.creatureBeholdCandidates(gameData, playerId,
-                                    physicalCard.getId(), type).size() >= behold.count())
-                            .toList();
-                    if (types.isEmpty()) {
-                        if (!behold.optional()) {
-                            throw new IllegalStateException("The additional cost of " + face.getName()
-                                    + " can't be paid");
-                        }
-                        return request.toBuilder().announce(key).build();
+            case BeholdCost behold when behold.chosenCreatureType() && request.beholdChosenSubtype() == null -> {
+                List<CardSubtype> types = castCostQuestions.beholdCreatureTypes(gameData, playerId,
+                        cast.physicalCard().getId(), behold.count());
+                if (types.isEmpty()) {
+                    if (!behold.optional()) {
+                        throw new IllegalStateException("The additional cost of " + face.getName()
+                                + " can't be paid");
                     }
-                    askCreatureType(gameData, playerId, face, request, key, types, behold.optional(),
-                            (behold.optional() ? "You may choose" : "Choose") + " a creature type and behold "
-                                    + behold.count() + " creatures of that type" + to);
+                    return request.toBuilder().announce(key).build();
                 }
-                List<UUID> candidates = additionalSpellCostService.creatureBeholdCandidates(gameData, playerId,
-                        physicalCard.getId(), request.beholdChosenSubtype());
-                List<UUID> permanents = candidates.stream()
-                        .filter(id -> gameQueryService.findPermanentById(gameData, id) != null).toList();
-                List<UUID> cards = candidates.stream().filter(id -> !permanents.contains(id)).toList();
-                return askCostObjects(gameData, playerId, request, key, permanents, cards, behold.count(),
-                        behold.count(), 0, "Choose " + behold.count() + " " + request.beholdChosenSubtype().name()
-                                + " creatures you control or creature cards in your hand to behold" + to);
-            }
-            case BeholdCost behold -> {
-                if (!behold.optional() && zone != Zone.GRAVEYARD) {
-                    // A behold paid only as part of flashback's cost (CR 702.34a).
-                    return request;
-                }
-                List<UUID> permanents = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
-                        behold);
-                List<UUID> cards = additionalSpellCostService.costCardCandidates(gameData, playerId,
-                        physicalCard.getId(), behold).stream().map(Card::getId).toList();
-                boolean mayDecline = behold.optional() && (behold.alternativeManaCost() == null
-                        || manaSidePayable(gameData, playerId, zone, physicalCard, face, request,
-                        new PayManaCost(behold.alternativeManaCost())));
-                String subtype = behold.subtype().name();
-                return askCostObjects(gameData, playerId, request, key, permanents, cards,
-                        mayDecline ? 0 : behold.count(), behold.count(), 0,
-                        (mayDecline ? "You may choose " : "Choose ") + behold.count() + " " + subtype
-                                + (behold.count() == 1 ? " permanent or card" : " permanents or cards")
-                                + " you control or hold to behold"
-                                + (behold.alternativeManaCost() != null ? ", or pay " + behold.alternativeManaCost()
-                                : "") + to);
-            }
-            case ChooseCreatureOrRevealCreatureCardCost reveal -> {
-                List<UUID> permanents = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
-                        reveal);
-                List<UUID> cards = additionalSpellCostService.costCardCandidates(gameData, playerId,
-                        physicalCard.getId(), reveal).stream().map(Card::getId).toList();
-                return askCostObjects(gameData, playerId, request, key, permanents, cards, 1, 1, 0,
-                        "Choose a creature you control or a creature card in your hand to reveal" + to);
-            }
-            case PutCounterOnControlledCreatureCost counters -> {
-                List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
-                        counters);
-                return askCostObjects(gameData, playerId, request, key, candidates, List.of(), 1, 1, 0,
-                        "Choose a creature you control to put the counters on" + to);
+                askCreatureType(gameData, playerId, face, request, key, types, behold.optional(),
+                        (behold.optional() ? "You may choose" : "Choose") + " a creature type and behold "
+                                + behold.count() + " creatures of that type to cast " + face.getName() + ".");
+                return request;
             }
             default -> {
-                return request;
+                CostCandidates question = castCostQuestions.choosingCost(gameData, playerId, cast, key, cost);
+                return question == null ? request : askCostObjects(gameData, playerId, request, question);
             }
         }
     }
 
     /**
-     * Names or asks the permanents a waterbend cost, keyed {@code key}, taps for the cast {@code request} of
-     * {@code face} (CR 701.67a): an optional one its caster could pay is first asked whether it is paid
-     * ({@link CastRequest#waterbendPaid}), one they couldn't is declined; one paid taps up to as many untapped
-     * artifacts and creatures as its generic mana, each paying for {1} of it alone (CR 701.67b), at least as many as
-     * their mana and mana abilities leave unpaid beside the rest of the cast's cost (CR 601.2h).
+     * Names or asks the permanents a waterbend cost, keyed {@code key}, taps for {@code cast} (CR 701.67a): an
+     * optional one its caster could pay is first asked whether it is paid ({@link CastRequest#waterbendPaid}), one
+     * they couldn't is declined; one paid taps up to as many untapped artifacts and creatures as its generic mana, each
+     * paying for {1} of it alone (CR 701.67b), at least as many as their mana and mana abilities leave unpaid beside
+     * the rest of the cast's cost (CR 601.2h).
      *
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when a waterbend that must be paid can't be
      */
-    private CastRequest announceWaterbend(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                         CastRequest request, CostKey key, WaterbendCost waterbend,
-                                         boolean paysManaCost, String xPrice) {
-        int amount = waterbend.effectiveAmount(announcedX(physicalCard, face, request));
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend);
-        int most = Math.min(amount, candidates.size());
-        int least = reductionNeeded(gameData, playerId, physicalCard, face, request, paysManaCost, xPrice,
-                "{" + amount + "}", most);
+    private CastRequest announceWaterbend(GameData gameData, UUID playerId, CastCostQuestions.Cast cast, CostKey key,
+                                          WaterbendCost waterbend) {
+        Card face = cast.face();
+        CastRequest request = cast.request();
+        CostCandidates question = castCostQuestions.choosingCost(gameData, playerId, cast, key, waterbend);
+        int amount = waterbend.effectiveAmount(announcedX(cast.physicalCard(), face, request));
+        int most = question.maximum();
+        int least = question.minimum();
         if (waterbend.optional() && !Boolean.TRUE.equals(request.waterbendPaid())) {
             if (Boolean.FALSE.equals(request.waterbendPaid()) || least > most) {
                 return request.toBuilder().waterbendPaid(false).announce(key).build();
@@ -2373,43 +2012,43 @@ public class CastAnnouncer {
             List<String> options = new ArrayList<>(answers.keySet());
             answers.put(ChoiceContext.CastStepChoice.COST_POSITION, key.part());
             answers.put(ChoiceContext.CastStepChoice.COST_QUESTION, ChoiceContext.CastStepChoice.WATERBEND);
-            throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+            throw new CastStepStop(request, stopped -> interactionHandlerRegistry.begin(gameData,
                     new PendingInteraction.ColorChoice(playerId, null, null,
-                            new ChoiceContext.CastStepChoice(cast, CastStep.COSTS, face, answers, List.of()),
+                            new ChoiceContext.CastStepChoice(stopped, CastStep.COSTS, face, answers, List.of()),
                             options, "Waterbend {" + amount + "} to cast " + face.getName() + "?")));
         }
         if (least > most) {
             throw new IllegalStateException("The waterbend cost of " + face.getName() + " can't be paid");
         }
-        CastRequest named = askCostObjects(gameData, playerId, request, key, candidates, List.of(), least, most, 0,
-                "Choose up to " + most + " untapped artifacts and creatures to tap, each paying for {1} of waterbend {"
-                        + amount + "}, to cast " + face.getName() + ".");
+        CastRequest named = askCostObjects(gameData, playerId, request, question);
         return named.toBuilder().announce(key).build();
     }
 
     /**
-     * Names or asks the objects a cost keyed {@code key} takes or chooses among {@code permanents} and {@code cards}
-     * (cards of its caster's hand, or in exile for a chosen object): at least {@code minimum} and at most
-     * {@code maximum}, with a total power of at least {@code minimumTotalPower} when any are chosen. A cost no set of
-     * them could pay fails the cast; one that takes none at most is left as it is; one whose only legal answer takes
-     * every object offered names them unasked; otherwise the cast stops to ask, the answer taken by
-     * {@link CastSessionService#answerCosts}.
+     * Names or asks the objects {@code question} says a cost takes or chooses among its permanents and cards (cards of
+     * its caster's hand, or in exile for a chosen object): at least its minimum and at most its maximum, with a total
+     * power of at least its minimum total power when any are chosen. A cost no set of them could pay fails the cast;
+     * one that takes none at most is left as it is; one whose only legal answer takes every object offered names them
+     * unasked; otherwise the cast stops to ask, the answer taken by {@link CastSessionService#answerCosts}.
      *
      * @return the request with the objects named, or as it was
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when the cost can't be paid
      */
-    private CastRequest askCostObjects(GameData gameData, UUID playerId, CastRequest request, CostKey key,
-                                       List<UUID> permanents, List<UUID> cards, int minimum, int maximum,
-                                       int minimumTotalPower, String prompt) {
+    private CastRequest askCostObjects(GameData gameData, UUID playerId, CastRequest request,
+                                       CostCandidates question) {
+        List<UUID> permanents = question.permanents();
+        List<UUID> cards = question.cardIds();
+        int minimum = question.minimum();
         int available = permanents.size() + cards.size();
         if (available < minimum) {
             throw new IllegalStateException("The additional cost can't be paid");
         }
-        int most = Math.min(maximum, available);
+        int most = Math.min(question.maximum(), available);
         if (most == 0) {
             return request;
         }
+        CostKey key = question.key();
         if (minimum == available) {
             List<UUID> all = new ArrayList<>(permanents);
             all.addAll(cards);
@@ -2417,7 +2056,7 @@ public class CastAnnouncer {
         }
         throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
                 permanents, cards, most, new MultiPermanentChoiceContext.CastStepCosts(cast, key, minimum, false,
-                        minimumTotalPower, false), prompt));
+                        question.minimumTotalPower(), false), question.prompt()));
     }
 
     /**
@@ -2478,27 +2117,6 @@ public class CastAnnouncer {
     }
 
     /**
-     * Every creature type, those of the most creatures on the battlefield first, then in their order: what a creature
-     * type choice offers.
-     */
-    private List<CardSubtype> creatureTypesByCount(GameData gameData) {
-        List<Permanent> creatures = gameData.playerBattlefields.values().stream().flatMap(List::stream)
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent)).toList();
-        Map<CardSubtype, Long> counts = new LinkedHashMap<>();
-        for (CardSubtype type : CardSubtype.values()) {
-            if (!gameQueryService.isCreatureSubtype(type)) {
-                continue;
-            }
-            var hasType = new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(type);
-            counts.put(type, creatures.stream().filter(permanent -> predicateEvaluationService
-                    .matchesPermanentPredicate(gameData, permanent, hasType)).count());
-        }
-        return counts.entrySet().stream()
-                .sorted(Map.Entry.<CardSubtype, Long>comparingByValue().reversed())
-                .map(Map.Entry::getKey).toList();
-    }
-
-    /**
      * {@code cast}'s request with the answer {@code answer} to a costs step question of the kind {@code question} for
      * the cost at {@code position}: whether an optional waterbend is paid, 1 paying it
      * ({@link ChoiceContext.CastStepChoice#WATERBEND}); or the creature type a cost chooses by its ordinal,
@@ -2536,110 +2154,24 @@ public class CastAnnouncer {
     }
 
     /**
-     * The question for the cards {@code cost} takes for the cast {@code request} of {@code face} from {@code zone}, or
-     * {@code null} when it takes none: an exact number of graveyard cards; X of them, X announced by now (CR 107.3a);
-     * any number up to its bound, at least as many as its caster's mana leaves unpaid at the reduction each gives
-     * (CR 601.2h); evidence of the total mana value it names, or of its targets' (CR 701.59a), which optional evidence
-     * may decline; N or X hand cards to discard, a random discard naming none; any number of hand cards to exile, at
-     * least as many as the mana leaves unpaid. A graveyard cost that applies only to a cast from a graveyard applies to
-     * no other.
-     */
-    private CardCostQuestion cardCostQuestion(GameData gameData, UUID playerId, Zone zone, Card physicalCard,
-                                              Card face, CastRequest request, CostEffect cost, boolean paysManaCost,
-                                              String xPrice) {
-        List<Card> candidates = additionalSpellCostService.costCardCandidates(gameData, playerId,
-                physicalCard.getId(), cost);
-        String to = " to cast " + face.getName() + ".";
-        int x = announcedX(physicalCard, face, request);
-        return switch (cost) {
-            case ExileCardsFromGraveyardCost exile when exile.onlyFromGraveyard() && zone != Zone.GRAVEYARD -> null;
-            case ExileCardsFromGraveyardCost exile when exile.xForm() -> new CardCostQuestion(Zone.GRAVEYARD,
-                    candidates, x, x, null, "Choose " + x + " " + cards(x) + " to exile from your graveyard" + to);
-            case ExileCardsFromGraveyardCost exile when exile.anyNumberForm() -> {
-                int least = leastCardsReducing(gameData, playerId, physicalCard, face, request, paysManaCost, xPrice,
-                        Math.min(exile.maxCards(), candidates.size()), exile.genericReductionPerCard());
-                yield new CardCostQuestion(Zone.GRAVEYARD, candidates, least, exile.maxCards(), null,
-                        (least > 0 ? "Choose at least " + least : "You may choose")
-                                + " cards to exile from your graveyard, each reducing the cost by {"
-                                + exile.genericReductionPerCard() + "}" + to);
-            }
-            case ExileCardsFromGraveyardCost exile -> new CardCostQuestion(Zone.GRAVEYARD, candidates,
-                    exile.count(), exile.count(), null,
-                    "Choose " + exile.count() + " " + cards(exile.count()) + " to exile from your graveyard" + to);
-            case CollectEvidenceCost evidence -> {
-                int total = additionalSpellCostService.resolveCollectEvidenceMinimumManaValue(gameData, evidence,
-                        request.targetId(), request.targetIds());
-                yield new CardCostQuestion(Zone.GRAVEYARD, candidates, evidence.optional() || total == 0 ? 0 : 1,
-                        Integer.MAX_VALUE, total, (evidence.optional() ? "You may collect evidence " : "Collect evidence ")
-                        + total + ": choose cards with total mana value " + total
-                        + " or greater to exile from your graveyard" + to);
-            }
-            case DiscardCardTypeCost discard -> new CardCostQuestion(Zone.HAND, candidates, discard.count(),
-                    discard.count(), null, "Choose " + discard.count() + " " + cards(discard.count())
-                    + " to discard" + to);
-            case DiscardXCardsCost discard when discard.randomSelection() -> null;
-            case DiscardXCardsCost ignored -> new CardCostQuestion(Zone.HAND, candidates, x, x, null,
-                    "Choose " + x + " " + cards(x) + " to discard" + to);
-            case ExileCardFromHandCost exile -> {
-                int least = leastCardsReducing(gameData, playerId, physicalCard, face, request, paysManaCost, xPrice,
-                        candidates.size(), exile.genericReductionPerCard());
-                yield new CardCostQuestion(Zone.HAND, candidates, least, Integer.MAX_VALUE, null,
-                        (least > 0 ? "Choose at least " + least : "You may choose")
-                                + " cards to exile from your hand, each reducing the cost by {"
-                                + exile.genericReductionPerCard() + "}" + to);
-            }
-            default -> null;
-        };
-    }
-
-    /**
-     * The question for the cards the payments of a repeatable additional cost the cast announced take, {@code part}:
-     * as many graveyard cards to exile, or hand cards to discard, as each payment takes times its payments
-     * (CR 702.157a).
-     */
-    private CardCostQuestion repeatedCardsQuestion(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                                   CastCosts.PayableCost part) {
-        boolean graveyard = part.graveyardCards() != com.github.laxika.magicalvibes.model.Takes.NONE;
-        List<Card> candidates = (graveyard ? gameData.playerGraveyards : gameData.playerHands)
-                .getOrDefault(playerId, List.of()).stream()
-                .filter(card -> !card.getId().equals(physicalCard.getId())).toList();
-        int count = part.count();
-        return new CardCostQuestion(graveyard ? Zone.GRAVEYARD : Zone.HAND, candidates, count, count, null,
-                "Choose " + count + " " + cards(count) + " to " + (graveyard ? "exile from your graveyard"
-                        : "discard") + " to cast " + face.getName() + ".");
-    }
-
-    /**
-     * The fewest of up to {@code most} cards, each taking {@code reductionPerCard} generic mana off the cast's total
-     * cost, its caster must exile for their mana and mana abilities to pay the rest (CR 601.2h).
-     */
-    private int leastCardsReducing(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                   CastRequest request, boolean paysManaCost, String xPrice, int most,
-                                   int reductionPerCard) {
-        if (most <= 0 || reductionPerCard <= 0) {
-            return 0;
-        }
-        int least = leastGenericReduction(gameData, playerId, physicalCard, face, request, paysManaCost, xPrice,
-                most * reductionPerCard);
-        return Math.min(most, (least + reductionPerCard - 1) / reductionPerCard);
-    }
-
-    /**
-     * Names or asks the cards {@code question} says the cost keyed {@code key} takes: a cost no set of the cards
-     * offered could pay fails the cast, but for one that may take none, which is left unpaid (evidence its caster
-     * can't collect can't be chosen, CR 701.59b); a cost that takes every card offered names them unasked; otherwise
-     * the cast stops to ask, with a choice of the cards whose answer {@link CastSessionService#answerCostCards} takes.
+     * Names or asks the cards {@code question} says a cost takes, of its caster's graveyard or hand: a cost no set of
+     * the cards offered could pay fails the cast, but for one that may take none, which is left unpaid (evidence its
+     * caster can't collect can't be chosen, CR 701.59b); a cost that takes every card offered names them unasked;
+     * otherwise the cast stops to ask, with a choice of the cards whose answer
+     * {@link CastSessionService#answerCostCards} takes.
      *
      * @return the request with the cards named, or as it was
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when the cost can't be paid
      */
-    private CastRequest askCostCards(GameData gameData, UUID playerId, Card face, CastRequest request, CostKey key,
-                                     CardCostQuestion question) {
-        List<Card> candidates = question.candidates();
-        boolean evidence = question.minimumTotal() != null;
+    private CastRequest askCostCards(GameData gameData, UUID playerId, Card face, CastRequest request,
+                                     CostCandidates question) {
+        List<Card> candidates = question.cards();
+        CostKey key = question.key();
+        Zone zone = question.cardZone();
+        boolean evidence = question.minimumTotalManaValue() != null;
         boolean payable = evidence
-                ? candidates.stream().mapToInt(gameData::manaValueOf).sum() >= question.minimumTotal()
+                ? candidates.stream().mapToInt(gameData::manaValueOf).sum() >= question.minimumTotalManaValue()
                 : candidates.size() >= question.minimum();
         if (!payable) {
             if (question.minimum() == 0) {
@@ -2654,16 +2186,17 @@ public class CastAnnouncer {
         if (!evidence && question.minimum() == candidates.size()) {
             List<Integer> all = new ArrayList<>();
             for (int i = 0; i < candidates.size(); i++) {
-                all.add(zoneIndexOf(gameData, playerId, question.zone(), candidates.get(i)));
+                all.add(zoneIndexOf(gameData, playerId, zone, candidates.get(i)));
             }
-            return request.toBuilder().pay(question.zone() == Zone.HAND ? CostPayment.handCards(key, all)
+            return request.toBuilder().pay(zone == Zone.HAND ? CostPayment.handCards(key, all)
                     : CostPayment.graveyardCards(key, all)).build();
         }
         throw new CastStepStop(request, cast -> {
             gameData.graveyardTargetOperation.castCostCards =
-                    new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.COSTS, question.zone());
+                    new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.COSTS, zone);
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(playerId,
-                    candidates, most, question.prompt(), question.minimum(), question.minimumTotal(), null, null));
+                    candidates, most, question.prompt(), question.minimum(), question.minimumTotalManaValue(), null,
+                    null));
         });
     }
 
@@ -2674,50 +2207,32 @@ public class CastAnnouncer {
     }
 
     /**
-     * Names or asks how the cast pays {@code forage}, the side keyed {@code key} of an "[A] or [B]" cost: exiling three
-     * cards of its caster's graveyard or sacrificing a Food (CR 701.61a). A way that alone could be taken is asked
-     * alone, a Food or the three cards named unasked when they are the only ones; with both, one choice offers the
-     * Foods and the graveyard cards, answered by {@link CastSessionService#answerCosts}.
+     * Names or asks how the cast pays a forage, from the Foods and graveyard cards {@code question} offers
+     * (CR 701.61a): a way that alone could be taken is asked alone, a Food or the three cards named unasked when they
+     * are the only ones; with both, one choice offers the Foods and the graveyard cards, answered by
+     * {@link CastSessionService#answerCosts}.
      *
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when neither way could be taken
      */
-    private CastRequest announceForage(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                       CastRequest request, CostKey key, ForageCost forage) {
-        List<UUID> foods = castPayability.foodCandidates(gameData, playerId, forage);
-        List<Card> cards = additionalSpellCostService.costCardCandidates(gameData, playerId, physicalCard.getId(),
-                forage);
-        int count = ForageCost.GRAVEYARD_CARD_COUNT;
-        String to = " to forage for " + face.getName() + ".";
+    private CastRequest announceForage(GameData gameData, UUID playerId, Card face, CastRequest request,
+                                       CostCandidates question) {
+        List<UUID> foods = question.permanents();
+        CostKey key = question.key();
         if (foods.isEmpty()) {
-            return askCostCards(gameData, playerId, face, request, key, new CardCostQuestion(Zone.GRAVEYARD, cards,
-                    count, count, null, "Choose " + count + " cards to exile from your graveyard" + to));
+            return askCostCards(gameData, playerId, face, request, question);
         }
-        if (cards.size() < count) {
+        if (question.cards().isEmpty()) {
             if (foods.size() == 1) {
                 return request.toBuilder().pay(CostPayment.permanents(key, foods)).build();
             }
             throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
-                    foods, 1, new MultiPermanentChoiceContext.CastStepCosts(cast, key, 1), "Choose a Food to sacrifice"
-                            + to));
+                    foods, 1, new MultiPermanentChoiceContext.CastStepCosts(cast, key, 1), question.prompt()));
         }
-        List<UUID> cardIds = cards.stream().map(Card::getId).toList();
+        List<UUID> cardIds = question.cardIds();
         throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
-                foods, cardIds, count, new MultiPermanentChoiceContext.CastStepCosts(cast, key, 1, true),
-                "Choose a Food to sacrifice, or " + count + " cards to exile from your graveyard" + to));
-    }
-
-    private static String cards(int count) {
-        return count == 1 ? "card" : "cards";
-    }
-
-    /**
-     * A costs step question for cards: at least {@code minimum} and at most {@code maximum} of the {@code candidates}
-     * in its caster's graveyard or hand ({@code zone}), with a total mana value of at least {@code minimumTotal} when
-     * that isn't {@code null} (evidence), asked with {@code prompt}.
-     */
-    private record CardCostQuestion(Zone zone, List<Card> candidates, int minimum, int maximum, Integer minimumTotal,
-                                    String prompt) {
+                foods, cardIds, question.maximum(), new MultiPermanentChoiceContext.CastStepCosts(cast, key, 1, true),
+                question.prompt()));
     }
 
     /**
@@ -2742,71 +2257,6 @@ public class CastAnnouncer {
             case ExilePermanentCost ignored -> true;
             default -> false;
         };
-    }
-
-    /**
-     * How many of the {@code available} permanents that could pay {@code cost} the costs step takes, and its prompt: an
-     * exact count, any number (at least as many creatures tapped to pay for {1} each as its caster's mana leaves
-     * unpaid, CR 601.2h), half the permanents its filter matches rounded up, or none for a cost that may be declined.
-     */
-    private CostObjectQuestion costObjectQuestion(GameData gameData, UUID playerId, Card physicalCard, Card face,
-                                                  CastRequest request, CostEffect cost, int available,
-                                                  boolean paysManaCost, String xPrice) {
-        String to = " to cast " + face.getName() + ".";
-        return switch (cost) {
-            case SacrificePermanentCost sacrifice when sacrifice.halfForm() -> {
-                int required = sacrifice.halfOf((int) gameData.playerBattlefields.getOrDefault(playerId, List.of())
-                        .stream().filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(gameData,
-                                permanent, sacrifice.filter())).count());
-                yield new CostObjectQuestion(required, required,
-                        "Choose " + required + " " + permanents(sacrifice.description()) + " to sacrifice" + to);
-            }
-            case SacrificePermanentCost sacrifice when sacrifice.anyNumberForm() -> new CostObjectQuestion(0,
-                    sacrifice.count(), "Choose any number of " + permanents(sacrifice.description())
-                    + " to sacrifice" + to);
-            case SacrificePermanentCost sacrifice when sacrifice.optional() -> new CostObjectQuestion(0, 1,
-                    "You may choose " + permanent(sacrifice.description()) + " to sacrifice" + to);
-            case SacrificePermanentCost sacrifice -> new CostObjectQuestion(sacrifice.count(), sacrifice.count(),
-                    "Choose " + sacrifice.count() + " " + permanents(sacrifice.description()) + " to sacrifice" + to);
-            case TapMultiplePermanentsCost tap -> {
-                int count = ((Fixed) tap.count()).value();
-                yield new CostObjectQuestion(count, count, "Choose " + count + " untapped "
-                        + (count == 1 ? "permanent" : "permanents") + " to tap" + to);
-            }
-            case TapAnyNumberOfPermanentsCost ignored -> new CostObjectQuestion(0, Integer.MAX_VALUE,
-                    "Choose any number of untapped permanents to tap" + to);
-            case TapCreaturesForManaCost ignored -> {
-                int least = leastGenericReduction(gameData, playerId, physicalCard, face, request, paysManaCost,
-                        xPrice, available);
-                yield new CostObjectQuestion(least, Integer.MAX_VALUE,
-                        "Choose untapped creatures to tap, each paying for {1}" + to);
-            }
-            case ReturnPermanentToHandCost returned when returned.anyNumber() -> new CostObjectQuestion(0,
-                    Integer.MAX_VALUE, "Choose any number of permanents to return to their owner's hand" + to);
-            case ReturnPermanentToHandCost ignored -> new CostObjectQuestion(1, 1,
-                    "Choose a permanent to return to its owner's hand" + to);
-            case PutCounterOnControlledCreatureCost counters -> new CostObjectQuestion(counters.optional() ? 0 : 1,
-                    1, (counters.optional() ? "You may choose" : "Choose")
-                    + " a creature you control to put the counters on" + to);
-            case ExilePermanentCost exile -> new CostObjectQuestion(1, 1,
-                    "Choose " + permanent(exile.description()) + " to exile" + to);
-            default -> throw new IllegalStateException("No permanents to ask for " + cost);
-        };
-    }
-
-    private static String permanents(String description) {
-        return description == null ? "permanents" : description;
-    }
-
-    private static String permanent(String description) {
-        return description == null ? "a permanent" : description;
-    }
-
-    /**
-     * A costs step question: at least {@code minimum} and at most {@code maximum} permanents, asked with
-     * {@code prompt}.
-     */
-    private record CostObjectQuestion(int minimum, int maximum, String prompt) {
     }
 
     /**
@@ -2917,8 +2367,8 @@ public class CastAnnouncer {
                 - Math.min(0, castingCostService.getCastCostModifier(gameData, playerId, face)
                 + (ownManaCost == null ? 0 : ownManaCost.getGenericCost()));
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(paid).canPay(potential, spendContext(gameData, playerId, potential, face, kicked,
-                source == null ? null : source.resolution()), 0, spellModifier + buybackModifier);
+        return new ManaCost(paid).canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
+                face, kicked, source == null ? null : source.resolution()), 0, spellModifier + buybackModifier);
     }
 
     /**
@@ -3102,8 +2552,8 @@ public class CastAnnouncer {
         String paid = paidMana(gameData, face, true, source, physicalCard.getId());
         int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(paid).canPay(potential, spendContext(gameData, playerId, potential, face, true,
-                source == null ? null : source.resolution()), 0, tax);
+        return new ManaCost(paid).canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
+                face, true, source == null ? null : source.resolution()), 0, tax);
     }
 
     /**
@@ -3121,8 +2571,8 @@ public class CastAnnouncer {
         int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone)
                 - (source == null || source.resolution() == null ? 0 : source.resolution().priceXReduction());
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(cost).calculateMaxX(potential, spendContext(gameData, playerId, potential, face, kicked,
-                source == null ? null : source.resolution()), tax);
+        return new ManaCost(cost).calculateMaxX(potential, castCostQuestions.spendContext(gameData, playerId,
+                potential, face, kicked, source == null ? null : source.resolution()), tax);
     }
 
     /**
@@ -3152,7 +2602,7 @@ public class CastAnnouncer {
                 + String.join("", repeatedPayments));
         int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        var context = spendContext(gameData, playerId, potential, face, true,
+        var context = castCostQuestions.spendContext(gameData, playerId, potential, face, true,
                 source == null ? null : source.resolution());
         if (!kicker.hasXColorRestriction()) {
             return cost.canPay(potential, context, 0, tax) ? cost.calculateMaxX(potential, context, tax) : -1;
@@ -3166,34 +2616,6 @@ public class CastAnnouncer {
             payable++;
         }
         return payable;
-    }
-
-    /**
-     * How {@code playerId} may spend the mana of {@code pool} on {@code face}, with mana spent as though it were mana
-     * of any type when the cast {@code resolution} makes says so (CR 609.4b); {@code resolution} {@code null} for a cast
-     * no effect makes.
-     */
-    private com.github.laxika.magicalvibes.model.ManaSpendContext spendContext(GameData gameData, UUID playerId,
-                                                                             ManaPool pool, Card face,
-                                                                             CastSource.ResolutionCast resolution) {
-        return spendContext(gameData, playerId, pool, face, false, resolution);
-    }
-
-    /**
-     * {@link #spendContext(GameData, UUID, ManaPool, Card, CastSource.ResolutionCast)} for {@code face} cast kicked
-     * when {@code kicked}, which mana spendable only on kicked spells may pay for.
-     */
-    private com.github.laxika.magicalvibes.model.ManaSpendContext spendContext(GameData gameData, UUID playerId,
-                                                                             ManaPool pool, Card face,
-                                                                             boolean kicked,
-                                                                             CastSource.ResolutionCast resolution) {
-        ManaPaidFor.Spell spell = ManaPaidFor.Spell.of(face, kicked, 0);
-        if (manaSpendRules == null || resolution == null || !resolution.anyManaType()) {
-            return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, spell);
-        }
-        return manaSpendRules.contextFor(gameData, playerId, pool, spell,
-                com.github.laxika.magicalvibes.model.ManaSpendPermissions.of(
-                        com.github.laxika.magicalvibes.model.AnyManaSpending.AS_THOUGH_ANY_COLOR));
     }
 
     /**

@@ -229,6 +229,47 @@ class GameActionAvailabilityServiceTest {
     }
 
     @Nested
+    @DisplayName("legalHandCasts")
+    class LegalHandCasts {
+
+        private Card creature(String name, String manaCost) {
+            Card card = new Card();
+            card.setName(name);
+            card.setType(CardType.CREATURE);
+            card.setManaCost(manaCost);
+            return card;
+        }
+
+        @Test
+        @DisplayName("Lists one cast of each hand card its caster's mana can pay, by its place in the hand")
+        void listsTheAffordableHandCards() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            Card affordable = creature("Affordable", "{G}");
+            gd.playerHands.get(player1Id).add(creature("Unaffordable", "{5}{G}"));
+            gd.playerHands.get(player1Id).add(affordable);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.legalHandCasts(gd, player1Id, player1Id, gd.playerManaPools.get(player1Id)))
+                    .singleElement().satisfies(option -> {
+                        assertThat(option.cardId()).isEqualTo(affordable.getId());
+                        assertThat(option.index()).isEqualTo(1);
+                        assertThat(option.zoneOwnerId()).isEqualTo(player1Id);
+                        assertThat(option.landPlay()).isFalse();
+                    });
+        }
+
+        @Test
+        @DisplayName("Lists nothing for a player who doesn't hold priority")
+        void emptyWithoutPriority() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player2Id);
+            gd.playerHands.get(player1Id).add(creature("Affordable", "{G}"));
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.legalHandCasts(gd, player1Id, player1Id, gd.playerManaPools.get(player1Id))).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("isCardPlayable — pure single-card query")
     class IsCardPlayableTests {
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
@@ -93,7 +94,9 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
+import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
@@ -131,6 +134,14 @@ public class CastingCostService {
     private final AmountEvaluationService amountEvaluationService;
     private final TargetPredicateEvaluationService targetPredicateEvaluationService;
     private final ManaSpendRules manaSpendRules;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private CastCosts castCosts;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private CastCostQuestions castCostQuestions;
 
     /**
      * All cost-modifying static effects currently on the battlefield, in the command zone, in
@@ -3538,5 +3549,93 @@ public class CastingCostService {
     /** @see AdditionalSpellCostService#validDiscardCostIndices */
     public List<Integer> validDiscardCostIndices(GameData gameData, UUID playerId, Card card) {
         return additionalSpellCostService.validDiscardCostIndices(gameData, playerId, card);
+    }
+
+    /**
+     * What each cost of {@code playerId}'s cast of the card {@code castCardId}, made with {@code choices} and X
+     * {@code xValue}, may take or choose, as the cast session would ask it ({@link CastCostQuestions}): one entry for
+     * each of its costs ({@link CastCosts#payableCosts}) that takes objects a player names, in that order, then the
+     * choices its additional costs make without a part of their own ({@link CastCostQuestions#costChoices}). The card
+     * is cast from the hand it is in, else from its caster's graveyard or command zone, as itself, its mana cost paid
+     * unless {@code choices} names an alternative cost. A pure read: it writes nothing to {@code gameData}.
+     *
+     * @throws IllegalArgumentException when the card is in none of those zones
+     */
+    public List<CostCandidates> costCandidates(GameData gameData, UUID playerId, UUID castCardId,
+                                               CastCosts.CastChoices choices, int xValue) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            CastCostQuestions.Cast cast = costingCast(gameData, playerId, castCardId, choices, xValue);
+            List<CostCandidates> candidates = new ArrayList<>();
+            for (CastCosts.PayableCost part : castCosts.payableCosts(gameData, playerId, cast.face(), choices)) {
+                CostCandidates question = castCostQuestions.candidates(gameData, playerId, cast, part);
+                if (question != null) {
+                    candidates.add(question);
+                }
+            }
+            candidates.addAll(castCostQuestions.costChoices(gameData, playerId, cast));
+            return List.copyOf(candidates);
+        });
+    }
+
+    /**
+     * What {@code part}, one cost of {@code playerId}'s cast of the card {@code castCardId} made with {@code choices}
+     * and X {@code xValue}, may take or choose ({@link #costCandidates(GameData, UUID, UUID, CastCosts.CastChoices,
+     * int)}), or {@code null} when it takes no object a player names. A pure read.
+     *
+     * @throws IllegalArgumentException when the card is in none of the zones a cast is judged from
+     */
+    public CostCandidates costCandidates(GameData gameData, UUID playerId, UUID castCardId,
+                                         CastCosts.PayableCost part, CastCosts.CastChoices choices, int xValue) {
+        return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.candidates(gameData, playerId,
+                costingCast(gameData, playerId, castCardId, choices, xValue), part));
+    }
+
+    /**
+     * The creatures {@code playerId}'s cast of the card {@code castCardId}, a spell with convoke, made with
+     * {@code choices} and X {@code xValue}, may tap for its total cost, with the fewest that pay it
+     * ({@link CastCostQuestions#convoke}); {@code null} when it taps none. A pure read.
+     *
+     * @throws IllegalArgumentException when the card is in none of the zones a cast is judged from
+     */
+    public CastCostQuestions.ConvokeCandidates convokeCandidates(GameData gameData, UUID playerId, UUID castCardId,
+                                                                 CastCosts.CastChoices choices, int xValue) {
+        return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.convoke(gameData, playerId,
+                costingCast(gameData, playerId, castCardId, choices, xValue), false));
+    }
+
+    /**
+     * The cast {@link CastCostQuestions} judges for {@code playerId}'s cast of the card {@code castCardId} with
+     * {@code choices} and X {@code xValue}: from the hand the card is in, else from their graveyard or command zone,
+     * as itself, paying its mana cost unless {@code choices} names an alternative cost.
+     */
+    private CastCostQuestions.Cast costingCast(GameData gameData, UUID playerId, UUID castCardId,
+                                               CastCosts.CastChoices choices, int xValue) {
+        Zone zone = null;
+        Card card = null;
+        for (List<Card> hand : gameData.playerHands.values()) {
+            card = hand.stream().filter(candidate -> candidate.getId().equals(castCardId)).findFirst().orElse(null);
+            if (card != null) {
+                zone = Zone.HAND;
+                break;
+            }
+        }
+        if (card == null) {
+            card = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(candidate -> candidate.getId().equals(castCardId)).findFirst().orElse(null);
+            zone = Zone.GRAVEYARD;
+        }
+        if (card == null) {
+            card = gameData.playerCommandZones.getOrDefault(playerId, List.of()).stream()
+                    .filter(candidate -> candidate.getId().equals(castCardId)).findFirst().orElse(null);
+            zone = Zone.COMMAND;
+        }
+        if (card == null) {
+            throw new IllegalArgumentException("Card " + castCardId + " is not in a zone it may be cast from");
+        }
+        CastRequest request = CastRequest.forCard(castCardId).xValue(xValue).kicked(choices.kicked())
+                .buyback(choices.buyback())
+                .repeatedAdditionalCosts(choices.repeatedPayments() == null ? List.of() : choices.repeatedPayments())
+                .build();
+        return new CastCostQuestions.Cast(zone, card, card, request, choices.alternativeCost() == null, null);
     }
 }

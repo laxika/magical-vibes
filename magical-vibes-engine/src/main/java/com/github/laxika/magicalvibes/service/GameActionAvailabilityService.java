@@ -169,6 +169,16 @@ public class GameActionAvailabilityService {
     }
 
     /**
+     * Every way {@code playerId} could cast a card or play a land from {@code handOwnerId}'s hand right now with
+     * {@code pool} paying for it ({@link CastLegality#legalCasts}): their own hand, or another player's they may play
+     * from (Sen Triplets). Empty when they don't hold priority, a choice is pending or the game isn't running. A pure
+     * read.
+     */
+    public List<CastOption> legalHandCasts(GameData gameData, UUID playerId, UUID handOwnerId, ManaPool pool) {
+        return castLegality.legalCasts(gameData, playerId, Zone.HAND, handOwnerId, pool, 0);
+    }
+
+    /**
      * Like {@link #getPlayableIndicesFromHandOf}, also counting the mana the player could add by tapping their
      * untapped mana sources.
      */

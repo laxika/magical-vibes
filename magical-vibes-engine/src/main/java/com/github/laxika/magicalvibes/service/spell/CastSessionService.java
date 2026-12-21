@@ -57,6 +57,7 @@ public class CastSessionService {
 
     @Autowired @Lazy private SpellCastingService spellCastingService;
     @Autowired @Lazy private CastAnnouncer castAnnouncer;
+    @Autowired @Lazy private CastCostQuestions castCostQuestions;
     @Autowired @Lazy private InputCompletionService inputCompletionService;
     @Autowired @Lazy private LibraryChoiceHandlerService libraryChoiceHandlerService;
     @Autowired @Lazy private GameQueryService gameQueryService;
@@ -434,7 +435,7 @@ public class CastSessionService {
     public void validateConvoke(GameData gameData, UUID playerId,
                                 com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.CastStepConvoke context,
                                 List<UUID> creatureIds) {
-        if (!castAnnouncer.convokePays(gameData, playerId, context, creatureIds)) {
+        if (!castCostQuestions.convokePays(gameData, playerId, context, creatureIds)) {
             throw new IllegalStateException("The chosen creatures and your mana can't pay the spell's total cost");
         }
     }
