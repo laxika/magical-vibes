@@ -419,6 +419,15 @@ public class CoinFlipService {
     }
 
     /** Records the result {@code playerId} keeps for the recorded flip at {@code coinIndex}. */
+    /**
+     * Whether the result of the coin recorded at {@code coinIndex} is still waiting to be chosen, so an answer
+     * choosing it can be applied ({@link #chooseResult}).
+     */
+    public boolean canChooseResult(GameData gameData, int coinIndex) {
+        return coinIndex >= 0 && coinIndex < gameData.recordedCoinFlips.size()
+                && gameData.recordedCoinFlips.get(coinIndex).awaitsChoice();
+    }
+
     public void chooseResult(GameData gameData, int coinIndex, boolean heads) {
         RecordedCoinFlip flip = gameData.recordedCoinFlips.get(coinIndex);
         if (!flip.awaitsChoice()) {

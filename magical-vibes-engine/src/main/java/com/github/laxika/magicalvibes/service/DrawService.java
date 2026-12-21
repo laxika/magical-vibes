@@ -2116,6 +2116,38 @@ public class DrawService {
     }
 
     /** Applies the competing draw replacement selected by the player who would draw (CR 616.1). */
+    /**
+     * Whether the draw replacement {@code playerId} chose by {@code sourceId} still exists, so
+     * {@link #resolveChosenDrawReplacementSource} can apply it: an opponent's collector, a next-draw replacement, a
+     * static replacement, a draw redirect, a dredge card, or a permanent that is still on the battlefield. Changes
+     * nothing.
+     */
+    public boolean canResolveChosenDrawReplacementSource(GameData gameData, UUID playerId, UUID sourceId) {
+        if (sourceId == null) {
+            return false;
+        }
+        if (opponentDrawTwoOrMoreReplacementSources(gameData, playerId).stream()
+                .anyMatch(source -> source.sourcePermanentId().equals(sourceId))) {
+            return true;
+        }
+        if (gameData.floatingEffectsOnPlayer(playerId, RegisterNextDrawReplacementEffect.class).stream()
+                .anyMatch(floating -> floating.id().equals(sourceId))) {
+            return true;
+        }
+        if (staticDrawReplacements(gameData, playerId).stream()
+                .anyMatch(candidate -> candidate.source().getId().equals(sourceId))) {
+            return true;
+        }
+        FloatingContinuousEffect drawRedirect = applicableDrawRedirect(gameData, playerId);
+        if (drawRedirect != null && drawRedirect.id().equals(sourceId)) {
+            return true;
+        }
+        if (dredgeCards(gameData, playerId).stream().anyMatch(card -> card.getId().equals(sourceId))) {
+            return true;
+        }
+        return gameQueryService.findPermanentById(gameData, sourceId) != null;
+    }
+
     public void resolveChosenDrawReplacementSource(GameData gameData, UUID playerId, UUID sourcePermanentId) {
         OpponentSource collector = opponentDrawTwoOrMoreReplacementSources(gameData, playerId).stream()
                 .filter(source -> source.sourcePermanentId().equals(sourcePermanentId))

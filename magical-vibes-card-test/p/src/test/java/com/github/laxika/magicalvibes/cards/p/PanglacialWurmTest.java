@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({PanglacialWurm.class, Forest.class, RampantGrowth.class, DiabolicTutor.class, Silence.class, RuleOfLaw.class,
         JodahArchmageEternal.class})
@@ -73,8 +74,8 @@ class PanglacialWurmTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast while searching, naming its unaffordable mana cost returns to the search and pays nothing")
-    void castWhileSearchingNamingItsManaCostNeverFallsBackToJodah() {
+    @DisplayName("Cast while searching, its greyed-out unaffordable mana cost can't be named and nothing is paid")
+    void castWhileSearchingCannotNameItsUnaffordableManaCost() {
         PanglacialWurm wurm = new PanglacialWurm();
         Forest forest = new Forest();
         harness.addToBattlefield(player1, new JodahArchmageEternal());
@@ -87,9 +88,11 @@ class PanglacialWurmTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
 
-        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+        PendingInteraction.ColorChoice question = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThatThrownBy(() -> harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID))
+                .isInstanceOf(IllegalArgumentException.class);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction()).isSameAs(question);
         assertThat(gd.playerDecks.get(player1.getId())).anyMatch(card -> card.getId().equals(wurm.getId()));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
     }

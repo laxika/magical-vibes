@@ -313,12 +313,15 @@ class JodahArchmageEternalTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A graveyard cast that names its unaffordable mana cost isn't cast for WUBRG instead")
-    void graveyardResolutionCastNamingItsManaCostNeverFallsBackToWubrg() {
+    @DisplayName("A graveyard cast can't name its greyed-out unaffordable mana cost, and the cost choice stays awaited")
+    void graveyardResolutionCastCannotNameItsUnaffordableManaCost() {
         Overrun graveyardOverrun = offerGraveyardOverrunThroughHarnessTheStorm();
+        PendingInteraction.ColorChoice question = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
 
-        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+        assertThatThrownBy(() -> harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID))
+                .isInstanceOf(IllegalArgumentException.class);
 
+        assertThat(gd.interaction.activeInteraction()).isSameAs(question);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardOverrun);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(graveyardOverrun.getId()));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);

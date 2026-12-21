@@ -18,7 +18,10 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TeferisRealm.class, DarkPrivilege.class, FreewindFalcon.class, GossamerChains.class,
         Quicksand.class, SisaysRing.class, IvoryMask.class})
@@ -43,6 +46,25 @@ class TeferisRealmTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opponentCreature);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(creature);
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(opponentCreature);
+    }
+
+    @Test
+    @DisplayName("An answer that names no offered type is rejected, and the same choice stays awaited")
+    void unknownTypeIsRejectedAndChoiceStaysAwaited() {
+        addToBattlefield(player1, new TeferisRealm());
+        Permanent creature = addToBattlefield(player1, new FreewindFalcon());
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "PLANESWALKER"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.handleListChoice(player1, "CREATURE");
+        assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(creature);
     }
 
     @Test

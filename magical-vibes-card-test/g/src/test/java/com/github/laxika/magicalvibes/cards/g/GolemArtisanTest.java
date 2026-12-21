@@ -228,7 +228,7 @@ class GolemArtisanTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "FIRST_STRIKE"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("not among valid options");
+                .hasMessageContaining("Invalid choice");
     }
 
     // ===== Targeting =====

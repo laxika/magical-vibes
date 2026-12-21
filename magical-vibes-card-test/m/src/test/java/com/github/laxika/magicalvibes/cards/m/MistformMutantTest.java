@@ -43,7 +43,7 @@ class MistformMutantTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, CardSubtype.WALL.name()))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Invalid creature type choice");
+                .hasMessageContaining("Invalid choice");
     }
 
     @Test

@@ -1347,11 +1347,15 @@ public class PermanentChoiceBattlefieldHandlerService {
     }
 
     /**
-     * The answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}): records the chosen players on the
-     * entering permanent, announces a choice that isn't secret, and goes on with its entry abilities.
+     * Checks an answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}) without changing anything:
+     * exactly as many different players as the effect names, each one it may choose. A multi-player prompt is
+     * checked with this before its input is cleared, so a wrong answer leaves the choice awaited.
+     *
+     * @return the entering permanent's player-choice effect
+     * @throws IllegalStateException when the entering permanent is gone or the answer is not a legal choice
      */
-    public void handleChoosePlayersAsEnter(GameData gameData, List<UUID> chosenPlayerIds,
-                                           PermanentChoiceContext.ChoosePlayerAsEnter context) {
+    public ChoosePlayerOnEnterEffect validateChosenPlayersAsEnter(GameData gameData, List<UUID> chosenPlayerIds,
+                                                                  PermanentChoiceContext.ChoosePlayerAsEnter context) {
         Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
         if (entering == null) {
             throw new IllegalStateException("Entering permanent no longer exists");
@@ -1368,6 +1372,17 @@ public class PermanentChoiceBattlefieldHandlerService {
                     ? "Choose " + choice.playerCount() + " different opponent(s)"
                     : "Choose " + choice.playerCount() + " different player(s)");
         }
+        return choice;
+    }
+
+    /**
+     * The answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}): records the chosen players on the
+     * entering permanent, announces a choice that isn't secret, and goes on with its entry abilities.
+     */
+    public void handleChoosePlayersAsEnter(GameData gameData, List<UUID> chosenPlayerIds,
+                                           PermanentChoiceContext.ChoosePlayerAsEnter context) {
+        ChoosePlayerOnEnterEffect choice = validateChosenPlayersAsEnter(gameData, chosenPlayerIds, context);
+        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
 
         entering.recordAsEntersPlayerChoice(context.controllerId(), chosenPlayerIds);
         List<String> chosenNames = chosenPlayerIds.stream().map(gameData.playerIdToName::get).toList();

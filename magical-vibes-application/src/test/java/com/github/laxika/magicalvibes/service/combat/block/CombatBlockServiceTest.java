@@ -279,7 +279,7 @@ class CombatBlockServiceTest extends BaseCardTest {
 
             assertThatThrownBy(() -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0))))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Only the defending player can declare blockers");
+                    .hasMessageContaining("Not your turn to choose");
         }
 
         @Test

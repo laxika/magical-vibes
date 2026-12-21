@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * A mana colour choice adds its mana with what its source was (CR 106.3) and with the riders the mana carries
@@ -61,6 +63,22 @@ class ManaColorChoiceProvenanceTest extends BaseCardTest {
         assertThat(pool.getRiderMana(new ManaRider.CommanderCounters(), ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.getSourceMana(ManaSourceTrait.ARTIFACT, ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A spells-only colour choice refuses colorless, which it didn't offer, and stays awaited")
+    void spellOnlyChoiceRefusesAnUnofferedColorless() {
+        beginColorChoice(new ChoiceContext.SpellOnlyManaColorChoice(player1.getId(), SNOW_ARTIFACT, 1, false),
+                List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN"));
+        PendingInteraction active = gd.interaction.activeInteraction();
+
+        assertThatThrownBy(() -> gs.handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.ListOptionChosen("COLORLESS")))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(active);
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     private void beginColorChoice(ChoiceContext context, List<String> colors) {

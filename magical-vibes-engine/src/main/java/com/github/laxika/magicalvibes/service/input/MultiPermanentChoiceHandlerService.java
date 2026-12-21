@@ -339,6 +339,14 @@ public class MultiPermanentChoiceHandlerService {
             throw new IllegalStateException("Exactly " + returnCost.requiredCount()
                     + " permanents must be selected");
         }
+        if ((context instanceof MultiPermanentChoiceContext.SacrificeAttackCost
+                || context instanceof MultiPermanentChoiceContext.ReturnToHandAttackCost)
+                && !allControlledBy(gameData, playerId, permanentIds)) {
+            throw new IllegalStateException("A selected permanent is no longer controlled by the attacker");
+        }
+        if (context instanceof MultiPermanentChoiceContext.ChoosePlayersAsEnter ctx) {
+            battlefieldHandler.validateChosenPlayersAsEnter(gameData, permanentIds, ctx.pending());
+        }
         if (context instanceof MultiPermanentChoiceContext.CulturalExchange culturalExchange
                 && !culturalExchange.firstSelection()
                 && permanentIds.size() != culturalExchange.firstChosenIds().size()) {
@@ -968,15 +976,23 @@ public class MultiPermanentChoiceHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
+    /**
+     * Whether {@code playerId} still controls every permanent in {@code permanentIds}: an attack cost is paid only with
+     * the attacker's own permanents, and one that left or changed control since the prompt makes the answer illegal.
+     */
+    private boolean allControlledBy(GameData gameData, UUID playerId, List<UUID> permanentIds) {
+        return permanentIds.stream().allMatch(permanentId ->
+                gameQueryService.findPermanentById(gameData, permanentId) != null
+                        && playerId.equals(gameQueryService.findPermanentController(gameData, permanentId)));
+    }
+
     private void handleSacrificeAttackCost(GameData gameData, UUID playerId, List<UUID> permanentIds) {
         List<Permanent> sacrificed = new ArrayList<>();
         for (UUID permanentId : permanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent == null
-                    || !playerId.equals(gameQueryService.findPermanentController(gameData, permanentId))) {
-                throw new IllegalStateException("A selected permanent is no longer controlled by the attacker");
+            if (permanent != null) {
+                sacrificed.add(permanent);
             }
-            sacrificed.add(permanent);
         }
         // The cost is paid all at once, so the sacrifices are one event.
         destructionSupport.sacrificeTogether(gameData, sacrificed, playerId);
@@ -988,9 +1004,8 @@ public class MultiPermanentChoiceHandlerService {
         String playerName = gameData.playerIdToName.get(playerId);
         for (UUID permanentId : permanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent == null
-                    || !playerId.equals(gameQueryService.findPermanentController(gameData, permanentId))) {
-                throw new IllegalStateException("A selected permanent is no longer controlled by the attacker");
+            if (permanent == null) {
+                continue;
             }
             permanentRemovalService.removePermanentToHand(gameData, permanent);
             gameLogService.append(gameData, GameLog.textCardText(playerName + " returns ", permanent.getCard(),

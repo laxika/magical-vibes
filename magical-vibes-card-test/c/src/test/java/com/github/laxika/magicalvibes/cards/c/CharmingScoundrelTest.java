@@ -10,9 +10,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -101,6 +103,46 @@ class CharmingScoundrelTest extends BaseCardTest {
         harness.handleListChoice(player1, "Create a Wicked Role token attached to target creature you control");
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A mode the prompt didn't offer is rejected, and the same mode choice stays awaited")
+    void unofferedModeIsRejectedAndChoiceStaysAwaited() {
+        harness.setHand(player1, List.of(new CharmingScoundrel()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "Gain 5 life"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+    }
+
+    @Test
+    @DisplayName("An offered mode whose only legal target has left is rejected, and the same mode choice stays awaited")
+    void modeThatLostItsTargetIsRejectedAndChoiceStaysAwaited() {
+        harness.setHand(player1, List.of(new CharmingScoundrel()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        UUID decisionId = gd.interaction.activeDecisionId();
+        String wickedRole = "Create a Wicked Role token attached to target creature you control";
+        assertThat(choice.keys()).contains(wickedRole);
+        gd.playerBattlefields.get(player1.getId()).removeIf(p -> p.getCard().getName().equals("Charming Scoundrel"));
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, wickedRole))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("no legal target");
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
     }
 
     @Test

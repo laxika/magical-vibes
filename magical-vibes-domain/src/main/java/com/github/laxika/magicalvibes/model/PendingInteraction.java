@@ -2257,9 +2257,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * sender was shown, is mapped back to a key with {@link ChoiceOption#keyFor} for that sender before it reaches the
      * handler. A choice whose options never name an object is built from plain strings, which are their own keys.
      *
-     * <p>{@code disabledOptions} is a presentation-only subset of the keys that the client greys out; every option stays
-     * legally answerable, so the engine never rejects one because of it. The mana-payment flow uses it to point the
-     * player at the only colour that keeps the spell they are paying for castable.
+     * <p>{@code disabledOptions} is a subset of the keys that the client greys out. What it means depends on the
+     * context: for a mana colour (the mana-payment flow points the player at the only colour that keeps the spell they
+     * are paying for castable) it is presentation only and every option stays answerable; for a
+     * {@link ChoiceContext.ChooseModeChoice} mode and a {@link ChoiceContext.CastAlternativeCostChoice} cost the player
+     * can't pay, a greyed-out option is an illegal answer and the engine rejects it.
      */
     record ColorChoice(UUID playerId, UUID permanentId, UUID etbTargetId, ChoiceContext context,
                        java.util.List<ChoiceOption> choices, GameText prompt,

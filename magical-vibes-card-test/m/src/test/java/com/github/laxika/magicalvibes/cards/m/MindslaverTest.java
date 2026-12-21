@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.b.BraveTheElements;
 import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -9,12 +10,14 @@ import com.github.laxika.magicalvibes.cards.q.QuenchableFire;
 import com.github.laxika.magicalvibes.cards.r.ReassemblingSkeleton;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SmokyLoungeMistySalon;
+import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.cards.v.VengefulReaper;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -27,6 +30,7 @@ import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -692,6 +696,30 @@ class MindslaverTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({BraveTheElements.class, SuntailHawk.class})
+    @DisplayName("Controller's answer to the controlled player's list choice applies for that player; the controlled player's own answer is refused")
+    void controllerAnswersControlledPlayersListChoice() {
+        controlPlayer2sTurnTargeting(player2);
+        Permanent hawk = harness.addToBattlefieldAndReturn(player2, new SuntailHawk());
+        harness.setHand(player2, List.of(new BraveTheElements()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        gs.playCard(gd, player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.decidingPlayerId()).isEqualTo(player2.getId());
+
+        assertThatThrownBy(() -> harness.handleListChoice(player2, "RED"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(PermanentGrants.protectionColorsOf(gd, hawk)).contains(CardColor.RED);
     }
 
     @Test

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -50,6 +51,23 @@ class BitterFeudTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(player2.getId(), player2.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Choosing only one player is rejected, and the same choice stays awaited")
+    void choosingOnePlayerIsRejectedAndChoiceStaysAwaited() {
+        Player player3 = harness.addOpponent("Charlie");
+        Permanent feud = castBitterFeud();
+        PendingInteraction choice = gd.interaction.activeInteraction();
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId(), player3.getId()));
+        assertThat(feud.getChosenPlayerIds()).containsExactly(player2.getId(), player3.getId());
     }
 
     @Test

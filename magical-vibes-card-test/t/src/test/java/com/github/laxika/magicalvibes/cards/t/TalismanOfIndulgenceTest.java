@@ -101,7 +101,7 @@ class TalismanOfIndulgenceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "GREEN"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Invalid mana color choice");
+                .hasMessageContaining("Invalid choice");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
 
         harness.handleListChoice(player1, "RED");

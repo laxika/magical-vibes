@@ -36,7 +36,7 @@ class WindingWayTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, CardType.INSTANT.name()))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Invalid card type");
+                .hasMessageContaining("Invalid choice");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
     }
 

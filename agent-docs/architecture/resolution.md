@@ -154,5 +154,4 @@ Why: a shield that moved last would be offered in the wrong order; a weaker floo
 
 ## Unverified
 
-- Code differs (a disabled `ChooseModeChoice` option is rejected): "`ChoiceHandlerService` never consults `disabledOptions`."
 - Ruling text not confirmed: "(Runed Terror ruling, CR 514.2)" and "the Runed Terror ruling that an "each of your turns" permission resets after that player's ending phase".

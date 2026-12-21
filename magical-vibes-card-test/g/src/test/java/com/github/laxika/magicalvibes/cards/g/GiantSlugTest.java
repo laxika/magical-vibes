@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,6 +52,26 @@ class GiantSlugTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "ISLAND");
 
+        assertThat(gqs.hasKeyword(gd, slug, Keyword.ISLANDWALK)).isTrue();
+    }
+
+    @Test
+    @DisplayName("An answer that names no offered land type is rejected, and the same choice stays awaited")
+    void unknownLandTypeIsRejectedAndChoiceStaysAwaited() {
+        Permanent slug = activateSlug();
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "NOT_A_TYPE"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.handleListChoice(player1, "ISLAND");
         assertThat(gqs.hasKeyword(gd, slug, Keyword.ISLANDWALK)).isTrue();
     }
 

@@ -17,8 +17,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TheCloningOfShredder.class, GrizzlyBears.class, HillGiant.class})
 class TheCloningOfShredderTest extends BaseCardTest {
@@ -81,6 +83,31 @@ class TheCloningOfShredderTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
         assertThat(findPermanents(player1, "Hill Giant")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Another player can't answer the choice of which exiled creature to copy, which stays awaited")
+    void otherPlayerCannotAnswerExiledCreatureCopyChoice() {
+        Permanent saga = addSaga(1);
+        Card first = new GrizzlyBears();
+        Card second = new HillGiant();
+        gd.addToExile(player1.getId(), first, saga.getId());
+        gd.addToExile(player1.getId(), second, saga.getId());
+
+        advanceToNextChapter();
+        harness.passBothPriorities();
+
+        PendingInteraction.ExiledCreatureCopyChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ExiledCreatureCopyChoice.class);
+        UUID decisionId = gd.interaction.activeDecisionId();
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(second.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Not your turn to choose");
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        assertThat(findPermanents(player1, "Hill Giant")).isEmpty();
+        assertThat(findPermanents(player2, "Hill Giant")).isEmpty();
     }
 
     @Test

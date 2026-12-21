@@ -8,9 +8,12 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TheMasterFormedAnew.class, JudoonEnforcers.class, DalekDrone.class})
 class TheMasterFormedAnewTest extends BaseCardTest {
@@ -124,6 +127,33 @@ class TheMasterFormedAnewTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, opponentMarked.getName());
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opponentMarked);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ownMarked, unmarked);
+    }
+
+    @Test
+    @DisplayName("Another player can't answer which marked card it enters as a copy of, and the choice stays awaited")
+    void otherPlayerCannotAnswerWhichMarkedCardToCopy() {
+        Card ownMarked = new TheMasterFormedAnew();
+        Card opponentMarked = new JudoonEnforcers();
+        harness.setExile(player1, List.of(ownMarked));
+        harness.setExile(player2, List.of(opponentMarked));
+        gd.addExiledCardCounters(ownMarked.getId(), CounterType.TAKEOVER, 1);
+        gd.addExiledCardCounters(opponentMarked.getId(), CounterType.TAKEOVER, 1);
+        harness.castFromHand(player1, new TheMasterFormedAnew(), "{U}{B}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        var choice = (PendingInteraction.ExiledCreatureCopyChoice) gd.interaction.activeInteraction();
+        UUID decisionId = gd.interaction.activeDecisionId();
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(opponentMarked.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Not your turn to choose");
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.assertNotOnBattlefield(player1, opponentMarked.getName());
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opponentMarked);
     }
 
     @Test

@@ -130,9 +130,9 @@ class ByInvitationOnlyTest extends BaseCardTest {
         castByInvitationOnly();
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "-1"))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> harness.handleListChoice(player1, "14"))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalArgumentException.class);
         assertThat(isOnBattlefield(player1, ownCreature)).isTrue();
 
         harness.handleListChoice(player1, "0");

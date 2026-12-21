@@ -157,6 +157,16 @@ public class InteractionHandlerRegistry {
      * Routes a wire answer to the active interaction's handler. Returns {@code false} when no
      * registered interaction is active or the answer shape does not match; the command boundary
      * then supplies the protocol error.
+     *
+     * <p>{@code player} is the acting seat, not necessarily the sender: a player who controls
+     * another player makes that player's decisions as that player (CR 724.5) and still makes
+     * their own (CR 724.8), and the caller has already mapped the sender to the seat that
+     * decides. An answer from any seat other than the interaction's
+     * {@link PendingInteraction#decidingPlayerId() deciding player} is refused here, before any
+     * handler runs, so the interaction stays awaited.
+     *
+     * @throws IllegalStateException {@code "Not your turn to choose"} when {@code player} is not
+     *                               the deciding player
      */
     public boolean dispatchAnswer(GameData gameData, Player player, InteractionAnswer answer) {
         PendingInteraction active = gameData.interaction.activeInteraction();
@@ -166,6 +176,9 @@ public class InteractionHandlerRegistry {
         InteractionHandler<PendingInteraction> handler = handlerFor(active);
         if (handler == null || !handler.acceptsAnswer(active, answer)) {
             return false;
+        }
+        if (!player.getId().equals(active.decidingPlayerId())) {
+            throw new IllegalStateException("Not your turn to choose");
         }
         handler.handleAnswer(gameData, player, active, answer);
         return true;

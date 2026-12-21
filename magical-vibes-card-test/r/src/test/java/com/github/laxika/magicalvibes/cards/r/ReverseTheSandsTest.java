@@ -10,7 +10,10 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ReverseTheSands.class, LeylineOfPunishment.class, AjanisPridemate.class, EverybodyLives.class})
 class ReverseTheSandsTest extends BaseCardTest {
@@ -27,6 +30,28 @@ class ReverseTheSandsTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 5);
+    }
+
+    @Test
+    @DisplayName("an answer that names no offered redistribution is rejected, and the same choice stays awaited")
+    void unofferedRedistributionIsRejectedAndChoiceStaysAwaited() {
+        harness.setLife(player1, 5);
+        harness.setLife(player2, 20);
+        castReverseTheSands();
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "Alice: 25; Bob: 0"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.assertLife(player1, 5);
+        harness.assertLife(player2, 20);
+        harness.handleListChoice(player1, "Alice: 20; Bob: 5");
+        harness.assertLife(player1, 20);
     }
 
     @Test

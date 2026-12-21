@@ -291,6 +291,13 @@ public class ChoiceHandlerService {
         }
         PendingInteraction.ColorChoice colorChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        if (!player.getId().equals(colorChoice.decidingPlayerId())) {
+            throw new IllegalStateException("Not your turn to choose");
+        }
+        // An answer names one of the offered keys; only a card name may be typed instead of picked (CR 201.4).
+        if (!isCardNameChoice(colorChoice.context()) && !colorChoice.keys().contains(colorName)) {
+            throw new IllegalArgumentException("Invalid choice: " + colorName);
+        }
         if (isCardNameChoice(colorChoice.context()) && gameQueryService.isCardNameUnchoosable(gameData, colorName)) {
             throw new IllegalArgumentException("The name " + colorName + " can't be chosen");
         }
@@ -302,7 +309,6 @@ public class ChoiceHandlerService {
             throw new IllegalArgumentException("Invalid " + qualifier + "card name: " + colorName);
         }
         if (colorChoice.context() instanceof ChoiceContext.LandManaDrainAbilityChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) throw new IllegalStateException("Not your turn to choose");
             int optionIndex = colorChoice.keys().indexOf(colorName);
             if (optionIndex < 0) throw new IllegalArgumentException("Invalid mana ability");
             gameData.interaction.clearAwaitingInput();
@@ -312,16 +318,12 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.CastCounterTypeChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) throw new IllegalStateException("Not your turn to choose");
             if (!colorChoice.keys().contains(colorName)) throw new IllegalArgumentException("Invalid counter type");
             gameData.interaction.clearAwaitingInput();
             spellCastingService.completeCastCounterTypeChoice(gameData, choice, colorName);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.CreaturePreventionLifeGainChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid prevention effect");
             }
@@ -332,11 +334,11 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.MutateOrderChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid mutate placement");
+            }
+            if (!mutationSupport.canMerge(gameData, choice.entry())) {
+                throw new IllegalStateException("The creature being mutated is no longer on the battlefield");
             }
             gameData.interaction.clearAwaitingInput();
             mutationSupport.merge(gameData, choice.entry(), "TOP".equals(colorName));
@@ -344,9 +346,6 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ActivatedAbilityForageCostChoice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid forage payment choice");
             }
@@ -354,9 +353,6 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ResolvingSpellReplacementChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid resolving spell replacement choice");
             }
@@ -366,16 +362,10 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.HeldCardsZoneChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             libraryChoiceHandlerService.completeHeldCardsZoneChoice(gameData, player, choice, colorName);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.GraveyardShuffleOrExileReplacementChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid graveyard replacement choice");
             }
@@ -385,9 +375,6 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.GraveyardExileReplacementChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid graveyard exile replacement choice");
             }
@@ -397,9 +384,6 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.MadnessCostChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             int selected = colorChoice.keys().indexOf(colorName);
             if (selected < 0) {
                 throw new IllegalArgumentException("Invalid madness cost choice");
@@ -408,9 +392,6 @@ public class ChoiceHandlerService {
             graveyardService.resolveMadnessCostChoice(gameData, choice, selected == 0);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
-        }
-        if (colorChoice == null || !player.getId().equals(colorChoice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
         }
         if (colorChoice.context() instanceof ChoiceContext.PermanentReplacementOrder order) {
             int selected = colorChoice.keys().indexOf(colorName);
@@ -559,11 +540,11 @@ public class ChoiceHandlerService {
         }
 
         if (colorChoice.context() instanceof ChoiceContext.CoinFlipResultChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid coin flip result: " + colorName);
+            }
+            if (!coinFlipService.canChooseResult(gameData, choice.coinIndex())) {
+                throw new IllegalStateException("That coin flip's result was already chosen");
             }
             gameData.interaction.clearAwaitingInput();
             coinFlipService.chooseResult(gameData, choice.coinIndex(),
@@ -591,6 +572,9 @@ public class ChoiceHandlerService {
             if (sourceId == null || !colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid choice: " + colorName);
             }
+            if (!drawService.canResolveChosenDrawReplacementSource(gameData, choice.playerId(), sourceId)) {
+                throw new IllegalStateException("That draw replacement is no longer available");
+            }
             gameData.interaction.clearAwaitingInput();
             drawService.resolveChosenDrawReplacementSource(gameData, choice.playerId(), sourceId);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -606,6 +590,9 @@ public class ChoiceHandlerService {
         if (colorChoice.context() instanceof ChoiceContext.TurnFaceUpCostChoice choice) {
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid face-up payment method");
+            }
+            if (!canTurnFaceUp(gameData, player.getId(), choice.permanentId())) {
+                throw new IllegalStateException("Permanent is no longer controlled by the player");
             }
             gameData.interaction.clearAwaitingInput();
             gameServiceProvider.getObject().completeTurnFaceUpCostChoice(
@@ -809,7 +796,10 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.CastAlternativeCostChoice ctx) {
-            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid cost choice");
+            // A greyed-out cost is one the caster can't pay, so naming it is illegal (CR 601.2b, 601.2h).
+            if (colorChoice.disabledOptions().contains(colorName)) {
+                throw new IllegalArgumentException("Cost cannot be paid: " + colorName);
+            }
             spellCastingService.completeCastAlternativeCostChoice(gameData, player, colorName, ctx);
             return;
         }
@@ -1116,9 +1106,6 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ActivationCounterKindChoice ctx) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
             abilityActivationService.handleCounterCostKindChosen(gameData, player, ctx, colorName);
             return;
         }
@@ -1275,6 +1262,18 @@ public class ChoiceHandlerService {
         stateBasedActionService.performStateBasedActions(gameData);
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Whether {@code playerId} can still turn the face-down permanent {@code permanentId} face up: they control it, it is
+     * still face down and nothing stops it turning face up. Checked before a face-up payment choice is cleared, so an
+     * answer the board has overtaken leaves the choice awaited.
+     */
+    private boolean canTurnFaceUp(GameData gameData, UUID playerId, UUID permanentId) {
+        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+        Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+        return battlefield != null && permanent != null && battlefield.contains(permanent) && permanent.isFaceDown()
+                && !gameQueryService.isTurnFaceUpPrevented(gameData, permanent);
     }
 
     /**
@@ -2661,7 +2660,6 @@ public class ChoiceHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        gameData.interaction.clearAwaitingInput();
         List<ChooseOneEffect.ChooseOneOption> chosenModes = new ArrayList<>(ctx.chosenModes());
         if (ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
             if (!ctx.effect().variableModeCount()
@@ -2688,6 +2686,8 @@ public class ChoiceHandlerService {
             }
             chosenModes.add(chosen);
         }
+        // Only a legal mode is cleared; an illegal one leaves the same choice awaited (CR 603.3c, 700.2d).
+        gameData.interaction.clearAwaitingInput();
         boolean selectionComplete = ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)
                 || chosenModes.size() >= ctx.effect().choicesMax();
         if (!selectionComplete) {
@@ -2893,18 +2893,21 @@ public class ChoiceHandlerService {
 
     private void handleLandwalkGrantChoice(GameData gameData, Player player, String subtypeName,
                                            ChoiceContext.LandwalkGrantChoice ctx) {
+        // Parsed before the clear, so an answer that names neither a landwalk nor a land type leaves the choice awaited.
+        Keyword chosenLandwalk = subtypeName.endsWith("WALK") ? Keyword.valueOf(subtypeName) : null;
+        CardSubtype chosenSubtype = chosenLandwalk == null ? CardSubtype.valueOf(subtypeName) : null;
         gameData.interaction.clearAwaitingInput();
 
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         if (target != null) {
             String landwalkName;
-            if (subtypeName.endsWith("WALK")) {
-                Keyword keyword = Keyword.valueOf(subtypeName);
+            if (chosenLandwalk != null) {
+                Keyword keyword = chosenLandwalk;
                 gameData.addEffectOnPermanent(null, null, player.getId(),
                         new GrantKeywordEffect(keyword, Subjects.target()), target.getId(), Duration.UNTIL_END_OF_TURN);
                 landwalkName = keyword.name().toLowerCase();
             } else {
-                CardSubtype subtype = CardSubtype.valueOf(subtypeName);
+                CardSubtype subtype = chosenSubtype;
                 Keyword keyword = Keyword.LANDWALK_MAP.entrySet().stream()
                         .filter(entry -> entry.getValue() == subtype)
                         .map(java.util.Map.Entry::getKey)
@@ -3204,12 +3207,12 @@ public class ChoiceHandlerService {
             throw new IllegalArgumentException("Invalid counter choice: " + choice);
         }
 
-        gameData.interaction.clearAwaitingInput();
-        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         CounterType counterType = ctx.counterTypes().stream()
                 .filter(type -> ChoiceContext.RemoveOneCounterChoice.counterLabel(type).equals(choice))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
+        gameData.interaction.clearAwaitingInput();
+        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         if (target != null
                 && (!ctx.requireControl()
                 || ctx.controllerId().equals(gameQueryService.findPermanentController(gameData, ctx.targetId())))
@@ -3229,11 +3232,11 @@ public class ChoiceHandlerService {
             throw new IllegalArgumentException("Invalid counter choice: " + choice);
         }
 
-        gameData.interaction.clearAwaitingInput();
         CounterType counterType = ctx.counterTypes().stream()
                 .filter(type -> ChoiceContext.RemoveOneCounterChoice.counterLabel(type).equals(choice))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
+        gameData.interaction.clearAwaitingInput();
         Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         permanentCounterSupport.moveCounters(gameData, gameData.pendingEffectResolutionEntry, source, target,
@@ -3851,7 +3854,6 @@ public class ChoiceHandlerService {
             throw new IllegalArgumentException("Invalid color choice: " + chosenValue);
         }
 
-        gameData.interaction.clearAwaitingInput();
         List<CardColor> chosen = new ArrayList<>(ctx.chosen());
         if (!"DONE".equals(chosenValue)) {
             CardColor chosenColor = CardColor.valueOf(chosenValue);
@@ -3860,6 +3862,7 @@ public class ChoiceHandlerService {
             }
             chosen.add(chosenColor);
         }
+        gameData.interaction.clearAwaitingInput();
 
         if (!"DONE".equals(chosenValue) && chosen.size() < 2) {
             playerInputService.beginUpToTwoColorsOnEnterChoice(gameData, player.getId(), ctx.permanentId(),

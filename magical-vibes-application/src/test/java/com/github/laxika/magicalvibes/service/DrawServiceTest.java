@@ -493,6 +493,20 @@ class DrawServiceTest {
         }
 
         @Test
+        @DisplayName("A chosen replacement that is still registered can be resolved; a gone or unnamed one can't")
+        void chosenReplacementIsResolvableOnlyWhileRegistered() {
+            FloatingContinuousEffect replacement = register(words, new GainLifeEffect(5));
+
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id())).isTrue();
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, UUID.randomUUID())).isFalse();
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, null)).isFalse();
+
+            gd.endFloatingEffect(replacement);
+
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id())).isFalse();
+        }
+
+        @Test
         @DisplayName("Two different replacements make the drawing player choose which applies")
         void differentReplacementsAreChosenBetween() {
             register(words, new GainLifeEffect(5));

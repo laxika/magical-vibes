@@ -103,6 +103,20 @@ class CardNamePromptsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
     }
 
+    @ParameterizedTest
+    @EnumSource(Prompt.class)
+    @DisplayName("A player who isn't choosing gets \"Not your turn to choose\" for a typed name, and the prompt stays awaited")
+    void refusesATypedNameFromAPlayerWhoIsNotChoosing(Prompt prompt) {
+        prompt.begin.accept(this);
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        var bystander = player1.getId().equals(choice.decidingPlayerId()) ? player2 : player1;
+
+        assertThatThrownBy(() -> harness.handleListChoice(bystander, "No Card Has This Name"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Not your turn to choose");
+        assertThat(gd.interaction.activeInteraction()).isSameAs(choice);
+    }
+
     @Test
     @DisplayName("A token's name that no card has can't be chosen as a card name")
     void takesNoTokenName() {

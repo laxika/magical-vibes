@@ -74,6 +74,11 @@ public class MutationSupport {
         return true;
     }
 
+    /** Whether the creature {@code entry} mutates onto is still on the battlefield, so {@link #merge} can complete. */
+    public boolean canMerge(GameData gameData, StackEntry entry) {
+        return gameQueryService.findPermanentById(gameData, entry.getTargetId()) != null;
+    }
+
     /** Completes the resolving spell's merge without a battlefield-entry event. */
     public void merge(GameData gameData, StackEntry entry, boolean onTop) {
         Permanent host = gameQueryService.findPermanentById(gameData, entry.getTargetId());
