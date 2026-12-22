@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EnsoulArtifact;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AudienceWithTrostani.class})
+@CardUsed({AudienceWithTrostani.class, EnsoulArtifact.class})
 class AudienceWithTrostaniTest extends BaseCardTest {
 
     @Test
@@ -74,6 +76,24 @@ class AudienceWithTrostaniTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore - 2);
         assertThat(findPermanents(player1, "Plant Token")).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({AudienceWithTrostani.class, EnsoulArtifact.class})
+    @DisplayName("Counts a noncreature artifact token that an Aura has made a creature")
+    void countsAnimatedArtifactToken() {
+        Permanent clue = harness.addToBattlefieldAndReturn(player1, artifactToken("Clue"));
+        harness.setHand(player1, List.of(new EnsoulArtifact()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castEnchantment(player1, 0, clue.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isCreature(gd, clue)).isTrue();
+        harness.setHand(player1, List.of(new AudienceWithTrostani()));
+        int deckSizeBefore = gd.playerDecks.get(player1.getId()).size();
+
+        castAudienceWithTrostani();
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore - 2);
     }
 
     private void castAudienceWithTrostani() {
