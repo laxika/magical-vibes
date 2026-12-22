@@ -8363,3 +8363,42 @@ mistake in its own class, which has its own entry.
 
 The failing test is in AnimalSanctuaryTest: "Can put a +1/+1 counter on a noncreature permanent with a listed creature
 type". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 315. Animate Artifact sets base power and toughness by the artifact's printed card type instead of by whether it was a creature when the type change applied
+
+**Found:** 2026-12-22, card review of 4ED 60 (Animate Artifact).
+
+Animate Artifact (4ED 60) says "As long as enchanted artifact isn't a creature, it's an artifact creature with power and
+toughness each equal to its mana value." The official ruling says that if it is enchanting an artifact that's already a
+creature, it won't change its power and toughness. The type change applies in layer 4 (CR 613.1d) and the power and
+toughness in layer 7b (CR 613.4b), and an effect that applies in several layers applies to the same set of objects in
+each of them (CR 613.6). The layer 7b part must therefore apply exactly when the layer 4 part did.
+
+Layer 4 is right: LayerSystemService.applyL4Effect skips the enchanted artifact when its layered state is already a
+creature, and records a contribution otherwise. Layer 7b does not read that decision. LayerSystemService.applyLayer7b
+runs EnchantedPermanentBecomesCreatureEffectHandler.apply through applyStaticInstanceViaHandlers and adds a base power
+and toughness entry for whatever the handler returns. The handler tests only whether the card is printed as a creature
+and whether GameQueryService.hasSelfBecomeCreatureEffect finds a conditional static animation of its own, such as that
+of Warden of the Wall.
+
+An artifact made a creature by a resolved effect passes that test, so its power and toughness are overwritten. A crewed
+Smuggler's Copter that gets enchanted becomes 2/2 instead of keeping its printed 3/3, because crewing adds no layer 7b
+entry of its own. A Chimeric Staff that animated itself with X=5 and is then enchanted becomes 4/4 instead of staying
+5/5, because the Aura has the later timestamp.
+
+The same test fails the other way for a card printed as a creature that is no longer one. An Air Elemental enchanted by
+Minimus Containment is a noncreature Treasure artifact, so Animate Artifact should make it a 5/5 artifact creature.
+Layer 4 makes it a creature, but the handler returns early because of the printed type, and it keeps its printed 4/4.
+
+The likely fix is to make the mana value variant of EnchantedPermanentBecomesCreatureEffect follow the recorded layer 4
+decision. In applyLayer7b, add the mana value entry only for permanents for which
+board.hasL4Contribution(instance.original(), targetId) is true, much as addManaValueBasePtEntries uses the permanents
+March of the Machines animated in layer 4, and remove the printed type and self-animation tests from the handler. The
+static-bonus assembly in GameQueryService already skips the handler when there is no layer 4 contribution.
+
+The failing tests are in AnimateArtifactTest: "Enchanting an artifact that already animated itself doesn't change its
+power and toughness", "Enchanting a crewed Vehicle leaves it with its printed power and toughness" and "A creature card
+that is only a Treasure artifact is animated with P/T equal to its mana value". They were not run during the review; the
+defect was confirmed by reading the code.
