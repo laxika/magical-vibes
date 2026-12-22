@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AlaniasPathmakerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Entering exiles the top card and lets its controller play it until the end of their next turn")
     void entersAndGrantsPlayPermissionUntilEndOfNextTurn() {
         Card topCard = new Shock();
         castPathmaker(topCard);
@@ -31,6 +33,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled card can be cast for its normal cost")
     void mayPlayTheExiledCardForItsNormalCost() {
         Card topCard = new Shock();
         castPathmaker(topCard);
@@ -43,6 +46,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the top card of the library is exiled")
     void exilesOnlyTheTopCard() {
         Card topCard = new Mountain();
         Card secondCard = new Mountain();
@@ -53,6 +57,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library the creature enters and nothing is exiled")
     void emptyLibraryDoesNotPreventEntering() {
         castPathmaker();
 
@@ -62,6 +67,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can be played as the turn's land play")
     void mayPlayAnExiledLand() {
         Card topCard = new Mountain();
         castPathmaker(topCard);
@@ -74,6 +80,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can't be played after the turn's land play was used")
     void exiledLandStillUsesTheNormalLandPlayLimit() {
         Card topCard = new Mountain();
         castPathmaker(topCard);
@@ -87,6 +94,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can't be played during an opponent's turn")
     void cannotPlayExiledLandDuringOpponentsTurn() {
         Card topCard = new Mountain();
         castPathmaker(topCard, new Mountain());
@@ -100,6 +108,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can't be played during the end step")
     void cannotPlayExiledLandDuringEndStep() {
         Card topCard = new Mountain();
         castPathmaker(topCard);
@@ -111,6 +120,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled card can't be cast without paying its mana cost")
     void cannotCastWithoutPayingMana() {
         Card topCard = new Shock();
         castPathmaker(topCard);
@@ -122,16 +132,14 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled card can still be cast during the end step of its controller's next turn")
     void canCastTheExiledCardDuringNextTurnsEndStep() {
         Card topCard = new Shock();
         castPathmaker(topCard, new Mountain(), new Mountain());
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new Mountain(), new Mountain()));
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gd.interaction.clearAwaitingInput();
-        harness.passUntil(player1, TurnStep.END_STEP);
+        passToEndStepOfPlayer1sNextTurn();
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromExile(player1, topCard.getId(), player2.getId());
@@ -142,6 +150,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The permission ends after its controller's next turn and the card stays exiled")
     void permissionLastsThroughNextTurnAndThenExpiresLeavingCardExiled() {
         Card topCard = new Shock();
         castPathmaker(topCard, new Mountain(), new Mountain(), new Mountain());
@@ -150,17 +159,71 @@ class AlaniasPathmakerTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        passToEndStepOfPlayer1sNextTurn();
+        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertPermissionExpired(topCard);
+    }
+
+    @Test
+    @DisplayName("Entering during an opponent's turn, the permission lasts only through its controller's following turn")
+    void enteringOnOpponentsTurnLastsThroughControllersFollowingTurn() {
+        Card topCard = new Shock();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(topCard, new Mountain(), new Mountain(), new Mountain()));
+        harness.setLibrary(player2, List.of(new Mountain(), new Mountain(), new Mountain()));
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        harness.enterBattlefieldAndReturn(player1, new AlaniasPathmaker());
+        resolveAllTriggers();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
+
+        passToEndStepOfPlayer1sNextTurn();
+        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertPermissionExpired(topCard);
+    }
+
+    @Test
+    @DisplayName("The top card is still exiled and playable when the creature dies in response to its ability")
+    void stillExilesAndGrantsPermissionWhenPathmakerDiesInResponse() {
+        Card topCard = new Mountain();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player1, List.of(new AlaniasPathmaker()));
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, harness.getPermanentId(player1, "Alania's Pathmaker"));
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Alania's Pathmaker");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
+        harness.castFromExile(player1, topCard.getId());
+        harness.assertOnBattlefield(player1, "Mountain");
+    }
+
+    private void passToEndStepOfPlayer1sNextTurn() {
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         gd.interaction.clearAwaitingInput();
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
-        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+    }
 
-        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
-        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
+    private void assertPermissionExpired(Card exiledCard) {
+        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(exiledCard.getId());
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiledCard);
         harness.addMana(player1, ManaColor.RED, 1);
-        assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId(), player2.getId()))
+        assertThatThrownBy(() -> harness.castFromExile(player1, exiledCard.getId(), player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
