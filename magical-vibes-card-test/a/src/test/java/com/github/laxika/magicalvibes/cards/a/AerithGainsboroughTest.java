@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlightRot;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SnowVilliers;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AerithGainsborough.class, AjanisWelcome.class, ArvadTheCursed.class,
-        Assassinate.class, GrizzlyBears.class})
+        Assassinate.class, BlightRot.class, GrizzlyBears.class, SnowVilliers.class})
 class AerithGainsboroughTest extends BaseCardTest {
 
     @Test
@@ -114,6 +116,45 @@ class AerithGainsboroughTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(legendary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Dying to -1/-1 counters uses the +1/+1 counters Aerith had before counters cancel out")
+    void deathFromMinusCountersUsesCountersBeforeCancelling() {
+        Permanent aerith = addCreatureReady(player1, new AerithGainsborough());
+        aerith.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        Permanent legendary = harness.addToBattlefieldAndReturn(player1, new SnowVilliers());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new BlightRot()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+
+        harness.castAndResolveInstant(player2, 0, aerith.getId());
+        harness.assertInGraveyard(player1, "Aerith Gainsborough");
+        harness.passBothPriorities();
+
+        assertThat(legendary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Lethal combat damage dealt as lifelink gains life leaves the new counter out of the death trigger")
+    void simultaneousLifelinkAndLethalDamageUsesLastKnownCounters() {
+        Permanent aerith = addCreatureReady(player1, new AerithGainsborough());
+        aerith.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        Permanent legendary = harness.addToBattlefieldAndReturn(player1, new SnowVilliers());
+        Permanent blocker = addCreatureReady(player2, new ArvadTheCursed());
+        harness.setLife(player1, 20);
+        aerith.setAttacking(true);
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(0);
+
+        resolveCombat();
+        harness.assertInGraveyard(player1, "Aerith Gainsborough");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(23);
+        assertThat(legendary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private void destroyWithAssassinate(Permanent target) {
