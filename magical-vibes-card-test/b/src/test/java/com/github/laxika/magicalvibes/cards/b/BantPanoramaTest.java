@@ -116,6 +116,24 @@ class BantPanoramaTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("The search ability cannot be activated without paying {1}, and no other cost is paid")
+    void cannotSearchWithoutMana() {
+        harness.addToBattlefield(player1, new BantPanorama());
+        setupLibrary();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
+                .satisfies(p -> {
+                    assertThat(p.getCard().getName()).isEqualTo("Bant Panorama");
+                    assertThat(p.isTapped()).isFalse();
+                });
+        harness.assertNotInGraveyard(player1, "Bant Panorama");
+        assertThat(gd.stack).isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {1, 2})
     @DisplayName("Plains and Island can also be found and enter tapped")
