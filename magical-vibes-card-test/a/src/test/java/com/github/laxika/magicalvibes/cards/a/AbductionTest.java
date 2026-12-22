@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.FatalBlow;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
+import com.github.laxika.magicalvibes.cards.n.NevinyrralsDisk;
 import com.github.laxika.magicalvibes.cards.r.RedwoodTreefolk;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Abduction.class, FatalBlow.class, RedwoodTreefolk.class, Disenchant.class, HowlingMine.class,
-        AuraGraft.class})
+        AuraGraft.class, NevinyrralsDisk.class})
 class AbductionTest extends BaseCardTest {
 
     @Test
@@ -210,6 +211,65 @@ class AbductionTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Redwood Treefolk");
         harness.assertNotOnBattlefield(player1, "Redwood Treefolk");
         harness.assertNotOnBattlefield(player2, "Redwood Treefolk");
+    }
+
+    @Test
+    @DisplayName("The creature returns to its owner when it and Abduction are destroyed at the same time")
+    void returnsCreatureDestroyedTogetherWithAura() {
+        harness.addToBattlefield(player1, new NevinyrralsDisk());
+        Permanent creature = addCreatureReady(player2, new RedwoodTreefolk());
+        castAbduction(player1, creature);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Abduction");
+        harness.assertNotOnBattlefield(player1, "Redwood Treefolk");
+        harness.assertNotInGraveyard(player2, "Redwood Treefolk");
+        assertThat(findPermanent(player2, "Redwood Treefolk").getId()).isNotEqualTo(creature.getId());
+    }
+
+    @Test
+    @DisplayName("The newest Abduction controls the creature, and control falls back to the older one when it leaves")
+    void newestAbductionWinsAndOlderOneResumes() {
+        Permanent creature = addCreatureReady(player2, new RedwoodTreefolk());
+        castAbduction(player1, creature);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        castAbduction(player2, creature);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
+
+        Permanent newerAura = findPermanent(player2, "Abduction");
+        harness.setHand(player2, List.of(new Disenchant()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player2, 0, newerAura.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
+    }
+
+    @Test
+    @DisplayName("Abduction can enchant your own creature, untapping it and returning it to you when it dies")
+    void enchantsOwnCreature() {
+        Permanent creature = addCreatureReady(player1, new RedwoodTreefolk());
+        creature.tap();
+        castAbduction(player1, creature);
+
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+
+        DamageHistoryFixtures.damageToPermanent(gd, creature.getId());
+        harness.setHand(player1, List.of(new FatalBlow()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+        resolveAllTriggers();
+
+        harness.assertNotInGraveyard(player1, "Redwood Treefolk");
+        assertThat(findPermanent(player1, "Redwood Treefolk").getId()).isNotEqualTo(creature.getId());
     }
 
     private void castAbduction(Player controller, Permanent target) {
