@@ -10546,3 +10546,35 @@ should keep accepting zero targets when their text says "up to" or "any number o
 
 The failing test is ArcboundReclaimerTest, "Can't be activated without choosing a target, and no counter is removed". It
 has not been run yet.
+
+---
+
+## 393. Modular and other dies abilities that put the dying creature's counters on a target don't let the target's controller choose the order of the replacement effects that change how many are put
+
+**Found:** 2026-12-22, card review of MH2 184 (Arcbound Shikari).
+
+Modular's triggered ability says "When this permanent is put into a graveyard from the battlefield, you may put a +1/+1
+counter on target artifact creature for each +1/+1 counter on this permanent" (CR 702.43a). When several replacement
+effects would modify that placement, CR 616.1 has the controller of the affected permanent choose one to apply, and CR
+616.1f repeats the process for the rest. Corpsejack Menace puts twice that many +1/+1 counters on a creature its
+controller controls, and Hardened Scales puts that many plus one. When Arcbound Shikari (MH2 184) dies with two +1/+1
+counters and its controller targets their own artifact creature, applying Hardened Scales first gives six counters and
+applying Corpsejack Menace first gives five.
+
+The engine never asks. PutCounterOnTargetForEachDyingSourceCounterEffectHandler.resolve calls
+PermanentCounterSupport.placeCounterOnPermanent, which calls GameQueryService.replaceCounters. That method applies the
+replacements from counterReplacementsFor in the order the permanents are on the battlefield, so if Corpsejack Menace is
+listed first the target always gets five counters. PutCountersEffectHandler.placeOnTarget does check
+GameQueryService.counterReplacementOrderMatters and opens a ChoiceContext.CounterReplacementOrder choice, but this
+handler doesn't go through it. Every card using PutCounterOnTargetForEachDyingSourceCounterEffect is affected, including
+all the modular cards and Servant of the Scale. The documented entries about moved counters, doubled counters and
+proliferating describe the same missing choice in other code paths, and none of them goes through this handler.
+
+The likely fix is for the handler to collect the replacements with counterReplacementsFor, passing the ability's
+controller as the placing player and the effect's modular flag, so that Zabaz, the Glimmerwasp's replacement is among
+the options. When counterReplacementOrderMatters says the order changes the result, it should ask the target's
+controller and then place the chosen total through placeCounterOnPermanentAfterReplacements.
+ChoiceContext.CounterReplacementOrder carries a PutCountersEffect today, so it has to be generalized for this.
+
+The failing test is in ArcboundShikariTest: "The target's controller chooses the order of Corpsejack Menace and Hardened
+Scales for modular's counters". It was not run during the review; the defect was confirmed by reading the code.
