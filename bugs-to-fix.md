@@ -10739,3 +10739,35 @@ contributions in Converge count", asserts the wrong behavior and must be changed
 
 The failing test is ArchaicsAgonyTest, "A creature tapped for convoke doesn't add its color to the colors of mana
 spent". It has not been run; the failure is expected from reading the code.
+
+---
+
+## 400. A creature can't tap for mana to pay the cost of its own block or attack, because the mana must be made before the declaration and the tapped creature is then refused
+
+**Found:** 2026-12-22, card review of ORI 4 (Archangel of Tithes).
+
+While Archangel of Tithes is attacking, creatures can't block unless their controller pays {1} for each of them. The
+defending player first chooses blockers, which must be untapped at that moment (CR 509.1a), then the total cost is
+locked in (CR 509.1d), and only then does that player get a chance to activate mana abilities (CR 509.1e) before paying
+(CR 509.1f). Nothing requires a chosen creature to stay untapped after it is chosen, so a player whose only mana source
+is an untapped Leaf Gilder may block with it and tap it for {G} to pay for its own block. The same order applies to
+attacking (CR 508.1a, 508.1h, 508.1i, 508.1j): a creature with vigilance, which isn't tapped by attacking, may be tapped
+for mana to pay its own attack cost.
+
+The engine has no payment step after the creatures are chosen. GameService.isBlockCostManaPayment and
+isAttackTaxManaPayment open the mana window while the declaration prompt is still unanswered, so the mana has to be made
+before the blockers or attackers are submitted. CombatBlockService.processBlockerDeclaration then recomputes the legal
+blockers with getBlockableCreatureIndices, and BlockLegalityService.canBlock refuses the creature because it is now
+tapped. Submitting the block first doesn't work either: processBlockerDeclaration throws "Not enough mana to pay block
+cost" when the mana isn't already in the pool. CombatAttackService.declareAttackers has the same shape, with
+getAttackableCreatureIndices and canPayCombatMana judged against the state and mana pool at submission.
+
+A likely fix is to validate the submitted declaration, lock in its cost, and, when the pool can't pay it, open a payment
+prompt that allows mana abilities before the costs are paid and the creatures become blocking or attacking, going back
+to the declaration if the player can't or won't pay. A smaller alternative is to remember which creatures were untapped
+when the declaration prompt opened and were tapped by a mana ability during it, and to accept those as untapped when the
+declaration is judged, for attackers only when attacking wouldn't tap them.
+
+The failing test is ArchangelOfTithesTest, "A blocking creature can tap for mana to pay its own block cost". It taps
+Leaf Gilder during the open blocker declaration and then declares it as a blocker; if the fix adds a separate payment
+prompt after the declaration, the test should be changed to that order.
