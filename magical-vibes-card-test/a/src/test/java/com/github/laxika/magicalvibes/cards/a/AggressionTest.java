@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
+import com.github.laxika.magicalvibes.cards.d.DeathWard;
 import com.github.laxika.magicalvibes.cards.g.GlacialWall;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredPlains;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Aggression.class, BalduvianBears.class, GlacialWall.class, SnowCoveredPlains.class})
+@CardUsed({Aggression.class, BalduvianBears.class, DeathWard.class, GlacialWall.class, RayOfCommand.class,
+        SnowCoveredPlains.class})
 class AggressionTest extends BaseCardTest {
 
     private Permanent attach(Player auraController, Permanent host) {
@@ -170,6 +173,51 @@ class AggressionTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(aura.getCard());
         harness.passBothPriorities();
 
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears.getCard());
+    }
+
+    @Test
+    @DisplayName("Regenerating the creature in response replaces Aggression's destruction")
+    void regenerationReplacesDestruction() {
+        Permanent bears = addCreature(player1);
+        attach(player1, bears);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new DeathWard()));
+        harness.setHand(player2, List.of());
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
+        assertThat(bears.isTapped()).isTrue();
+        assertThat(gd.regenerationShieldCount(bears.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("The creature is still destroyed if another player gains control of it after the ability triggers")
+    void destroysCreatureThatChangedControllerInResponse() {
+        Permanent bears = addCreature(player1);
+        attach(player1, bears);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new RayOfCommand()));
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears.getCard());
     }
