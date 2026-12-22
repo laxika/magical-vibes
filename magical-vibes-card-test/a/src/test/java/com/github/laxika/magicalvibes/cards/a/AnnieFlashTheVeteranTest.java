@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GatherSpecimens;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
@@ -7,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,8 +19,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnnieFlashTheVeteran.class, GrizzlyBears.class, HolyDay.class, SerraAngel.class})
+@CardUsed({AnnieFlashTheVeteran.class, Forest.class, GatherSpecimens.class, GrizzlyBears.class, HolyDay.class,
+        SerraAngel.class})
 class AnnieFlashTheVeteranTest extends BaseCardTest {
 
     @Test
@@ -72,6 +77,7 @@ class AnnieFlashTheVeteranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping another creature doesn't exile cards")
     void tappingAnotherCreatureDoesNotExileCards() {
         harness.addToBattlefield(player1, new AnnieFlashTheVeteran());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -87,6 +93,7 @@ class AnnieFlashTheVeteranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Becoming tapped with one card in the library exiles that card")
     void tappingWithOnlyOneLibraryCardExilesThatCard() {
         Permanent annie = harness.addToBattlefieldAndReturn(player1, new AnnieFlashTheVeteran());
         annie.setSummoningSick(false);
@@ -106,6 +113,7 @@ class AnnieFlashTheVeteranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When cast with no eligible graveyard card, Annie enters and nothing is returned")
     void castWithNoEligibleGraveyardCardStillEnters() {
         harness.setGraveyard(player1, List.of(new HolyDay(), new SerraAngel()));
 
@@ -118,6 +126,7 @@ class AnnieFlashTheVeteranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target only cards in your own graveyard")
     void opponentGraveyardCardsCannotBeReturned() {
         Card ownCard = new GrizzlyBears();
         Card opposingCard = new GrizzlyBears();
@@ -133,6 +142,62 @@ class AnnieFlashTheVeteranTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(findPermanent(player1, "Grizzly Bears").isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Can return a land card tapped")
+    void castReturnsLandCardTapped() {
+        Card forest = new Forest();
+        harness.setGraveyard(player1, List.of(forest));
+
+        castAnnieFlash();
+        harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
+        harness.assertNotInGraveyard(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Doesn't return a card when an opponent cast Annie and it enters under your control")
+    void annieCastByOpponentEnteringUnderYourControlDoesNotReturnCard() {
+        harness.castFromHand(player1, new GatherSpecimens(), "{3}{U}{U}{U}");
+        harness.passBothPriorities();
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromHand(player2, new AnnieFlashTheVeteran(), "{3}{R}{G}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Annie Flash, the Veteran");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Both exiled cards can be played this turn, a spell only by paying its mana cost")
+    void bothExiledCardsCanBePlayed() {
+        Permanent annie = harness.addToBattlefieldAndReturn(player1, new AnnieFlashTheVeteran());
+        annie.setSummoningSick(false);
+        Card forest = new Forest();
+        Card bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(forest, bears));
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+
+        harness.castFromExile(player1, forest.getId());
+        harness.assertOnBattlefield(player1, "Forest");
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castFromExile(player1, bears.getId());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 
     private void castAnnieFlash() {
