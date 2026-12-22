@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DemonBolt;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -12,9 +13,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArniSlaysTheTroll.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({ArniSlaysTheTroll.class, DemonBolt.class,GrizzlyBears.class, HillGiant.class})
 class ArniSlaysTheTrollTest extends BaseCardTest {
 
     @Test
@@ -101,6 +104,115 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I has both creatures deal damage equal to their power to each other")
+    void chapterIDealsDamageBothWays() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new ArniSlaysTheTroll(), "{R}{G}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(giant.getMarkedDamage()).isEqualTo(2);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Chapter I is removed from the stack when you control no creature")
+    void chapterIIsRemovedWithoutACreatureYouControl() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new ArniSlaysTheTroll(), "{R}{G}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.getMarkedDamage()).isZero();
+        harness.assertOnBattlefield(player1, "Arni Slays the Troll");
+    }
+
+    @Test
+    @DisplayName("Chapter I deals no damage when the opposing target is gone as it resolves")
+    void chapterIDealsNoDamageWhenOpposingTargetIsGone() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new ArniSlaysTheTroll(), "{R}{G}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        harness.setHand(player1, List.of(new DemonBolt()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(giant.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Chapter I deals no damage when your target is gone as it resolves")
+    void chapterIDealsNoDamageWhenYourTargetIsGone() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new ArniSlaysTheTroll(), "{R}{G}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        harness.setHand(player1, List.of(new DemonBolt()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveInstant(player1, 0, giant.getId());
+        harness.assertInGraveyard(player1, "Hill Giant");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(bears.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Chapter II adds no mana when its chosen target is gone as it resolves")
+    void chapterIIAddsNoManaWhenItsTargetIsGone() {
+        Permanent saga = harness.addToBattlefieldAndReturn(player1, new ArniSlaysTheTroll());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        saga.setCounterCount(CounterType.LORE, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        harness.setHand(player1, List.of(new DemonBolt()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+    }
+
+    @Test
+    @DisplayName("Chapter II can't target an opponent's creature")
+    void chapterIICannotTargetOpponentsCreature() {
+        Permanent saga = harness.addToBattlefieldAndReturn(player1, new ArniSlaysTheTroll());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        saga.setCounterCount(CounterType.LORE, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(bears.getId())
+                .doesNotContain(giant.getId(), saga.getId());
+    }
+
+    @Test
+    @DisplayName("Chapter II adds red mana when its controller chooses no creature")
     void chapterIICanAddManaWithoutChoosingACreature() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ArniSlaysTheTroll());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -120,6 +232,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II adds red mana when its controller has no creatures")
     void chapterIIAddsManaWhenNoCreaturesAreControlled() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ArniSlaysTheTroll());
         saga.setCounterCount(CounterType.LORE, 1);
@@ -133,6 +246,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III gains no life without creatures you control, and the Saga is sacrificed")
     void chapterIIIGainsNoLifeWithoutControlledCreaturesAndSacrificesSaga() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ArniSlaysTheTroll());
         harness.addToBattlefield(player2, new HillGiant());
@@ -149,6 +263,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III uses the greatest power as it resolves, counters included")
     void chapterIIIUsesCurrentPowerIncludingCounters() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ArniSlaysTheTroll());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
