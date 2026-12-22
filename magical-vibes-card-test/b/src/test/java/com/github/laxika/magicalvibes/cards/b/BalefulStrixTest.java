@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,10 +16,11 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalefulStrix.class, GrizzlyBears.class, Forest.class})
+@CardUsed({BalefulStrix.class, GrizzlyBears.class, Forest.class, SwordsToPlowshares.class})
 class BalefulStrixTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Casting it draws the top card of the library when it enters")
     void entersAndDrawsACard() {
         Card drawnCard = new GrizzlyBears();
         harness.setHand(player1, List.of(new BalefulStrix()));
@@ -53,6 +55,28 @@ class BalefulStrixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller still draws if it is exiled in response to the enters ability")
+    void drawsEvenIfExiledInResponse() {
+        Card drawnCard = new Forest();
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+        harness.setLibrary(player1, List.of(drawnCard));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        Permanent strix = harness.enterBattlefieldAndReturn(player1, new BalefulStrix());
+
+        harness.castAndResolveInstant(player1, 0, strix.getId());
+
+        harness.assertNotOnBattlefield(player1, "Baleful Strix");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @DisplayName("Entering without being cast draws only the top card, for its controller")
     void enteringWithoutBeingCastDrawsOnlyTheTopCardForItsController() {
         Card topCard = new BalefulStrix();
         Card secondCard = new BalefulStrix();
@@ -72,6 +96,7 @@ class BalefulStrixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deathtouch destroys a larger attacker it blocks")
     void deathtouchKillsALargerAttackerWhenBlocking() {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         attacker.setSummoningSick(false);
@@ -92,6 +117,7 @@ class BalefulStrixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be blocked by a creature with flying but not by a ground creature")
     void flyingPreventsGroundBlockingButAllowsFlyingBlocking() {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new BalefulStrix());
         Permanent groundBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
