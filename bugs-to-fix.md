@@ -6834,3 +6834,31 @@ stamps every control effect first, and recomputeControls then reports all the ch
 
 The failing test is AminatouTheFateshifterTest, "-6 changes control of all the permanents simultaneously, so a departing
 Zidane sees the other creature leave". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 259. A player who puts several cards discarded by one effect on top of their library with Library of Leng can't choose their order
+
+**Found:** 2026-12-22, card review of DRK 20 (Amnesia).
+
+Amnesia (DRK 20) says "Target player reveals their hand and discards all nonland cards." If that player controls Library
+of Leng, they may put each discarded card on top of their library instead of into their graveyard. CR 401.4 says that if
+an effect puts two or more cards in a specific position in a library at the same time, the owner of those cards may
+arrange them in any order. Library of Leng's 2004-10-04 ruling says the same: "You get to decide the order the cards are
+placed on the library if more than one goes there."
+
+The engine never offers that choice. PlayerInteractionSupport.discardCards calls discardOrAskReplacement for each card
+in hand order, which queues one PendingMayAbility per card. PlayerInputService.processNextMayAbility always asks the
+first queued question, and each answer goes to CardChoiceHandlerService.completeDiscardToLibraryChoice, which moves that
+card at once. GraveyardService.discardCardFor puts it at index 0 of the library. The last nonland card in hand order
+that the player accepts is therefore always on top, and the player can't change that.
+PlayerInteractionSupport.resolveRandomDiscardCards uses the same path, so random discards of several cards have the same
+problem.
+
+The likely fix is to collect the answers for all cards of the discard first and then discard the cards together as one
+event. When two or more of them go on top of the library, their owner should then be asked for the order with a
+LibraryReorder interaction, without revealing that order to the other players. This would also stop the cards from being
+discarded one after another as each question is answered.
+
+The failing test is AmnesiaTest, "A player putting several discarded cards on top with Library of Leng chooses their
+order". It was not run during the review; the defect was confirmed by reading the code.
