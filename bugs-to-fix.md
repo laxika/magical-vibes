@@ -9408,3 +9408,55 @@ enters with counters, such as Littjara Mirrorlake.
 
 The failing test is AppliedGeometryTest, "The token enters as a 0/0 and gets its counters afterwards, so Elemental Bond
 doesn't trigger". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 352. Apple of Eden, Isu Relic never lets its controller look at the cards it exiles face down
+
+**Found:** 2026-12-22, card review of ACR 70 (Apple of Eden, Isu Relic).
+
+Apple of Eden's ability reads "Look at target opponent's hand and exile those cards face down." CR 406.3 says that a
+player instructed to look at a card and then exile it face down may continue to look at that card until it leaves the
+exile zone. The controller must therefore be able to look at every exiled card for as long as it stays exiled.
+
+The engine exiles the hand with ExileTargetPlayerHandEffectHandler.exileHand, which calls ExileService.exileCardFaceDown
+and never calls GameData.grantExileLookPermission. AllowPlayCardsFromExileEffectHandler.resolve grants the play
+permission without a look either. FaceDownVisibility.exileViewers then finds no viewer: Apple was sacrificed as a cost,
+so no source permanent is on the battlefield, and grantsImplicitLook would refuse a hand exiled face down anyway. The
+game view lists only cards that FaceDownVisibility.mayLookAtExiledCard allows, plus the cards that can be played right
+now with the available mana. A card the controller can't pay for yet is therefore hidden from them.
+
+The likely fix is a "look at" option on ExileTargetPlayerHandEffect that makes the handler grant the ability's
+controller a look permission on each card exiled face down, and to use it in AppleOfEdenIsuRelic. Suppress uses the same
+effect without an instruction to look, so it must keep granting nothing.
+
+The failing test is AppleOfEdenIsuRelicTest, "Apple's controller may look at the cards exiled face down".
+
+---
+
+## 353. A copied Apple of Eden, Isu Relic ability makes the owner draw two cards for each card played instead of one
+
+**Found:** 2026-12-22, card review of ACR 70 (Apple of Eden, Isu Relic).
+
+Apple of Eden's ability creates a delayed triggered ability: "Until end of turn, whenever you play a land or cast a
+spell this way, its owner draws a card." "This way" means a card played through the resolution that created the delayed
+ability. A copy of an ability is itself an ability (CR 707.10), so when Rings of Brighthearth or Lithoform Engine copies
+the activation, each resolution creates its own delayed ability about its own exiled cards. If both target the same
+opponent, the copy exiles the hand and the original finds it empty. Casting one of the exiled cards should then make its
+owner draw one card.
+
+The engine makes the owner draw two. AppleOfEdenIsuRelic registers its draw triggers with
+Triggers.youCastSpell().exiledWithThis() and Triggers.youPlayLand().exiledWithThis().
+RegisterGlobalTriggeredAbilityEffectHandler.resolve records only the source permanent's id for them.
+CopySupport.createCopyStackEntry gives the copy the same source permanent id, so the original and the copy register
+identical triggers. SpellTriggers.matchesCastSpellPredicate and SpellTriggers.collectLandPlayAbility compare only that
+source id and the copy scope, so both delayed abilities match every card exiled with that Apple, whichever resolution
+exiled it.
+
+The likely fix is to record the cards exiled by the registering resolution (its StepKind.EXILE step) on the
+TemporaryGlobalTriggeredAbility, each bound to its stay in exile, and to have the trigger match only those cards when
+they are cast or played. RegisterDelayedStepTriggerEffect.aboutExiled already binds the end-step return to its own cards
+in this way.
+
+The failing test is AppleOfEdenIsuRelicTest, "When the ability is copied, casting a card the copy exiled makes its owner
+draw only one card".
