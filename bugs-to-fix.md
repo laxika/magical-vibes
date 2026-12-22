@@ -15602,3 +15602,29 @@ controller the source last had there, which DamageSupport.dealerControllerId alr
 
 The failing test is AwakenTheSkyTyrantTest, "Damage from a creature you gained control of after an opponent activated it
 does not trigger". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 574. Awakener Druid's animation adds green to the Forest's existing colors instead of replacing them
+
+**Found:** 2026-12-23, card review of M10 167 (Awakener Druid).
+
+Awakener Druid (M10 167, M11 163) says that target Forest becomes a 4/5 green Treefolk creature for as long as Awakener
+Druid remains on the battlefield. If an effect gives an object a new color, the new color replaces all previous colors
+the object had, unless the effect says the object became that color in addition to its other colors (CR 105.3). "It's
+still a land" keeps the Forest's types, not its colors. A Forest that Thoughtlace has made blue must therefore be only
+green while the Druid's effect applies, and blue again once the Druid leaves.
+
+The engine makes it both blue and green. AnimationSupport.animateWhileSource adds the color as new
+GrantColorEffect(effect.animatedColor(), Subjects.target()), and that constructor leaves overriding false.
+LayerSystemService then sees that the floating effect is not color setting and calls CharacteristicState.addColor
+instead of overrideColors. The other animation durations go through AnimationSupport.addAnimationFloatingEffects, whose
+addAnimationColorFloatingEffect helper passes overriding as true, so they replace the colors correctly. An ordinary
+colorless Forest hides the difference.
+
+The likely fix is to create the color grant in animateWhileSource with overriding set to true, or to have that method
+use addAnimationFloatingEffects with Duration.WHILE_SOURCE_ON_BATTLEFIELD instead of building its own list of floating
+effects.
+
+The failing test is AwakenerDruidTest, "A blue Forest becomes only green while animated and is blue again after the
+Druid leaves". It was not run during the review; the defect was confirmed by reading the code.
