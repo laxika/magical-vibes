@@ -10714,3 +10714,28 @@ judged in this review. Arcee is the only card that uses the filtered count today
 
 The failing test is ArceeSharpshooterTest, "A creature targeted several times by one spell counts only once". It was not
 run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 399. Creatures tapped for convoke add their colors to the number of colors of mana spent for converge and sunburst
+
+**Found:** 2026-12-22, card review of SOS 107 (Archaic's Agony).
+
+Archaic's Agony deals X damage, where X is the number of colors of mana spent to cast it. Convoke lets a player tap a
+creature rather than pay a mana (CR 702.51a), so a creature tapped this way is not mana spent and adds no color. With
+convoke granted by Wand of the Worldsoul, casting Archaic's Agony with one red mana, three colorless mana and a tapped
+green Grizzly Bears should give X = 1.
+
+The engine gives X = 2. SpellCastingService.recordManaSpent passes the convoke contributions to
+ManaPool.countDistinctColoredManaSpent, which adds the color of each contribution to the colors spent. The same count is
+stored as the spell's converge value, so other converge spells and sunburst permanents (CR 702.44a) are affected when
+they are convoked. The rest of the payment code is already right: recordManaSpent passes an empty list when it records
+the colors spent and the mana spent by color, and the mana total returned after payment leaves convoke out and cites CR
+702.51a.
+
+The likely fix is to count only the difference between the two pool snapshots, by dropping the contributions parameter
+from countDistinctColoredManaSpent or passing an empty list. The unit test ManaPoolConvergeTest, "Includes convoke
+contributions in Converge count", asserts the wrong behavior and must be changed or removed with it.
+
+The failing test is ArchaicsAgonyTest, "A creature tapped for convoke doesn't add its color to the colors of mana
+spent". It has not been run; the failure is expected from reading the code.
