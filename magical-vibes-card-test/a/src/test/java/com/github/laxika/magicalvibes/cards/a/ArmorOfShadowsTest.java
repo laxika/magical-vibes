@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ArmorOfShadowsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Target creature gets +1/+0 and gains indestructible")
     void boostsTargetAndGrantsIndestructible() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
@@ -32,6 +34,7 @@ class ArmorOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creature can be targeted and then survives a destroy effect")
     void indestructiblePreventsDestruction() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         cast(target);
@@ -44,6 +47,7 @@ class ArmorOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The power boost and indestructible wear off at end of turn")
     void effectsWearOffAtEndOfTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         cast(target);
@@ -57,6 +61,7 @@ class ArmorOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature permanent")
     void canTargetOnlyCreatures() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
         harness.setHand(player1, List.of(new ArmorOfShadows()));
@@ -68,6 +73,7 @@ class ArmorOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lethal damage doesn't destroy the target, and the damage is removed as indestructible wears off")
     void lethalDamageDoesNotDestroyTargetAndIsClearedWithProtection() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         cast(target);
@@ -88,6 +94,7 @@ class ArmorOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The indestructible target still dies when its toughness is 0")
     void indestructibleDoesNotPreventDeathFromZeroToughness() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         cast(target);
@@ -100,6 +107,7 @@ class ArmorOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target destroyed in response gets neither the boost nor indestructible")
     void targetDestroyedInResponseReceivesNeitherEffect() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new ArmorOfShadows(), new DoomBlade()));
