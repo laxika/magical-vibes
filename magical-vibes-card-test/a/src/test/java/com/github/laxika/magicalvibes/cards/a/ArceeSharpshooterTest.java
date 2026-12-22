@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CommonBond;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
 import com.github.laxika.magicalvibes.cards.s.SunderingGrowth;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,10 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArceeSharpshooter.class, ArceeAcrobaticCoupe.class, CommonBond.class, HillGiant.class,
-        SunderingGrowth.class})
+        SeedsOfStrength.class, SunderingGrowth.class})
 class ArceeSharpshooterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("More Than Meets the Eye casts Arcee converted, and living metal makes it a creature on your turn")
     void moreThanMeetsTheEyeCastsArceeConvertedAndLivingMetalApplies() {
         Permanent arcee = castArceeConverted();
 
@@ -29,6 +32,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing counters deals that much damage to the target creature and converts Arcee")
     void removesCountersDealsThatMuchDamageAndConverts() {
         Permanent arcee = harness.addToBattlefieldAndReturn(player1, new ArceeSharpshooter());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
@@ -45,6 +49,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts one counter on Arcee for each creature you control the spell targets")
     void putsOneCounterForEachControlledCreatureTarget() {
         Permanent arcee = castArceeConverted();
         Permanent target1 = harness.addToBattlefieldAndReturn(player1, new HillGiant());
@@ -63,6 +68,44 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature targeted several times by one spell counts only once")
+    void creatureTargetedSeveralTimesCountsOnce() {
+        Permanent arcee = castArceeConverted();
+        Permanent target1 = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent target2 = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        harness.setHand(player1, List.of(new SeedsOfStrength()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player1, 0, List.of(target1.getId(), target2.getId(), target1.getId()));
+        resolveAllTriggers();
+
+        assertThat(arcee.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(arcee.isTransformed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Two triggers on the stack both add counters but convert Arcee only once")
+    void stackedTriggersAddCountersButConvertOnlyOnce() {
+        Permanent arcee = castArceeConverted();
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        harness.setHand(player1, List.of(new CommonBond(), new CommonBond()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castInstant(player1, 0, List.of(target.getId()));
+        harness.ensurePriority(player1);
+        harness.castInstant(player1, 0, List.of(target.getId()));
+        resolveAllTriggers();
+
+        assertThat(arcee.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(arcee.isTransformed()).isFalse();
+        assertThat(arcee.getCard()).isInstanceOf(ArceeSharpshooter.class);
+    }
+
+    @Test
+    @DisplayName("Targeting Arcee adds a counter and converts it before the spell resolves")
     void targetingArceeAddsCountersAndConvertsBeforeTheSpellResolves() {
         Permanent arcee = castArceeConverted();
         harness.setHand(player1, List.of(new CommonBond()));
@@ -82,6 +125,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Living metal doesn't make Arcee a creature during an opponent's turn")
     void livingMetalDoesNotMakeArceeACreatureDuringOpponentsTurn() {
         Permanent arcee = castArceeConverted();
 
@@ -93,6 +137,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting Arcee for its mana cost puts it onto the battlefield front face up")
     void normalManaCostCastsFrontFace() {
         harness.castFromHand(player1, new ArceeSharpshooter(), "{1}{R}{W}");
         resolveAllTriggers();
@@ -102,6 +147,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target that left the battlefield before the trigger resolves still counts")
     void targetThatLeftTheBattlefieldBeforeTheTriggerResolvesStillCounts() {
         Permanent arcee = castArceeConverted();
         Permanent target1 = harness.addToBattlefieldAndReturn(player1, new HillGiant());
@@ -119,6 +165,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only targets you control count toward the counters")
     void onlyControlledTargetsContributeCounters() {
         Permanent arcee = castArceeConverted();
         Permanent ownTarget = harness.addToBattlefieldAndReturn(player1, new HillGiant());
@@ -135,6 +182,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell that targets only an opponent's creature doesn't trigger Arcee")
     void spellTargetingOnlyOpposingCreaturesDoesNotTrigger() {
         Permanent arcee = castArceeConverted();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ArceeSharpshooter());
@@ -151,6 +199,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can remove only some counters, as a cost, while Arcee is tapped")
     void canRemoveOnlySomeCountersAndPaysThemBeforeResolution() {
         Permanent arcee = harness.addToBattlefieldAndReturn(player1, new ArceeSharpshooter());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ArceeSharpshooter());
@@ -172,6 +221,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot remove zero counters or more counters than Arcee has")
     void cannotRemoveZeroOrMoreCountersThanAvailable() {
         Permanent arcee = harness.addToBattlefieldAndReturn(player1, new ArceeSharpshooter());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ArceeSharpshooter());
@@ -187,6 +237,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two activations on the stack both deal damage but convert Arcee only once")
     void stackedActivationsDealDamageButConvertOnlyOnce() {
         Permanent arcee = harness.addToBattlefieldAndReturn(player1, new ArceeSharpshooter());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
@@ -205,6 +256,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targeting Arcee while it is a noncreature Vehicle on an opponent's turn triggers and converts it")
     void targetingNoncreatureVehicleDuringOpponentsTurnTriggersAndConverts() {
         Permanent arcee = castArceeConverted();
         harness.forceActivePlayer(player2);
@@ -225,6 +277,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's spell that targets a creature you control doesn't trigger Arcee")
     void opponentsSpellTargetingControlledCreatureDoesNotTrigger() {
         Permanent arcee = castArceeConverted();
         harness.setHand(player2, List.of(new CommonBond()));
@@ -241,6 +294,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell without targets doesn't trigger Arcee")
     void nontargetedSpellDoesNotTrigger() {
         Permanent arcee = castArceeConverted();
 
@@ -252,6 +306,7 @@ class ArceeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("If the target is gone on resolution, Arcee doesn't convert and the removed counters stay removed")
     void illegalTargetOnResolutionPreventsDamageAndConversionButDoesNotRefundCosts() {
         Permanent arcee = harness.addToBattlefieldAndReturn(player1, new ArceeSharpshooter());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ArceeSharpshooter());
