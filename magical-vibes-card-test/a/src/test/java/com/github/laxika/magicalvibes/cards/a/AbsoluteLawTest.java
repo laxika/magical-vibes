@@ -115,6 +115,44 @@ class AbsoluteLawTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage from a red creature is prevented while the nonred blocker still deals its damage")
+    void preventsRedCombatDamage() {
+        harness.addToBattlefield(player1, new AbsoluteLaw());
+        Permanent attacker = addCreatureReady(player1, new GoblinRaider());
+        attacker.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new CoralMerfolk());
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
+
+        resolveCombat();
+
+        harness.assertOnBattlefield(player2, "Coral Merfolk");
+        assertThat(blocker.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Goblin Raider");
+    }
+
+    @Test
+    @DisplayName("Noncreature permanents do not gain protection from red")
+    void noncreaturePermanentsDoNotGainProtection() {
+        Permanent law = harness.addToBattlefieldAndReturn(player1, new AbsoluteLaw());
+        Permanent opponentLaw = harness.addToBattlefieldAndReturn(player2, new AbsoluteLaw());
+
+        assertThat(gqs.hasProtectionFrom(gd, law, CardColor.RED)).isFalse();
+        assertThat(gqs.hasProtectionFrom(gd, opponentLaw, CardColor.RED)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Creatures entering after Absolute Law gain protection from red")
+    void laterCreaturesGainProtection() {
+        harness.addToBattlefield(player1, new AbsoluteLaw());
+        harness.runStateBasedActions();
+
+        Permanent merfolk = harness.enterBattlefieldAndReturn(player2, new CoralMerfolk());
+
+        assertThat(gqs.hasProtectionFrom(gd, merfolk, CardColor.RED)).isTrue();
+    }
+
+    @Test
     @DisplayName("An attached red Aura falls off when Absolute Law resolves")
     void removesAttachedRedAura() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new CoralMerfolk());
