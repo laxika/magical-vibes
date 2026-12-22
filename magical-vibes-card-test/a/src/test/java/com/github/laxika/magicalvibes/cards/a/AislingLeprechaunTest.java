@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.k.KoboldsOfKherKeep;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
+import com.github.laxika.magicalvibes.cards.c.CurtainOfLight;
+import com.github.laxika.magicalvibes.cards.h.HighGround;
 import com.github.laxika.magicalvibes.cards.l.LadyOrca;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AislingLeprechaun.class, KoboldsOfKherKeep.class, Boomerang.class, LadyOrca.class})
+@CardUsed({AislingLeprechaun.class, KoboldsOfKherKeep.class, Boomerang.class, LadyOrca.class,
+        HighGround.class, Aetherplasm.class, CurtainOfLight.class})
 class AislingLeprechaunTest extends BaseCardTest {
 
     @Test
@@ -66,6 +69,60 @@ class AislingLeprechaunTest extends BaseCardTest {
 
         assertThat(gqs.getEffectiveColors(gd, firstBlocker)).containsExactly(CardColor.GREEN);
         assertThat(gqs.getEffectiveColors(gd, secondBlocker)).containsExactly(CardColor.GREEN);
+    }
+
+    @Test
+    @DisplayName("Aisling Leprechaun turns each creature it blocks green")
+    void everyBlockedAttackerBecomesGreen() {
+        Permanent firstAttacker = addCreatureReady(player1, new KoboldsOfKherKeep());
+        Permanent secondAttacker = addCreatureReady(player1, new LadyOrca());
+        addCreatureReady(player2, new AislingLeprechaun());
+        harness.addToBattlefield(player2, new HighGround());
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0),
+                new BlockerAssignment(0, 1)));
+
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectiveColors(gd, firstAttacker)).containsExactly(CardColor.GREEN);
+        assertThat(gqs.getEffectiveColors(gd, secondAttacker)).containsExactly(CardColor.GREEN);
+    }
+
+    @Test
+    @DisplayName("A creature put onto the battlefield blocking Aisling Leprechaun becomes green")
+    void creatureEnteringBlockingBecomesGreen() {
+        addCreatureReady(player1, new AislingLeprechaun());
+        addCreatureReady(player2, new Aetherplasm());
+        harness.setHand(player2, List.of(new LadyOrca()));
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+
+        Permanent replacement = findPermanent(player2, "Lady Orca");
+        assertThat(gqs.getEffectiveColors(gd, replacement)).containsExactly(CardColor.GREEN);
+    }
+
+    @Test
+    @DisplayName("Becoming blocked by an effect without a blocking creature doesn't trigger Aisling Leprechaun")
+    void becomingBlockedWithoutBlockerDoesNotTrigger() {
+        Permanent leprechaun = addCreatureReady(player1, new AislingLeprechaun());
+        Permanent bystander = addCreatureReady(player2, new KoboldsOfKherKeep());
+        harness.setHand(player2, List.of(new CurtainOfLight()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+
+        declareAttackers(List.of(0));
+        harness.castAndResolveInstant(player2, 0, leprechaun.getId());
+
+        assertThat(leprechaun.isBlockedWithoutBlockers()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectiveColors(gd, bystander)).containsExactly(CardColor.RED);
     }
 
     @Test
