@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BayFalcon;
+import com.github.laxika.magicalvibes.cards.d.Disenchant;
+import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -10,9 +13,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AfiyaGrove.class, BayFalcon.class, Solemnity.class})
+@CardUsed({AfiyaGrove.class, BayFalcon.class, Disenchant.class, Incinerate.class, Solemnity.class})
 class AfiyaGroveTest extends BaseCardTest {
 
     private Permanent castGrove(Player player) {
@@ -158,5 +163,54 @@ class AfiyaGroveTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Afiya Grove");
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Afiya Grove");
+    }
+
+    @Test
+    @DisplayName("Is sacrificed after entering without counters because of Solemnity")
+    void sacrificedWhenItEntersWithoutCounters() {
+        harness.addToBattlefield(player1, new Solemnity());
+        harness.castFromHand(player1, new AfiyaGrove(), "{1}{G}");
+
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Afiya Grove");
+        harness.assertInGraveyard(player1, "Afiya Grove");
+    }
+
+    @Test
+    @CardUsed({AfiyaGrove.class, BayFalcon.class, Incinerate.class})
+    @DisplayName("Keeps its counter when the target creature dies in response")
+    void counterStaysWhenTargetDiesInResponse() {
+        Permanent grove = castGrove(player1);
+        Permanent falcon = addCreatureReady(player1, new BayFalcon());
+
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, falcon.getId());
+        harness.setHand(player1, List.of(new Incinerate()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, falcon.getId());
+        harness.assertInGraveyard(player1, "Bay Falcon");
+        resolveAllTriggers();
+
+        assertThat(grove.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        harness.assertOnBattlefield(player1, "Afiya Grove");
+    }
+
+    @Test
+    @CardUsed({AfiyaGrove.class, BayFalcon.class, Disenchant.class})
+    @DisplayName("Puts no counter on the target when the enchantment is destroyed in response")
+    void noCounterMovesWhenGroveLeavesInResponse() {
+        Permanent grove = castGrove(player1);
+        Permanent falcon = addCreatureReady(player1, new BayFalcon());
+
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, falcon.getId());
+        harness.setHand(player1, List.of(new Disenchant()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, grove.getId());
+        harness.assertInGraveyard(player1, "Afiya Grove");
+        resolveAllTriggers();
+
+        assertThat(falcon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }
