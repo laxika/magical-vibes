@@ -11176,3 +11176,37 @@ other cards. Brokkos also needs its permission to be cast from the graveyard usi
 
 The failing test is ArchipelagoreTest, "Can be cast for its mutate cost of {5}{U}, merging with a creature and
 triggering its ability". It has not been run yet.
+
+---
+
+## 415. A permanent that watches for any creature dealing combat damage to an opponent, a player or its owner doesn't trigger if it dies in that same combat damage step, such as Archivist of Gondor
+
+**Found:** 2026-12-22, card review of LTC 18 (Archivist of Gondor).
+
+Archivist of Gondor (LTC 18, LTC 101, LTC 420) says "When your commander deals combat damage to a player, if there is no
+monarch, you become the monarch." An ability triggers when a game event matches its trigger event (CR 603.2), and
+objects that exist immediately after the event are checked to see whether it matched (CR 603.10). All combat damage is
+dealt simultaneously (CR 510.2), and state-based actions are only checked afterwards, when a player would get priority
+(CR 704.3). An Archivist that is dealt lethal damage in the same step in which your commander damages a player is
+therefore still on the battlefield when the damage is dealt, so its ability must trigger and make you the monarch.
+
+Instead nothing triggers. CombatDamageService.finishCombatDamageStep emits the AFTER_STATE_BASED_ACTIONS stage of
+CombatDamageStepEvent after performStateBasedActions, and CombatDamageTriggers.putAfterStateBasedActions collects these
+abilities in that stage. It works out which permanents have left in departedWatchersByController, but
+processCombatDamageToPlayerTriggers passes them only to checkAllyCreatureCombatDamageToPlayerTriggers, the "a creature
+you control" collector. DamageTriggers.checkAnyCreatureCombatDamageToOpponentTriggers takes its watchers from
+EventAbilitySupport.watchers, and DamageTriggers.checkAnyCreatureCombatDamageToOwnerTriggers takes them from
+GameData.forEachPermanent. Both read only the permanents still on the battlefield, so a watcher that has just died is
+never asked.
+
+The same path serves every permanent with Triggers.creatureDealsCombatDamageToOpponent(),
+creatureDealsCombatDamageToPlayer() or creatureDealsCombatDamageToItsOwner(), for example Edric, Spymaster of Trest,
+Cabal Slaver and Brood Sliver. This is separate from the entry about a modified creature that dies as it deals its
+damage, where the watcher survives and its filter is judged too late.
+
+The likely fix is to pass the departed permanents with their controllers to both DamageTriggers methods and to include
+them among the watchers, as checkAllyCreatureCombatDamageToPlayerTriggers already does. Their abilities can be read from
+the snapshot taken in the DEALT stage.
+
+The failing test is ArchivistOfGondorTest, "Your commander's combat damage still makes you the monarch if Archivist dies
+in the same damage step". It was not run during the review; the defect was confirmed by reading the code.
