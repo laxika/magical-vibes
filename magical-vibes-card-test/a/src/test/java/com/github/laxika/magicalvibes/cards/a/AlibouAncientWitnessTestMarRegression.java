@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DralnuLichLord;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -71,6 +72,7 @@ class AlibouAncientWitnessTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not give haste to an opponent's artifact creatures")
     void doesNotGrantHasteToOpponentsArtifactCreatures() {
         harness.addToBattlefield(player1, new AlibouAncientWitness());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
@@ -79,6 +81,7 @@ class AlibouAncientWitnessTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target its own controller with the damage and still scries")
     void canDamageItsControllerAndScry() {
         addCreatureReady(player1, new AlibouAncientWitness());
         addCreatureReady(player1, new Ornithopter());
@@ -96,6 +99,7 @@ class AlibouAncientWitnessTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still resolves after the only attacking artifact creature leaves the battlefield")
     void triggerStillResolvesAfterOnlyArtifactAttackerLeaves() {
         addCreatureReady(player1, new AlibouAncientWitness());
         Permanent attacker = addCreatureReady(player1, new Ornithopter());
@@ -119,6 +123,7 @@ class AlibouAncientWitnessTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts tapped artifacts you control as the trigger resolves, ignoring an opponent's")
     void countsArtifactsTappedAfterTriggeringAndOnlyThoseControlledByYou() {
         addCreatureReady(player1, new AlibouAncientWitness());
         addCreatureReady(player1, new Ornithopter());
@@ -139,6 +144,7 @@ class AlibouAncientWitnessTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals no damage and does not scry when you control no tapped artifacts on resolution")
     void noTappedArtifactsMeansNoDamageOrScry() {
         addCreatureReady(player1, new AlibouAncientWitness());
         Permanent attacker = addCreatureReady(player1, new Ornithopter());
@@ -156,6 +162,7 @@ class AlibouAncientWitnessTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not scry when the damage target is illegal on resolution")
     void illegalTargetPreventsScry() {
         addCreatureReady(player1, new AlibouAncientWitness());
         addCreatureReady(player1, new Ornithopter());
@@ -172,5 +179,84 @@ class AlibouAncientWitnessTestMarRegression extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Triggers for Alibou's own attack and counts Alibou as a tapped artifact")
+    void ownAttackTriggersAndCountsItself() {
+        addCreatureReady(player1, new AlibouAncientWitness());
+        harness.setLife(player2, 20);
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.cards()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Does not trigger when an opponent's artifact creature attacks")
+    void doesNotTriggerForOpponentsArtifactAttacker() {
+        addCreatureReady(player1, new AlibouAncientWitness());
+        addCreatureReady(player2, new Ornithopter());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        declareAttackers(player2, List.of(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Still deals damage and scries when Alibou leaves the battlefield before the trigger resolves")
+    void triggerResolvesAfterAlibouLeaves() {
+        Permanent alibou = addCreatureReady(player1, new AlibouAncientWitness());
+        addCreatureReady(player1, new Ornithopter());
+        harness.setLife(player2, 20);
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        declareAttackers(List.of(1));
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.castInstant(player1, 0, alibou.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Alibou, Ancient Witness");
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.cards()).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(DralnuLichLord.class)
+    @DisplayName("Scries the same X as the damage when the damage is replaced by sacrificing the tapped artifacts")
+    void scriesSameXWhenDamageIsReplacedBySacrificingTappedArtifacts() {
+        addCreatureReady(player1, new AlibouAncientWitness());
+        Permanent attacker = addCreatureReady(player1, new Ornithopter());
+        Permanent shield = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
+        shield.tap();
+        Permanent dralnu = addCreatureReady(player1, new DralnuLichLord());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+
+        declareAttackers(List.of(1));
+        harness.handlePermanentChosen(player1, dralnu.getId());
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId(), shield.getId()));
+
+        harness.assertInGraveyard(player1, "Ornithopter");
+        harness.assertInGraveyard(player1, "Accorder's Shield");
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.cards()).hasSize(2);
     }
 }
