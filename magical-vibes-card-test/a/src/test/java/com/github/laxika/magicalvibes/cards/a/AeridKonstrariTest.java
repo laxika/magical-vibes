@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,9 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AeridKonstrariTest extends BaseCardTest {
 
     private long heartwoods() {
-        return gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(p -> p.getCard().getName().equals("Heartwood"))
-                .count();
+        return countPermanents(player1, "Heartwood");
     }
 
     @Test
@@ -66,6 +65,71 @@ class AeridKonstrariTest extends BaseCardTest {
         assertThat(heartwoods()).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, aerid)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, aerid)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The created token has the artifact subtype Heartwood")
+    void tokenHasHeartwoodSubtype() {
+        harness.enterBattlefieldAndReturn(player1, new AeridKonstrari());
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Heartwood").getCard().getSubtypes())
+                .extracting(CardSubtype::getDisplayName)
+                .containsExactly("Heartwood");
+    }
+
+    @Test
+    @DisplayName("The created Heartwood taps for green mana without using the stack")
+    void heartwoodTapsForGreen() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.enterBattlefieldAndReturn(player1, new AeridKonstrari());
+        resolveAllTriggers();
+        Permanent heartwood = findPermanent(player1, "Heartwood");
+
+        harness.activateAbilityOfPermanent(player1, heartwood, 0, null, null);
+        harness.handleListChoice(player1, "GREEN");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(heartwood.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Opponents' artifacts don't count and the boost stays fixed when an artifact leaves later")
+    void boostCountsOnlyYourArtifactsAndIsLockedIn() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent aerid = harness.addToBattlefieldAndReturn(player1, new AeridKonstrari());
+        Permanent ornithopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        harness.addToBattlefield(player2, new Ornithopter());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, aerid)).isEqualTo(7);
+
+        harness.sacrifice(ornithopter);
+
+        harness.assertInGraveyard(player1, "Ornithopter");
+        assertThat(gqs.getEffectivePower(gd, aerid)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("The activated ability still creates a Heartwood if Aerid Konstrari died in response")
+    void activatedAbilityCreatesTokenAfterSourceDied() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent aerid = harness.addToBattlefieldAndReturn(player1, new AeridKonstrari());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 0, null, null);
+        aerid.setMarkedDamage(4);
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aerid Konstrari");
+        assertThat(heartwoods()).isEqualTo(2);
     }
 
     @Test
