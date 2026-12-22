@@ -157,6 +157,25 @@ class AnuridSwarmsnapperTest extends BaseCardTest {
         ))).isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    @DisplayName("A summoning sick Anurid Swarmsnapper can activate its ability and block two creatures")
+    void activatesWhileSummoningSick() {
+        Permanent swarmsnapper = harness.addToBattlefieldAndReturn(player2, new AnuridSwarmsnapper());
+        swarmsnapper.setSummoningSick(true);
+        addAttackers(2);
+
+        activate(swarmsnapper);
+        prepareDeclareBlockers();
+        int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(swarmsnapper);
+
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(blockerIdx, 0),
+                new BlockerAssignment(blockerIdx, 1)
+        ));
+
+        assertThat(swarmsnapper.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+    }
+
     private Permanent addSwarmsnapper() {
         return addCreatureReady(player2, new AnuridSwarmsnapper());
     }
