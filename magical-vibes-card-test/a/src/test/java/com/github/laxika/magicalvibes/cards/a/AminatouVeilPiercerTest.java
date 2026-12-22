@@ -4,11 +4,14 @@ import com.github.laxika.magicalvibes.cards.d.DefenseGrid;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FormOfTheDragon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MoleculeMan;
+import com.github.laxika.magicalvibes.cards.r.RoaringFurnaceSteamingSauna;
 import com.github.laxika.magicalvibes.cards.t.TheMasterOfKeys;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,7 +23,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AminatouVeilPiercer.class, FormOfTheDragon.class, GrizzlyBears.class, TheMasterOfKeys.class, DefenseGrid.class})
+@CardUsed({AminatouVeilPiercer.class, FormOfTheDragon.class, GrizzlyBears.class, TheMasterOfKeys.class, DefenseGrid.class,
+        MoleculeMan.class, RoaringFurnaceSteamingSauna.class})
 class AminatouVeilPiercerTest extends BaseCardTest {
 
     @Test
@@ -215,6 +219,53 @@ class AminatouVeilPiercerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A Room's second door can't be cast for the first door's mana cost reduced by four")
+    void roomsSecondDoorIsNotCastForTheFirstDoorsReducedCost() {
+        harness.addToBattlefield(player1, new AminatouVeilPiercer());
+        RoaringFurnaceSteamingSauna room = new RoaringFurnaceSteamingSauna();
+        harness.setLibrary(player1, List.of(room));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        // The door may not be offered at all, as it can't be paid for.
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice choice
+                && ChoiceOption.labelsFor(choice.choices(), player1.getId()).contains("Steaming Sauna")) {
+            harness.handleListChoice(player1, "Steaming Sauna");
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).contains(room);
+    }
+
+    @Test
+    @DisplayName("An enchantment also granted miracle {0} by Molecule Man can be cast for {0}")
+    void anotherGrantedMiracleCostCanBeChosen() {
+        harness.addToBattlefield(player1, new AminatouVeilPiercer());
+        harness.addToBattlefield(player1, new MoleculeMan());
+        harness.setLibrary(player1, List.of(new FormOfTheDragon()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        for (int steps = 0; steps < 8; steps++) {
+            if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice choice) {
+                // Reveal for every miracle ability, but cast only for {0}.
+                harness.handleMayAbilityChosen(player1,
+                        choice.manaCost() == null || "{0}".equals(choice.manaCost()));
+            } else if (!gd.stack.isEmpty()) {
+                harness.passBothPriorities();
+            } else {
+                break;
+            }
+        }
+
+        harness.assertOnBattlefield(player1, "Form of the Dragon");
     }
 
     @Test
