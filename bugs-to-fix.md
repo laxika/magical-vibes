@@ -7517,3 +7517,75 @@ enters-untapped effect when the player declines and to offer the tapped or untap
 
 The failing test is AncientAmphitheaterTest, "After declining to reveal, Spelunking's controller can still have the land
 enter untapped". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 283. Two permanents that each redirect damage from their controller's other permanents to themselves pass the same damage back and forth forever
+
+**Found:** 2026-12-22, card review of FIN 172 (Ancient Adamantoise).
+
+Ancient Adamantoise and Palisade Giant say "All damage that would be dealt to you and other permanents you control is
+dealt to this creature instead." A replacement effect gets only one opportunity to affect an event or any modified
+events that may replace it (CR 614.5). With two Ancient Adamantoises, 2 damage dealt to the first is moved to the second
+by the second's ability, then back to the first by the first's ability, and stops there, because both effects are spent.
+
+The engine never stops. PermanentDamageRedirects applies the PermanentAbsorbsDamage rule and hands the damage on through
+DamageSupport.processRedirects. DamageSupport.redirectedEvent builds the new event with DamageEvent.redirectedTo, which
+keeps only the applied keys accepted by RedirectedDamageRules.staysSpent. SOURCE_SIDE_FAMILIES in that class contains
+neither PermanentAbsorbsDamage nor PlayerDamageAbsorber, so the fact that an absorber already applied is lost and the
+two absorbers are applicable in turn without end. For noncombat damage this is unbounded recursion ending in a
+StackOverflowError. For combat damage CombatDamageService.redirectedCombatEvent drops the same keys and keeps adding
+events to pendingDamageEvents, so runPendingCombatDamageEvents loops forever. Damage dealt to the player or to a third
+permanent reaches the same loop once the player has chosen the first absorber.
+
+The likely fix is to keep the absorber keys spent for redirected damage. The player half and the permanent half are one
+ability but use different family names, PlayerDamageAbsorber and PermanentAbsorbsDamage, so they should share one key
+per absorbing permanent. Otherwise damage to the player could still use the same creature's ability twice.
+
+The failing test is in AncientAdamantoiseTest: "Each of two Ancient Adamantoises redirects the same damage only once".
+
+---
+
+## 284. Damage marked on a phased-out permanent isn't removed during the cleanup step
+
+**Found:** 2026-12-22, card review of FIN 172 (Ancient Adamantoise).
+
+During the cleanup step all damage marked on permanents, including phased-out permanents, is removed (CR 514.2). Ancient
+Adamantoise's official ruling confirms that this also happens to it while it is phased out, because its ability that
+keeps damage from being removed doesn't apply then.
+
+TurnCleanupService.resetEndOfTurnModifiers removes marked damage and the deathtouch mark only inside
+gameData.forEachPermanent, which visits playerBattlefields. PhasingService keeps phased-out permanents in
+GameData.phasedOutPermanents, so the cleanup never reaches them, and phasing out or in doesn't clear the damage either.
+A creature that is damaged and then phases out, for example to Reality Ripple, phases in on a later turn with the old
+damage still marked and can die to a small amount of further damage.
+
+The likely fix is for resetEndOfTurnModifiers to also go through phasedOutPermanents and call healDamage on each
+permanent, without consulting any damage-persistence effect.
+
+The failing test is in AncientAdamantoiseTest: "Damage marked on a phased-out Ancient Adamantoise is removed during
+cleanup".
+
+---
+
+## 285. A permanent that redirects damage from its controller's other permanents to itself still absorbs that damage while it isn't a creature
+
+**Found:** 2026-12-22, card review of FIN 172 (Ancient Adamantoise).
+
+Ancient Adamantoise and Palisade Giant redirect damage dealt to their controller's other permanents to themselves. If
+the permanent the damage would be redirected to is no longer a battle, creature or planeswalker when the damage would be
+redirected, the effect does nothing (CR 614.9). One with the Stars makes the enchanted creature only an enchantment
+while it keeps its abilities, so damage to another permanent must then be dealt to that permanent as normal.
+
+The engine redirects it anyway. DamagePreventionService.staticPermanentDamageRedirectSources, which supplies the
+PermanentAbsorbsDamage rule in PermanentDamageRedirects, returns every permanent with an active
+RedirectPlayerDamageToSelfEffect that includes other permanents, without checking whether it can be a redirection
+destination. A Shock aimed at Grizzly Bears therefore leaves the Bears unharmed. The player half of the same ability is
+correct, because playerDamageAbsorbers removes absorbers that fail isRedirectDestination.
+
+The likely fix is to add the same isRedirectDestination check to staticPermanentDamageRedirectSources. The older
+overload of applyStaticPermanentDamageRedirectToSelf that scans the battlefield has the same omission and should get the
+check too, or be removed if nothing uses it.
+
+The failing test is in AncientAdamantoiseTest: "Damage to another permanent isn't redirected while Ancient Adamantoise
+isn't a creature".
