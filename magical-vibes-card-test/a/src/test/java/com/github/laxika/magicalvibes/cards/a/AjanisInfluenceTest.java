@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AjanisInfluence.class, GrizzlyBears.class, Pacifism.class, Shock.class, Island.class, Swamp.class})
 class AjanisInfluenceTest extends BaseCardTest {
@@ -73,6 +74,49 @@ class AjanisInfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can take only one white card even when several are among the top five")
+    void takesOnlyOneWhiteCard() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Pacifism first = new Pacifism();
+        Pacifism second = new Pacifism();
+        List<Card> topCards = List.of(first, new Shock(), second, new Island(), new Swamp());
+        setupTopCards(topCards);
+
+        cast(target.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
+        assertThat(gd.playerDecks.get(player1.getId()))
+                .containsExactlyInAnyOrder(first, topCards.get(1), topCards.get(3), topCards.get(4));
+    }
+
+    @Test
+    @DisplayName("Can't take a nonwhite card from among the top five")
+    void cannotTakeNonwhiteCard() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Shock shock = new Shock();
+        setupTopCards(List.of(new Pacifism(), shock, new Island(), new Swamp(), new GrizzlyBears()));
+
+        cast(target.getId());
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(shock.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can't target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Island());
+
+        assertThatThrownBy(() -> cast(land.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Puts the unchosen cards below the cards that weren't looked at")
     void putsUnchosenCardsBelowCardsOutsideTheTopFive() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Pacifism whiteCard = new Pacifism();
@@ -93,6 +137,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target an opponent's creature and looks at the whole library when it has fewer than five cards")
     void resolvesWithFewerThanFiveCardsAndAnOpponentsCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Pacifism whiteCard = new Pacifism();
@@ -109,6 +154,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts all five cards on the library bottom when none of them is white")
     void putsAllLookedAtCardsOnTheBottomWhenNoneAreWhite() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         List<Card> topCards = List.of(new Shock(), new Island(), new Swamp(), new GrizzlyBears(), new Shock());
@@ -127,6 +173,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still puts two +1/+1 counters on the target when the library is empty")
     void stillPlacesCountersWithAnEmptyLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         setupTopCards(List.of());
@@ -140,6 +187,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't look at the library when the target creature dies in response")
     void doesNotLookAtTheLibraryWhenItsOnlyTargetDiesInResponse() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         List<Card> library = List.of(new Pacifism(), new Shock(), new Island(), new Swamp(), new GrizzlyBears());
