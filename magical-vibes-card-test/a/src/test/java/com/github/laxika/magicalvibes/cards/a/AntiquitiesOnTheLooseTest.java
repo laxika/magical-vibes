@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.l.LanternSpirit;
 import com.github.laxika.magicalvibes.cards.c.ChoreographedSparks;
+import com.github.laxika.magicalvibes.cards.h.HardenedAcademic;
+import com.github.laxika.magicalvibes.cards.s.ShikoParagonOfTheWay;
+import com.github.laxika.magicalvibes.cards.s.SuspendAggression;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -19,7 +22,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AntiquitiesOnTheLoose.class, LanternSpirit.class, ChoreographedSparks.class})
+@CardUsed({AntiquitiesOnTheLoose.class, LanternSpirit.class, ChoreographedSparks.class, HardenedAcademic.class,
+        SuspendAggression.class, ShikoParagonOfTheWay.class})
 class AntiquitiesOnTheLooseTest extends BaseCardTest {
 
     private List<Permanent> spiritTokens() {
@@ -169,6 +173,48 @@ class AntiquitiesOnTheLooseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(spiritTokens()).hasSize(4).allSatisfy(spirit ->
+                assertThat(spirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("Casting from exile puts counters on Spirits you control but not on your other creatures")
+    void exileCastCountersOnlySpirits() {
+        Permanent nonSpirit = harness.addToBattlefieldAndReturn(player1, new HardenedAcademic());
+        Permanent opposingSpirit = harness.addToBattlefieldAndReturn(player2, new LanternSpirit());
+        AntiquitiesOnTheLoose spell = new AntiquitiesOnTheLoose();
+        harness.setLibrary(player1, List.of(spell));
+        harness.setHand(player1, List.of(new SuspendAggression()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, opposingSpirit.getId());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castFromExile(player1, spell.getId());
+        harness.passBothPriorities();
+
+        assertThat(spiritTokens()).hasSize(2).allSatisfy(spirit ->
+                assertThat(spirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+        assertThat(nonSpirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertInGraveyard(player1, "Antiquities on the Loose");
+    }
+
+    @Test
+    @DisplayName("A copy of the card that is cast from exile puts counters on each Spirit you control")
+    void copyCastFromExileAddsCounters() {
+        AntiquitiesOnTheLoose spell = new AntiquitiesOnTheLoose();
+        harness.setGraveyard(player1, List.of(spell));
+        harness.castFromHand(player1, new ShikoParagonOfTheWay(), "{2}{U}{R}{W}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(spiritTokens()).hasSize(2);
+        assertThat(spiritsYouControl()).hasSize(3).allSatisfy(spirit ->
                 assertThat(spirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
     }
 }
