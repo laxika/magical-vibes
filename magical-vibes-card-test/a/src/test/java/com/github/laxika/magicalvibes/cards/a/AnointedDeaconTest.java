@@ -86,11 +86,52 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AnointedDeacon());
         harness.addToBattlefield(player1, new DuskborneSkymarcher());
 
-        advanceToCombat(player2); // opponent's combat
-        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> advanceToCombat(player2));
 
-        // No may prompt — stack should be empty and no interaction awaiting
+        assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The boost lasts through combat into the postcombat main phase")
+    void boostLastsAfterCombat() {
+        harness.addToBattlefield(player1, new AnointedDeacon());
+        Permanent deacon = findPermanent(player1, "Anointed Deacon");
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, deacon.getId());
+        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, () -> {
+            harness.handleMayAbilityChosen(player1, true);
+            harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
+        });
+
+        assertThat(gqs.getEffectivePower(gd, deacon)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, deacon)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Two Anointed Deacons trigger separately and their boosts to one Vampire add up")
+    void twoDeaconsBoostTheSameVampire() {
+        harness.addToBattlefield(player1, new AnointedDeacon());
+        harness.addToBattlefield(player1, new AnointedDeacon());
+        harness.addToBattlefield(player1, new DuskborneSkymarcher());
+        Permanent vampire = findPermanent(player1, "Duskborne Skymarcher");
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, vampire.getId());
+        harness.handlePermanentChosen(player1, vampire.getId());
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(PermanentGrants.powerBoostOf(gd, vampire)).isEqualTo(2);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(PermanentGrants.powerBoostOf(gd, vampire)).isEqualTo(4);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, vampire)).isZero();
     }
 
     @Test
