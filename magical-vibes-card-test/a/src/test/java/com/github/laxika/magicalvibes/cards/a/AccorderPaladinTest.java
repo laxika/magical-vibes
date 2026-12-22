@@ -41,6 +41,18 @@ class AccorderPaladinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Battle cry does not trigger when Accorder Paladin stays back")
+    void nonattackingPaladinDoesNotTrigger() {
+        addCreatureReady(player1, new AccorderPaladin());
+        Permanent skyhunter = addCreatureReady(player1, new LeoninSkyhunter());
+
+        declareAttackers(List.of(1));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(PermanentGrants.powerBoostOf(gd, skyhunter)).isZero();
+    }
+
+    @Test
     @DisplayName("Battle cry gives +1/+0 to other attacking creatures")
     void battleCryBoostsOtherAttackers() {
         Permanent paladin = harness.addToBattlefieldAndReturn(player1, new AccorderPaladin());
