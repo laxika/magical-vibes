@@ -17024,3 +17024,39 @@ the permanent, while still counting granted abilities that apply.
 
 The failing test is in BalduvianShamanTest: "Can target a white enchantment that lost its printed cumulative upkeep". It
 was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 624. A land that enters after its "sacrifice a land instead" choice triggers no landfall abilities and no abilities that watch a land being played
+
+**Found:** 2026-12-23, card review of ALL 137 (Balduvian Trading Post).
+
+Balduvian Trading Post (ALL 137) says "If this land would enter, sacrifice an untapped Mountain instead. If you do, put
+this land onto the battlefield." Once the Mountain is sacrificed, the land enters the battlefield. CR 603.6a says that
+each time an event puts one or more permanents onto the battlefield, all permanents on the battlefield are checked for
+enters-the-battlefield triggers that match the event, so landfall abilities such as Hedron Scrabbler's must trigger. CR
+701.18a says that to play a land means to put it onto the battlefield from the zone it's in, so when the land was
+played, abilities such as Horn of Greed's must trigger as well.
+
+The engine puts the land onto the battlefield, but neither kind of ability triggers. SpellCastingService.playLand skips
+BattlefieldEntryService.processLandETBEffects and ActionEvents.landPlayed while the sacrifice choice is open, and its
+comment leaves both to the resumed entry. AsEntersChoiceContinuation.sacrificeToEnter then only sacrifices the Mountain
+and calls BattlefieldPlacementService.completeSacrificePermanentToEnter, which places the land and does nothing more.
+Placing a permanent doesn't collect the abilities that see it enter, because the trigger pipeline leaves those to
+EtbTriggerService. The neighboring AsEntersChoiceContinuation.landCasualty makes both calls after its own choice.
+
+Heart of Yavimaya, Kjeldoran Outpost, Lake of the Dead and Soldevi Excavations use the same path.
+SacrificeOrDestroyChosenContinuation.sacrificePermanentsToEnter, used by Lotus Vale and Scorched Ruins, has the same
+omission.
+
+The likely fix is to process the land's enters abilities in both continuations once the sacrifice was made and the land
+is on the battlefield, unless the entry belongs to a pending batch, which processes them itself, and to report the land
+as played only if it was played. The choice contexts don't record whether the land was played or from which zone, so
+they need to carry the play zone of the original BattlefieldEntryRequest. BattlefieldPlacementService.defaultRequest
+currently drops it. Callers that put the land onto the battlefield without playing it should be checked so that its
+enters abilities aren't processed twice. The discard version, BattlefieldPlacementService.completeDiscardCardToEnter,
+should be checked for the same omission.
+
+The failing tests are in BalduvianTradingPostTest: "Entering after the sacrifice triggers landfall abilities (CR
+603.6a)" and "Playing it with the sacrifice triggers abilities that watch a land being played". They were not run during
+the review; the defect was confirmed by reading the code.
