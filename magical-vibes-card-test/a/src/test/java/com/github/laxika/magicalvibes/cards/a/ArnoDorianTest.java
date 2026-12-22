@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.ExiledDoomsayer;
 import com.github.laxika.magicalvibes.cards.l.LeonardoDaVinci;
 import com.github.laxika.magicalvibes.cards.r.RoyalAssassin;
 import com.github.laxika.magicalvibes.cards.s.SoulSummons;
@@ -15,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArnoDorian.class, AssassinInitiate.class, LeonardoDaVinci.class, RoyalAssassin.class, SoulSummons.class})
+@CardUsed({ArnoDorian.class, AssassinInitiate.class, ExiledDoomsayer.class, LeonardoDaVinci.class, RoyalAssassin.class,
+        SoulSummons.class})
 class ArnoDorianTest extends BaseCardTest {
 
     @Test
@@ -129,6 +131,63 @@ class ArnoDorianTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(arno);
         harness.assertInGraveyard(player1, "Arno Dorian");
     }
+
+    @Test
+    @DisplayName("A manifested Arno can be turned face up for its disguise cost")
+    void manifestedArnoCanBeTurnedFaceUpForDisguiseCost() {
+        Permanent arno = manifestArno();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(arno));
+
+        assertThat(arno.isFaceDown()).isFalse();
+        assertThat(gqs.getEffectivePower(gd, arno)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, arno)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Exiled Doomsayer's morph cost increase doesn't apply to a manifested Arno's disguise cost")
+    void morphCostIncreaseDoesNotApplyToManifestedArnosDisguiseCost() {
+        addCreatureReady(player2, new ExiledDoomsayer());
+        Permanent arno = manifestArno();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(arno));
+
+        assertThat(arno.isFaceDown()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A face-down Arno isn't an Assassin, so a face-up Arno doesn't boost it, and both stay on the battlefield")
+    void faceDownArnoIsNotBoostedByFaceUpArno() {
+        Permanent faceUpArno = addCreatureReady(player1, new ArnoDorian());
+        harness.setHand(player1, List.of(new ArnoDorian()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithMorph(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2).contains(faceUpArno);
+        Permanent faceDownArno = gd.playerBattlefields.get(player1.getId()).get(1);
+        assertThat(faceDownArno.isFaceDown()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, faceDownArno)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, faceDownArno)).isEqualTo(2);
+    }
+
+    private Permanent manifestArno() {
+        harness.setHand(player1, List.of(new SoulSummons()));
+        harness.setLibrary(player1, List.of(new ArnoDorian()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castSorcery(player1, 0, 0);
+        resolveAllTriggers();
+        Permanent arno = gd.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(arno.isManifested()).isTrue();
+        return arno;
+    }
+
     @Test
     @DisplayName("The Assassin boost ends when Arno leaves the battlefield")
     void boostEndsWhenArnoLeaves() {
