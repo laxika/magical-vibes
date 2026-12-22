@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
 import com.github.laxika.magicalvibes.cards.f.FortressCrab;
+import com.github.laxika.magicalvibes.cards.l.LilianaOfTheVeil;
 import com.github.laxika.magicalvibes.cards.m.MomentOfHeroism;
+import com.github.laxika.magicalvibes.cards.v.VictimOfNight;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BalefireDragon.class, WalkingCorpse.class, AbbeyGriffin.class, FortressCrab.class,
-        MomentOfHeroism.class})
+        MomentOfHeroism.class, VictimOfNight.class, LilianaOfTheVeil.class})
 class BalefireDragonTest extends BaseCardTest {
 
     @Test
@@ -192,7 +194,50 @@ class BalefireDragonTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Sweep damages creatures present at resolution, including ones that entered after combat damage")
+    @DisplayName("Sweep still deals the combat damage amount after the Dragon is destroyed in response")
+    void sweepResolvesAfterDragonLeaves() {
+        Permanent dragon = addCreatureReady(player1, new BalefireDragon());
+        dragon.setAttacking(true);
+        Permanent crab = addCreatureReady(player2, new FortressCrab());
+        crab.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        Permanent corpse = addCreatureReady(player2, new WalkingCorpse());
+        harness.setHand(player1, List.of(new VictimOfNight()));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.forceActivePlayer(player1);
+        harness.resolveCombatDamage();
+        assertThat(gd.stack).hasSize(1);
+        harness.castInstant(player1, 0, dragon.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Balefire Dragon");
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(crab).doesNotContain(corpse);
+        assertThat(crab.getMarkedDamage()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Sweep does not damage a noncreature planeswalker the damaged player controls")
+    void doesNotDamagePlaneswalker() {
+        Permanent dragon = addCreatureReady(player1, new BalefireDragon());
+        dragon.setAttacking(true);
+        Permanent liliana = harness.addToBattlefieldAndReturn(player2, new LilianaOfTheVeil());
+        liliana.setCounterCount(CounterType.LOYALTY, 3);
+        Permanent corpse = addCreatureReady(player2, new WalkingCorpse());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(liliana).doesNotContain(corpse);
+        assertThat(liliana.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Sweep damages creatures present at resolution,including ones that entered after combat damage")
     void damagesCreaturesPresentAtResolution() {
         Permanent dragon = addCreatureReady(player1, new BalefireDragon());
         dragon.setAttacking(true);
