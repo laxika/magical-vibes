@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EnormousEnergyBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KondasBanner;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
@@ -16,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArcanumThings.class, GrizzlyBears.class, KondasBanner.class, LeoninScimitar.class})
+@CardUsed({ArcanumThings.class, EnormousEnergyBlade.class, GrizzlyBears.class, KondasBanner.class,
+        LeoninScimitar.class})
 class ArcanumThingsTest extends BaseCardTest {
 
     @Test
@@ -166,6 +168,45 @@ class ArcanumThingsTest extends BaseCardTest {
         harness.assertInHand(player1, "Leonin Scimitar");
         harness.assertNotOnBattlefield(player1, "Leonin Scimitar");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({ArcanumThings.class, EnormousEnergyBlade.class, GrizzlyBears.class})
+    @DisplayName("An Equipment attached by Equipment swap triggers its becomes-attached ability (CR 701.12e)")
+    void replacementEquipmentBecomesAttached() {
+        Permanent creature = addCreature(new GrizzlyBears());
+        addEquipment(creature, new ArcanumThings());
+        harness.setHand(player1, List.of(new EnormousEnergyBlade()));
+        addSwapMana();
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Enormous Energy Blade").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(creature.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Equipment swap attaches the replacement to an opponent's creature under the Equipment controller's control")
+    void swapsWhileAttachedToOpponentsCreature() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        addEquipment(creature, new ArcanumThings());
+        harness.setHand(player1, List.of(new LeoninScimitar()));
+        addSwapMana();
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Arcanum Things");
+        assertThat(findPermanent(player1, "Leonin Scimitar").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
     }
 
     private Permanent addCreature(Card card) {
