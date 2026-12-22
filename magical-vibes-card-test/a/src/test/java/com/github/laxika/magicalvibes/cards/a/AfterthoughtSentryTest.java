@@ -43,8 +43,7 @@ class AfterthoughtSentryTest extends BaseCardTest {
     void attackExilesTargetCardFromGraveyard() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player2, new ArrayList<>(List.of(bears)));
-        Permanent sentry = harness.addToBattlefieldAndReturn(player1, new AfterthoughtSentry());
-        sentry.setSummoningSick(false);
+        addCreatureReady(player1, new AfterthoughtSentry());
 
         declareAttackers(List.of(0));
 
@@ -61,13 +60,75 @@ class AfterthoughtSentryTest extends BaseCardTest {
     void attackCanChooseNoTarget() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player2, new ArrayList<>(List.of(bears)));
-        Permanent sentry = harness.addToBattlefieldAndReturn(player1, new AfterthoughtSentry());
-        sentry.setSummoningSick(false);
+        addCreatureReady(player1, new AfterthoughtSentry());
 
         declareAttackers(List.of(0));
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Attacking can exile a card from its controller's own graveyard and leaves the other cards alone")
+    void attackExilesTargetCardFromOwnGraveyard() {
+        Card ownBears = new GrizzlyBears();
+        Card opponentBears = new GrizzlyBears();
+        harness.setGraveyard(player1, new ArrayList<>(List.of(ownBears)));
+        harness.setGraveyard(player2, new ArrayList<>(List.of(opponentBears)));
+        addCreatureReady(player1, new AfterthoughtSentry());
+
+        declareAttackers(List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(ownBears.getId()));
+        harness.passBothPriorities();
+
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ownBears);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Attacking with every graveyard empty still puts the ability on the stack without a target")
+    void attackWithEmptyGraveyardsStillTriggers() {
+        addCreatureReady(player1, new AfterthoughtSentry());
+
+        declareAttackers(List.of(0));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A targeted card that left the graveyard before resolution isn't exiled")
+    void targetThatLeftGraveyardIsNotExiled() {
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player2, new ArrayList<>(List.of(bears)));
+        addCreatureReady(player1, new AfterthoughtSentry());
+
+        declareAttackers(List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.setGraveyard(player2, new ArrayList<>());
+        harness.setHand(player2, new ArrayList<>(List.of(bears)));
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).contains(bears);
+    }
+
+    @Test
+    @DisplayName("{2} gives flying only to the Sentry whose ability was activated")
+    void activatedAbilityAffectsOnlyItsSource() {
+        Permanent activated = harness.addToBattlefieldAndReturn(player1, new AfterthoughtSentry());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new AfterthoughtSentry());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, activated, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isFalse();
     }
 }
