@@ -5235,3 +5235,34 @@ as cast.
 
 The failing test is AlexWilderRunawayTest, "A copy of a creature card you cast from exile is boosted even though it
 enters as a token". It has not been run yet.
+
+---
+
+## 200. A permanent that reveals or looks at an opponent's hand before choosing a card name as it enters makes no choice when it is blinked, put onto the battlefield from hand or library, or copied by a Clone
+
+**Found:** 2026-12-22, card review of ORI 43 (Alhammarret, High Arbiter).
+
+Alhammarret, High Arbiter (ORI 43) says "As Alhammarret enters, each opponent reveals their hand. You choose the name of
+a nonland card revealed this way." That is a replacement effect (CR 614.1c), and its choice is made before the permanent
+enters (CR 614.12a), however the permanent comes to enter. It also applies to an object that enters as a copy of
+Alhammarret (CR 707.5).
+
+The engine makes this choice only in StackResolutionService.beginChooseCardNameOnEnter, for a permanent spell that
+resolves, and in GraveyardReturnSupport.putCardOntoBattlefield, for a graveyard return. Every other entry goes through
+BattlefieldEntryService.place, or through BattlefieldEntryBatchSupport.prepareNativeChoices, and both rely on
+BattlefieldEntryService.beginNativeCardNameChoice. That method calls beginLandCardNameChoice, which starts the choice
+only when the effect's handAccess is HandAccess.NONE. For REVEAL_OPPONENT_HAND and LOOK_AT_OPPONENT_HAND it returns
+false, so the permanent enters at once with no hand shown and no name chosen. CloneService also places its copy through
+this path.
+
+Alhammarret returned by Cloudshift therefore has no chosen name and stops no spells. Sorcerous Spyglass, which uses
+LOOK_AT_OPPONENT_HAND, has the same fault.
+
+The likely fix is to have beginLandCardNameChoice handle all three kinds of hand access: show or reveal the hands
+through CardRevealService first, then call PlayerInputService.beginCardNameChoice with restrictToOpponentHands set for
+REVEAL_OPPONENT_HAND. An empty list of revealed names should still let the permanent enter without a name. The callers
+that already asked must not reveal the hands and ask again, including when they found no name to choose, so the three
+copies of this logic are best merged into one.
+
+The failing test is AlhammarretHighArbiterTest, "Returning from exile reveals the opponent's hand and chooses a new name
+before entry".
