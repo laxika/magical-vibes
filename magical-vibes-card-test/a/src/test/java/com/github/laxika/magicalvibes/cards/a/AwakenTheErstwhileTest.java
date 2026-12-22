@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FeralMaaka;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.ObstinateBaloth;
+import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +19,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AwakenTheErstwhile.class, FeralMaaka.class, Forest.class, Mountain.class})
+@CardUsed({AwakenTheErstwhile.class, FeralMaaka.class, Forest.class, Mountain.class, ObstinateBaloth.class,
+        TamiyoCollectorOfTales.class})
 class AwakenTheErstwhileTest extends BaseCardTest {
 
     @Test
@@ -112,6 +116,48 @@ class AwakenTheErstwhileTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Zombie")).isZero();
         assertThat(countPermanents(player2, "Zombie")).isEqualTo(1);
         harness.assertInGraveyard(player2, "Mountain");
+    }
+
+    @Test
+    @CardUsed({AwakenTheErstwhile.class, TamiyoCollectorOfTales.class, Forest.class, Mountain.class})
+    @DisplayName("An opponent who can't be caused to discard keeps their hand and creates no Zombies")
+    void opponentWhoCannotBeCausedToDiscardCreatesNoTokens() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefieldAndReturn(player2, new TamiyoCollectorOfTales())
+                .setCounterCount(CounterType.LOYALTY, 5);
+        harness.setHand(player1, List.of(new AwakenTheErstwhile(), new Mountain()));
+        harness.setHand(player2, List.of(new Forest(), new Mountain()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+
+        harness.castAndResolveSorcery(player1, 0, (UUID) null);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(countPermanents(player1, "Zombie")).isEqualTo(1);
+        assertThat(countPermanents(player2, "Zombie")).isZero();
+    }
+
+    @Test
+    @CardUsed({AwakenTheErstwhile.class, ObstinateBaloth.class, Forest.class})
+    @DisplayName("A discarded card that enters the battlefield instead still counts, and only for an opponent's discard")
+    void cardEnteringInsteadOfGraveyardStillCountsAsDiscarded() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new AwakenTheErstwhile(), new ObstinateBaloth()));
+        harness.setHand(player2, List.of(new ObstinateBaloth(), new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+
+        harness.castAndResolveSorcery(player1, 0, (UUID) null);
+
+        harness.assertInGraveyard(player1, "Obstinate Baloth");
+        harness.assertNotOnBattlefield(player1, "Obstinate Baloth");
+        harness.assertOnBattlefield(player2, "Obstinate Baloth");
+        harness.assertNotInGraveyard(player2, "Obstinate Baloth");
+        assertThat(countPermanents(player1, "Zombie")).isEqualTo(1);
+        assertThat(countPermanents(player2, "Zombie")).isEqualTo(2);
     }
 
     @Test
