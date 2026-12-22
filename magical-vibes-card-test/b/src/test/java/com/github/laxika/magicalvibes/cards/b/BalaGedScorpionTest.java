@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MightOfTheMasses;
 import com.github.laxika.magicalvibes.cards.o.OvergrownBattlement;
+import com.github.laxika.magicalvibes.cards.r.Regress;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BalaGedScorpion.class, FugitiveWizard.class, GrizzlyBears.class,
-        OvergrownBattlement.class, MightOfTheMasses.class})
+        OvergrownBattlement.class, MightOfTheMasses.class, Regress.class})
 class BalaGedScorpionTest extends BaseCardTest {
 
     private void castScorpion() {
@@ -116,6 +117,26 @@ class BalaGedScorpionTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player2, "Fugitive Wizard");
         harness.assertNotInGraveyard(player2, "Fugitive Wizard");
+    }
+
+    @Test
+    @DisplayName("ETB still destroys its target when the Scorpion has left the battlefield in response")
+    void resolvesAfterSourceLeavesBattlefield() {
+        UUID wizardId = harness.addToBattlefieldAndReturn(player2, new FugitiveWizard()).getId();
+
+        castScorpion();
+        harness.handlePermanentChosen(player1, wizardId);
+        UUID scorpionId = harness.getPermanentId(player1, "Bala Ged Scorpion");
+        harness.setHand(player2, List.of(new Regress()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, scorpionId);
+        harness.assertNotOnBattlefield(player1, "Bala Ged Scorpion");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player2, "Fugitive Wizard");
+        harness.assertInGraveyard(player2, "Fugitive Wizard");
     }
 
     @Test
