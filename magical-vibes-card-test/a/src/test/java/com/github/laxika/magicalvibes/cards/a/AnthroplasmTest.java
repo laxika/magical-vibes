@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BurstOfEnergy;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Anthroplasm.class})
+@CardUsed({Anthroplasm.class, BurstOfEnergy.class})
 class AnthroplasmTest extends BaseCardTest {
 
     @Test
@@ -132,6 +133,48 @@ class AnthroplasmTest extends BaseCardTest {
 
         assertThat(anthroplasm.isTapped()).isFalse();
         assertThat(anthroplasm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Dies after resolution when X is no greater than the damage already marked on it")
+    void diesWhenMarkedDamageIsLethalForNewCounters() {
+        Permanent anthroplasm = addReadyAnthroplasm(3);
+        anthroplasm.setMarkedDamage(2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        prepareMainPhase();
+
+        harness.activateAbility(player1, 0, 0, 2, null, null);
+        harness.assertOnBattlefield(player1, "Anthroplasm");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Anthroplasm");
+        harness.assertInGraveyard(player1, "Anthroplasm");
+    }
+
+    @Test
+    @DisplayName("Two activations on the stack each replace the counters with their own X, last in first out")
+    void stackedActivationsUseTheirOwnX() {
+        Permanent anthroplasm = addReadyAnthroplasm(2);
+        harness.setHand(player1, List.of(new BurstOfEnergy()));
+        prepareMainPhase();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, 0, 3, null, null);
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, anthroplasm.getId());
+        harness.passBothPriorities();
+        assertThat(anthroplasm.isTapped()).isFalse();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 0, 1, null, null);
+
+        harness.passBothPriorities();
+        assertThat(anthroplasm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+
+        harness.passBothPriorities();
+        assertThat(anthroplasm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        harness.assertOnBattlefield(player1, "Anthroplasm");
     }
 
     private Permanent addReadyAnthroplasm(int counters) {
