@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.g.GustcloakHarrier;
 import com.github.laxika.magicalvibes.cards.g.GustcloakRunner;
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -97,6 +99,46 @@ class AvenBrigadierTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, otherCreature)).isEqualTo(basePower);
         assertThat(gqs.getEffectiveToughness(gd, otherCreature)).isEqualTo(baseToughness);
+    }
+
+    @Test
+    @DisplayName("A creature that becomes a Bird gets +1/+1")
+    @CardUsed(Imagecrafter.class)
+    void buffsCreatureThatBecomesBird() {
+        addCreatureReady(player1, new Imagecrafter());
+        Permanent warrior = harness.addToBattlefieldAndReturn(player1, new ElvishWarrior());
+        int basePower = gqs.getEffectivePower(gd, warrior);
+        int baseToughness = gqs.getEffectiveToughness(gd, warrior);
+        harness.addToBattlefield(player1, new AvenBrigadier());
+
+        changeCreatureType(warrior, CardSubtype.BIRD);
+
+        assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(basePower + 1);
+        assertThat(gqs.getEffectiveToughness(gd, warrior)).isEqualTo(baseToughness + 1);
+    }
+
+    @Test
+    @DisplayName("A Bird Soldier that becomes only a Soldier keeps just one +1/+1 bonus")
+    @CardUsed(Imagecrafter.class)
+    void losesOneBonusWhenOneTypeIsLost() {
+        addCreatureReady(player1, new Imagecrafter());
+        Permanent harrier = harness.addToBattlefieldAndReturn(player1, new GustcloakHarrier());
+        int basePower = gqs.getEffectivePower(gd, harrier);
+        int baseToughness = gqs.getEffectiveToughness(gd, harrier);
+        harness.addToBattlefield(player1, new AvenBrigadier());
+
+        changeCreatureType(harrier, CardSubtype.SOLDIER);
+
+        assertThat(gqs.getEffectivePower(gd, harrier)).isEqualTo(basePower + 1);
+        assertThat(gqs.getEffectiveToughness(gd, harrier)).isEqualTo(baseToughness + 1);
+    }
+
+    /** Activates the Imagecrafter, which must be player1's first permanent. */
+    private void changeCreatureType(Permanent target, CardSubtype type) {
+        harness.forceActivePlayer(player1);
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, type.name());
     }
 
     @Test
