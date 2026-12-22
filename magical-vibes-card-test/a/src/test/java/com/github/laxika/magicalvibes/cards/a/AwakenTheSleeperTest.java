@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
+import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,8 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AwakenTheSleeper.class, GrizzlyBears.class, LeoninScimitar.class,
-        LoxodonWarhammer.class, Pacifism.class})
+@CardUsed({AwakenTheSleeper.class, BludgeonBrawl.class, DarksteelAxe.class, GrizzlyBears.class,
+        LeoninScimitar.class, LoxodonWarhammer.class, Pacifism.class, PropheticPrism.class})
 class AwakenTheSleeperTest extends BaseCardTest {
 
     @Test
@@ -158,6 +161,40 @@ class AwakenTheSleeperTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(aura);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
+    }
+
+    @Test
+    @CardUsed({AwakenTheSleeper.class, GrizzlyBears.class, BludgeonBrawl.class, PropheticPrism.class})
+    @DisplayName("Destroys an attached artifact that Bludgeon Brawl made an Equipment")
+    void destroysArtifactThatBecameEquipment() {
+        harness.addToBattlefield(player2, new BludgeonBrawl());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        addAttachedEquipment(player2, new PropheticPrism(), target);
+
+        castAwaken(target);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player2, "Prophetic Prism");
+        harness.assertOnBattlefield(player2, "Bludgeon Brawl");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
+    }
+
+    @Test
+    @CardUsed({AwakenTheSleeper.class, GrizzlyBears.class, DarksteelAxe.class, LeoninScimitar.class})
+    @DisplayName("Indestructible Equipment stays attached while the other Equipment is destroyed")
+    void indestructibleEquipmentStaysAttached() {
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        Permanent axe = addAttachedEquipment(player2, new DarksteelAxe(), target);
+        addAttachedEquipment(player2, new LeoninScimitar(), target);
+
+        castAwaken(target);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player2, "Leonin Scimitar");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(axe);
+        assertThat(axe.getAttachedTo()).isEqualTo(target.getId());
     }
 
     private void castAwaken(Permanent target) {
