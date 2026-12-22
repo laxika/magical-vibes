@@ -211,6 +211,66 @@ class AngelOfSanctionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled token ceases to exist and doesn't return when Angel leaves")
+    void exiledTokenDoesNotReturn() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setGraveyard(player2, List.of(new AngelOfSanctions()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 5);
+        harness.activateGraveyardAbility(player2, 0);
+        harness.passBothPriorities();
+        UUID tokenId = harness.getPermanentId(player2, "Angel of Sanctions");
+
+        harness.clearPriorityPassed();
+        UUID angelId = castAngelAndExile(tokenId);
+        harness.assertNotOnBattlefield(player2, "Angel of Sanctions");
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, angelId);
+
+        harness.assertNotOnBattlefield(player1, "Angel of Sanctions");
+        harness.assertNotOnBattlefield(player2, "Angel of Sanctions");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).noneMatch(c -> c.isToken());
+    }
+
+    @Test
+    @DisplayName("Exiling an Angel returns its exiled card, and the Angel's ability triggers again when it returns")
+    void exiledAngelReleasesItsCardAndTriggersAgainOnReturn() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        UUID firstAngelId = castAngelAndExile(harness.getPermanentId(player2, "Grizzly Bears"));
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(player2, new AngelOfSanctions(), "{3}{W}{W}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, firstAngelId);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertNotOnBattlefield(player1, "Angel of Sanctions");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+
+        UUID secondAngelId = harness.getPermanentId(player2, "Angel of Sanctions");
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player2, 0, secondAngelId);
+
+        harness.assertOnBattlefield(player1, "Angel of Sanctions");
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Grizzly Bears"));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(c -> c.getName().equals("Grizzly Bears"));
+    }
+
+    @Test
     @DisplayName("Nothing is exiled if Angel leaves before its enter ability resolves")
     void sourceLeavesBeforeExileResolves() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
