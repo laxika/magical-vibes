@@ -2,17 +2,22 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AttumaAtlanteanWarlord.class, CoralMerfolk.class, GrizzlyBears.class})
+@CardUsed({AttumaAtlanteanWarlord.class, CoralMerfolk.class, GrizzlyBears.class, JaceBeleren.class})
 class AttumaAtlanteanWarlordTest extends BaseCardTest {
 
     @Test
@@ -79,6 +84,46 @@ class AttumaAtlanteanWarlordTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A Merfolk attacking a planeswalker does not trigger Attuma, even while a non-Merfolk attacks the player")
+    void doesNotDrawWhenMerfolkAttacksOnlyPlaneswalker() {
+        attackPlayerAndPlaneswalker(new GrizzlyBears(), new CoralMerfolk());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Merfolk attacking a player and a planeswalker draw only one card")
+    void drawsOnceWhenMerfolkAttackPlayerAndPlaneswalker() {
+        attackPlayerAndPlaneswalker(new CoralMerfolk(), new CoralMerfolk());
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    private void attackPlayerAndPlaneswalker(Card playerAttacker, Card planeswalkerAttacker) {
+        addCreatureReady(player1, new AttumaAtlanteanWarlord());
+        addCreatureReady(player1, playerAttacker);
+        addCreatureReady(player1, planeswalkerAttacker);
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 3);
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> gs.declareAttackers(gd, player1, List.of(1, 2),
+                        Map.of(1, player2.getId(), 2, planeswalker.getId())));
     }
 
     @Test
