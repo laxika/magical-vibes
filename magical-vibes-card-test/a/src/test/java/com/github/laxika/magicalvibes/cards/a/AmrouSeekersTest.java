@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CrimsonWisps;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +14,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmrouSeekers.class, AshcoatBear.class, AmrouScout.class, AssemblyWorker.class})
+@CardUsed({AmrouSeekers.class, AshcoatBear.class, AmrouScout.class, AssemblyWorker.class,
+        CrimsonWisps.class, AlterReality.class})
 class AmrouSeekersTest extends BaseCardTest {
 
     @Test
@@ -82,6 +85,57 @@ class AmrouSeekersTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can only be blocked by artifact creatures or white creatures");
+    }
+
+    @Test
+    @DisplayName("A white creature that has become red cannot block Amrou Seekers")
+    void whiteCreatureTurnedRedCannotBlock() {
+        Permanent seekers = attackingSeekers();
+        Permanent blocker = addCreatureReady(player2, new AmrouScout());
+        harness.setHand(player1, List.of(new CrimsonWisps()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, blocker.getId());
+
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> declareBlock(blocker, seekers))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can only be blocked by artifact creatures or white creatures");
+    }
+
+    @Test
+    @DisplayName("Changing white to green in Amrou Seekers's text lets a green creature block it")
+    void greenCreatureCanBlockAfterTextChange() {
+        Permanent seekers = attackingSeekers();
+        Permanent blocker = addCreatureReady(player2, new AshcoatBear());
+        changeWhiteToGreen(seekers);
+
+        prepareDeclareBlockers();
+        declareBlock(blocker, seekers);
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Changing white to green in Amrou Seekers's text stops a white creature from blocking it")
+    void whiteCreatureCannotBlockAfterTextChange() {
+        Permanent seekers = attackingSeekers();
+        Permanent blocker = addCreatureReady(player2, new AmrouScout());
+        changeWhiteToGreen(seekers);
+
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> declareBlock(blocker, seekers))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private void changeWhiteToGreen(Permanent target) {
+        harness.setHand(player1, List.of(new AlterReality()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.handleListChoice(player1, "WHITE");
+        harness.handleListChoice(player1, "GREEN");
     }
 
     private Permanent attackingSeekers() {
