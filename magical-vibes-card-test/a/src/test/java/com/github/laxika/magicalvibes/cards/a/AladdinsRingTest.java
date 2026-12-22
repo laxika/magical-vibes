@@ -35,6 +35,7 @@ class AladdinsRingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability can target its own controller and deal 4 damage to them")
     void deals4DamageToItsController() {
         harness.setLife(player1, 20);
         addReadyRing(player1);
@@ -137,6 +138,7 @@ class AladdinsRingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability still deals 4 damage after the ring is destroyed in response")
     void abilityResolvesAfterRingIsDestroyed() {
         harness.setLife(player2, 20);
         Permanent ring = addReadyRing(player1);
@@ -159,6 +161,7 @@ class AladdinsRingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature ring can be activated the turn it enters")
     void newlyEnteredNoncreatureRingCanActivate() {
         harness.setLife(player2, 20);
         Permanent ring = addReadyRing(player1);
