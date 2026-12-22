@@ -3,8 +3,13 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.c.CoilingStalker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JukaiTrainee;
+import com.github.laxika.magicalvibes.cards.m.Maro;
+import com.github.laxika.magicalvibes.cards.m.MobilizerMech;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.r.RepelTheVile;
 import com.github.laxika.magicalvibes.cards.t.TamiyosSafekeeping;
+import com.github.laxika.magicalvibes.cards.t.TezzeretBetrayerOfFlesh;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,10 +25,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AwakenedAwareness.class, FountainOfYouth.class, GrizzlyBears.class, Plains.class,
-        CoilingStalker.class, TamiyosSafekeeping.class})
+        CoilingStalker.class, TamiyosSafekeeping.class, TezzeretBetrayerOfFlesh.class, Maro.class,
+        MobilizerMech.class, JukaiTrainee.class, RepelTheVile.class})
 class AwakenedAwarenessTest extends BaseCardTest {
 
     @Test
+    @DisplayName("With X equal to 0 the enchanted creature is 1/1 and gets no counters")
     void zeroXStillSetsBasePowerAndToughness() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -42,6 +49,7 @@ class AwakenedAwarenessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counters are put on a creature that gained hexproof in response to the trigger")
     void countersArePlacedDespiteHexproofGainedInResponseToTrigger() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -119,5 +127,115 @@ class AwakenedAwarenessTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, land.getId(), null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be an artifact or creature");
+    }
+
+    @Test
+    @DisplayName("Overwrites an earlier effect that set the enchanted creature's base power and toughness")
+    void overwritesEarlierBasePowerAndToughness() {
+        Permanent tezzeret = addCreatureReady(player1, new TezzeretBetrayerOfFlesh());
+        tezzeret.setCounterCount(CounterType.LOYALTY, 4);
+        Permanent artifact = addCreatureReady(player1, new FountainOfYouth());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, 0, 1, null, artifact.getId());
+        harness.passBothPriorities();
+        assertPowerAndToughness(artifact, 4, 4);
+
+        castAwakenedAwareness(artifact, 2);
+        resolveAllTriggers();
+
+        assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertPowerAndToughness(artifact, 3, 3);
+    }
+
+    @Test
+    @DisplayName("A later effect that sets base power and toughness overwrites Awakened Awareness")
+    void laterBasePowerAndToughnessWins() {
+        Permanent tezzeret = addCreatureReady(player1, new TezzeretBetrayerOfFlesh());
+        tezzeret.setCounterCount(CounterType.LOYALTY, 4);
+        Permanent artifact = addCreatureReady(player1, new FountainOfYouth());
+        castAwakenedAwareness(artifact, 2);
+        resolveAllTriggers();
+
+        harness.activateAbility(player1, 0, 1, null, artifact.getId());
+        harness.passBothPriorities();
+
+        assertPowerAndToughness(artifact, 6, 6);
+    }
+
+    @Test
+    @DisplayName("Overwrites power and toughness set by the enchanted creature's characteristic-defining ability")
+    void overwritesCharacteristicDefiningPowerAndToughness() {
+        Permanent maro = addCreatureReady(player2, new Maro());
+        harness.setHand(player2, List.of(new Plains(), new Plains(), new Plains(), new Plains()));
+        assertPowerAndToughness(maro, 4, 4);
+
+        castAwakenedAwareness(maro, 0);
+        resolveAllTriggers();
+
+        assertPowerAndToughness(maro, 1, 1);
+    }
+
+    @Test
+    @DisplayName("An enchanted Vehicle has base power and toughness 1/1 when it becomes a creature later")
+    void enchantedVehicleIsOneOneWhenCrewedLater() {
+        Permanent vehicle = addCreatureReady(player1, new MobilizerMech());
+        addCreatureReady(player1, new JukaiTrainee());
+        addCreatureReady(player1, new JukaiTrainee());
+        castAwakenedAwareness(vehicle, 2);
+        resolveAllTriggers();
+        assertThat(gqs.isCreature(gd, vehicle)).isFalse();
+
+        harness.activateAbility(player1, 0, null, null);
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, vehicle)).isTrue();
+        assertPowerAndToughness(vehicle, 3, 3);
+    }
+
+    @Test
+    @DisplayName("A damaged creature is destroyed before the counters are put on it")
+    void damagedCreatureDiesBeforeCountersArePlaced() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        bears.setMarkedDamage(1);
+
+        castAwakenedAwareness(bears, 3);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Awakened Awareness");
+    }
+
+    @Test
+    @DisplayName("The counters are still put on the last enchanted permanent if the Aura leaves in response")
+    void countersArePlacedAfterAuraLeavesInResponse() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new RepelTheVile()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        castAwakenedAwareness(bears, 3);
+        harness.passBothPriorities();
+
+        harness.castInstant(player2, 0, 1, harness.getPermanentId(player1, "Awakened Awareness"));
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Awakened Awareness");
+        assertPowerAndToughness(bears, 2, 2);
+        resolveAllTriggers();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertPowerAndToughness(bears, 5, 5);
+    }
+
+    private void castAwakenedAwareness(Permanent target, int x) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new AwakenedAwareness()));
+        harness.addMana(player1, ManaColor.BLUE, 2 + x);
+        gs.playCard(gd, player1, 0, x, target.getId(), null);
+    }
+
+    private void assertPowerAndToughness(Permanent permanent, int power, int toughness) {
+        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
+        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }
