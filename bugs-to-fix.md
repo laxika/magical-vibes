@@ -4469,3 +4469,50 @@ that the permanent is still on the battlefield before tapping it and granting th
 
 The failing test is AkiriFearlessVoyagerTest, "Akiri taps and protects a permanent that stops being a creature as the
 Equipment is unattached".
+
+---
+
+## 172. A copy of a flipped flip card copies its flipped half instead of entering unflipped with the card's normal characteristics
+
+**Found:** 2026-12-22, card review of CHK 153 (Akki Lavarunner // Tok-Tok, Volcano Born).
+
+CR 707.2 says that status is not copied, and flipped or unflipped is a status (CR 110.5). CR 710.2 says a flip card has
+only its normal characteristics on the battlefield before the permanent flips. A Clone that enters as a copy of Tok-Tok,
+Volcano Born, the flipped half of Akki Lavarunner (CHK 153), should therefore be an unflipped Akki Lavarunner.
+
+The engine makes it a Tok-Tok. AnimationSupport.flipToBackFace flips a permanent by replacing its card with the back
+face, and PermanentCopierService.printedCopiableCard returns permanent.getCard() as the copiable values, which is then
+the flipped half. CloneService.completeCloneEntry and the other users of copiableCard and cardToCopy copy that card.
+CreateTokenCopyOfTargetPermanentEffectHandler.copySourceFor also falls through to copiableCard for a flip card, because
+its use of the original card is limited to daybound. Every flip card is affected.
+
+The likely fix is for printedCopiableCard to return the normal half when the permanent is a flipped flip card, unlike a
+transformed double-faced permanent, whose back face is what gets copied. The engine doesn't currently record that a card
+is a flip card rather than a double-faced one, so the card or the permanent needs a marker for it.
+
+The failing test is TokTokVolcanoBornTest, "A Clone copying Tok-Tok enters unflipped, as Akki Lavarunner".
+
+---
+
+## 173. A nontoken permanent that is a copy of a flip card can't flip
+
+**Found:** 2026-12-22, card review of CHK 153 (Akki Lavarunner // Tok-Tok, Volcano Born).
+
+A copy of an unflipped flip card has that card's flip ability, and when it flips it takes on the flipped half's
+characteristics. The example under CR 110.5c describes this: Dimir Doppelganger as a copy of Jushi Apprentice flips
+through the copied ability and becomes a copy of Tomoya the Revealer. CR 707.3 likewise applies the copy's flipped
+status to the copied values. A Clone that is a copy of Akki Lavarunner (CHK 153) should become Tok-Tok, Volcano Born
+after it deals damage to an opponent.
+
+The engine triggers the ability but the flip does nothing. AnimationSupport.flipToBackFace reads the flipped half from
+self.getOriginalCard().getBackFaceCard(), which for a Clone is the physical Clone card and has no back face, so it
+returns false. The copied card doesn't carry the flipped half either, because PermanentCopierService.applyCloneCopy
+builds the copy without setting its back face. Every flip card that uses TransformToBackFaceEffect with flip set is
+affected.
+
+The likely fix is for applyCloneCopy to carry over the flipped half when the copied card is a flip card, and for
+flipToBackFace to read it from the card the permanent currently shows. The back face of a transforming double-faced card
+must not be carried over, since a Clone of one can't transform. This needs flip cards to be distinguishable from
+double-faced ones.
+
+The failing test is AkkiLavarunnerTest, "A Clone that copied it flips after dealing damage to an opponent".
