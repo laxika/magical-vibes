@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.FaerieMiscreant;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
+import com.github.laxika.magicalvibes.cards.t.TajuruParagon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AcquisitionsExpert.class, BoggartBrute.class, FaerieMiscreant.class,
-        FugitiveWizard.class, GrizzlyBears.class, SoulWarden.class})
+        FugitiveWizard.class, GrizzlyBears.class, SoulWarden.class, TajuruParagon.class})
 class AcquisitionsExpertTest extends BaseCardTest {
 
     @Test
@@ -141,6 +142,31 @@ class AcquisitionsExpertTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(hidden);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(revealed);
+    }
+
+    @Test
+    @DisplayName("A creature with every party type counts once, and you choose only among the revealed cards")
+    void multiRoleCreatureCountsOnceAndOnlyRevealedCardsAreOffered() {
+        harness.addToBattlefield(player1, new TajuruParagon());
+        GrizzlyBears hidden = new GrizzlyBears();
+        GrizzlyBears kept = new GrizzlyBears();
+        GrizzlyBears discarded = new GrizzlyBears();
+        harness.setHand(player2, List.of(hidden, kept, discarded));
+
+        castAndResolve();
+
+        assertThat(activeChoice().playerId()).isEqualTo(player2.getId());
+        assertThat(activeChoice().maxCount()).isEqualTo(2);
+        chooseFromHand(player2, 1, 2);
+
+        assertThat(activeChoice().playerId()).isEqualTo(player1.getId());
+        assertThat(activeChoice().maxCount()).isEqualTo(1);
+        assertThat(activeChoice().cards()).extracting(Card::getId)
+                .containsExactlyInAnyOrder(kept.getId(), discarded.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
+
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(hidden, kept);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(discarded);
     }
 
     @Test
