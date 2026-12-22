@@ -9977,3 +9977,30 @@ recorded should skip it too.
 
 The failing test is in ArashinSunshieldTest: "Doesn't exile a targeted card that left the graveyard and came back before
 resolution". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 373. A creature whose own ability says it doesn't untap during your next untap step is treated as exerted, so "whenever you exert a creature" abilities trigger
+
+**Found:** 2026-12-22, card review of M12 5 (Arbalest Elite).
+
+Arbalest Elite (M12 5) says "{2}{W}, {T}: This creature deals 3 damage to target attacking or blocking creature. This
+creature doesn't untap during your next untap step." It never tells its controller to exert it. Exerting is a keyword
+action in which a player chooses to have a permanent not untap during their next untap step (CR 701.43a); an effect that
+simply keeps the creature tapped is not that action. With Trueheart Twins ("Whenever you exert a creature, creatures you
+control get +1/+0 until end of turn") on the battlefield, resolving the Elite's ability must not trigger the Twins.
+
+The engine can't tell the two apart. Arbalest Elite uses new SkipNextUntapEffect(Subjects.source(), 1, false, false,
+true), where controllerStepOnly correctly ties the restriction to the ability controller's next untap step.
+SkipNextUntapEffect.exert() builds exactly the same record. SkipNextUntapEffectHandler.resolve treats every source
+subject with controllerStepOnly as an exertion and calls ActionEvents.exerted, and because
+SkipNextUntapEffect.exertsAsItAttacks() tests the same two fields it also calls ActionEvents.exertedAsItAttacks. The
+Twins therefore trigger and the creature is recorded in the turn history as exerted. Homarid Warrior, Deep Spawn,
+Spectral Bears, Spectral Force and Reveka, Wizard Savant build the same effect and share the cause.
+
+The likely fix is to make exertion explicit on SkipNextUntapEffect, for example with a separate flag set only by
+exert(), and have exertsAsItAttacks() and the handler's exert events read that flag instead of controllerStepOnly. The
+untap restriction itself should stay as it is.
+
+The failing test is ArbalestEliteTest, "The ability doesn't exert the Elite, so it doesn't trigger "whenever you exert a
+creature"".
