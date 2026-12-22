@@ -15780,3 +15780,62 @@ wouldn't correct the name or the base power and toughness here.
 
 The failing test is AwestruckCygnetTest, "Radiant Swan keeps its name and base 4/4 but not its keywords when it loses
 all abilities". It was written from reading the code and has not been run yet.
+
+---
+
+## 580. Mana abilities that add a choice or combination of listed colors, such as Axebane Guardian's, count as no mana when the engine works out what a player could still pay
+
+**Found:** 2026-12-23, card review of RTR 115 (Axebane Guardian).
+
+Axebane Guardian (RTR 115) says "{T}: Add X mana in any combination of colors, where X is the number of creatures you
+control with defender." A player may activate a mana ability whenever a rule or effect asks for a mana payment, even in
+the middle of resolving an ability (CR 605.3a). When Flameblast Dragon attacks and its ability asks its controller to
+pay {X}{R}, an untapped Guardian beside two Gatecreeper Vines can add three red mana, so X = 2 must be possible.
+
+The engine counts nothing for the Guardian. ResolutionCostPaymentService.mostXPayable reads the mana still available
+from PotentialManaService.buildManaWindowPoolForSpecialAction, which describes each mana ability through manaOptionsFor.
+That method has no case for AwardManaOfColorsEffect, and the effect keeps the neutral defaults of ManaProducingEffect
+(no estimated color, no mutually exclusive colors, not all colors), so it matches no branch and yields an empty option.
+
+This is a different cause from the uncounted dynamic amounts described for Arbor Adherent in entry 375.
+AwardManaOfColorsEffect is skipped whatever its amount is, so evaluating dynamic amounts in estimateManaAmount would not
+fix it. Abilities with a fixed amount are affected too, for example the "Add {B} or {G}" of Haunted Mire, whenever no
+land-mana replacement changes the land's mana. The same pools are used for other payment questions and for deciding what
+is shown as payable.
+
+The likely fix is to give manaOptionsFor a branch for AwardManaOfColorsEffect that evaluates its amount with
+AmountEvaluationService and AmountContext.forManaAbility, and offers the listed colors. For an amount above one, each
+mana's color is chosen separately, so the pool must allow mixed colors as well as all of one color, while the total
+still counts as a single activation.
+
+The failing test is in AxebaneGuardianTest: "A payment of {X}{R} counts the mana the Guardian could still add". It has
+not been run yet; the defect was found by reading the code.
+
+---
+
+## 581. An ability that adds mana of any type a permanent produced sees only the last color chosen when that permanent produced a combination of colors
+
+**Found:** 2026-12-23, card review of RTR 115 (Axebane Guardian).
+
+Kinnan, Bonder Prodigy (IKO 192) says "Whenever you tap a nonland permanent for mana, add one mana of any type that
+permanent produced." Axebane Guardian (RTR 115) can add mana in any combination of colors. When it is tapped for one
+green and one blue mana, Kinnan's controller must be able to choose either green or blue for the additional mana. An
+ability that triggers when a permanent is tapped for mana triggers when the mana ability resolves and produces mana (CR
+106.12a), and that ability produced both types.
+
+The engine adds one mana of the color picked last, without a choice. TapTriggers.collect holds Kinnan's ability until
+the Guardian's color choices are made. ManaColorChoiceContinuation.addChosenMana asks for each color in turn in its
+fixedColorOptions branch, but calls ManaChoiceSupport.resolveProducedManaTriggers only after the final pick and passes
+only that pick's color. That method then sets the held ability's produced colors to a set of that single color, so
+AddManaOfTypeProducedByTappedPermanentEffectHandler takes its one-color path. The earlier picks are not recorded
+anywhere the trigger can read. Its several-color path, which does ask the player, is never reached for these abilities.
+
+Other abilities that read the produced types through the same held entry are affected in the same way, as is any
+permanent whose mana ability uses AwardManaOfColorsEffect with more than one mana.
+
+The likely fix is to carry the colors already produced in ChoiceContext.ManaColorChoice from one pick to the next, and
+to have resolveProducedManaTriggers and TapTriggers.putResolvedProducedManaTrigger take the whole set of colors instead
+of a single one.
+
+The failing test is in AxebaneGuardianTest: "Kinnan's additional mana can be of any type among the combination the
+Guardian produced". It has not been run yet; the defect was found by reading the code.
