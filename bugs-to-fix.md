@@ -14509,3 +14509,33 @@ resolves the documented missing becomes-tapped event.
 
 The failing test is AureliasFuryTest, "A creature that is dealt the damage through redirection is tapped". It was not
 run during the review; the defect was confirmed by reading the code. The Huatli case has no test yet.
+
+---
+
+## 534. Cards exiled by Aurelia's Vindicator return to hand when it leaves the battlefield as a copy of a creature without the return ability
+
+**Found:** 2026-12-22, card review of MKM 4 (Aurelia's Vindicator).
+
+Aurelia's Vindicator (MKM 4) returns the cards it exiled through a separate triggered ability, "When this creature
+leaves the battlefield, return the exiled cards to their owners' hands." Leaves-the-battlefield abilities look back in
+time, so whether one triggers depends on the abilities the permanent had immediately before it left (CR 603.10,
+603.10a). A permanent that has become a copy of another creature has that creature's copiable values, including its
+rules text (CR 707.2). If the Vindicator has exiled cards, becomes a copy of Grizzly Bears through Cytoshape and is then
+returned to hand, it has no such ability as it leaves, so nothing triggers and the cards stay in exile.
+
+The engine returns the cards to their owners' hands immediately, without putting an ability on the stack.
+PermanentRemovalService.handleExileReturnOnLeave takes the PendingExileReturn records by the permanent's id and decides
+from removedPermanent.getCard() whether the return is a leaves-the-battlefield ability. For a permanent that is a copy,
+getCard is the copied card, so returnsThroughLeavesTrigger is false. The method then falls through to the path for
+"until this leaves the battlefield" durations and calls returnPendingExiledCard for each record. The check for lost
+printed abilities (hadPrintedAbilities) sits inside the returnsThroughLeavesTrigger branch and is never reached. From
+reading the code, other permanents whose return is a separate leaves-the-battlefield ability, such as Angel of Serenity
+and Fiend Hunter, take the same path.
+
+The likely fix is to record in PendingExileReturn, when it is registered, whether the return belongs to a
+leaves-the-battlefield triggered ability or to an "until" duration. When the permanent leaves without the linked
+ability, the records of the first kind should be dropped instead of being returned directly. Returns of the "until" kind
+must keep working after the source has become a copy.
+
+The failing test is AureliasVindicatorTest, "The exiled cards stay in exile when the Vindicator leaves as a copy of a
+creature without the return ability". It was not run during the review; the defect was confirmed by reading the code.
