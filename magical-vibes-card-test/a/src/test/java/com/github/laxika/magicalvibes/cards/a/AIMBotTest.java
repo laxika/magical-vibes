@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AIMBotTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Can't be blocked by a creature without flying or reach")
     void flyingPreventsNonFlyingCreatureFromBlocking() {
         addCreatureReady(player1, new AIMBot());
         addCreatureReady(player2, new GrizzlyBears());
@@ -29,6 +31,7 @@ class AIMBotTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be blocked by a creature with flying")
     void flyingCreatureCanBlock() {
         addCreatureReady(player1, new AIMBot());
         Permanent blocker = addCreatureReady(player2, new AIMBot());
@@ -40,6 +43,7 @@ class AIMBotTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be blocked by a creature with reach")
     void reachCreatureCanBlock() {
         addCreatureReady(player1, new AIMBot());
         Permanent blocker = addCreatureReady(player2, new GiantSpider());
@@ -51,6 +55,7 @@ class AIMBotTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can block a creature without flying")
     void flyingCreatureCanBlockNonFlyingAttacker() {
         addCreatureReady(player1, new GrizzlyBears());
         Permanent blocker = addCreatureReady(player2, new AIMBot());
