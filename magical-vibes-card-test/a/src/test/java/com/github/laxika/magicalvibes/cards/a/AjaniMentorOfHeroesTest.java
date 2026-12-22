@@ -101,6 +101,22 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First +1 rejects a distribution that gives a chosen target no counter")
+    void firstPlusOneRejectsTargetWithoutCounter() {
+        Permanent ajani = addReadyAjani(4);
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, 0, null, null, null,
+                List.of(first.getId(), second.getId()), Map.of(first.getId(), 3), null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("First +1 can put all three counters on one creature")
     void firstPlusOneCanPutAllThreeCountersOnOneCreature() {
         addReadyAjani(4);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
@@ -113,6 +129,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First +1 puts no counters on a target an opponent has gained control of")
     void firstPlusOneDoesNotAffectATargetThatChangesController() {
         addReadyAjani(4);
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
@@ -131,6 +148,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second +1 with an empty library still adds loyalty")
     void secondPlusOneWithAnEmptyLibraryStillAddsLoyalty() {
         Permanent ajani = addReadyAjani(4);
         harness.setLibrary(player1, List.of());
@@ -145,6 +163,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First +1 keeps the announced distribution when one target leaves the battlefield")
     void firstPlusOneKeepsAssignmentsWhenOneTargetLeaves() {
         addReadyAjani(4);
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
@@ -162,6 +181,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First +1 can put one counter on each of three creatures")
     void firstPlusOneDistributesOneCounterToEachOfThreeTargets() {
         addReadyAjani(4);
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
@@ -179,6 +199,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First +1 rejects a distribution of fewer than three counters")
     void firstPlusOneRejectsIncompleteDistribution() {
         Permanent ajani = addReadyAjani(4);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
@@ -192,6 +213,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second +1 may take no card and put all four on the bottom in the chosen order")
     void secondPlusOneMayDeclineAndBottomAllFourInChosenOrder() {
         addReadyAjani(4);
         Card first = new GoldenHind();
@@ -214,6 +236,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second +1 can take a card from a library of fewer than four cards")
     void secondPlusOneCanSelectFromAShortLibrary() {
         addReadyAjani(4);
         Card creature = new GoldenHind();
@@ -230,6 +253,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second +1 with no matching card puts the cards on the bottom in the chosen order")
     void secondPlusOneWithNoMatchingCardsBottomsThemInChosenOrder() {
         addReadyAjani(4);
         Card first = new FontOfFertility();
