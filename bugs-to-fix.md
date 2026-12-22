@@ -17289,3 +17289,32 @@ current version differs.
 
 The failing test is BanishingStrokeTest, "Miracle can't cast the card if it left the hand and was drawn again in
 response".
+
+---
+
+## 633. A Saga exiled until a permanent leaves the battlefield returns without a lore counter and its first chapter doesn't trigger
+
+**Found:** 2026-12-23, card review of FDN 138 (Banishing Light).
+
+Banishing Light (FDN 138) exiles a nonland permanent until it leaves the battlefield, and the exiled card then returns
+to the battlefield. If that card is a Saga without read ahead, it has the intrinsic ability "This Saga enters with a
+lore counter on it" (CR 715.3a), however it comes to enter, and chapter I triggers when that counter is put on it (CR
+715.2b). A returned History of Benalia must therefore have one lore counter and create a Knight. A Saga with read ahead
+must likewise let its controller choose a chapter number as it enters (CR 715.3b).
+
+The engine returns the Saga with no lore counter and no chapter ability.
+PermanentRemovalService.handleExileReturnOnLeave sends a single exiled card to returnPendingExiledCard, which calls
+returnExiledCardToBattlefield. That method calls BattlefieldEntryService.putPermanentOntoBattlefield and then
+handleCreatureEnteredBattlefield, and neither of them sets up a Saga. The Saga gets its first counter only in its
+controller's next precombat main phase. The branches for several cards returning together and for Auras go through
+BattlefieldEntryBatchSupport, which does call SagaChapterService.initializeSaga, so only the single return is wrong.
+Every card that exiles a single permanent this way and can hit a Saga is affected, such as Cast Out and Conclave
+Tribunal, and so are the returns made when an opponent becomes the monarch, which use the same method. Entry 529
+describes the same omission in the separate handler of Audacious Swap; fixing that handler doesn't fix this path.
+
+The likely fix is to return the single card through BattlefieldEntryBatchSupport.begin as well, as the Aura and
+multiple-card branches already do, or to call SagaChapterService.initializeSaga in returnExiledCardToBattlefield once a
+face-up Saga is on the battlefield.
+
+The failing test is BanishingLightTest, "An exiled Saga returns with one lore counter and triggers its first chapter (CR
+715.3a)". It was not run during the review; the defect was confirmed by reading the code.
