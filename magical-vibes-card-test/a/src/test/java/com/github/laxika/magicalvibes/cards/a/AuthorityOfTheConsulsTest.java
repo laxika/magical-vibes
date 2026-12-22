@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DragonFodder;
+import com.github.laxika.magicalvibes.cards.g.GlazeFiend;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.o.OpenTheVaults;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +15,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuthorityOfTheConsuls.class, GrizzlyBears.class})
+@CardUsed({AuthorityOfTheConsuls.class, GrizzlyBears.class, DragonFodder.class, GlazeFiend.class,
+        OpenTheVaults.class})
 class AuthorityOfTheConsulsTest extends BaseCardTest {
 
     @Test
@@ -25,9 +28,7 @@ class AuthorityOfTheConsulsTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.setHand(player2, List.of(new GrizzlyBears()));
-        harness.addMana(player2, ManaColor.GREEN, 2);
-        harness.castCreature(player2, 0);
+        harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -41,10 +42,8 @@ class AuthorityOfTheConsulsTest extends BaseCardTest {
     void controllersCreaturesEnterUntappedWithoutLifeGain() {
         harness.addToBattlefield(player1, new AuthorityOfTheConsuls());
         harness.setLife(player1, 20);
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
@@ -93,6 +92,58 @@ class AuthorityOfTheConsulsTest extends BaseCardTest {
         Permanent authority = harness.enterBattlefieldAndReturn(player2, new AuthorityOfTheConsuls());
 
         assertThat(authority.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Each creature token an opponent creates enters tapped and gains 1 life")
+    void opponentsTokensEnterTappedAndEachTrigger() {
+        harness.addToBattlefield(player1, new AuthorityOfTheConsuls());
+        harness.setLife(player1, 20);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castFromHand(player2, new DragonFodder(), "{1}{R}");
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player2, "Goblin")).hasSize(2).allMatch(Permanent::isTapped);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 21);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 22);
+    }
+
+    @Test
+    @DisplayName("A creature entering at the same time as Authority enters untapped but still causes life gain")
+    void simultaneouslyEnteringCreatureIsUntappedButTriggers() {
+        harness.setLife(player1, 20);
+        harness.setGraveyard(player1, List.of(new AuthorityOfTheConsuls()));
+        harness.setGraveyard(player2, List.of(new GlazeFiend()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromHand(player1, new OpenTheVaults(), "{4}{W}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Authority of the Consuls");
+        assertThat(findPermanent(player2, "Glaze Fiend").isTapped()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Authority entering does not affect creatures already on the battlefield")
+    void existingCreaturesAreUnaffected() {
+        harness.setLife(player1, 20);
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.enterBattlefieldAndReturn(player1, new AuthorityOfTheConsuls());
+
+        assertThat(bears.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
     }
