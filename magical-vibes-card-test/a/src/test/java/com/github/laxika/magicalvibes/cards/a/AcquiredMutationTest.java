@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.s.SilentArbiter;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,8 +17,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AcquiredMutation.class, GrizzlyBears.class, Boomerang.class, JaceBeleren.class})
+@CardUsed({AcquiredMutation.class, GrizzlyBears.class, Boomerang.class, JaceBeleren.class, SilentArbiter.class})
 class AcquiredMutationTest extends BaseCardTest {
 
     @Test
@@ -45,6 +48,7 @@ class AcquiredMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolving the Aura spell attaches it to an opponent's creature, which is boosted and goaded")
     void resolvingAuraAttachesToOpponentsCreature() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new AcquiredMutation()));
@@ -61,6 +65,7 @@ class AcquiredMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's enchanted creature attacking the Aura's controller gives that controller the rad counters")
     void opponentsEnchantedCreatureGivesAuraControllerRadCounters() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         attachMutation(player1, creature);
@@ -73,6 +78,7 @@ class AcquiredMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An attack by a creature that isn't enchanted gives no rad counters")
     void unenchantedCreatureAttackingDoesNotGiveRadCounters() {
         Permanent enchanted = addCreatureReady(player1, new GrizzlyBears());
         enchanted.tap();
@@ -86,6 +92,7 @@ class AcquiredMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost and the goad end when the Aura leaves the battlefield")
     void removingAuraEndsBoostAndGoad() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = attachMutation(player1, creature);
@@ -98,6 +105,7 @@ class AcquiredMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger still gives rad counters after the Aura leaves the battlefield")
     void attackTriggerResolvesAfterAuraLeaves() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent aura = attachMutation(player1, creature);
@@ -110,13 +118,82 @@ class AcquiredMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger still gives rad counters after the attacking creature leaves the battlefield")
+    void attackTriggerResolvesAfterCreatureLeaves() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        attachMutation(player1, creature);
+        declareAttackers(List.of(0));
+
+        bounce(creature);
+        resolveAllTriggers();
+
+        assertThat(gd.playerRadCounters.get(player2.getId())).isEqualTo(2);
+        assertThat(gd.playerRadCounters.get(player1.getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("Attacking a planeswalker gives its controller the rad counters")
     void attackingPlaneswalkerGivesItsControllerRadCounters() {
         attackPlaneswalker(false);
     }
 
     @Test
+    @DisplayName("The attacked planeswalker's controller still gets the rad counters after the planeswalker leaves")
     void attackTriggerStillGivesRadCountersAfterAttackedPlaneswalkerLeaves() {
         attackPlaneswalker(true);
+    }
+
+    @Test
+    @DisplayName("The enchanted creature's controller can't decline to attack with it")
+    void enchantedCreatureMustAttack() {
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        attachMutation(player1, creature);
+
+        assertThatThrownBy(() -> declareAttackers(player2, List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must attack");
+    }
+
+    @Test
+    @DisplayName("A tapped enchanted creature doesn't have to attack")
+    void tappedEnchantedCreatureDoesNotHaveToAttack() {
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        creature.tap();
+        attachMutation(player1, creature);
+
+        assertThatCode(() -> declareAttackers(player2, List.of())).doesNotThrowAnyException();
+        assertThat(gd.playerRadCounters).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Auras of two players on one creature each boost it, goad it and give rad counters")
+    void aurasOfDifferentPlayersStack() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        attachMutation(player1, creature);
+        attachMutation(player2, creature);
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
+        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(2);
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        assertThat(gd.playerRadCounters.get(player2.getId())).isEqualTo(4);
+        assertThat(gd.playerRadCounters.get(player1.getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("A second Aura of the same player adds no attack requirement, so another goaded creature may be the lone attacker")
+    void secondAuraOfSamePlayerAddsNoAttackRequirement() {
+        addCreatureReady(player2, new SilentArbiter());
+        Permanent twiceEnchanted = addCreatureReady(player1, new GrizzlyBears());
+        Permanent onceEnchanted = addCreatureReady(player1, new GrizzlyBears());
+        attachMutation(player2, twiceEnchanted);
+        attachMutation(player2, twiceEnchanted);
+        attachMutation(player2, onceEnchanted);
+
+        assertThatCode(() -> declareAttackers(List.of(1))).doesNotThrowAnyException();
     }
 
     private void attackPlaneswalker(boolean bounceBeforeResolution) {
