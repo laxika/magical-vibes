@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.o.OverwhelmingDenial;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbstruseInterference.class, GrizzlyBears.class, Island.class})
+@CardUsed({AbstruseInterference.class, GrizzlyBears.class, Island.class, OverwhelmingDenial.class})
 class AbstruseInterferenceTest extends BaseCardTest {
 
     @Test
@@ -87,6 +88,33 @@ class AbstruseInterferenceTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Abstruse Interference");
         harness.assertNotOnBattlefield(player2, "Eldrazi Scion");
         assertThat(countPermanents(player1, "Eldrazi Scion")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Creates a Scion without countering a spell that can't be countered")
+    void createsScionWhenTargetCannotBeCountered() {
+        GrizzlyBears bears = new GrizzlyBears();
+        OverwhelmingDenial denial = new OverwhelmingDenial();
+        harness.setHand(player1, List.of(bears, denial));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castInstant(player1, 0, bears.getId());
+        harness.passPriority(player1);
+
+        harness.setHand(player2, List.of(new AbstruseInterference()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player2, 0, denial.getId());
+
+        assertScionCreated();
+        harness.assertInGraveyard(player2, "Abstruse Interference");
+        harness.assertNotInGraveyard(player1, "Overwhelming Denial");
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Overwhelming Denial");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
     }
 
     @Test
