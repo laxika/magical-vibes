@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinBrigand;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.s.ScornfulEgotist;
 import com.github.laxika.magicalvibes.cards.w.WirewoodSymbiote;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -15,7 +16,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AncientOoze.class, ArkOfBlight.class, GoblinBrigand.class,
-        ScornfulEgotist.class, WirewoodSymbiote.class})
+        MarchOfTheMachines.class, ScornfulEgotist.class, WirewoodSymbiote.class})
 class AncientOozeTest extends BaseCardTest {
 
     @Test
@@ -88,6 +89,18 @@ class AncientOozeTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Ancient Ooze");
         harness.assertInGraveyard(player1, "Ancient Ooze");
+    }
+
+    @Test
+    @CardUsed({AncientOoze.class, ArkOfBlight.class, MarchOfTheMachines.class})
+    @DisplayName("Counts a noncreature artifact that another effect has made a creature")
+    void countsAnimatedArtifact() {
+        Permanent ark = harness.addToBattlefieldAndReturn(player1, new ArkOfBlight());
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        Permanent ooze = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
+
+        assertThat(gqs.isCreature(gd, ark)).isTrue();
+        assertStats(ooze, 2, 2);
     }
 
     private void assertStats(Permanent ooze, int power, int toughness) {
