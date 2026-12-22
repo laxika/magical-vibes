@@ -3,6 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GideonBattleForged;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.k.KytheonHeroOfAkros;
+import com.github.laxika.magicalvibes.cards.l.LeafGilder;
+import com.github.laxika.magicalvibes.cards.m.MageRingBully;
+import com.github.laxika.magicalvibes.cards.r.RazorgrassScreen;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.y.YevasForcemage;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -25,7 +28,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArchangelOfTithes.class, YevasForcemage.class, KytheonHeroOfAkros.class,
-        GideonBattleForged.class, TurnToFrog.class})
+        GideonBattleForged.class, TurnToFrog.class, LeafGilder.class, MageRingBully.class,
+        RazorgrassScreen.class})
 class ArchangelOfTithesTest extends BaseCardTest {
 
     @Test
@@ -127,6 +131,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two untapped Archangels each charge {1} for an attacking creature")
     void multipleUntappedArchangelsAddTheirAttackTaxes() {
         harness.addToBattlefield(player1, new ArchangelOfTithes());
         harness.addToBattlefield(player1, new ArchangelOfTithes());
@@ -139,6 +144,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("While it attacks, two creatures blocking the same attacker cost {1} each")
     void attackingTaxesEveryBlocker() {
         int attackerIdx = setUpArchangelAttackingAlongsideGroundCreature();
         addReadyCreature(player2);
@@ -152,6 +158,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Losing its abilities while untapped makes attacking free")
     void losingAbilitiesRemovesAttackTax() {
         Permanent archangel = harness.addToBattlefieldAndReturn(player1, new ArchangelOfTithes());
         addReadyCreature(player2);
@@ -161,6 +168,7 @@ class ArchangelOfTithesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Losing its abilities while attacking makes blocking free")
     void losingAbilitiesWhileAttackingRemovesBlockTax() {
         int attackerIdx = setUpArchangelAttackingAlongsideGroundCreature();
         Permanent archangel = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -174,6 +182,59 @@ class ArchangelOfTithesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that attacks each combat if able may stay home instead of paying")
+    void mustAttackCreatureMayDeclineToPay() {
+        harness.addToBattlefield(player1, new ArchangelOfTithes());
+        Permanent bully = addCreatureReady(player2, new MageRingBully());
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        assertThatCode(() -> declareAttackers(player2, List.of())).doesNotThrowAnyException();
+        assertThat(bully.isAttacking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A creature that blocks each combat if able may decline to block instead of paying")
+    void mustBlockCreatureMayDeclineToPay() {
+        setUpArchangelAttackingAlongsideGroundCreature();
+        Permanent screen = addCreatureReady(player2, new RazorgrassScreen());
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        assertThatCode(() -> declareBlockers(List.of())).doesNotThrowAnyException();
+        assertThat(screen.isBlocking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Attacking is free for its own controller, and once declared it taxes blockers while tapped")
+    void declaredAttackTapsItAndTaxesBlockers() {
+        Permanent archangel = addCreatureReady(player1, new ArchangelOfTithes());
+        addCreatureReady(player1, new YevasForcemage());
+        addReadyCreature(player2);
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+
+        assertThat(archangel.isTapped()).isTrue();
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("block cost");
+    }
+
+    @Test
+    @DisplayName("A blocking creature can tap for mana to pay its own block cost")
+    void blockerCanTapForManaToPayItsOwnBlockCost() {
+        int attackerIdx = setUpArchangelAttackingAlongsideGroundCreature();
+        Permanent gilder = addCreatureReady(player2, new LeafGilder());
+        prepareDeclareBlockers();
+
+        gs.tapPermanent(gd, player2, 0);
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, attackerIdx)));
+
+        assertThat(gilder.isTapped()).isTrue();
+        assertThat(gilder.isBlocking()).isTrue();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Attacking a battle its controller protects is free")
     @CardUsed({InvasionOfZendikar.class, AwakenedSkyclave.class})
     void attackingABattleDoesNotRequirePayment() {
         harness.addToBattlefield(player1, new ArchangelOfTithes());
