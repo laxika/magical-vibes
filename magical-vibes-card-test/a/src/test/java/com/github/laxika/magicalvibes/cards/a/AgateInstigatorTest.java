@@ -2,9 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.j.JadeMage;
 import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.Humility;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.w.WhipOfErebos;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -19,7 +23,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgateInstigator.class, GrizzlyBears.class, WhipOfErebos.class, EsixFractalBloom.class, JadeMage.class})
+@CardUsed({AgateInstigator.class, GrizzlyBears.class, WhipOfErebos.class, EsixFractalBloom.class, JadeMage.class,
+        DoubleMajor.class, Humility.class, LightningBolt.class, RaiseTheAlarm.class})
 class AgateInstigatorTest extends BaseCardTest {
 
     @Test
@@ -179,5 +184,127 @@ class AgateInstigatorTest extends BaseCardTest {
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .singleElement()
                 .satisfies(token -> assertThat(token.getCard().getName()).isEqualTo("Grizzly Bears"));
+    }
+
+    @Test
+    @DisplayName("The offspring token triggers the original, makes no further token and has the damage ability itself")
+    void offspringTokenTriggersTheOriginalAndHasTheDamageAbility() {
+        castWithOffspring();
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Agate Instigator")).hasSize(2);
+        harness.assertLife(player2, 19);
+
+        harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Offspring still creates the token when the original dies in response, and the original deals no damage")
+    void offspringStillCreatesTheTokenAfterTheOriginalDies() {
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        castWithOffspring();
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player2, 0, findPermanent(player1, "Agate Instigator").getId());
+        harness.assertInGraveyard(player1, "Agate Instigator");
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Agate Instigator"))
+                .singleElement()
+                .satisfies(token -> {
+                    assertThat(token.getCard().isToken()).isTrue();
+                    assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1);
+                    assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
+                });
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("The damage is still dealt when Agate Instigator dies with its trigger on the stack")
+    void damageIsStillDealtAfterTheSourceDies() {
+        Permanent instigator = harness.addToBattlefieldAndReturn(player1, new AgateInstigator());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player2, 0, instigator.getId());
+        harness.assertInGraveyard(player1, "Agate Instigator");
+        harness.assertLife(player2, 20);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A copy of the spell cast with offspring paid creates its own offspring token")
+    void copyOfTheSpellKeepsThePaidOffspringCost() {
+        AgateInstigator instigator = new AgateInstigator();
+        harness.setHand(player1, List.of(instigator, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castKickedCreature(player1, 0);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, instigator.getId());
+        resolveAllTriggers();
+
+        List<Permanent> instigators = findPermanents(player1, "Agate Instigator");
+        assertThat(instigators).hasSize(4);
+        assertThat(instigators).filteredOn(permanent -> permanent.getCard().isToken()).hasSize(3);
+        assertThat(instigators).filteredOn(permanent -> gqs.getEffectiveToughness(gd, permanent) == 1).hasSize(2);
+        // The four enter one after another and trigger the zero, one, two and three already there.
+        harness.assertLife(player2, 14);
+    }
+
+    @Test
+    @DisplayName("Offspring doesn't trigger when the creature has no abilities as it enters")
+    void offspringDoesNotTriggerWithoutTheAbility() {
+        harness.addToBattlefield(player1, new Humility());
+        castWithOffspring();
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Agate Instigator"))
+                .singleElement()
+                .satisfies(permanent -> assertThat(permanent.getCard().isToken()).isFalse());
+    }
+
+    @Test
+    @DisplayName("Two creature tokens entering together trigger the damage twice")
+    void twoTokensEnteringTogetherTriggerTwice() {
+        harness.addToBattlefield(player1, new AgateInstigator());
+        harness.setHand(player1, List.of(new RaiseTheAlarm()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Neither its own entry nor a noncreature permanent entering triggers the damage")
+    void ownEntryAndNoncreatureEntryDoNotTrigger() {
+        harness.enterBattlefieldAndReturn(player1, new AgateInstigator());
+        harness.enterBattlefieldAndReturn(player1, new WhipOfErebos());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 20);
+    }
+
+    private void castWithOffspring() {
+        harness.setHand(player1, List.of(new AgateInstigator()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castKickedCreature(player1, 0);
     }
 }
