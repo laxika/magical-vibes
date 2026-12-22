@@ -2,7 +2,12 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltarOfTheLost.class, ThinkTwice.class, GrizzlyBears.class})
+@CardUsed({AltarOfTheLost.class, ThinkTwice.class, GrizzlyBears.class, Firebolt.class, Shock.class,
+        SnapcasterMage.class, YawgmothsWill.class})
 class AltarOfTheLostTest extends BaseCardTest {
 
     // ===== Enters tapped =====
@@ -253,5 +259,73 @@ class AltarOfTheLostTest extends BaseCardTest {
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance)).isZero();
+    }
+
+    @Test
+    @DisplayName("Restricted mana can pay for a spell cast with flashback granted by another card")
+    void paysForGrantedFlashback() {
+        Shock shock = new Shock();
+        harness.addToBattlefield(player1, new AltarOfTheLost());
+        harness.setGraveyard(player1, List.of(shock));
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.passBothPriorities();
+        addRedAltarMana();
+        int lifeBefore = gd.getLife(player2.getId());
+
+        harness.castAndResolveFlashback(player1, 0, player2.getId());
+
+        harness.assertLife(player2, lifeBefore - 2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.RED)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Restricted mana can pay the mana cost of a flashback card cast from the graveyard without using flashback")
+    void paysForFlashbackCardCastFromGraveyardWithoutFlashback() {
+        resolveYawgmothsWillWithGraveyard(new Firebolt());
+        addRedAltarMana();
+        int lifeBefore = gd.getLife(player2.getId());
+
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()));
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.isCastWithFlashback()).isFalse());
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.RED)).isEqualTo(1);
+        harness.passBothPriorities();
+        harness.assertLife(player2, lifeBefore - 2);
+    }
+
+    @Test
+    @DisplayName("Restricted mana cannot pay for a spell without flashback cast from the graveyard")
+    void cannotPayForSpellWithoutFlashbackFromGraveyard() {
+        Shock shock = new Shock();
+        resolveYawgmothsWillWithGraveyard(shock);
+        addRedAltarMana();
+
+        assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(shock);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.RED)).isEqualTo(2);
+    }
+
+    private void resolveYawgmothsWillWithGraveyard(Card graveyardCard) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(player1, new AltarOfTheLost());
+        harness.setHand(player1, List.of(new YawgmothsWill()));
+        harness.setGraveyard(player1, List.of(graveyardCard));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveSorcery(player1, 0, List.of());
+    }
+
+    private void addRedAltarMana() {
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.handleListChoice(player1, "RED");
     }
 }
