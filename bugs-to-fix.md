@@ -16295,3 +16295,32 @@ candidates than targets would protect every caller.
 
 The failing test is BackInTownTest, "Can't be cast with X=1 while cards in graveyards can't be targeted". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 598. A creature that lost its abilities can still use its own "can attack as though it didn't have defender" ability
+
+**Found:** 2026-12-23, card review of SNC 35 (Backstreet Bruiser).
+
+Backstreet Bruiser (SNC 35) says "As long as there are two or more counters among creatures you control, this creature
+can attack as though it didn't have defender." Deep Freeze (DOM 50) says the enchanted creature has defender and loses
+all other abilities. Abilities are added and removed in layer 6 (CR 613.1f), so an enchanted Bruiser has defender and no
+longer has its attack permission. A creature with defender can't attack (CR 702.3b), however many counters its
+controller's creatures have.
+
+The engine still lets it attack. AttackLegalityService.canAttack correctly sees defender, then calls
+canAttackDespiteDefender, which calls hasUnconditionalNoDefenderPermission. That method loops over the creature's
+printed static effects (creature.getCard().getStaticEffects()) and accepts a NoDefenderAttackPermissionEffect, bare or
+inside a ConditionalEffect, without checking whether the creature lost its abilities. The loop over other permanents'
+global grants later in the same method does check this with GameQueryService.hasLostPrintedAbilities, and
+canAttackAsThoughHaste in the same class checks hasLostAllAbilities. The targeted overload of canAttackDespiteDefender
+reads the printed static effects without the check as well.
+
+The cause is shared by other creatures that carry their own CanAttackAsThoughNoDefenderEffect as a static ability.
+
+The likely fix is to skip the creature's own printed static effects in hasUnconditionalNoDefenderPermission, and in the
+targeted canAttackDespiteDefender overload, when GameQueryService.hasLostPrintedAbilities is true for it. Permissions
+given by Auras, other permanents and resolved abilities are read separately and should stay as they are.
+
+The failing test is in BackstreetBruiserTest: "Cannot attack when it has defender from Deep Freeze but lost its own
+attack permission". It was not run during the review.
