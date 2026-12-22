@@ -8116,3 +8116,32 @@ needed.
 
 The failing test is AngelicShieldTest, "Angelic Shield gives itself +0/+1 while it is a creature". It was not run during
 the review; the defect was confirmed by reading the code.
+
+---
+
+## 306. A static ability that works from the graveyard, such as Anger's haste, is applied before every other effect instead of at the time its card entered the graveyard
+
+**Found:** 2026-12-22, card review of JUD 77 (Anger).
+
+Anger says "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste." An
+object receives a timestamp at the time it enters a zone (CR 613.7d), and the effect of a static ability has the
+timestamp of the object it is on (CR 613.7a). Anger's official ruling says the same: the timestamp of the ability is set
+when the card goes to the graveyard, regardless of whether its owner controls a Mountain then. Adding and removing
+abilities both happen in layer 6 (CR 613.1f), in timestamp order (CR 613.7). So if Humble resolves on a creature and
+Anger is put into the graveyard later that turn, the creature must have haste.
+
+The engine leaves the creature without haste. Cards in a graveyard have no recorded timestamp.
+LayerSystemService.collectInstances wraps each graveyard card with a static ability in a new Permanent and uses that
+object's getTimestamp, which is always 0 because it never enters a battlefield list. The haste grant is therefore
+applied first in layer 6, and any "loses all abilities" or keyword-removing effect removes it, even one that is older
+than Anger's arrival in the graveyard. GameQueryService.collectStaticSources likewise passes a literal 0 for graveyard
+sources. Wonder, Brawn, Filth and Valor use the same WrappedGraveyardStaticEffect and have the same defect. Several
+graveyard sources are also ordered among themselves by player and graveyard position, not by when they arrived.
+
+The likely fix is to record a timestamp from GameData.nextTimestamp for a card as it is put into a graveyard, drop it
+when the card leaves, and copy it with the game state. Both collectInstances and collectStaticSources should then use it
+for graveyard sources, and it should be part of the board fingerprint in LayerSystemService so that a cached board is
+not reused with an old order.
+
+The failing test is AngerTest, "Anger put into the graveyard after a creature lost all abilities gives that creature
+haste". It was written from reading the code and had not been run when this was reported.
