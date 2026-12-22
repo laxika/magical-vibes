@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CoralhelmGuide;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.p.Persuasion;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdverseConditions.class, Island.class, CoralhelmGuide.class})
+@CardUsed({AdverseConditions.class, Island.class, CoralhelmGuide.class, Persuasion.class})
 class AdverseConditionsTest extends BaseCardTest {
 
     @Test
@@ -77,6 +78,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates an untapped colorless 1/1 Eldrazi Scion creature token")
     void createsAnUntappedColorlessOneOneEldraziScion() {
         harness.setHand(player1, List.of(new AdverseConditions()));
         addMana();
@@ -97,6 +99,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An already tapped creature skips only its controller's next untap step")
     void alreadyTappedCreatureSkipsOnlyItsNextUntap() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
         target.tap();
@@ -115,6 +118,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targets with different controllers each skip their own controller's next untap step")
     void targetsWithDifferentControllersSkipTheirOwnNextUntap() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new CoralhelmGuide());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
@@ -136,6 +140,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two copies on the same creature stop it from untapping only once")
     void overlappingRestrictionsDoNotSkipTwoUntapSteps() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
         harness.setHand(player1, List.of(new AdverseConditions(), new AdverseConditions()));
@@ -153,6 +158,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("If one target leaves, the other is still affected and the Scion is created")
     void remainingLegalTargetIsAffectedAndScionIsCreated() {
         Permanent removed = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
         Permanent remaining = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
@@ -170,6 +176,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No Scion is created when all chosen targets are illegal")
     void noScionIsCreatedWhenAllChosenTargetsLeave() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
@@ -188,6 +195,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target more than two creatures")
     void cannotChooseMoreThanTwoTargets() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
@@ -201,6 +209,7 @@ class AdverseConditionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target the same creature twice")
     void cannotChooseTheSameCreatureTwice() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
         harness.setHand(player1, List.of(new AdverseConditions()));
@@ -208,6 +217,29 @@ class AdverseConditionsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(target.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A creature that changes controllers skips its new controller's next untap step")
+    void untapRestrictionFollowsCreatureToNewController() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
+        harness.setHand(player1, List.of(new AdverseConditions(), new Persuasion()));
+        addMana();
+        harness.castAndResolveInstant(player1, 0, List.of(target.getId()));
+
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castEnchantment(player1, 0, target.getId());
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
+
+        harness.performUntapStep(player2);
+        harness.performUntapStep(player1);
+        assertThat(target.isTapped()).isTrue();
+
+        harness.performUntapStep(player2);
+        harness.performUntapStep(player1);
+        assertThat(target.isTapped()).isFalse();
     }
 
     private void addMana() {
