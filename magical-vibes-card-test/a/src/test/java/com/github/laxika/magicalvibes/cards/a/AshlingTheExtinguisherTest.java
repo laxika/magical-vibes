@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CascadeBluffs;
+import com.github.laxika.magicalvibes.cards.d.DarksteelMyr;
 import com.github.laxika.magicalvibes.cards.n.NettleSentinel;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.s.SigardaHostOfHerons;
 import com.github.laxika.magicalvibes.cards.s.SlipperyBogle;
+import com.github.laxika.magicalvibes.cards.u.Unmake;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -12,10 +16,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AshlingTheExtinguisher.class, NettleSentinel.class, CascadeBluffs.class, SlipperyBogle.class,
-        SigardaHostOfHerons.class})
+        SigardaHostOfHerons.class, DarksteelMyr.class, RayOfCommand.class, Unmake.class})
 class AshlingTheExtinguisherTest extends BaseCardTest {
 
     @Test
@@ -149,5 +155,62 @@ class AshlingTheExtinguisherTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(enemyCreature, sigarda);
+    }
+
+    @Test
+    @DisplayName("An indestructible creature is still sacrificed")
+    void sacrificesIndestructibleCreature() {
+        Permanent ashling = addCreatureReady(player1, new AshlingTheExtinguisher());
+        ashling.setAttacking(true);
+        Permanent indestructible = addCreatureReady(player2, new DarksteelMyr());
+
+        resolveCombat();
+        harness.handlePermanentChosen(player1, indestructible.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Darksteel Myr");
+        harness.assertInGraveyard(player2, "Darksteel Myr");
+    }
+
+    @Test
+    @DisplayName("The target isn't sacrificed if the damaged player no longer controls it as the ability resolves")
+    void noSacrificeWhenTargetChangesController() {
+        Permanent ashling = addCreatureReady(player1, new AshlingTheExtinguisher());
+        ashling.setAttacking(true);
+        Permanent target = addCreatureReady(player2, new NettleSentinel());
+        Permanent other = addCreatureReady(player2, new NettleSentinel());
+
+        resolveCombat();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.setHand(player1, List.of(new RayOfCommand()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(ashling, target);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(other);
+    }
+
+    @Test
+    @DisplayName("The target is still sacrificed if Ashling leaves the battlefield before the ability resolves")
+    void sacrificesAfterAshlingLeaves() {
+        Permanent ashling = addCreatureReady(player1, new AshlingTheExtinguisher());
+        ashling.setAttacking(true);
+        Permanent target = addCreatureReady(player2, new NettleSentinel());
+
+        resolveCombat();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.setHand(player1, List.of(new Unmake()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, ashling.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.assertNotOnBattlefield(player1, "Ashling, the Extinguisher");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Nettle Sentinel");
+        harness.assertInGraveyard(player2, "Nettle Sentinel");
     }
 }
