@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AssaultGriffinTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Can't be blocked by a creature without flying or reach")
     void cannotBeBlockedByCreatureWithoutFlyingOrReach() {
         addCreatureReady(player1, new AssaultGriffin());
         addCreatureReady(player2, new RuneclawBear());
@@ -30,6 +32,7 @@ class AssaultGriffinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be blocked by a creature with flying")
     void canBeBlockedByFlyingCreature() {
         addCreatureReady(player1, new AssaultGriffin());
         Permanent blocker = addCreatureReady(player2, new AssaultGriffin());
@@ -41,6 +44,7 @@ class AssaultGriffinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be blocked by a creature with reach")
     void canBeBlockedByCreatureWithReach() {
         addCreatureReady(player1, new AssaultGriffin());
         Permanent blocker = addCreatureReady(player2, new GiantSpider());
@@ -52,6 +56,7 @@ class AssaultGriffinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can block a creature without flying")
     void canBlockCreatureWithoutFlying() {
         addCreatureReady(player1, new RuneclawBear());
         Permanent blocker = addCreatureReady(player2, new AssaultGriffin());
