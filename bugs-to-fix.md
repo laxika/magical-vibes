@@ -361,3 +361,50 @@ The failing tests are in AangAirbendingMasterTest: "Gets one experience counter 
 controlled creatures together" and "Gets one experience counter when one or more controlled creatures leave without
 dying". The second one already existed but resolved only the first of the triggers, which hid the defect; it now
 resolves all of them.
+
+---
+
+## 21. "Land creatures you control have vigilance" leaves out its own source when that source is a land creature
+
+**Found:** 2026-12-22, card review of TLA 203 (Aang, at the Crossroads // Aang, Destined Savior).
+
+Aang, Destined Savior (the back face of TLA 203) reads "Land creatures you control have vigilance". The wording is not
+"other land creatures", so Aang has vigilance himself whenever he is a land as well as a creature, for example while his
+controller has Ashaya, Soul of the Wild, which makes nontoken creatures Forest lands in addition to their other types.
+
+The AangDestinedSavior constructor registers the grant as GrantKeywordEffect(Keyword.VIGILANCE,
+Subjects.otherPermanentsYouControl(), land and creature). That subject carries the "not the source" restriction, so the
+static ability never applies to Aang and he taps when he attacks as a land creature. EarthbendingStudent (TLE 249) and
+EmbodimentOfInsight (OGW 131) register the same oracle sentence with the same subject. Earthbending Student has the same
+visible defect; Embodiment of Insight's is hidden by its printed vigilance unless it loses that ability separately.
+
+The likely fix is to use Subjects.permanentsYouControl() with the same land and creature filter in all three classes.
+GrantKeywordSelfEffectHandler already evaluates the grant's subject and filter against the source.
+
+Failing test: AangAtTheCrossroadsTest, "Aang, Destined Savior has vigilance while he is himself a land creature".
+
+---
+
+## 22. A delayed "transform this" ability transforms a permanent that already transformed and transformed back since the ability was created
+
+**Found:** 2026-12-22, card review of TLA 203 (Aang, at the Crossroads // Aang, Destined Savior).
+
+CR 701.27g says that if a delayed triggered ability of a permanent tries to transform that permanent, the permanent does
+so only if it hasn't transformed or converted since that delayed triggered ability was created. Aang, at the Crossroads
+(TLA 203) creates such an ability: "When another creature you control leaves the battlefield, transform Aang at the
+beginning of the next upkeep." If Aang transforms and then transforms back before that upkeep, for example through two
+Moonmists with Maskwood Nexus making his back face a Human, the delayed ability must do nothing.
+
+TransformToBackFaceEffectHandler.resolve only returns early when the source is gone or isTransformed() is true at that
+moment. A permanent that is front face up again passes that check and is transformed once more.
+RegisterDelayedStepTriggerEffectHandler does not record the permanent's transformation sequence when it creates the
+delayed ability, so the handler has nothing to compare. Archangel Avacyn's delayed transform uses the same
+TransformToBackFaceEffect and is affected the same way.
+
+The likely fix is to store the source's Permanent.getTransformationSequence() with the delayed ability as it is created,
+for example in DelayedReferents, and have the transform instruction do nothing when the sequence has changed.
+TransformSelfEffectHandler already makes this comparison against the stack entry's source snapshot, but for a delayed
+ability the reference point has to be its creation, not the time it is put on the stack.
+
+Failing test: AangAtTheCrossroadsTest, "The delayed trigger does nothing if Aang transformed and transformed back since
+it was created".
