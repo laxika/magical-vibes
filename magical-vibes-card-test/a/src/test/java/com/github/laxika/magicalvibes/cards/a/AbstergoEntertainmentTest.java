@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AbstergoEntertainmentTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Tapping adds one colorless mana")
     void producesColorlessMana() {
         harness.addToBattlefield(player1, new AbstergoEntertainment());
 
@@ -30,6 +32,7 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying one and tapping adds one mana of the chosen color")
     void producesManaOfAnyColorForGenericCost() {
         harness.addToBattlefield(player1, new AbstergoEntertainment());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -41,6 +44,7 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns the targeted artifact card to hand, then exiles all graveyards")
     void returnsHistoricCardThenExilesAllGraveyards() {
         Permanent abstergo = harness.addToBattlefieldAndReturn(player1, new AbstergoEntertainment());
         CodexShredder historic = new CodexShredder();
@@ -62,6 +66,7 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a nonhistoric card")
     void cannotTargetNonHistoricCard() {
         harness.addToBattlefield(player1, new AbstergoEntertainment());
         Shock nonHistoric = new Shock();
@@ -74,6 +79,7 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing no target still exiles all graveyards")
     void choosingNoTargetStillExilesAllGraveyards() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new AbstergoEntertainment());
         AbstergoEntertainment ownCard = new AbstergoEntertainment();
@@ -97,6 +103,7 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns a legendary land card")
     void returnsLegendaryLand() {
         harness.addToBattlefield(player1, new AbstergoEntertainment());
         AbstergoEntertainment target = new AbstergoEntertainment();
@@ -111,6 +118,7 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns a nonlegendary Saga card")
     void returnsNonlegendarySaga() {
         harness.addToBattlefield(player1, new AbstergoEntertainment());
         TheRevelationsOfEzio target = new TheRevelationsOfEzio();
@@ -125,6 +133,7 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a historic card in an opponent's graveyard")
     void cannotTargetOpponentsHistoricCard() {
         harness.addToBattlefield(player1, new AbstergoEntertainment());
         AbstergoEntertainment target = new AbstergoEntertainment();
@@ -137,6 +146,27 @@ class AbstergoEntertainmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't resolve if the targeted card left the graveyard and came back before resolution")
+    void targetThatLeftAndCameBackPreventsResolution() {
+        harness.addToBattlefield(player1, new AbstergoEntertainment());
+        CodexShredder target = new CodexShredder();
+        GrizzlyBears opponentCard = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(target));
+        harness.setGraveyard(player2, List.of(opponentCard));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, 0, 2, null, target.getId(), Zone.GRAVEYARD);
+        gd.markGraveyardExit(target.getId());
+        gd.markGraveyardEntry(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(target);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(target);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCard);
+    }
+
+    @Test
+    @DisplayName("Doesn't exile any graveyard if the targeted card is no longer in the graveyard")
     void illegalTargetPreventsExilingGraveyards() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new AbstergoEntertainment());
         AbstergoEntertainment target = new AbstergoEntertainment();
