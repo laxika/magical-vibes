@@ -5266,3 +5266,56 @@ copies of this logic are best merged into one.
 
 The failing test is AlhammarretHighArbiterTest, "Returning from exile reveals the opponent's hand and chooses a new name
 before entry".
+
+---
+
+## 201. Cards drawn through Blood Scrivener's replacement are not doubled by Alhammarret's Archive or other draw doublers
+
+**Found:** 2026-12-22, card review of ORI 221 (Alhammarret's Archive).
+
+Blood Scrivener (DGM 22) says "If you would draw a card while you have no cards in hand, instead you draw two cards and
+you lose 1 life." Alhammarret's Archive (ORI 221) says "If you would draw a card except the first one you draw in each
+of your draw steps, draw two cards instead." CR 616.1f repeats the replacement process after the chosen effect has been
+applied, taking into account the effects that are now applicable, and CR 121.2 makes each of the two cards an individual
+draw. With an empty hand, the first draw of the controller's draw step must therefore become two draws, the second of
+which the Archive doubles, for three cards and 1 life lost. For a draw at any other time, a player who applies Blood
+Scrivener first must draw four cards.
+
+DrawService.performEmptyHandReplacementDraw calls performDrawCard directly for each replacement card. That method moves
+the card to the hand without considering any other replacement effect, so the player draws only two cards in both cases.
+Thought Reflection, Teferi's Ageless Insight and the other draw doublers go through the same code. The opposite order,
+with the doubler chosen first, sends its draws back through resolveDrawCards and is not affected.
+
+The likely fix is to perform the replacement draws through the normal draw path as draws of the modified event,
+recording the Blood Scrivener that was applied so it does not apply to them again (CR 614.5), while a second Blood
+Scrivener and any doubler that has not been applied still can. A doubling already applied to the event must stay
+excluded.
+
+The failing test is AlhammarretsArchiveTest, "The second card Blood Scrivener draws for the first draw-step draw is
+doubled".
+
+---
+
+## 202. Setting a life total to a higher number applies life-gain replacements in a fixed order instead of letting the player choose
+
+**Found:** 2026-12-22, card review of ORI 221 (Alhammarret's Archive).
+
+CR 119.5 says that when an effect sets a player's life total to a specific number, the player gains or loses the
+necessary amount of life. That gain can be replaced like any other, and when several replacement effects apply, CR 616.1
+has the affected player choose one, with the process repeated for the rest (CR 616.1f). Alhammarret's Archive (ORI 221)
+doubles life gained, and Nefarious Lich (ODY 153) says "If you would gain life, draw that many cards instead." A player
+at 20 life who controls both and whose life total becomes 21 may apply the Archive first, turning the gain into 2 life,
+and then the Lich, for two draws that the Archive's second ability doubles to four cards.
+
+LifeSupport.applySetLifeTotal does not use ReplacementOrderService. It checks for Nefarious Lich first and at once draws
+one card for each point of the original difference, so no choice is offered and the player draws two cards instead of
+four. The same method also fixes the order for the effects that turn life gain into life loss, and for additional life
+against multipliers, which it always applies in that order. An ordinary gain through LifeSupport.applyGainLife does ask
+the player.
+
+The likely fix is to run the gain part of applySetLifeTotal as a LifeGainEvent through ReplacementOrderService and
+complete it with completeGainLife, as applyGainLife does. The callers that use its boolean result or change another life
+total straight afterwards must then handle a pending choice.
+
+The failing test is AlhammarretsArchiveTest, "When a set life total would gain life, the controller can double the gain
+before Nefarious Lich replaces it".
