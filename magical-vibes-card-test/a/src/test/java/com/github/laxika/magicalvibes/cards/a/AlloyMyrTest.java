@@ -51,6 +51,22 @@ class AlloyMyrTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Adds mana on an opponent's turn without using the stack while an opponent's spell waits on it")
+    void addsManaWhileOpponentsSpellIsOnTheStack() {
+        addCreatureReady(player1, new AlloyMyr());
+        AlloyMyr opponentsSpell = new AlloyMyr();
+        harness.forceActivePlayer(player2);
+        harness.castFromHand(player2, opponentsSpell, "{3}");
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isSameAs(opponentsSpell));
+    }
+
+    @Test
     @DisplayName("Cannot activate Alloy Myr with summoning sickness")
     void cannotActivateWithSummoningSickness() {
         harness.addToBattlefield(player1, new AlloyMyr());
