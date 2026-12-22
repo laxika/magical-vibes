@@ -179,6 +179,58 @@ class BalduvianDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Graveborn token can attack the turn it is created and deals 3 damage")
+    void tokenCanAttackImmediately() {
+        int idx = setUpBoard();
+        harness.setGraveyard(player1, List.of(new StormCrow()));
+
+        harness.activateAbility(player1, idx, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent token = findPermanent(player1, "Graveborn");
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(token)));
+        resolveCombat(player1);
+
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Only a creature card can be chosen for the exile cost from a mixed graveyard")
+    void onlyCreatureCardCanBeChosenFromMixedGraveyard() {
+        int idx = setUpBoard();
+        harness.setGraveyard(player1, List.of(new Pillage(), new StormCrow()));
+
+        harness.activateAbility(player1, idx, null, null);
+        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleGraveyardCardChosen(player1, 1);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Pillage");
+        harness.assertNotInGraveyard(player1, "Storm Crow");
+        harness.assertOnBattlefield(player1, "Graveborn");
+    }
+
+    @Test
+    @DisplayName("The token is still sacrificed after Balduvian Dead has left the battlefield")
+    void tokenSacrificedAfterSourceLeaves() {
+        int idx = setUpBoard();
+        harness.setGraveyard(player1, List.of(new StormCrow()));
+
+        harness.activateAbility(player1, idx, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Balduvian Dead"));
+        harness.assertOnBattlefield(player1, "Graveborn");
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Graveborn");
+    }
+
+    @Test
     @DisplayName("Activation requires red mana even when enough total mana is available")
     void cannotActivateWithoutRedMana() {
         harness.forceActivePlayer(player1);
