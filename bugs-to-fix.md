@@ -3285,3 +3285,103 @@ code path from the entry about copied abilities, which concerns ValidTargetServi
 
 The failing test is AethersnatchTest, "A new target for a controlled spell with X must be legal for the X it was cast
 with". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 129. Aetherspouts asks the owners of attacking creatures in battlefield order instead of starting with the active player
+
+**Found:** 2026-12-22, card review of M15 44 (Aetherspouts).
+
+Aetherspouts (M15 44) has each attacking creature's owner choose the top or bottom of their library. Its 2014-07-18
+ruling says that the active player makes all of their choices first, followed by each other player in turn order, which
+is the APNAP order of CR 101.4.
+
+PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler.resolve collects the attackers in battlefield order, and
+beginNextChoice asks the owner of the first one still pending. In a two-player game, if the active player attacks with a
+creature owned by the opponent and that creature comes before the active player's own attacker on the battlefield, the
+nonactive opponent is asked first.
+
+The likely fix is to sort the attacking creatures by their owner's place in turn order from the active player before the
+first choice, as PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler.resolve already does.
+
+The failing test is AetherspoutsTest, "The active player chooses before the nonactive owner of a stolen attacker". It
+has not been run yet.
+
+---
+
+## 130. Aetherspouts removes the attacking creatures one after another, so an attacker's leave trigger misses the creatures that leave with it
+
+**Found:** 2026-12-22, card review of M15 44 (Aetherspouts).
+
+Aetherspouts (M15 44) puts all attacking creatures into their owners' libraries. The choices are made first and then the
+actions happen simultaneously (CR 101.4, 608.2f). Leaves-the-battlefield abilities look back in time, using the
+existence of those abilities immediately prior to the event (CR 603.10, 603.10a), so an attacking Dour Port-Mage must
+see another attacker of its controller leave with it and draw a card.
+
+CombatMultiChoiceContinuation.putAttackingCreaturesOnLibrary loops over the creatures and calls
+PermanentRemovalService.removePermanentToLibraryTop or removePermanentToLibraryBottom for each, without opening a leave
+batch or taking a snapshot of all the departing creatures. Each removal opens and closes its own event batch, so its
+triggers are matched before the next creature leaves. If Dour Port-Mage is removed first, it is already gone when the
+other creature leaves and its ability doesn't trigger. This is related to the Aether Gale entry about returning several
+targets to hand, but it is in different code, and here even the event batch is missing.
+
+The likely fix is to run both loops, for the top and the bottom creatures, inside one
+PermanentRemovalService.removeTogether call that is given all the departing creatures.
+
+The failing test is AetherspoutsTest, "An attacker sees the other attackers leave the battlefield at the same time". It
+has not been run yet.
+
+---
+
+## 131. Aetherspouts's bottom ordering adds cards to the library that never went there, such as an unearthed attacker that was exiled instead
+
+**Found:** 2026-12-22, card review of M15 44 (Aetherspouts).
+
+When Aetherspouts (M15 44) puts several of one owner's creatures on the bottom, that owner may arrange those cards in
+any order (CR 401.4). Only cards that were actually put into the library may be arranged. An unearthed creature that
+would leave the battlefield is exiled instead of being put anywhere else (CR 702.84a), and a token that has left the
+battlefield can't move to another zone (CR 111.8).
+
+CombatMultiChoiceContinuation.putAttackingCreaturesOnLibrary records creature.getCard() for every creature for which
+PermanentRemovalService.removePermanentToLibraryBottom returns true. That method also returns true when a replacement
+effect exiled the permanent and when the permanent was a token. The recorded cards then go into a
+LibraryBottomReorderRequest, and LibraryReorderInteractionHandler.handleAnswer adds all of them to the library. An
+unearthed Dregscape Zombie sent to the bottom together with another creature therefore ends up both in exile and in the
+library. Tokens are offered for ordering and put into the library until state-based actions remove them.
+
+Using getCard() is also wrong for a permanent whose displayed card is not its physical card, such as a transformed
+creature or a creature that is a copy. The removal puts Permanent.cardsLeavingBattlefield() into the library, so the
+displayed card doesn't match the card that is there and is added next to it.
+
+The likely fix is to build the ordering request from the physical cards of cardsLeavingBattlefield() that are found in
+the owner's library after the removals, and to ask only when at least two of them are there.
+
+The failing test is AetherspoutsTest, "An unearthed attacker sent to the bottom is exiled and isn't ordered with the
+other cards". It has not been run yet.
+
+---
+
+## 132. Creatures Aetherspouts sends to the bottom are missing from the library until the stack is empty when another spell or ability is below it
+
+**Found:** 2026-12-22, card review of M15 44 (Aetherspouts).
+
+Aetherspouts (M15 44) puts each creature on the top or bottom of its owner's library as it resolves, and an owner with
+several cards going to the bottom arranges them then (CR 401.4). This is part of the spell's resolution, so it must be
+finished before the spell is put into its owner's graveyard as the final part of that resolution (CR 608.2n) and before
+anything below it on the stack resolves.
+
+When one owner has two or more creatures going to the bottom,
+CombatMultiChoiceContinuation.putAttackingCreaturesOnLibrary takes their cards back out of the library and queues them
+in GameData.pendingLibraryBottomReorders. InputCompletionService.processMayAbilitiesThenAutoPass begins such a queued
+ordering only when the stack is empty. If Aetherspouts was cast in response to a spell or an attack trigger, or a
+creature leaving puts a trigger on the stack, the owner isn't asked, and the cards are in no zone while the other
+objects resolve. A draw, search or count of the library in the meantime sees the wrong library. The question is asked
+only when some later player input finishes with an empty stack.
+
+The likely fix is to begin the queued ordering as part of Aetherspouts's own resolution, whatever else is on the stack,
+for example by calling WarpWorldService.beginNextPendingLibraryBottomReorder right after the creatures are moved. The
+cards could also stay in the library until the owner's order is applied. Other effects that queue a
+LibraryBottomReorderRequest should be checked for the same delay.
+
+The failing test is AetherspoutsTest, "The owner orders the bottom cards at once while another spell is still on the
+stack". It has not been run yet.
