@@ -16559,3 +16559,56 @@ of these methods should use it.
 
 The failing test is BackwoodsSurvivalistsTest, "Grist in the graveyard counts as both a planeswalker and a creature card
 for delirium". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 608. A player with Library of Leng is never asked whether to use it when an "each opponent discards" or "each player discards" effect makes them discard, and every chosen card goes on top of their library
+
+**Found:** 2026-12-23, card review of M21 89 (Bad Deal).
+
+Bad Deal (M21 89) makes each opponent discard two cards. Library of Leng says that if an effect causes you to discard a
+card, you may put it on top of your library instead of into your graveyard. Its 2004-10-04 ruling says that when a
+single effect discards more than one card, the player decides for each card whether to use it. An opponent who controls
+Library of Leng must therefore be asked about each chosen card and may let any of them go to the graveyard.
+
+The engine never asks. DiscardEffectHandler.resolveEachPlayer collects the choices through GameData.eachPlayerRummage
+with deferDiscards set, and CardChoiceHandlerService.handleDeferredEachPlayerDiscardCardChosen records each pick with
+the two-argument SelectedDiscard constructor, which sets applyDiscardToLibraryReplacement to true.
+CardChoiceHandlerService.discardCollectedCards passes that value to GraveyardService.discardCard, and discardCardFor
+then puts the card on top of the library whenever findDiscardToLibraryReplacementSource finds Library of Leng. The
+sibling methods handleDeferredDiscardCardChosen and handleEachPlayerQueueDiscardCardChosen do ask the question for each
+pick. Every card whose DiscardEffect names each player or each opponent is affected, as is CaitCageBrawlerEffectHandler,
+which uses the same state. This is separate from entry 513, which concerns DiscardHandEffectHandler discarding a whole
+hand without a choice of cards.
+
+The likely fix is to ask the DiscardToTopOfLibraryInsteadEffect question in handleDeferredEachPlayerDiscardCardChosen in
+the same way as handleDeferredDiscardCardChosen does, and to store the answer in the SelectedDiscard.
+GameData.discardCausedByOpponent should also be set for the choosing player before the replacement is looked up, because
+findDiscardToLibraryReplacementSource reads it for replacements that only apply to discards caused by an opponent.
+
+The failing test is BadDealTest, "An opponent with Library of Leng may let the discarded card go to their graveyard". It
+was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 609. The game log names cards that Library of Leng puts unrevealed on top of a library when several players' chosen discards are carried out together
+
+**Found:** 2026-12-23, card review of M21 89 (Bad Deal).
+
+When Bad Deal (M21 89) makes an opponent with Library of Leng discard and the card is put on top of their library, the
+card must stay hidden. Library of Leng's 2004-10-04 ruling says that the card goes directly to the library and is not
+revealed unless the spell or ability requiring the discard says so, and Bad Deal doesn't. CR 701.9c describes the same
+situation, a discarded card put into a hidden zone without being revealed.
+
+CardChoiceHandlerService.discardCollectedCards ignores the result of GraveyardService.discardCard and always appends
+GameLog.playerDiscards with the card, so the public log says which card was discarded even though it is now on top of
+the library. The path for a single player's discard, CardChoiceHandlerService.discardChosenCard, handles this correctly
+by checking whether the card went to the library and then logging only that the player discards a card. Every effect
+that discards through discardCollectedCards is affected, including the paths that already ask about Library of Leng for
+each card, so correcting the missing question alone would not fix this.
+
+The likely fix is to use the same check in discardCollectedCards: when discardCard reports that the card didn't enter
+the graveyard and it is on top of its owner's library, log that the player discards a card without naming it.
+
+The failing test is BadDealTest, "A card Library of Leng puts on top of the library isn't named in the game log". It was
+not run during the review; the defect was confirmed by reading the code.
