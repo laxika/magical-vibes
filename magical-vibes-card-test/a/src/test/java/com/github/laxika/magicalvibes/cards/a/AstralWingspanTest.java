@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PreeningChampion;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AstralWingspan.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AstralWingspan.class, Forest.class, GrizzlyBears.class, PreeningChampion.class})
 class AstralWingspanTest extends BaseCardTest {
 
     @Test
@@ -148,6 +149,50 @@ class AstralWingspanTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Summoning-sick creatures, including the enchanted one, can convoke the entire cost")
+    void convokesEntireCostIncludingTarget() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        List<Permanent> convokers = List.of(
+                target,
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player1, new PreeningChampion()));
+        convokers.forEach(creature -> creature.setSummoningSick(true));
+        harness.setHand(player1, List.of(new AstralWingspan()));
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        harness.castInstantWithConvoke(player1, 0, List.of(target.getId()),
+                convokers.stream().map(Permanent::getId).toList());
+
+        assertThat(convokers).allMatch(Permanent::isTapped);
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("A nonblue creature tapped for convoke cannot pay the blue mana")
+    void nonblueCreatureCannotConvokeBlueMana() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AstralWingspan()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0,
+                List.of(creature.getId()), List.of(creature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Astral Wingspan");
     }
 
     private void addAstralWingspanMana() {
