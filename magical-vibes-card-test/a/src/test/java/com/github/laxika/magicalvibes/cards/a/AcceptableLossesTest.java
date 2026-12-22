@@ -98,6 +98,47 @@ class AcceptableLossesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A second copy in hand can be discarded to pay for the first")
+    void discardsSecondCopy() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AvenFlock());
+        AcceptableLosses spell = new AcceptableLosses();
+        AcceptableLosses discarded = new AcceptableLosses();
+        harness.setHand(player1, List.of(spell, discarded));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castSorcery(player1, 0, target.getId());
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1)
+                .allMatch(card -> card == discarded);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
+        harness.assertInGraveyard(player2, "Aven Flock");
+    }
+
+    @Test
+    @DisplayName("The discard stays paid when the target is gone before resolution")
+    void discardStaysPaidWhenTargetIsGone() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AvenFlock());
+        Permanent bystander = harness.addToBattlefieldAndReturn(player2, new AshenFirebeast());
+        harness.setHand(player1, List.of(new AcceptableLosses(), new Forest()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castSorcery(player1, 0, target.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Forest");
+        harness.assertInGraveyard(player1, "Acceptable Losses");
+        assertThat(bystander.getMarkedDamage()).isZero();
+    }
+
+    @Test
     @DisplayName("Can target a creature controlled by the caster")
     void canTargetOwnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AvenFlock());
