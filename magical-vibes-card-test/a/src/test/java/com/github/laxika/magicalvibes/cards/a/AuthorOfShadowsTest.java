@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -183,6 +184,26 @@ class AuthorOfShadowsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1.getId())
                 .doesNotContainKey(notChosen.getId());
+    }
+
+    @Test
+    @CardUsed(MatterReshaper.class)
+    @DisplayName("Mana of any color pays generic costs, but {C} still needs colorless mana (CR 107.4c)")
+    void coloredManaCannotPayColorlessSymbol() {
+        MatterReshaper chosen = new MatterReshaper();
+        harness.setGraveyard(player2, List.of(chosen));
+        castAuthor();
+
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        assertThatThrownBy(() -> harness.castFromExile(player1, chosen.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(chosen.getId())).isNotNull();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castFromExile(player1, chosen.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Matter Reshaper");
     }
 
     private Permanent castAuthor() {
