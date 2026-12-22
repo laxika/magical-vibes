@@ -1,11 +1,18 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
+import com.github.laxika.magicalvibes.cards.g.GatherSpecimens;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.t.ToothAndNail;
+import com.github.laxika.magicalvibes.cards.z.Zombify;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +22,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArsenalThresher.class, DarksteelRelic.class, Ornithopter.class, GrizzlyBears.class})
+@CardUsed({ArsenalThresher.class, DarksteelRelic.class, Ornithopter.class, GrizzlyBears.class, Clone.class,
+        ToothAndNail.class, Humility.class, GatherSpecimens.class, Zombify.class})
 class ArsenalThresherTest extends BaseCardTest {
 
     @Test
@@ -114,5 +122,134 @@ class ArsenalThresherTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Arsenal Thresher")).hasSize(2)
                 .allSatisfy(permanent -> assertThat(
                         permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero());
+    }
+
+    @Test
+    @DisplayName("Revealing only some of the artifact cards gives a counter only for those, and they stay in hand")
+    void mayRevealOnlySomeArtifacts() {
+        DarksteelRelic relic = new DarksteelRelic();
+        Ornithopter ornithopter = new Ornithopter();
+        harness.setHand(player1, List.of(new ArsenalThresher(), relic, ornithopter, new GrizzlyBears()));
+        payMana(player1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(revealChoice().validCardIds())
+                .containsExactlyInAnyOrder(relic.getId(), ornithopter.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(relic.getId()));
+
+        assertThat(findPermanent(player1, "Arsenal Thresher").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
+        harness.assertInHand(player1, "Darksteel Relic");
+        harness.assertInHand(player1, "Ornithopter");
+    }
+
+    @Test
+    @DisplayName("May enter without revealing any of the artifact cards in hand")
+    void mayRevealNoArtifacts() {
+        harness.setHand(player1, List.of(new ArsenalThresher(), new DarksteelRelic()));
+        payMana(player1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of());
+
+        assertThat(findPermanent(player1, "Arsenal Thresher").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isZero();
+    }
+
+    @Test
+    @CardUsed({ArsenalThresher.class, DarksteelRelic.class, Clone.class})
+    @DisplayName("A Clone entering as a copy reveals artifact cards from its own controller's hand")
+    void cloneRevealsArtifacts() {
+        Permanent original = harness.addToBattlefieldAndReturn(player2, new ArsenalThresher());
+        DarksteelRelic relic = new DarksteelRelic();
+        harness.setHand(player1, List.of(new Clone(), relic));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(relic.getId()));
+
+        assertThat(findPermanent(player1, "Arsenal Thresher").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
+        assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({ArsenalThresher.class, ToothAndNail.class})
+    @DisplayName("Two entering from hand at the same time can each be revealed for the other")
+    void simultaneouslyEnteringThreshersRevealEachOther() {
+        ArsenalThresher first = new ArsenalThresher();
+        ArsenalThresher second = new ArsenalThresher();
+        harness.setHand(player1, List.of(new ToothAndNail(), first, second));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{1}, List.of(), null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(revealChoice().validCardIds()).containsExactly(second.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        assertThat(revealChoice().validCardIds()).containsExactly(first.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+
+        assertThat(findPermanents(player1, "Arsenal Thresher")).hasSize(2)
+                .allSatisfy(permanent -> assertThat(
+                        permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @CardUsed({ArsenalThresher.class, DarksteelRelic.class, Humility.class})
+    @DisplayName("Enters without a reveal choice while Humility removes its abilities")
+    void noRevealUnderHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        harness.setHand(player1, List.of(new ArsenalThresher(), new DarksteelRelic()));
+        payMana(player1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(revealChoice()).isNull();
+        assertThat(findPermanent(player1, "Arsenal Thresher").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isZero();
+    }
+
+    @Test
+    @CardUsed({ArsenalThresher.class, DarksteelRelic.class, Ornithopter.class, GatherSpecimens.class, Zombify.class})
+    @DisplayName("Returned from a graveyard under Gather Specimens, the player it enters under reveals the cards")
+    void gatherSpecimensControllerReveals() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new GatherSpecimens(), "{3}{U}{U}{U}");
+        harness.passBothPriorities();
+
+        DarksteelRelic relic = new DarksteelRelic();
+        harness.setHand(player1, List.of(relic));
+        ArsenalThresher card = new ArsenalThresher();
+        harness.setGraveyard(player2, List.of(card));
+        harness.setHand(player2, List.of(new Zombify(), new Ornithopter()));
+        harness.addMana(player2, ManaColor.BLACK, 4);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castAndResolveSorcery(player2, 0, card.getId());
+
+        assertThat(revealChoice().playerId()).isEqualTo(player1.getId());
+        assertThat(revealChoice().validCardIds()).containsExactly(relic.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(relic.getId()));
+
+        assertThat(findPermanent(player1, "Arsenal Thresher").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
+        harness.assertNotOnBattlefield(player2, "Arsenal Thresher");
+    }
+
+    private PendingInteraction.RevealAnyNumberOfCardsFromHandChoice revealChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
     }
 }
