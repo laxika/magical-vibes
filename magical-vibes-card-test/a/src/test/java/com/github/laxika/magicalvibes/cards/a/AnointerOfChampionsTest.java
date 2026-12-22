@@ -61,6 +61,38 @@ class AnointerOfChampionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a blocking creature, and the failed activation doesn't tap the source")
+    void cannotTargetBlockingCreature() {
+        Permanent anointer = addCreatureReady(player1, new AnointerOfChampions());
+        addAttackingCreature(player1, new TimberpackWolf());
+        Permanent blocker = addCreatureReady(player2, new TimberpackWolf());
+        blocker.setBlocking(true);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, blocker.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("attacking");
+        assertThat(anointer.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Boost remains when the creature stops attacking after resolution")
+    void boostRemainsAfterCreatureStopsAttacking() {
+        addCreatureReady(player1, new AnointerOfChampions());
+        Permanent wolf = addAttackingCreature(player1, new TimberpackWolf());
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+
+        harness.activateAbility(player1, 0, 0, wolf.getId());
+        harness.passBothPriorities();
+        wolf.setAttacking(false);
+
+        assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Can boost an opponent's attacking creature")
     void canBoostOpponentsAttackingCreature() {
         addCreatureReady(player1, new AnointerOfChampions());
         Permanent wolf = addAttackingCreature(player2, new TimberpackWolf());
@@ -75,6 +107,7 @@ class AnointerOfChampionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing if the target stops attacking before resolution")
     void doesNotBoostTargetThatStopsAttackingBeforeResolution() {
         addCreatureReady(player1, new AnointerOfChampions());
         Permanent wolf = addAttackingCreature(player1, new TimberpackWolf());
@@ -90,6 +123,7 @@ class AnointerOfChampionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate while the source is tapped")
     void cannotActivateWhileTapped() {
         Permanent anointer = addCreatureReady(player1, new AnointerOfChampions());
         anointer.tap();
@@ -103,6 +137,7 @@ class AnointerOfChampionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate while the source has summoning sickness")
     void cannotActivateWithSummoningSickness() {
         Permanent anointer = addCreatureReady(player1, new AnointerOfChampions());
         anointer.setSummoningSick(true);
@@ -117,14 +152,14 @@ class AnointerOfChampionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability still resolves after its source leaves the battlefield")
     void abilityResolvesAfterSourceLeavesBattlefield() {
         Permanent anointer = addCreatureReady(player1, new AnointerOfChampions());
         Permanent wolf = addAttackingCreature(player1, new TimberpackWolf());
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
         harness.activateAbility(player1, 0, 0, wolf.getId());
-        gd.playerBattlefields.get(player1.getId()).remove(anointer);
-        gd.playerGraveyards.get(player1.getId()).add(anointer.getCard());
+        harness.sacrifice(anointer);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(3);
