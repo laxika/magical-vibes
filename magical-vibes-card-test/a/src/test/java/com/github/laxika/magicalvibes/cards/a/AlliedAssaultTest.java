@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BoggartBrute;
 import com.github.laxika.magicalvibes.cards.f.FaerieMiscreant;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
+import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PinkiePie;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.s.StoneworkPackbeast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -25,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlliedAssault.class, BoggartBrute.class, FaerieMiscreant.class, FountainOfYouth.class,
-        FugitiveWizard.class, GrizzlyBears.class, SoulWarden.class, StoneworkPackbeast.class})
+        Frogify.class, FugitiveWizard.class, GrizzlyBears.class, PinkiePie.class, SoulWarden.class,
+        StoneworkPackbeast.class})
 class AlliedAssaultTest extends BaseCardTest {
 
     @Test
@@ -207,6 +210,22 @@ class AlliedAssaultTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(target.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Pinkie Pie that lost its abilities no longer puts every creature in your party")
+    @CardUsed({AlliedAssault.class, Frogify.class, FugitiveWizard.class, GrizzlyBears.class, PinkiePie.class})
+    void partyIgnoresPinkiePieWithoutAbilities() {
+        Permanent pinkie = harness.addToBattlefieldAndReturn(player1, new PinkiePie());
+        Permanent frogify = harness.addToBattlefieldAndReturn(player2, new Frogify());
+        frogify.setAttachedTo(pinkie.getId());
+        harness.addToBattlefield(player1, new FugitiveWizard());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        castAlliedAssault(List.of(target.getId()));
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
     }
 
     private void addFullParty() {
