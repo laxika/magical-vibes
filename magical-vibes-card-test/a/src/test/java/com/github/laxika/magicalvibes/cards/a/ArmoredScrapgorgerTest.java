@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,8 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmoredScrapgorger.class, GrizzlyBears.class})
+@CardUsed({ArmoredScrapgorger.class, GrizzlyBears.class, IcyManipulator.class})
 class ArmoredScrapgorgerTest extends BaseCardTest {
 
     @Test
@@ -176,6 +178,78 @@ class ArmoredScrapgorgerTest extends BaseCardTest {
         source.setCounterCount(CounterType.OIL, 2);
         assertThat(gqs.getEffectivePower(gd, source)).isZero();
         assertThat(gqs.getEffectiveToughness(gd, source)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Attacking taps Armored Scrapgorger and triggers its ability")
+    void attackingTriggersAbility() {
+        Permanent scrapgorger = addCreatureReady(player1, new ArmoredScrapgorger());
+        Card target = new ArmoredScrapgorger();
+        harness.setGraveyard(player2, List.of(target));
+
+        declareAttackers(List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target);
+        assertThat(scrapgorger.getCounterCount(CounterType.OIL)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("When an opponent's ability taps it, its controller chooses the graveyard target")
+    void opponentTappingItTriggersForItsController() {
+        Permanent scrapgorger = addCreatureReady(player1, new ArmoredScrapgorger());
+        addCreatureReady(player2, new IcyManipulator());
+        Card target = new ArmoredScrapgorger();
+        harness.setGraveyard(player2, List.of(target));
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player2, 0, null, scrapgorger.getId());
+        harness.passBothPriorities();
+
+        assertThat(scrapgorger.isTapped()).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target);
+        assertThat(scrapgorger.getCounterCount(CounterType.OIL)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The trigger must target a card when a graveyard has one")
+    void triggerTargetIsMandatory() {
+        Permanent scrapgorger = addCreatureReady(player1, new ArmoredScrapgorger());
+        harness.setGraveyard(player2, List.of(new ArmoredScrapgorger()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, ManaColor.GREEN.name());
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(scrapgorger.getCounterCount(CounterType.OIL)).isZero();
+    }
+
+    @Test
+    @DisplayName("The trigger still exiles its target after Armored Scrapgorger leaves the battlefield")
+    void triggerExilesTargetAfterSourceLeaves() {
+        Permanent scrapgorger = addCreatureReady(player1, new ArmoredScrapgorger());
+        Card target = new ArmoredScrapgorger();
+        harness.setGraveyard(player2, List.of(target));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, ManaColor.GREEN.name());
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.sacrifice(scrapgorger);
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(scrapgorger.getCard());
+        assertThat(gd.stack).isEmpty();
     }
 
     private void tap(Permanent permanent) {
