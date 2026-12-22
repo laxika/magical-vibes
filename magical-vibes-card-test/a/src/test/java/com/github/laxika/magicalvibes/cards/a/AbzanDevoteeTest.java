@@ -42,6 +42,49 @@ class AbzanDevoteeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The mana ability can't add blue or red mana")
+    void manaAbilityRejectsOtherColors() {
+        harness.addToBattlefield(player1, new AbzanDevotee());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "BLUE"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "RED"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+    }
+
+    @Test
+    @DisplayName("An older activation doesn't return a Devotee that left the graveyard and came back")
+    void olderActivationDoesNotReturnNewGraveyardObject() {
+        AbzanDevotee devotee = new AbzanDevotee();
+        harness.setGraveyard(player1, List.of(devotee));
+        gd.markGraveyardEntry(devotee);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateGraveyardAbility(player1, 0);
+        harness.activateGraveyardAbility(player1, 0);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Abzan Devotee");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(devotee));
+        gd.markGraveyardEntry(devotee);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotInHand(player1, "Abzan Devotee");
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(devotee);
+    }
+
+    @Test
+    @DisplayName("The mana ability can add black mana without using the stack or tapping the Devotee")
     void manaAbilityCanAddBlackWithoutUsingTheStack() {
         harness.addToBattlefield(player1, new AbzanDevotee());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -56,6 +99,7 @@ class AbzanDevoteeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The mana ability can be activated again on the opponent's next turn")
     void manaAbilityCanBeActivatedOnTheOpponentsNextTurn() {
         harness.addToBattlefield(player1, new AbzanDevotee());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -72,6 +116,7 @@ class AbzanDevoteeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Devotee can activate its own mana ability once in the same turn")
     void eachCopyCanActivateItsManaAbilityOnce() {
         harness.addToBattlefield(player1, new AbzanDevotee());
         harness.addToBattlefield(player1, new AbzanDevotee());
@@ -87,6 +132,7 @@ class AbzanDevoteeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The graveyard ability returns only the activated copy, and only once it resolves")
     void graveyardAbilityReturnsOnlyTheActivatedCopyAfterResolution() {
         AbzanDevotee first = new AbzanDevotee();
         AbzanDevotee second = new AbzanDevotee();
