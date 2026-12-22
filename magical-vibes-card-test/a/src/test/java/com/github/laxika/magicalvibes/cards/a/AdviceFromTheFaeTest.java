@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AdviceFromTheFae.class, SafeholdSentry.class})
 class AdviceFromTheFaeTest extends BaseCardTest {
@@ -78,6 +79,7 @@ class AdviceFromTheFaeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unchosen cards go below the untouched library in the chosen order")
     void putsUnchosenCardsBelowUntouchedLibraryInChosenOrder() {
         List<Card> top = setupTopFive();
         Card untouched = new SafeholdSentry();
@@ -95,6 +97,7 @@ class AdviceFromTheFaeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A one-card library goes to hand when two cards would be kept")
     void putsAllAvailableCardsIntoHandWhenLibraryHasFewerThanTwo() {
         addCreatureReady(player1, new SafeholdSentry());
         List<Card> top = setupTopFive();
@@ -108,6 +111,7 @@ class AdviceFromTheFaeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with an empty library without putting anything into hand")
     void resolvesWithAnEmptyLibraryWithoutDrawing() {
         setupTopFive();
         harness.setLibrary(player1, List.of());
@@ -117,5 +121,82 @@ class AdviceFromTheFaeTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Exactly two cards must be put into hand when controlling more creatures")
+    void mustKeepExactlyTwoWhenControllingMoreCreatures() {
+        addCreatureReady(player1, new SafeholdSentry());
+        List<Card> top = setupTopFive();
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(top.get(0).getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(top.get(0).getId(), top.get(1).getId(), top.get(2).getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleMultipleCardsChosen(player1, List.of(top.get(1).getId(), top.get(4).getId()));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(top.get(1), top.get(4));
+    }
+
+    @Test
+    @DisplayName("Exactly one card must be put into hand when not controlling more creatures")
+    void mustKeepExactlyOneWhenNotControllingMoreCreatures() {
+        List<Card> top = setupTopFive();
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(top.get(0).getId(), top.get(1).getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleMultipleCardsChosen(player1, List.of(top.get(2).getId()));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(top.get(2));
+    }
+
+    @Test
+    @DisplayName("Creatures are counted as the spell resolves, not as it is cast")
+    void countsCreaturesOnResolution() {
+        addCreatureReady(player1, new SafeholdSentry());
+        List<Card> top = setupTopFive();
+
+        harness.castSorcery(player1, 0, 0);
+        addCreatureReady(player2, new SafeholdSentry());
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(top.get(0).getId(), top.get(1).getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(top.get(0).getId()));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(top.get(0));
+    }
+
+    @Test
+    @DisplayName("Can be cast for three blue mana")
+    void castForThreeBlueMana() {
+        harness.setHand(player1, List.of(new AdviceFromTheFae()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castSorcery(player1, 0, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Each hybrid symbol can be paid a different way")
+    void castWithMixedHybridPayment() {
+        harness.setHand(player1, List.of(new AdviceFromTheFae()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castSorcery(player1, 0, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }
