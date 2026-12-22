@@ -2957,3 +2957,36 @@ layered pass is running, and otherwise from gameQueryService.isToken(gameData, p
 and no static evaluation is active, as the PermanentHasSubtypePredicate case does for subtypes.
 
 The failing test is in AetherSnapTest: "Exiles nontoken creatures that Intangible Vibes makes tokens".
+
+---
+
+## 118. Aether Tradewinds returns its two targets as two separate events, so a permanent returned first does not see the second one return
+
+**Found:** 2026-12-22, card review of KLD 38 (Aether Tradewinds).
+
+Aether Tradewinds (KLD 38) says "Return target permanent you control and target permanent you don't control to their
+owners' hands." This is one action taken on two objects, which is in most cases processed simultaneously (CR 608.2f).
+Leaves-the-battlefield abilities and abilities that trigger when an object all players can see is put into a hand look
+back in time, using the existence of those abilities immediately prior to the event (CR 603.10, 603.10a). If the caster
+returns their own Warped Devotion together with an opponent's permanent, Warped Devotion must trigger twice, once for
+each permanent.
+
+The engine triggers it only for its own return. The AetherTradewinds constructor adds a separate
+ReturnToHandEffect.target() to each of its two target groups, without marking them as simultaneous.
+EffectResolutionService resolves each effect in its own rules-event batch, and ReturnToHandEffectHandler.resolveTarget
+moves one permanent per effect. The first permanent's departure is therefore matched and finished before the second
+permanent leaves, when Warped Devotion is no longer on the battlefield. For the same reason, an opponent's creature
+returned with the caster's ability-removing Aura is judged after the Aura has gone.
+
+This is not the same cause as the Aether Gale entry, where one effect loops over all its targets. Wrapping that loop in
+PermanentRemovalService.removeTogether would not join two separate effects. Peel from Reality, Run Away Together and
+Withdraw also contain two separate targeted return effects, and should be checked against their wording at the same
+time.
+
+The likely fix is to return the targets of both groups in one step that collects every still-legal target and removes
+them inside PermanentRemovalService.removeTogether. Marking the two effects as simultaneous would share the event batch,
+but the snapshots of both permanents must also be taken before the first one leaves. An illegal target must still be
+skipped while the other one is returned.
+
+The failing test is AetherTradewindsTest, "Warped Devotion returned together with an opponent's permanent triggers for
+both".
