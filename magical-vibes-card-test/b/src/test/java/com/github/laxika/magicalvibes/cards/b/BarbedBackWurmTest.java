@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.i.IronTuskElephant;
 import com.github.laxika.magicalvibes.cards.w.WildElephant;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarbedBackWurm.class, IronTuskElephant.class, WildElephant.class})
+@CardUsed({BarbedBackWurm.class, Incinerate.class, IronTuskElephant.class, WildElephant.class})
 class BarbedBackWurmTest extends BaseCardTest {
 
     @Test
@@ -160,6 +161,48 @@ class BarbedBackWurmTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(3);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The ability still shrinks the blocker if the Wurm dies in response")
+    void resolvesAfterWurmDiesInResponse() {
+        Permanent wurm = addCreatureReady(player1, new BarbedBackWurm());
+        Permanent blocker = addCreatureReady(player2, new WildElephant());
+
+        blockWurmWith(0);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateAbility(player1, 0, null, blocker.getId());
+        harness.setHand(player2, List.of(new Incinerate()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player2, 0, wurm.getId());
+
+        harness.assertInGraveyard(player1, "Barbed-Back Wurm");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Only the targeted creature is affected when two green creatures block the Wurm")
+    void onlyTargetedBlockerIsAffected() {
+        addCreatureReady(player1, new BarbedBackWurm());
+        Permanent untargeted = addCreatureReady(player2, new WildElephant());
+        Permanent targeted = addCreatureReady(player2, new WildElephant());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        resolveAllTriggers();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateAbility(player1, 0, null, targeted.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, targeted)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, targeted)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, untargeted)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, untargeted)).isEqualTo(3);
     }
 
     /** Attacks with the Wurm and blocks it with player2's creature at {@code blockerIndex}. */
