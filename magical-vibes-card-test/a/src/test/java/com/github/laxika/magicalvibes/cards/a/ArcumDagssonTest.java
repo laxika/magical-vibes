@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BorealGriffin;
 import com.github.laxika.magicalvibes.cards.m.MishrasBauble;
+import com.github.laxika.magicalvibes.cards.m.MysticMelting;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianIronfoot;
+import com.github.laxika.magicalvibes.cards.s.ShadowOfDoubt;
 import com.github.laxika.magicalvibes.cards.t.TajuruPreserver;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcumDagsson.class, BorealGriffin.class, MishrasBauble.class, PhyrexianIronfoot.class, TajuruPreserver.class})
+@CardUsed({ArcumDagsson.class, BorealGriffin.class, MishrasBauble.class, MysticMelting.class, PhyrexianIronfoot.class,
+        ShadowOfDoubt.class, TajuruPreserver.class})
 class ArcumDagssonTest extends BaseCardTest {
     @Test
     @DisplayName("Searching an empty library still completes after sacrificing the creature")
@@ -92,6 +96,71 @@ class ArcumDagssonTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Mishra's Bauble");
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("Nobody searches when the target is destroyed in response")
+    void illegalTargetPreventsSearch() {
+        addCreatureReady(player1, new ArcumDagsson());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new PhyrexianIronfoot());
+        harness.setLibrary(player2, List.of(new MishrasBauble()));
+        harness.setHand(player1, List.of(new MysticMelting()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Phyrexian Ironfoot");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        harness.assertNotOnBattlefield(player2, "Mishra's Bauble");
+    }
+
+    @Test
+    @DisplayName("The controller of a stolen creature searches, not its owner")
+    void controllerOfStolenCreatureSearches() {
+        addCreatureReady(player1, new ArcumDagsson());
+        PhyrexianIronfoot stolen = new PhyrexianIronfoot();
+        stolen.setOwnerId(player1.getId());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, stolen);
+        gd.stolenCreatures.put(target.getId(), player1.getId());
+        harness.setLibrary(player2, List.of(new MishrasBauble()));
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Phyrexian Ironfoot");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
+
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Mishra's Bauble");
+    }
+
+    @Test
+    @DisplayName("Still sacrifices the creature but offers no search while libraries can't be searched")
+    void searchProhibitionStillSacrifices() {
+        addCreatureReady(player1, new ArcumDagsson());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new PhyrexianIronfoot());
+        harness.setLibrary(player1, List.of(new BorealGriffin()));
+        harness.setLibrary(player2, List.of(new MishrasBauble()));
+        harness.setHand(player1, List.of(new ShadowOfDoubt()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castInstant(player1, 0);
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Phyrexian Ironfoot");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        harness.assertNotOnBattlefield(player2, "Mishra's Bauble");
     }
 
     @Test
