@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.e.EscapeTunnel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.n.NervousGardener;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -20,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnalyzeThePollen.class, Forest.class, EscapeTunnel.class, NervousGardener.class, Shock.class})
+@CardUsed({AnalyzeThePollen.class, Forest.class, EscapeTunnel.class, NervousGardener.class, Shock.class,
+        Twincast.class})
 class AnalyzeThePollenTest extends BaseCardTest {
 
     @Test
@@ -74,6 +76,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without evidence, the chosen basic land is revealed, put into hand and the library shuffled")
     void withoutEvidencePutsRevealedBasicLandIntoHand() {
         Forest land = new Forest();
         harness.setLibrary(player1, List.of(land, new Shock()));
@@ -90,6 +93,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Collected evidence can tutor a nonbasic land")
     void withEvidenceCanTutorNonbasicLand() {
         EscapeTunnel land = new EscapeTunnel();
         harness.setGraveyard(player1, List.of(new NervousGardener(), new NervousGardener(),
@@ -106,6 +110,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Collecting evidence can be declined even with enough cards in the graveyard")
     void canDeclineEvidenceEvenWhenEnoughIsAvailable() {
         List<Card> evidence = List.of(new NervousGardener(), new NervousGardener(),
                 new NervousGardener(), new NervousGardener());
@@ -121,6 +126,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Evidence can exceed 8 and include noncreature cards and cards with mana value 0")
     void canCollectMoreThanEightIncludingNoncreaturesAndZeroManaValueCards() {
         List<Card> evidence = List.of(new NervousGardener(), new NervousGardener(),
                 new NervousGardener(), new NervousGardener(), new Shock(), new Forest());
@@ -136,6 +142,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Evidence with total mana value 7 can't be collected")
     void cannotCollectLessThanEight() {
         List<Card> evidence = List.of(new NervousGardener(), new NervousGardener(),
                 new NervousGardener(), new Shock());
@@ -149,6 +156,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The same graveyard card can't be counted more than once as evidence")
     void cannotCountTheSameEvidenceCardRepeatedly() {
         NervousGardener evidence = new NervousGardener();
         harness.setGraveyard(player1, List.of(evidence));
@@ -161,6 +169,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The search can fail to find even when a basic land is available")
     void canFailToFindEvenWhenBasicLandIsAvailable() {
         Forest land = new Forest();
         harness.setLibrary(player1, List.of(land));
@@ -176,6 +185,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without evidence, finds nothing when the library has no basic land")
     void resolvesWithoutFindingWhenLibraryHasNoBasicLand() {
         EscapeTunnel land = new EscapeTunnel();
         NervousGardener creature = new NervousGardener();
@@ -186,6 +196,38 @@ class AnalyzeThePollenTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, creature);
         harness.assertInGraveyard(player1, "Analyze the Pollen");
+    }
+
+    @Test
+    @DisplayName("A copy of the spell cast with evidence collected also searches for a creature or land card")
+    void copyKeepsCollectedEvidence() {
+        harness.setGraveyard(player1, List.of(new NervousGardener(), new NervousGardener(),
+                new NervousGardener(), new NervousGardener()));
+        copyWithTwincast(List.of(0, 1, 2, 3));
+
+        assertThat(librarySearch().params().cards()).extracting(Card::getClass)
+                .containsExactlyInAnyOrder(Forest.class, EscapeTunnel.class, NervousGardener.class);
+    }
+
+    @Test
+    @DisplayName("A copy of the spell cast without collecting evidence searches only for a basic land card")
+    void copyWithoutCollectedEvidenceFindsOnlyBasicLands() {
+        copyWithTwincast(List.of());
+
+        assertThat(librarySearch().params().cards()).extracting(Card::getClass)
+                .containsExactly(Forest.class);
+    }
+
+    /** Player 1 casts the spell, player 2 copies it with Twincast and the copy starts searching player 2's library. */
+    private void copyWithTwincast(List<Integer> evidenceIndices) {
+        harness.setLibrary(player2, List.of(new Forest(), new EscapeTunnel(), new NervousGardener(), new Shock()));
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        cast(evidenceIndices);
+        Card original = gd.stack.getLast().getCard();
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, original.getId());
+        harness.passBothPriorities();
     }
 
     private void cast(List<Integer> evidenceIndices) {
