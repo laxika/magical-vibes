@@ -17140,3 +17140,41 @@ both its remaining and its ready members, before it computes the minimum and max
 
 The failing test is BalthorTheDefiledTest, "Sutured Ghoul can't exile a creature card returning at the same time as it".
 It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 628. One shield counter prevents only the first source's damage when several sources deal noncombat damage to a permanent at the same time
+
+**Found:** 2026-12-23, card review of WAR 153 (Band Together).
+
+Band Together (WAR 153) says "Up to two target creatures you control each deal damage equal to their power to another
+target creature." Both creatures deal their damage at the same time. Shield counters on a permanent create a single
+prevention effect, "If damage would be dealt to this permanent, prevent that damage and remove a shield counter from it"
+(CR 122.1c), and a prevention effect can be applied to several simultaneous damage events at once (CR 615.13). A target
+with one shield counter must therefore lose that counter and be dealt no damage by either creature. The ruling of
+2022-12-08 on Phantom Centaur says the same about its similar ability: if it would be dealt damage from multiple sources
+at the same time, all of the damage is prevented and only one +1/+1 counter is removed.
+
+The engine prevents only the first creature's damage. DealDamageEffectHandler.damageByDealers wraps the dealers in
+DamageSupport.dealAtOnce, but that method only gathers the triggers of the damage. dealEachDealersDamage still sends
+each dealer's damage through DamageSupport.processDamageEvent as a DamageEvent of its own, with its own run of the
+replacement and prevention effects. The ShieldCounter step of DamagePreventionService.buildCreatureDamageSteps removes
+the only counter for the first event, so it no longer applies to the second, whose damage is dealt in full. With two or
+more shield counters, two are removed instead of one. For the Phantom creatures, removePlusOneCountersForDamage removes
+one +1/+1 counter for each source instead of one in total.
+
+Combat damage does not have this problem, because it makes one DamageEvent per recipient with a portion for each source,
+and PermanentDamagePreventions.stepRule gives these steps the scope of the whole event. Other cards on which several
+creatures each deal damage to one target, such as Allies at Last, Coordinated Clobbering and Terrific Team-Up, use the
+same path as Band Together. DamageSupport.dealSimultaneousDamage also processes the damage of different sources to one
+recipient separately, so it should be corrected with it.
+
+The likely fix is to gather the noncombat damage that several sources deal to one recipient at once into one DamageEvent
+with a portion for each source, as combat damage does, and to run the replacement and prevention effects on it once.
+Each source's own lifelink, deathtouch, wither, infect and damage triggers must still be read from its portion. This is
+separate from the entry about a limited "prevent the next N damage" shield not letting the controller choose which
+combat damage is prevented, and from the entry about a "next time that source would deal damage" shield, which concerns
+one source and several recipients.
+
+The failing test is BandTogetherTest, "One shield counter prevents the damage both sources deal at the same time". It
+was not run during the review; the defect was confirmed by reading the code.
