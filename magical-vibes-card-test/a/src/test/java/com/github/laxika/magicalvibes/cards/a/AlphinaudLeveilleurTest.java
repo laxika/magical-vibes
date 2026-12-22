@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.g.GratefulApparition;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlphinaudLeveilleur.class, AlisaieLeveilleur.class, GratefulApparition.class})
+@CardUsed({AlphinaudLeveilleur.class, AlisaieLeveilleur.class, Counterspell.class, GratefulApparition.class})
 class AlphinaudLeveilleurTest extends BaseCardTest {
 
     @Test
@@ -142,6 +143,73 @@ class AlphinaudLeveilleurTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Alphinaud counts as the first spell, so the next spell draws a card")
+    void alphinaudCastAsFirstSpellCounts() {
+        Card drawn = new GratefulApparition();
+        harness.setHand(player1, List.of(new AlphinaudLeveilleur(), new GratefulApparition()));
+        harness.setLibrary(player1, List.of(drawn));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawn);
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The draw resolves before the second spell does")
+    void drawResolvesBeforeSecondSpell() {
+        Card drawn = new GratefulApparition();
+        harness.addToBattlefield(player1, new AlphinaudLeveilleur());
+        harness.setHand(player1, List.of(new GratefulApparition(), new GratefulApparition()));
+        harness.setLibrary(player1, List.of(drawn));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        harness.castCreature(player1, 0);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Countering the second spell in response does not stop the draw")
+    void drawHappensEvenIfSecondSpellIsCountered() {
+        Card drawn = new GratefulApparition();
+        Card second = new GratefulApparition();
+        harness.addToBattlefield(player1, new AlphinaudLeveilleur());
+        harness.setHand(player1, List.of(new GratefulApparition(), second));
+        harness.setLibrary(player1, List.of(drawn));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        harness.castCreature(player1, 0);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, second.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(second);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
     }
 
     @Test
