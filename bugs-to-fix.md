@@ -1905,3 +1905,28 @@ snapshotBeheldPower too.
 
 The failing test is AdagiaWindsweptBastionTest, "Station's last known power includes a boost from a creature that died
 at the same time".
+
+---
+
+## 79. False Dawn does not turn colored mana with a spending restriction white when it comes from AwardRestrictedManaEffect.
+
+**Found:** 2026-12-22, card review of ICE 1 (Adarkar Unicorn).
+
+False Dawn says "Until end of turn, spells and abilities you control that would add colored mana instead add that much
+white mana." This is a replacement effect (CR 614.1a), and a restriction on how mana can be spent does not affect the
+mana's type (CR 106.6). Adarkar Unicorn's {C}{U} ability should therefore add {C}{W} under its controller's False Dawn,
+with both mana still spendable only on cumulative upkeep costs.
+
+The engine adds {C}{U} instead. In ActivatedAbilityExecutionService.doResolveManaAbility, the AwardRestrictedManaEffect
+branch passes arm.color() straight to ManaRestriction.applyTo. The neighbouring branches for AwardManaOfColorsEffect,
+AwardRestrictedManaOfColorsEffect with one color and AwardHasteGrantingManaEffect first pass the color through
+ManaProductionSupport.effectiveColor, which applies ReplaceColoredManaWithWhiteUntilEndOfTurnEffect.
+AwardRestrictedManaEffectHandler.resolve, used when the effect resolves from the stack, also uses e.color() unchanged.
+Lands go through LandManaReplacementService first, so the mana ability gap concerns nonland sources.
+
+The likely fix is to use ManaProductionSupport.effectiveColor with the controller and the source permanent in both
+places before calling applyTo, and to log the resulting color in the handler. Colorless mana is already left alone by
+that method.
+
+The failing test is in AdarkarUnicornTest: "False Dawn makes the Unicorn's blue mana white, leaving its colorless mana
+and restriction unchanged".
