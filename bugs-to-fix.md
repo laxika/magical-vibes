@@ -12737,3 +12737,87 @@ from that card.
 
 The failing test is in ArtisanOfFormsTest: "The copy has heroic even if Artisan became another creature before the
 trigger resolved".
+
+---
+
+## 471. A spell whose creature type was changed by a text-changing effect still has its printed creature type while it is on the stack
+
+**Found:** 2026-12-22, card review of ONS 67 (Artificial Evolution).
+
+Artificial Evolution (ONS 67) says "Change the text of target spell or permanent by replacing all instances of one
+creature type with another." A text-changing effect can apply to the text in an object's type line (CR 612.1), and it
+changes a creature type word used as a creature type (CR 612.2). If it changes Elf to Faerie on an Elvish Warrior spell,
+that spell is a Faerie Warrior spell from then on, so Faerie Trickery (LRW 62, "Counter target non-Faerie spell") can't
+target it.
+
+The engine still treats the spell as an Elf Warrior spell, and Faerie Trickery can target and counter it.
+TextChangeContinuation.changeText rewrites the effects of the stack entry and records the change in
+GameData.spellTextReplacements, but the spell's subtypes are not changed. TargetLegalityService.matchesSeenEntry
+evaluates StackEntrySubtypeInPredicate from the entry's granted subtypes and GameQueryService.cardHasSubtype, and
+neither reads spellTextReplacements. Only DamageSupport applies the record to a spell's creature types, and the change
+otherwise shows on the type line only after BattlefieldPlacementService.carrySpellTextReplacements puts it on the
+permanent. The reverse case is wrong too: a Faerie spell changed to another type still can't be targeted by Faerie
+Trickery.
+
+The likely fix is one shared read of a stack spell's subtypes that applies spellTextReplacements to the printed subtypes
+before the granted ones are added, used by StackEntrySubtypeInPredicate, by the other checks of a spell's subtype such
+as "Sliver spells can't be countered", and by DamageSupport in place of its own copy.
+
+The failing test is in ArtificialEvolutionTest: "A creature spell changed from Elf to Faerie is a Faerie spell while it
+is on the stack". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 472. Changing the text of a permanent with a zone-change trigger, such as Wirewood Savage, doesn't change which permanents trigger it
+
+**Found:** 2026-12-22, card review of ONS 67 (Artificial Evolution).
+
+Wirewood Savage (ONS 304) says "Whenever a Beast enters, you may draw a card." Artificial Evolution (ONS 67) says
+"Change the text of target spell or permanent by replacing all instances of one creature type with another." A
+text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature type word
+used as a creature type (CR 612.2). An ability triggers whenever a game event matches its trigger event (CR 603.2), so
+after Beast is changed to Elf on Wirewood Savage, it must trigger when an Elf enters and no longer when a Beast enters.
+
+The engine keeps looking for a Beast. TriggerMatcher compares the entering permanent with the filter of the printed
+ZoneChangeTrigger. The text change is read only later, when ZoneChangeRequests.watchedAbility builds the ability for the
+stack, and ZoneChangeRequests.textChanged rewrites only the ability's effects.
+TextChangeTransformer.transformTriggeredAbility, which the event, step and combat abilities use, also leaves every
+trigger as printed except a StateTrigger. Every enters, dies, sacrificed or leaves-the-battlefield ability that names a
+creature type, basic land type or color in its trigger event is affected, for every text-changing card. Cast triggers
+are not affected, because SpellTriggers passes its filter through TextChangeTransformer.transformSpellFilter.
+
+The likely fix is to have transformTriggeredAbility rewrite the permanent filter of a ZoneChangeTrigger, and the filters
+of the other trigger kinds, with the existing apply(PermanentPredicate, Substitution), and to give TriggerMatcher the
+ability already read through its source's text changes. ZoneChangeRequests.textChanged could then use the same method.
+
+The failing test is in ArtificialEvolutionTest: "Wirewood Savage changed from Beast to Elf triggers when an Elf enters".
+It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 473. Changing the text of a permanent whose activation cost names a creature type, such as Goblin Sledder, doesn't change what the cost requires
+
+**Found:** 2026-12-22, card review of ONS 67 (Artificial Evolution).
+
+Goblin Sledder (ONS 209) says "Sacrifice a Goblin: Target creature gets +1/+1 until end of turn." Artificial Evolution
+(ONS 67) says "Change the text of target spell or permanent by replacing all instances of one creature type with
+another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature
+type word used as a creature type (CR 612.2). The activation cost is everything before the colon (CR 602.1a), so it is
+part of that text. If Goblin is changed to Elf on Goblin Sledder, its cost must be "Sacrifice an Elf", which Elvish
+Warrior or the Sledder itself, now an Elf, can pay.
+
+The engine still asks for a Goblin. The cost is a SacrificePermanentCost with a PermanentHasSubtypePredicate(GOBLIN),
+and SacrificePermanentCostHandler finds its candidates with that printed filter. In the activation code only
+ActivatedAbilityExecutionService.snapshotEffects passes the ability's effects through TextChangeTransformer.transform.
+It runs for the effects put on the stack and skips every CostEffect. The private TextChangeTransformer.apply(CardEffect,
+Substitution) also has no case for SacrificePermanentCost and would return it unchanged. With only Elves on the
+battlefield, the changed Sledder's ability therefore can't be activated at all. Other costs that name a creature type,
+land type or color are not rewritten either.
+
+The likely fix is to read the activated ability through its source's text changes once, before its costs are checked,
+offered and paid, and to add cases to TextChangeTransformer.apply for SacrificePermanentCost and the other cost records
+that hold a permanent or card predicate. The cost's description text, used in the prompts, should follow the changed
+word as well.
+
+The failing test is in ArtificialEvolutionTest: "Goblin Sledder changed from Goblin to Elf has an Elf sacrificed for its
+cost". It was not run during the review; the defect was confirmed by reading the code.
