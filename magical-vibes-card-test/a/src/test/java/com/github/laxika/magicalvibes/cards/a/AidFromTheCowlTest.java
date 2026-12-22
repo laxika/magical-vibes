@@ -194,6 +194,58 @@ class AidFromTheCowlTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A revealed Aura that can't enter may be put on the bottom")
+    void auraWithoutLegalRecipientMayGoToBottom() {
+        addAidAndRevoltSetup();
+        var aura = new Conviction();
+        var instant = new Shock();
+        harness.setLibrary(player1, List.of(aura, instant));
+
+        advanceToEndStep();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.assertNotOnBattlefield(player1, "Conviction");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(instant, aura);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Putting the permanent onto the battlefield offers no bottom choice and leaves the next card on top")
+    void acceptedPermanentOffersNoBottomChoice() {
+        addAidAndRevoltSetup();
+        var instant = new Shock();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), instant));
+
+        advanceToEndStep();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(instant);
+    }
+
+    @Test
+    @DisplayName("A permanent that left before Aid from the Cowl was on the battlefield enables revolt")
+    void permanentLeftBeforeAidEnteredEnablesRevolt() {
+        harness.addToBattlefield(player1, new ZuranOrb());
+        harness.addToBattlefield(player1, new Forest());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.addToBattlefield(player1, new AidFromTheCowl());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        advanceToEndStep();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
     @DisplayName("The controller chooses what a revealed Aura enchants as it enters")
     void auraEntersAttachedToChosenCreature() {
         addAidAndRevoltSetup();
