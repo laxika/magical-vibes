@@ -507,3 +507,27 @@ StoredSet.CONVERSION_VERSION so that the stored sets are mapped again.
 
 The failing test is AardvarkSlothTest, "Aardvark Sloth gets the bonus for creatures of the chosen type when Sloth is
 chosen".
+
+---
+
+## 27. Aatchik, Emerald Radian doesn't trigger when a noncreature Insect its controller controls dies
+
+**Found:** 2026-12-22, card review of DFT 187 (Aatchik, Emerald Radian).
+
+Aatchik, Emerald Radian says "Whenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent
+loses 1 life." The ability doesn't say "creature". CR 700.4 defines dies as "is put into a graveyard from the
+battlefield", and CR 308.2 gives kindred permanents creature types, so a noncreature permanent can be an Insect. Firdoch
+Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a). When it is destroyed while
+it isn't a creature, Aatchik should trigger.
+
+The AatchikEmeraldRadian constructor builds the trigger with Triggers.creatureDies(new
+PermanentHasSubtypePredicate(CardSubtype.INSECT), ObjectRelation.ANOTHER_YOU_CONTROL). That factory combines the filter
+with Triggers.CREATURE, so an Insect that isn't a creature as it leaves the battlefield never matches. Aatchik gets no
+counter and the opponent loses no life.
+
+The likely fix is to use Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.INSECT),
+ObjectRelation.ANOTHER_YOU_CONTROL) instead. Other cards that pass a creature type to Triggers.creatureDies should be
+checked against their Oracle text for the same mistake.
+
+The failing test is in AatchikEmeraldRadianTest: "A noncreature Insect you control being put into the graveyard triggers
+Aatchik".
