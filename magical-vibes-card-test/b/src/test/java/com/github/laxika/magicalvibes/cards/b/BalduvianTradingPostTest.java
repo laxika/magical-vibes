@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.a.AlpineMoon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HedronScrabbler;
+import com.github.laxika.magicalvibes.cards.h.HornOfGreed;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,6 +21,67 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BalduvianTradingPost.class, Forest.class, GrizzlyBears.class, Mountain.class})
 class BalduvianTradingPostTest extends BaseCardTest {
+
+    @Test
+    @CardUsed(HedronScrabbler.class)
+    @DisplayName("Entering after the sacrifice triggers landfall abilities (CR 603.6a)")
+    void enteringAfterSacrificeTriggersLandfall() {
+        Permanent scrabbler = harness.addToBattlefieldAndReturn(player1, new HedronScrabbler());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        harness.setHand(player1, List.of(new BalduvianTradingPost()));
+
+        harness.playLand(player1, 0);
+        harness.handlePermanentChosen(player1, mountain.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Balduvian Trading Post");
+        assertThat(gqs.getEffectivePower(gd, scrabbler)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, scrabbler)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(HornOfGreed.class)
+    @DisplayName("Playing it with the sacrifice triggers abilities that watch a land being played")
+    void playingWithSacrificeTriggersLandPlayAbilities() {
+        harness.addToBattlefield(player1, new HornOfGreed());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        harness.setHand(player1, List.of(new BalduvianTradingPost()));
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        harness.playLand(player1, 0);
+        harness.handlePermanentChosen(player1, mountain.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Balduvian Trading Post");
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Being put onto the battlefield without being played still requires the sacrifice")
+    void entryWithoutPlayingRequiresSacrifice() {
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+        harness.enterBattlefieldAndReturn(player1, new BalduvianTradingPost());
+
+        harness.assertNotOnBattlefield(player1, "Balduvian Trading Post");
+        harness.handlePermanentChosen(player1, mountain.getId());
+
+        harness.assertInGraveyard(player1, "Mountain");
+        harness.assertOnBattlefield(player1, "Balduvian Trading Post");
+    }
+
+    @Test
+    @DisplayName("A failed entry under another player's control puts it into its owner's graveyard")
+    void failedEntryUsesOwnersGraveyard() {
+        BalduvianTradingPost post = new BalduvianTradingPost();
+        post.setOwnerId(player2.getId());
+
+        harness.enterBattlefieldAndReturn(player1, post);
+
+        harness.assertNotOnBattlefield(player1, "Balduvian Trading Post");
+        harness.assertNotInGraveyard(player1, "Balduvian Trading Post");
+        harness.assertInGraveyard(player2, "Balduvian Trading Post");
+    }
 
     @Test
     @DisplayName("Entering sacrifices a chosen untapped Mountain and the land enters")
