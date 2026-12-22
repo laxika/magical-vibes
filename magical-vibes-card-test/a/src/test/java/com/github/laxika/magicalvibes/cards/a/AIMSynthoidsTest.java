@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AIMSynthoids.class})
+@CardUsed({AIMSynthoids.class, LightningStrike.class})
 class AIMSynthoidsTest extends BaseCardTest {
 
     @Test
@@ -22,10 +23,8 @@ class AIMSynthoidsTest extends BaseCardTest {
         Card topCard = new AIMSynthoids();
         Card secondCard = new AIMSynthoids();
         harness.setLibrary(player1, List.of(topCard, secondCard));
-        harness.setHand(player1, List.of(new AIMSynthoids()));
-        harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AIMSynthoids(), "{2}");
         resolveAllTriggers();
 
         PendingInteraction.Scry surveil = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -40,11 +39,9 @@ class AIMSynthoidsTest extends BaseCardTest {
         Card topCard = new AIMSynthoids();
         Card secondCard = new AIMSynthoids();
         harness.setLibrary(player1, List.of(topCard, secondCard));
-        harness.setHand(player1, List.of(new AIMSynthoids()));
-        harness.addMana(player1, ManaColor.BLACK, 2);
         int graveyardBefore = gd.playerGraveyards.get(player1.getId()).size();
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AIMSynthoids(), "{2}");
         resolveAllTriggers();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(), List.of(0, 1)));
@@ -61,10 +58,8 @@ class AIMSynthoidsTest extends BaseCardTest {
         Card secondCard = new AIMSynthoids();
         Card thirdCard = new AIMSynthoids();
         harness.setLibrary(player1, List.of(topCard, secondCard, thirdCard));
-        harness.setHand(player1, List.of(new AIMSynthoids()));
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AIMSynthoids(), "{2}");
         resolveAllTriggers();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(1, 0), List.of()));
@@ -81,10 +76,8 @@ class AIMSynthoidsTest extends BaseCardTest {
         Card secondCard = new AIMSynthoids();
         Card thirdCard = new AIMSynthoids();
         harness.setLibrary(player1, List.of(topCard, secondCard, thirdCard));
-        harness.setHand(player1, List.of(new AIMSynthoids()));
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AIMSynthoids(), "{2}");
         resolveAllTriggers();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
@@ -99,10 +92,8 @@ class AIMSynthoidsTest extends BaseCardTest {
     void surveilsOnlyAvailableCard() {
         Card onlyCard = new AIMSynthoids();
         harness.setLibrary(player1, List.of(onlyCard));
-        harness.setHand(player1, List.of(new AIMSynthoids()));
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AIMSynthoids(), "{2}");
         resolveAllTriggers();
 
         PendingInteraction.Scry surveil = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -120,10 +111,8 @@ class AIMSynthoidsTest extends BaseCardTest {
     @DisplayName("Surveil 2 with an empty library finishes without a choice")
     void emptyLibraryFinishesWithoutChoice() {
         harness.setLibrary(player1, List.of());
-        harness.setHand(player1, List.of(new AIMSynthoids()));
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AIMSynthoids(), "{2}");
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "A.I.M. Synthoids");
@@ -131,5 +120,30 @@ class AIMSynthoidsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Its controller still surveils 2 when it dies before the enters ability resolves")
+    void surveilsAfterSourceDies() {
+        Card topCard = new AIMSynthoids();
+        Card secondCard = new AIMSynthoids();
+        harness.setLibrary(player1, List.of(topCard, secondCard));
+
+        harness.castFromHand(player1, new AIMSynthoids(), "{2}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new LightningStrike()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "A.I.M. Synthoids"));
+        harness.assertNotOnBattlefield(player1, "A.I.M. Synthoids");
+        harness.assertInGraveyard(player1, "A.I.M. Synthoids");
+        resolveAllTriggers();
+
+        PendingInteraction.Scry surveil = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(surveil).isNotNull();
+        assertThat(surveil.playerId()).isEqualTo(player1.getId());
+        assertThat(surveil.cards()).containsExactly(topCard, secondCard);
+        assertThat(surveil.toGraveyard()).isTrue();
     }
 }
