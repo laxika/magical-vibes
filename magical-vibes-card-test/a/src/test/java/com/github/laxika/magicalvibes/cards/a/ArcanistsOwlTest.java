@@ -177,6 +177,34 @@ class ArcanistsOwlTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
+    @Test
+    @DisplayName("An artifact creature card is an artifact card and can be put into hand")
+    void artifactCreatureCanBeChosen() {
+        Card artifactCreature = new ArcanistsOwl();
+        Card creature = new GiantKiller();
+        setUpAndResolve(List.of(creature, artifactCreature));
+
+        harness.handleMultipleCardsChosen(player1, List.of(artifactCreature.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifactCreature);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
+    }
+
+    @Test
+    @DisplayName("The chosen card is named to all players, but the other looked-at cards are not")
+    void onlyChosenCardIsRevealed() {
+        Card artifact = new GoldenEgg();
+        Card enchantment = new TrappedInTheTower();
+        Card creature = new GiantKiller();
+        setUpAndResolve(List.of(artifact, enchantment, creature));
+
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
+
+        assertThat(gameLogContains("Golden Egg")).isTrue();
+        assertThat(gameLogContains("Trapped in the Tower")).isFalse();
+        assertThat(gameLogContains("Giant Killer")).isFalse();
+    }
+
     private void setUpAndResolve(List<Card> library) {
         harness.setLibrary(player1, library);
         harness.setHand(player1, List.of(new ArcanistsOwl()));
