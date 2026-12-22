@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
@@ -25,9 +28,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({
         AangAtTheCrossroads.class,
         AangDestinedSavior.class,
+        AshayaSoulOfTheWild.class,
         Forest.class,
         GrizzlyBears.class,
+        HillGiant.class,
         Island.class,
+        MaskwoodNexus.class,
+        Moonmist.class,
         Mountain.class,
         SerraAngel.class,
         TurnToFrog.class
@@ -308,6 +315,58 @@ class AangAtTheCrossroadsTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("ETB can put a creature with mana value exactly four onto the battlefield")
+    void etbPutsCreatureWithManaValueExactlyFour() {
+        Card giant = new HillGiant();
+        Card angel = new SerraAngel();
+        harness.setLibrary(player1, List.of(giant, angel));
+        harness.enterBattlefieldAndReturn(player1, new AangAtTheCrossroads());
+        resolveAllTriggers();
+
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(giant.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+
+        harness.assertOnBattlefield(player1, "Hill Giant");
+    }
+
+    @Test
+    @DisplayName("Aang, Destined Savior has vigilance while he is himself a land creature")
+    void destinedSaviorGivesHimselfVigilanceWhileALand() {
+        Permanent aang = harness.addToBattlefieldAndReturn(player1, new AangDestinedSavior());
+        assertThat(gqs.hasKeyword(gd, aang, Keyword.VIGILANCE)).isFalse();
+
+        Permanent ashaya = harness.addToBattlefieldAndReturn(player1, new AshayaSoulOfTheWild());
+
+        assertThat(gqs.isLand(gd, aang)).isTrue();
+        assertThat(gqs.hasKeyword(gd, ashaya, Keyword.VIGILANCE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, aang, Keyword.VIGILANCE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The delayed trigger does nothing if Aang transformed and transformed back since it was created")
+    void delayedTriggerIgnoredAfterTransformingBothWays() {
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        Permanent aang = harness.addToBattlefieldAndReturn(player1, new AangAtTheCrossroads());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        leaveBattlefield(bears);
+        resolveAllTriggers();
+
+        harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+        harness.passBothPriorities();
+        assertThat(aang.isTransformed()).isTrue();
+        harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+        harness.passBothPriorities();
+        assertThat(aang.isTransformed()).isFalse();
+
+        advanceToUpkeep(player2);
+        resolveAllTriggers();
+
+        assertThat(aang.isTransformed()).isFalse();
     }
 
     private Permanent earthbendForest() {
