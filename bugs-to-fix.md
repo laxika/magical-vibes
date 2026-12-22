@@ -2874,3 +2874,30 @@ CounterReplacementEffect, needs to handle it too.
 
 The failing test is AetherRefineryTest, "The player getting energy chooses the order of Aether Refinery and Winding
 Constrictor".
+
+---
+
+## 115. Changing the text of a spell that taps a set of permanents, such as Aether Shockwave, doesn't change which permanents it taps
+
+**Found:** 2026-12-22, card review of SOK 1 (Aether Shockwave).
+
+Aether Shockwave (SOK 1) says "Choose one — Tap all Spirits; or tap all non-Spirit creatures." Artificial Evolution says
+"Change the text of target spell or permanent by replacing all instances of one creature type with another." A
+text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature type word
+used as a creature type (CR 612.2). If Artificial Evolution changes Spirit to Samurai on an Aether Shockwave whose first
+mode was chosen, the spell must tap all Samurai and leave Spirits that aren't Samurai untapped.
+
+The mode is unwrapped as the spell is cast, so the stack entry's effect is a TapPermanentsEffect with a
+Subjects.controlledBy subject filtered by PermanentHasSubtypePredicate(SPIRIT). TextChangeContinuation.changeText
+rewrites the spell's effects with TextChangeTransformer.transform. The private TextChangeTransformer.apply(CardEffect,
+Substitution) has cases for destroy, exile, boost and other effects, but none for TapPermanentsEffect, so it reaches the
+default branch and is returned unchanged. The spell still taps Spirits. The second mode has the same defect, and so does
+any other tap effect whose set names a creature type, a basic land type or a color.
+
+The likely fix is a TapPermanentsEffect case in TextChangeTransformer.apply that rewrites the subject with the existing
+apply(PermanentSubject, Substitution) and keeps the other components, as the DestroyTargetPermanentEffect case does for
+sets. Other effects that act on a filtered set and also reach the default branch should be checked for the same
+omission.
+
+The failing test is in AetherShockwaveTest: "Changing Spirit to Samurai in the spell's text makes the first mode tap
+Samurai instead of Spirits". It was not run during the review; the defect was confirmed by reading the code.
