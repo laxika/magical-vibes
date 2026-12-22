@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.m.MosscoatGoriak;
+import com.github.laxika.magicalvibes.cards.p.Parcelbeast;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -13,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Archipelagore.class, AlmightyBrushwagg.class, MosscoatGoriak.class})
+@CardUsed({Archipelagore.class, AlmightyBrushwagg.class, MosscoatGoriak.class, Parcelbeast.class})
 class ArchipelagoreTest extends BaseCardTest {
 
     @Test
@@ -70,6 +72,7 @@ class ArchipelagoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The mutate ability may be put on the stack with no targets and then does nothing")
     void mutationMayChooseNoTargets() {
         Permanent archipelagore = addCreatureReady(player1, new Archipelagore());
         Permanent creature = addCreatureReady(player2, new MosscoatGoriak());
@@ -87,6 +90,7 @@ class ArchipelagoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target an already tapped creature you control, which stays tapped during your next untap step")
     void mutationCanLockAnAlreadyTappedCreatureYouControl() {
         Permanent archipelagore = addCreatureReady(player1, new Archipelagore());
         Permanent creature = addCreatureReady(player1, new MosscoatGoriak());
@@ -107,6 +111,86 @@ class ArchipelagoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast for its mutate cost of {5}{U}, merging with a creature and triggering its ability")
+    void canBeCastForItsMutateCost() {
+        Permanent host = addCreatureReady(player1, new MosscoatGoriak());
+        Permanent creature = addCreatureReady(player2, new AlmightyBrushwagg());
+        harness.setHand(player1, List.of(new Archipelagore()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.castWithAlternateCost(player1, 0, host.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "TOP");
+        harness.handlePermanentChosen(player1, creature.getId());
+        resolveOneTrigger();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(host);
+        assertThat(host.getCard().getName()).isEqualTo("Archipelagore");
+        assertThat(creature.isTapped()).isTrue();
+        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Triggers with the right number of targets when other creatures mutate over and under it")
+    void triggersWhenAnotherCreatureMutatesOntoIt() {
+        Permanent archipelagore = addCreatureReady(player1, new Archipelagore());
+        Permanent first = addCreatureReady(player2, new MosscoatGoriak());
+        Permanent second = addCreatureReady(player2, new AlmightyBrushwagg());
+        Permanent third = addCreatureReady(player2, new AlmightyBrushwagg());
+
+        mutateParcelbeastOnto(archipelagore, "TOP");
+        harness.handlePermanentChosen(player1, first.getId());
+        resolveOneTrigger();
+
+        assertThat(first.isTapped()).isTrue();
+        assertThat(second.isTapped()).isFalse();
+        assertThat(third.isTapped()).isFalse();
+
+        mutateParcelbeastOnto(archipelagore, "BOTTOM");
+        harness.handlePermanentChosen(player1, second.getId());
+        harness.handlePermanentChosen(player1, third.getId());
+        resolveOneTrigger();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(archipelagore);
+        assertThat(second.isTapped()).isTrue();
+        assertThat(third.isTapped()).isTrue();
+        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
+        assertThat(gd.nextUntapStepsSkipped(third.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The remaining target is still tapped and locked when the other target has left the battlefield")
+    void remainingTargetIsAffectedWhenAnotherLeaves() {
+        Permanent archipelagore = addCreatureReady(player1, new Archipelagore());
+        archipelagore.recordMutation();
+        Permanent leaving = addCreatureReady(player2, new MosscoatGoriak());
+        Permanent remaining = addCreatureReady(player2, new AlmightyBrushwagg());
+
+        harness.inMutationScope(() -> ActionEvents.mutated(
+                gd, archipelagore, List.of(archipelagore.getCard()), player1.getId()));
+        harness.inMutationScope(() -> harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd));
+        harness.handlePermanentChosen(player1, leaving.getId());
+        harness.handlePermanentChosen(player1, remaining.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(leaving);
+        gd.playerGraveyards.get(player2.getId()).add(leaving.getCard());
+        resolveOneTrigger();
+
+        assertThat(remaining.isTapped()).isTrue();
+        assertThat(gd.nextUntapStepsSkipped(remaining.getId())).isEqualTo(1);
+    }
+
+    private void mutateParcelbeastOnto(Permanent host, String position) {
+        harness.setHand(player1, List.of(new Parcelbeast()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castWithAlternateCost(player1, 0, host.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, position);
+    }
+
+    @Test
+    @DisplayName("Casting it as an ordinary creature spell does not trigger its mutate ability")
     void ordinaryCreatureCastDoesNotTriggerMutationAbility() {
         Permanent creature = addCreatureReady(player2, new MosscoatGoriak());
 
