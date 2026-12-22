@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cytoshape;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.PincherBeetles;
@@ -20,7 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AureliasVindicator.class, GrizzlyBears.class, HillGiant.class,
+@CardUsed({AureliasVindicator.class, Cytoshape.class, GrizzlyBears.class, HillGiant.class,
         PincherBeetles.class, Shock.class, Unsummon.class})
 class AureliasVindicatorTest extends BaseCardTest {
 
@@ -269,6 +270,52 @@ class AureliasVindicatorTest extends BaseCardTest {
                 (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(choice.cards()).extracting(Card::getName)
                 .contains("Hill Giant").doesNotContain("Pincher Beetles");
+    }
+
+    @Test
+    @DisplayName("The exile ability can't target more cards than the chosen X, nor the Vindicator itself")
+    void targetsAreCappedByXAndExcludeTheSource() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(new HillGiant()));
+        castFaceDown();
+        turnFaceUpChoosingX(1);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.cards()).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Grizzly Bears", "Hill Giant");
+        assertThat(choice.maxCount()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The exiled cards stay in exile when the Vindicator leaves as a copy of a creature without the return ability")
+    void exiledCardsStayExiledWhenVindicatorLeavesAsACopy() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(new HillGiant()));
+        castAndResolveFaceUpWithExile();
+        Permanent vindicator = findPermanent(player1, "Aurelia's Vindicator");
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent copied = findPermanent(player1, "Grizzly Bears");
+
+        harness.setHand(player1, List.of(new Cytoshape()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, vindicator.getId());
+        harness.handlePermanentChosen(player1, copied.getId());
+        assertThat(vindicator.getCard().getName()).isEqualTo("Grizzly Bears");
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, vindicator.getId());
+
+        harness.assertInHand(player1, "Aurelia's Vindicator");
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotInHand(player2, "Grizzly Bears");
+        harness.assertNotInHand(player2, "Hill Giant");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .extracting(Card::getName).containsExactlyInAnyOrder("Grizzly Bears", "Hill Giant");
     }
 
     private void turnFaceUpChoosingX(int x) {
