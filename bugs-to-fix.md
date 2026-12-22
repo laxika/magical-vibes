@@ -6268,3 +6268,30 @@ combat state.
 
 The failing test is AltacBloodseekerTest, "Gaining first strike during the first combat damage step still lets it deal
 damage in the second".
+
+---
+
+## 238. A becomes-the-target ability triggers twice when one activated or triggered ability targets the same permanent twice
+
+**Found:** 2026-12-22, card review of DSK 166 (Altanak, the Thrice-Called).
+
+Altanak, the Thrice-Called (DSK 166) says "Whenever Altanak becomes the target of a spell or ability an opponent
+controls, draw a card." Its official ruling says that if a spell or ability targets Altanak more than once, this ability
+still triggers only once. One ability can do that when it uses the word "target" in more than one place, because the
+same object can be chosen once for each instance (CR 115.3). Rimehorn Aurochs's "Target creature blocks target creature
+this turn if able" is an example, and the engine allows the same creature for both of its targets.
+
+The engine triggers Altanak's ability twice in that case, so its controller draws two cards.
+TargetTriggers.collectBecomesTargetOfAbilityTriggers collects the ability's targetId and targetIds into a list and loops
+over that list as it is, so a permanent listed twice is handled twice. The spell counterpart,
+collectBecomesTargetOfSpellTriggers, loops over a LinkedHashSet of the same ids and triggers once. In the ability path
+only the player collectors and the collector for "you or a permanent you control" are guarded against repeats. The
+collectors for the targeted permanent's own abilities, including ward and other "counter it unless" abilities, for
+abilities that watch creatures or permanents a player controls, and for attached permanents all run once per repeated
+id.
+
+The likely fix is to loop over a LinkedHashSet of the target ids in collectBecomesTargetOfAbilityTriggers, as the spell
+method does.
+
+The failing test is in AltanakTheThriceCalledTest: "Draws only one card when one opponent's ability targets Altanak
+twice". It has not been run yet.
