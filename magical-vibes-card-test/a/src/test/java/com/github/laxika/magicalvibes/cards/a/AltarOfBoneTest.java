@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
+import com.github.laxika.magicalvibes.cards.c.CosisTrickster;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltarOfBone.class, Aurochs.class, BalduvianBears.class, Counterspell.class, Plains.class})
+@CardUsed({AltarOfBone.class, Aurochs.class, BalduvianBears.class, CosisTrickster.class,
+        Counterspell.class, Plains.class})
 class AltarOfBoneTest extends BaseCardTest {
 
     @Test
@@ -218,6 +221,58 @@ class AltarOfBoneTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentCreature);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Altar of Bone");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed(CosisTrickster.class)
+    @DisplayName("The library is shuffled once after a creature is found")
+    void findingCreatureShufflesLibrary() {
+        Permanent trickster = harness.addToBattlefieldAndReturn(player2, new CosisTrickster());
+        castWithSacrifice();
+        setupLibrary();
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Balduvian Bears");
+        assertShuffledOnce(trickster);
+    }
+
+    @Test
+    @CardUsed(CosisTrickster.class)
+    @DisplayName("The library is shuffled once when the caster chooses not to find a creature")
+    void failingToFindShufflesLibrary() {
+        Permanent trickster = harness.addToBattlefieldAndReturn(player2, new CosisTrickster());
+        castWithSacrifice();
+        setupLibrary();
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, -1);
+
+        assertShuffledOnce(trickster);
+    }
+
+    @Test
+    @CardUsed(CosisTrickster.class)
+    @DisplayName("The library is shuffled once when it has no creature card")
+    void noCreatureStillShufflesLibrary() {
+        Permanent trickster = harness.addToBattlefieldAndReturn(player2, new CosisTrickster());
+        castWithSacrifice();
+        harness.setLibrary(player1, List.of(new Plains(), new Plains()));
+
+        harness.passBothPriorities();
+
+        assertShuffledOnce(trickster);
+    }
+
+    private void assertShuffledOnce(Permanent trickster) {
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player2, true);
+        resolveAllTriggers();
+
+        assertThat(trickster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
