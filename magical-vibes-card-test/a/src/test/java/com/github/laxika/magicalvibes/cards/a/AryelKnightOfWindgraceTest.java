@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlessedLight;
 import com.github.laxika.magicalvibes.cards.g.GiftOfGrowth;
 import com.github.laxika.magicalvibes.cards.k.KnightOfNewBenalia;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AryelKnightOfWindgrace.class, KnightOfNewBenalia.class,
-        YavimayaSapherd.class, GiftOfGrowth.class, LlanowarElves.class})
+        YavimayaSapherd.class, GiftOfGrowth.class, LlanowarElves.class, BlessedLight.class})
 class AryelKnightOfWindgraceTest extends BaseCardTest {
 
     @Test
@@ -324,6 +325,64 @@ class AryelKnightOfWindgraceTest extends BaseCardTest {
         assertThat(aryel.isTapped()).isTrue();
         assertThat(knight1.isTapped()).isTrue();
         assertThat(knight2.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The ability keeps the announced X and still destroys its target after Aryel leaves the battlefield")
+    void destroysTargetAfterAryelLeaves() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent aryel = harness.addToBattlefieldAndReturn(player1, new AryelKnightOfWindgrace());
+        aryel.setSummoningSick(false);
+        addReadyKnight(player1);
+        addReadyKnight(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new YavimayaSapherd());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateAbility(player1, 0, 1, 2, target.getId());
+
+        harness.passPriority(player1);
+        harness.setHand(player2, List.of(new BlessedLight()));
+        harness.addMana(player2, ManaColor.WHITE, 5);
+        harness.castInstant(player2, 0, aryel.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Aryel, Knight of Windgrace");
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Yavimaya Sapherd");
+    }
+
+    @Test
+    @DisplayName("Tapped Knights and Knights an opponent controls can't pay the tap cost")
+    void tappedAndOpposingKnightsCannotPayCost() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent aryel = harness.addToBattlefieldAndReturn(player1, new AryelKnightOfWindgrace());
+        aryel.setSummoningSick(false);
+        addReadyKnight(player1).tap();
+        Permanent opposingKnight = addReadyKnight(player2);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, 1, target.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(aryel.isTapped()).isFalse();
+        assertThat(opposingKnight.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Tapping an attacking Aryel for its ability doesn't remove it from combat")
+    void activatingWhileAttackingKeepsAryelInCombat() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        Permanent aryel = harness.addToBattlefieldAndReturn(player1, new AryelKnightOfWindgrace());
+        aryel.setSummoningSick(false);
+        aryel.setAttacking(true);
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(aryel.isTapped()).isTrue();
+        assertThat(aryel.isAttacking()).isTrue();
     }
 
     private Permanent addReadyKnight(Player player) {
