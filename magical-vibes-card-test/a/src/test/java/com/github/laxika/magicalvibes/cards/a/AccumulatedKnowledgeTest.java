@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DakmorSalvage;
 import com.github.laxika.magicalvibes.cards.s.SilkenfistOrder;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -89,7 +90,26 @@ class AccumulatedKnowledgeTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Copies in hands, libraries, and exile do not increase the draw count")
+    @CardUsed({AccumulatedKnowledge.class, SilkenfistOrder.class, DakmorSalvage.class})
+    @DisplayName("Counts a copy milled by dredging instead of the first draw")
+    void countsCopyMilledByDredgingFirstDraw() {
+        DakmorSalvage salvage = new DakmorSalvage();
+        SilkenfistOrder drawnCard = new SilkenfistOrder();
+        SilkenfistOrder remainingCard = new SilkenfistOrder();
+        harness.setGraveyard(player1, List.of(salvage));
+        harness.setLibrary(player1, List.of(new AccumulatedKnowledge(), new SilkenfistOrder(),
+                drawnCard, remainingCard));
+
+        castAccumulatedKnowledge();
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(salvage, drawnCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
+    }
+
+    @Test
+    @DisplayName("Copies in hands,libraries, and exile do not increase the draw count")
     void ignoresCopiesOutsideGraveyards() {
         harness.setHand(player1, List.of(new AccumulatedKnowledge(), new AccumulatedKnowledge()));
         harness.setHand(player2, List.of(new AccumulatedKnowledge()));
