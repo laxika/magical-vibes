@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.ForcedWorship;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.s.ShrineOfBurningRage;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ActOfAggression.class, PorcelainLegionnaire.class, ShrineOfBurningRage.class})
+@CardUsed({ActOfAggression.class, ForcedWorship.class, PorcelainLegionnaire.class, ShrineOfBurningRage.class})
 class ActOfAggressionTest extends BaseCardTest {
 
     @Test
@@ -168,6 +170,77 @@ class ActOfAggressionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(target.getId()));
         // Player paid 2 life (1 Phyrexian symbol paid with life)
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("The caster may pay life for the Phyrexian mana even with red mana available")
+    void mayPayLifeWithRedManaAvailable() {
+        Permanent target = addCreatureReady(player2, new PorcelainLegionnaire());
+        harness.setHand(player1, List.of(new ActOfAggression()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId()).phyrexianLifeCount(2).build());
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 16);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Cannot pay 4 life for the Phyrexian mana with only 3 life")
+    void cannotPayMoreLifeThanAvailable() {
+        Permanent target = addCreatureReady(player2, new PorcelainLegionnaire());
+        harness.setLife(player1, 3);
+        harness.setHand(player1, List.of(new ActOfAggression()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertLife(player1, 3);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Taking control of an attacking creature untaps it and removes it from combat")
+    void stealingAttackerRemovesItFromCombat() {
+        Permanent attacker = addCreatureReady(player2, new PorcelainLegionnaire());
+        harness.setHand(player1, List.of(new ActOfAggression()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player2, List.of(0));
+            assertThat(attacker.isAttacking()).isTrue();
+            assertThat(attacker.isTapped()).isTrue();
+
+            harness.addMana(player1, ManaColor.RED, 5);
+            harness.castInstant(player1, 0, attacker.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+            assertThat(attacker.isAttacking()).isFalse();
+            assertThat(attacker.isTapped()).isFalse();
+        });
+
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("An Aura attached to the stolen creature stays attached under its own controller's control")
+    void attachedAuraKeepsItsController() {
+        Permanent target = addCreatureReady(player2, new PorcelainLegionnaire());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new ForcedWorship());
+        aura.setAttachedTo(target.getId());
+        harness.setHand(player1, List.of(new ActOfAggression()));
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(target).doesNotContain(aura);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(aura);
+        assertThat(aura.getAttachedTo()).isEqualTo(target.getId());
     }
 
     @Test
