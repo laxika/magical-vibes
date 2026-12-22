@@ -121,20 +121,55 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, target.getId());
-        }
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToExile(gd, target));
         harness.passBothPriorities();
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertNotInHand(player1, "Forest");
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Agonasaur Rex");
         harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("The cycling trigger's controller may choose no target even though a creature is a legal target")
+    void cyclingTriggerMayChooseNoTarget() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AgonasaurRex()));
+        harness.setLibrary(player1, List.of(new Forest()));
+        addCyclingMana();
+
+        harness.activateHandAbility(player1, 0, null);
+        // Choosing oneself declines an "up to one" permanent target.
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+        harness.assertNotInHand(player1, "Forest");
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isFalse();
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Once a target is chosen, the cycling trigger puts the counters on it without a further choice")
+    void cyclingTriggerIsNotOptionalOnResolution() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AgonasaurRex()));
+        harness.setLibrary(player1, List.of(new Forest()));
+        addCyclingMana();
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isTrue();
     }
 
     private void cycleAgonasaurRex(Permanent target) {
