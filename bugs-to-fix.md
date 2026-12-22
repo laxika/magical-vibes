@@ -4932,3 +4932,32 @@ the card isn't in exile.
 
 The failing test is in AlaundoTheSeerTest: "The casting ability can't cast the card after it left exile and was exiled
 again". It has not been run yet.
+
+---
+
+## 189. An instant or sorcery cast as an Omen doesn't trigger Alania, Divergent Storm as the first instant or sorcery spell of the turn, but still uses up that condition
+
+**Found:** 2026-12-22, card review of BLB 204 (Alania, Divergent Storm).
+
+Alania, Divergent Storm (BLB 204) triggers whenever its controller casts a spell that is the first instant spell, the
+first sorcery spell or the first Otter spell other than Alania they've cast this turn. CR 721.3b says that while on the
+stack as an Omen, a spell has only its alternative characteristics. Coil and Catch, the instant Omen of Marang River
+Regent, is therefore an instant spell and must trigger Alania when it is the first instant cast that turn.
+
+SpellCastingService.playOmenCard puts the spell on the stack with the physical creature card as the entry's card and
+marks the entry with setCastWithOmen(true). The StackEntryIsFirstSpellOfKindThisTurnPredicate branch of
+TargetLegalityService.matchesStackEntryPredicate tests stackEntry.getCard() against each kind, so it sees a Dragon
+creature card, which is neither an instant nor a sorcery, and the ability doesn't trigger. The spells it counts come
+from the turn history, where SpellCastFinalizer.castCharacteristics has recorded the Omen face. The Omen is therefore
+counted as an instant or sorcery already cast, and the next instant or sorcery that turn gives a count of two and
+doesn't trigger Alania either.
+
+The likely fix is to test the kinds against castFaceCard(stackEntry), the helper in the same class that already returns
+the Omen or Adventure face for protection and color checks. That helper returns the face object itself, so the
+comparison with the source card's id used by CardIsSelfPredicate must keep using the physical card's id, for example
+through createRuntimeCopyWithFace as SpellTriggers.adventureHalfOnStack does. Other branches of
+matchesStackEntryPredicate that read stackEntry.getCard() directly, such as StackEntryCardTypeInPredicate and
+StackEntrySubtypeInPredicate, should be checked for the same problem with Omen spells.
+
+The failing test is AlaniaDivergentStormTest, "An instant Omen cast as the first instant spell of the turn triggers
+Alania". It was not run during the review; the defect was confirmed by reading the code.
