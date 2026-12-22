@@ -7811,3 +7811,30 @@ face.castingFaceDown() is true, as chooseCastFace already does.
 
 The failing test is AngelOfEternalDawnTest, "An opponent may cast an expensive creature face down because a face-down
 spell has mana value 0".
+
+---
+
+## 294. Angel of Indemnity returns an Aura unattached instead of letting its controller choose what it enchants.
+
+**Found:** 2026-12-22, card review of SOC 133 (Angel of Indemnity).
+
+Angel of Indemnity (SOC 133, OTC 9, OTC 45) says "When this creature enters, return target permanent card with mana
+value 4 or less from your graveyard to the battlefield." An Aura card is a legal target. CR 303.4f says that when an
+Aura enters the battlefield other than by resolving as an Aura spell, and the effect doesn't specify what it will
+enchant, the player it enters under chooses a legal object or player for it as it enters. The card's official ruling of
+2024-04-12 says the same. If there is nothing legal to enchant, the Aura stays in the graveyard (CR 303.4g).
+
+The engine offers no choice. The AngelOfIndemnity constructor builds its ReturnCardFromGraveyardEffect without
+chooseAuraAttachment(true). GraveyardReturnSupport.resolvePreTargetedById only looks for legal hosts and asks for one
+when that flag is set. Without it, the method removes the Aura from the graveyard and calls putCardOntoBattlefield like
+for any other permanent, so the Aura enters unattached. State-based actions then put it back into the graveyard (CR
+704.5m). An Aura with no legal host also enters and leaves the battlefield instead of staying in the graveyard. The
+encore token has the same ability, so it has the same defect.
+
+The likely fix is to add .chooseAuraAttachment(true) to the builder in AngelOfIndemnity, as Sun Titan, Renegade Rallier
+and Emeria Shepherd do. Because the choice is a game rule rather than an option of the card, a safer fix is for
+GraveyardReturnSupport to make it for every Aura returned to the battlefield when the effect doesn't name a host, so
+that other cards can't miss the flag.
+
+The failing test is AngelOfIndemnityTest, "An Aura returned by the ETB enters attached to a creature its controller
+chooses (CR 303.4f)".
