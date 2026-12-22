@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ConvenientTarget;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.m.MakeYourMove;
 import com.github.laxika.magicalvibes.cards.n.NervousGardener;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AirtightAlibi.class, ConvenientTarget.class, NervousGardener.class, MakeYourMove.class, DressDown.class})
+@CardUsed({AirtightAlibi.class, ConvenientTarget.class, NervousGardener.class, MakeYourMove.class, DressDown.class,
+        Shock.class})
 class AirtightAlibiTest extends BaseCardTest {
 
     @Test
@@ -111,6 +113,37 @@ class AirtightAlibiTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(enchanted.isSuspected()).isTrue();
+    }
+
+    @Test
+    @CardUsed({AirtightAlibi.class, NervousGardener.class, Shock.class})
+    @DisplayName("Cast with flash on an opponent's turn, its hexproof makes the opponent's spell lose its target")
+    void flashedInHexproofCountersOpponentsSpell() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Permanent enchanted = harness.addToBattlefieldAndReturn(player1, new NervousGardener());
+
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, enchanted.getId());
+
+        harness.setHand(player1, List.of(new AirtightAlibi()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castEnchantment(player1, 0, enchanted.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gqs.hasKeyword(gd, enchanted, Keyword.HEXPROOF)).isTrue();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player2, "Shock");
+        harness.assertOnBattlefield(player1, "Nervous Gardener");
+        assertThat(enchanted.getMarkedDamage()).isZero();
     }
 
     @Test
