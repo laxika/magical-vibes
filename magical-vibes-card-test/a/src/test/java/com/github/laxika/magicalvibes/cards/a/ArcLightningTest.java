@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.f.ForceAway;
+import com.github.laxika.magicalvibes.cards.h.HowlOfTheHorde;
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.s.SaguMauler;
 import com.github.laxika.magicalvibes.cards.s.SarkhanTheDragonspeaker;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -181,6 +183,71 @@ class ArcLightningTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player1, "Arc Lightning");
         assertThat(harness.getGameData().stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The division can't add up to less than three damage")
+    void assignmentsCannotSumToLessThanThree() {
+        Permanent grizzly = harness.addToBattlefieldAndReturn(player2, new AlpineGrizzly());
+        harness.setHand(player1, List.of(new ArcLightning()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThatThrownBy(() ->
+                harness.castSorcery(player1, 0, Map.of(grizzly.getId(), 1, player2.getId(), 1)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed(AbzanBanner.class)
+    @DisplayName("A noncreature artifact can't be one of the targets")
+    void cannotTargetNoncreatureArtifact() {
+        Permanent banner = harness.addToBattlefieldAndReturn(player2, new AbzanBanner());
+        harness.setHand(player1, List.of(new ArcLightning()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThatThrownBy(() ->
+                harness.castSorcery(player1, 0, Map.of(banner.getId(), 1, player2.getId(), 2)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed(HowlOfTheHorde.class)
+    @DisplayName("A copy given a new target deals all the damage divided to the old one to it")
+    void copyWithNewTargetKeepsTheDivision() {
+        harness.setHand(player1, List.of(new HowlOfTheHorde(), new ArcLightning()));
+        harness.addMana(player1, ManaColor.RED, 6);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.castSorcery(player1, 0, Map.of(player2.getId(), 3));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed({HowlOfTheHorde.class, IvoryMask.class})
+    @DisplayName("A copy can't be given a player it already targets as the new target for another part of its damage")
+    void copyCannotTargetTheSamePlayerTwice() {
+        // The caster has shroud and the creature leaves, so the opponent is the only legal target left: neither
+        // target can change, not even as part of a swap.
+        harness.addToBattlefield(player1, new IvoryMask());
+        Permanent grizzly = harness.addToBattlefieldAndReturn(player2, new AlpineGrizzly());
+        harness.setHand(player1, List.of(new HowlOfTheHorde(), new ArcLightning(), new ForceAway()));
+        harness.addMana(player1, ManaColor.RED, 6);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.castSorcery(player1, 0, Map.of(grizzly.getId(), 2, player2.getId(), 1));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, grizzly.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        resolveAllTriggers();
+        harness.assertLife(player2, 18);
     }
 
     @Test
