@@ -14314,3 +14314,28 @@ normalfx GrantKeywordEffectHandler contains no isCreature check, so no engine ch
 
 The failing test is AttendedHealerTest, "Can grant lifelink to a noncreature Cleric". It was not run during the review;
 the defect was confirmed by reading the code.
+
+---
+
+## 527. A creature tapped by Aurelia's Fury or Dread Wight doesn't trigger "becomes tapped" abilities.
+
+**Found:** 2026-12-22, card review of LCI 4 (Attentive Sunscribe).
+
+Attentive Sunscribe (LCI 4) says "Whenever this creature becomes tapped, scry 1." CR 603.2e says that such an ability
+triggers when the status of a permanent already on the battlefield changes from untapped to tapped. Aurelia's Fury (GTC
+144) says "Tap each creature dealt damage this way", so an untapped Sunscribe that it deals 1 damage to becomes tapped
+and its controller must scry 1.
+
+The engine taps the creature but nothing triggers. DealDividedDamageEffectHandler, in its loop over the damage
+assignments, calls targetPermanent.tap() directly when tapDamagedCreatures is set and only writes a log line. It never
+emits TapEvent.BecameTapped, which is the event TapTriggers reads for becomes-tapped abilities.
+PutCounterOnCombatOpponentAtEndOfCombatEffectHandler.resolve has the same defect: with alsoTap set, as Dread Wight (ICE
+122) uses it, it calls combatOpponent.tap() without the event. Every becomes-tapped ability is missed in both cases,
+whether it is the creature's own, an Aura's or another permanent's.
+
+The likely fix is to tap through TapUntapSupport in both handlers, naming the effect's controller as the tapping player.
+TapUntapSupport emits TapEvent.BecameTapped only when the permanent was untapped before, so an already tapped creature
+still triggers nothing.
+
+The failing test is AttentiveSunscribeTest, "Sunscribe scries when Aurelia's Fury damages and taps it". The Dread Wight
+case was found by reading the code and has no test yet.
