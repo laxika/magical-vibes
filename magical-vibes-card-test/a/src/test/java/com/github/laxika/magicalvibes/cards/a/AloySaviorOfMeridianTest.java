@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LodestoneGolem;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AloySaviorOfMeridian.class, GrizzlyBears.class, HillGiant.class, LodestoneGolem.class,
-        Memnite.class, Plains.class, GiantGrowth.class, Unsummon.class})
+        Memnite.class, Plains.class, GiantGrowth.class, Unsummon.class, EncroachingMycosynth.class,
+        Ornithopter.class})
 class AloySaviorOfMeridianTest extends BaseCardTest {
 
     @Test
@@ -74,6 +77,71 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for a creature that is an artifact only because of a static effect")
+    void countsAttackersMadeArtifactsByAStaticEffect() {
+        LodestoneGolem tooExpensive = new LodestoneGolem();
+        HillGiant discovered = new HillGiant();
+        harness.setLibrary(player1, List.of(tooExpensive, discovered));
+        harness.addToBattlefield(player1, new AloySaviorOfMeridian());
+        addCreatureReady(player1, new HillGiant());
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+
+        declareAttackers(List.of(1));
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(discovered);
+        harness.handleCardChosen(player1, -1);
+        assertThat(gd.playerHands.get(player1.getId())).contains(discovered).doesNotContain(tooExpensive);
+    }
+
+    @Test
+    @DisplayName("Discovers 0 when the only attacking artifact creature has 0 power")
+    void discoversZeroForAZeroPowerAttacker() {
+        GrizzlyBears tooExpensive = new GrizzlyBears();
+        Memnite discovered = new Memnite();
+        harness.setLibrary(player1, List.of(tooExpensive, discovered));
+        harness.addToBattlefield(player1, new AloySaviorOfMeridian());
+        addCreatureReady(player1, new Ornithopter());
+
+        declareAttackers(List.of(1));
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(discovered);
+        harness.handleCardChosen(player1, -1);
+        assertThat(gd.playerHands.get(player1.getId())).contains(discovered).doesNotContain(tooExpensive);
+    }
+
+    @Test
+    @DisplayName("Still discovers when Aloy leaves the battlefield before the ability resolves")
+    void stillDiscoversWhenAloyLeavesBeforeResolution() {
+        HillGiant discovered = new HillGiant();
+        harness.setLibrary(player1, List.of(discovered));
+        harness.setHand(player2, List.of(new Unsummon()));
+        // Lodestone Golem makes Unsummon cost {1} more.
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        var aloy = addCreatureReady(player1, new AloySaviorOfMeridian());
+        addCreatureReady(player1, new LodestoneGolem());
+
+        declareAttackers(List.of(1));
+        harness.castAndResolveInstant(player2, 0, aloy.getId());
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(discovered);
+        harness.handleCardChosen(player1, -1);
+    }
+
+    @Test
+    @DisplayName("Triggers once for several attacking artifact creatures and uses their greatest power")
     void triggersOnlyOnceForMultipleArtifactAttackersAndUsesTheirGreatestPower() {
         HillGiant discovered = new HillGiant();
         harness.setLibrary(player1, List.of(new Plains(), discovered));
@@ -94,6 +162,7 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ignores artifact creatures that did not attack and puts the skipped cards on the bottom")
     void ignoresArtifactCreaturesThatDidNotAttackAndBottomsSkippedCards() {
         Plains land = new Plains();
         GrizzlyBears tooExpensive = new GrizzlyBears();
@@ -116,6 +185,7 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The discovered card can be cast without paying its mana cost")
     void canCastTheDiscoveredArtifactWithoutPayingMana() {
         LodestoneGolem discovered = new LodestoneGolem();
         harness.setLibrary(player1, List.of(discovered));
@@ -133,6 +203,7 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when an opponent's artifact creature attacks")
     void doesNotTriggerForAnOpponentsArtifactAttackers() {
         harness.addToBattlefield(player1, new AloySaviorOfMeridian());
         addCreatureReady(player2, new Memnite());
@@ -143,6 +214,7 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Uses the attacker's power as the ability resolves")
     void usesPowerAtResolutionAfterAnAttackerIsPumped() {
         HillGiant discovered = new HillGiant();
         harness.setLibrary(player1, List.of(discovered));
@@ -163,6 +235,7 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still discovers when the only artifact attacker leaves before resolution")
     void stillDiscoversWhenTheOnlyArtifactAttackerLeavesBeforeResolution() {
         HillGiant discovered = new HillGiant();
         harness.setLibrary(player1, List.of(discovered));
@@ -183,6 +256,7 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Uses the last known power of the greatest artifact attacker when it leaves")
     void usesLastKnownPowerOfTheGreatestArtifactAttackerWhenItLeaves() {
         HillGiant discovered = new HillGiant();
         harness.setLibrary(player1, List.of(discovered));
