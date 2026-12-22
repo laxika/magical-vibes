@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
+import com.github.laxika.magicalvibes.cards.c.ContainmentPriest;
 import com.github.laxika.magicalvibes.cards.g.GallantCitizen;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.PrisonBreak;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -22,7 +25,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArachnePsionicWeaver.class, GallantCitizen.class, PrisonBreak.class, Shock.class})
+@CardUsed({ArachnePsionicWeaver.class, Cloudshift.class, ContainmentPriest.class, GallantCitizen.class,
+        Ornithopter.class, PrisonBreak.class, Shock.class})
 class ArachnePsionicWeaverTest extends BaseCardTest {
 
     @Test
@@ -57,6 +61,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("As Arachne enters, its controller looks at the opponent's hand and chooses a noncreature card type")
     void looksAtOpponentHandAndChoosesNoncreatureCardType() {
         harness.setHand(player2, List.of(new GallantCitizen(), new Shock()));
         harness.castFromHand(player1, new ArachnePsionicWeaver(), "{2}{W}");
@@ -74,6 +79,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spells of the chosen type cost {1} more for both players")
     void chosenTypeTaxesMatchingSpellsForAllPlayers() {
         addReadyArachne(player1, CardType.INSTANT);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GallantCitizen());
@@ -104,6 +110,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spells without the chosen type aren't taxed")
     void spellsOfOtherTypesAreNotTaxed() {
         addReadyArachne(player1, CardType.INSTANT);
 
@@ -118,6 +125,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Web-slinging costs {W} and returns a tapped creature to hand as the spell is cast")
     void webSlingingReturnsTappedCreatureAsCostAndPaysOnlyWhiteMana() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GallantCitizen());
         creature.tap();
@@ -138,6 +146,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Web-slinging can't be paid by returning an untapped creature")
     void webSlingingCannotReturnUntappedCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GallantCitizen());
         harness.setHand(player1, List.of(new ArachnePsionicWeaver()));
@@ -153,6 +162,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Web-slinging returns a creature owned by the opponent to that player's hand")
     void webSlingingReturnsBorrowedCreatureToItsOwner() {
         GallantCitizen borrowed = new GallantCitizen();
         borrowed.setOwnerId(player2.getId());
@@ -171,6 +181,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A type is chosen even if the opponent's hand is empty, and the tax applies at once")
     void choosesTypeEvenWhenOpponentHandIsEmptyAndTaxesImmediately() {
         harness.setHand(player2, List.of());
         harness.castFromHand(player1, new ArachnePsionicWeaver(), "{2}{W}");
@@ -191,6 +202,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Arachne returned from the graveyard looks at the hand and chooses a type before entering")
     void reanimationStillLooksAtHandAndChoosesTypeBeforeEntering() {
         ArachnePsionicWeaver arachne = new ArachnePsionicWeaver();
         harness.setGraveyard(player1, List.of(arachne));
@@ -215,6 +227,57 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
+    }
+
+    @Test
+    @DisplayName("Arachne returned from exile looks at the hand and chooses a new type before entering")
+    void flickerChoosesNewTypeBeforeEntering() {
+        addReadyArachne(player1, CardType.ARTIFACT);
+        Permanent arachne = findPermanent(player1, "Arachne, Psionic Weaver");
+        harness.setHand(player2, List.of(new Shock()));
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, arachne.getId());
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        harness.assertNotOnBattlefield(player1, "Arachne, Psionic Weaver");
+        harness.handleListChoice(player1, CardType.INSTANT.name());
+
+        assertThat(findPermanent(player1, "Arachne, Psionic Weaver").getChosenCardType())
+                .isEqualTo(CardType.INSTANT);
+    }
+
+    @Test
+    @DisplayName("A cast Arachne enters under Containment Priest because it was cast")
+    void castArachneEntersUnderContainmentPriest() {
+        harness.addToBattlefield(player2, new ContainmentPriest());
+        harness.castFromHand(player1, new ArachnePsionicWeaver(), "{2}{W}");
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardType.INSTANT.name());
+
+        harness.assertOnBattlefield(player1, "Arachne, Psionic Weaver");
+        assertThat(gd.exiledCards).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An artifact creature spell is taxed when artifact is the chosen type")
+    void spellWithSeveralTypesIsTaxedForTheChosenOne() {
+        addReadyArachne(player1, CardType.ARTIFACT);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new Ornithopter()));
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castCreature(player1, 0);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     private void addReadyArachne(Player player, CardType chosenType) {
