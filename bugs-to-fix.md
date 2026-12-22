@@ -14824,3 +14824,60 @@ counterspells.
 
 The failing test is AutumnsVeilTest, "A colorless counterspell that Painter's Servant made blue can't counter a
 protected spell". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 546. Color-based prevention of noncombat damage to a permanent reads the source card's own colors instead of the source permanent's current colors
+
+**Found:** 2026-12-22, card review of M15 3 (Avacyn, Guardian Angel).
+
+Avacyn, Guardian Angel (M15 3) says "Prevent all damage that would be dealt to another target creature this turn by
+sources of the color of your choice." Such a shield rechecks the source's properties when the source would deal damage
+(CR 609.7b), and the card's rulings say the color of the source is checked only when it would deal that damage. When
+Cerulean Wisps has made Prodigal Pyromancer blue, the new color replaces red (CR 105.3), so damage from its ability to
+the protected creature is prevented if blue was chosen, and is not prevented if red was chosen.
+
+The engine does the opposite. DamageSupport.resolveAnyTargetDamage deals the damage of an activated ability without an
+explicit source permanent. PermanentDamageCandidateSource.context finds the source permanent on the battlefield, but it
+computes the source colors from it only when the event has an explicit source. Otherwise it calls cardColors with
+StackEntry.getEffectiveDamageSourceCard(), which returns GameData.colorsOf the card and so ignores every color-changing
+effect on the permanent. DamagePreventionService.isColorDamagePreventedForTarget then compares the chosen color with
+those colors. Damage to a player is not affected, because PlayerDamageCandidateSource.context reads
+GameQueryService.getEffectiveColors of the source permanent. The other rules that read
+PermanentDamageContext.damageSourceColors get the same wrong colors.
+
+The likely fix is to use GameQueryService.getEffectiveColors for the damageSource permanent whenever the context found
+one, and to use GameQueryService.getEffectiveCardColors instead of the private cardColors helper when the source is a
+spell, so that color changes to spells count as well.
+
+The failing test is AvacynGuardianAngelTest, "Prevents damage to a creature from a permanent that became the chosen
+color after the ability resolved". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 547. Color-based damage prevention ignores the last known colors of a source that was sacrificed to pay for its own ability
+
+**Found:** 2026-12-22, card review of M15 3 (Avacyn, Guardian Angel).
+
+Avacyn, Guardian Angel (M15 3) says "Prevent all damage that would be dealt to target player or planeswalker this turn
+by sources of the color of your choice." If the source of an ability is no longer on the battlefield when the ability
+resolves, its last known information is used (CR 608.2h, 113.7a). When Cerulean Wisps has made Mogg Fanatic blue and the
+Fanatic is then sacrificed for its own ability, the source of the damage was blue as it last existed, so the damage to a
+player protected from blue sources is prevented.
+
+The engine deals the damage. PlayerDamageCandidateSource.context finds no source permanent on the battlefield and falls
+back to GameQueryService.getEffectiveCardColors with StackEntry.getEffectiveDamageSourceCard(). The sacrifice is paid
+before AbilityStackEntryFactory creates the stack entry, so the entry's snapshot from sourceAsItLastExisted still
+carries the unmodified card, and the fallback returns red. The right answer is available:
+PermanentRemovalService.removeFromBattlefield records the effective colors in Permanent.lastKnownColors, and the
+snapshot copies them, but the damage context never reads them. A source that leaves in response to its ability is not
+affected in this way, because PermanentRemovalService then gives the existing stack entry a snapshot with the last known
+card. PermanentDamageCandidateSource.context has the same gap for damage to creatures and planeswalkers. This is
+separate from the entry about artifact sources, which concerns card types and different methods.
+
+The likely fix is to have both context methods read GameQueryService.getEffectiveColors of the stack entry's source
+permanent snapshot when the source has left the battlefield and the snapshot is the object dealing the damage. That
+method already returns the last known colors of a departed permanent.
+
+The failing test is AvacynGuardianAngelTest, "Prevents damage to a player from a sacrificed source that was the chosen
+color as it last existed". It was written from reading the code and had not been run when this was reported.
