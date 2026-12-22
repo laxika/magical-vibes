@@ -6111,3 +6111,54 @@ layered state.
 
 The failing test is AlphaStatusTest, "A changeling that became only a Goblin no longer shares a type with a Bird
 Soldier". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 232. "Discard two cards unless you discard an artifact card" ignores card types granted to cards in hand, so Encroaching Mycosynth doesn't let the player stop after one card
+
+**Found:** 2026-12-22, card review of EOE 212 (Alpharael, Dreaming Acolyte).
+
+Alpharael, Dreaming Acolyte (EOE 212) says "draw two cards. Then discard two cards unless you discard an artifact card."
+Encroaching Mycosynth makes nonland permanent cards its controller owns that aren't on the battlefield artifacts in
+addition to their other types, and Biotransference does the same for creature cards. Such an effect applies at any given
+moment to whatever its text indicates (CR 611.3a), so a Crawling Chorus in hand is an artifact card and discarding it
+alone is enough.
+
+The engine demands a second discard. CardChoiceHandlerService.handleDiscardCardChosen computes matchesStopCondition for
+DiscardEffect.stopAfterDiscardingType with card.hasType(...), which reads only the card's own types. The next pick is
+then not declinable. The neighbouring stopAfterDiscardingPredicate branch goes through PredicateEvaluationService, whose
+CardTypePredicate case calls GameQueryService.cardHasType and counts the granted types. Thirst for Knowledge, Compulsive
+Research and Wrench Mind also use the card type form and share the code path.
+
+The likely fix is to call GameQueryService.cardHasType(card, type, gameData, playerId) there, preferably before the card
+is removed from the hand.
+
+The failing test is in AlpharaelDreamingAcolyteTest: "Discarding a creature card that Encroaching Mycosynth makes an
+artifact is enough". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 233. A card Library of Leng puts on the library unrevealed still satisfies "discard two cards unless you discard an artifact card"
+
+**Found:** 2026-12-22, card review of EOE 212 (Alpharael, Dreaming Acolyte).
+
+Alpharael, Dreaming Acolyte (EOE 212) lets its controller discard only one card if that card is an artifact card. CR
+701.9c says that if a card is discarded, but an effect causes it to be put into a hidden zone instead of into its
+owner's graveyard without being revealed, all values of that card's characteristics are considered to be undefined.
+Library of Leng's rulings confirm that the card goes directly to the library and is not revealed. A card discarded that
+way is therefore not a discarded artifact card, and the player must discard a second card. Using Library of Leng on an
+artifact card is fine when two cards are discarded.
+
+The engine lets the player stop after the one hidden card. CardChoiceHandlerService.handleDiscardCardChosen stages the
+pick with the player's answer to the library replacement, then computes matchesStopCondition from the card's real
+characteristics without looking at that answer. The next pick becomes declinable, and declining it ends the discard with
+only the hidden card discarded. Both the stopAfterDiscardingType and the stopAfterDiscardingPredicate forms are
+affected, so Thirst for Knowledge, Compulsive Research and similar cards behave the same way. This is separate from the
+documented defect in ConditionEvaluationService about "if you discard a [quality] card this way", because the stop check
+does not use that condition.
+
+The likely fix is to treat the stop condition as unmet when the player accepted putting the picked card on top of the
+library, that is when discardToLibraryDecision is true.
+
+The failing test is in AlpharaelDreamingAcolyteTest: "An artifact card put unrevealed on the library by Library of Leng
+doesn't end the discard". It was not run during the review; the defect was confirmed by reading the code.
