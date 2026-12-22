@@ -9289,3 +9289,31 @@ report whether it opened a choice would protect every caller.
 
 The failing test is AphettoDredgingTest, "Can be cast with no targets while cards in graveyards can't be targeted". It
 was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 348. Aplan Mortarium's Alien Angel tokens lose every card type except artifact, not just creature, when an opponent casts a creature spell
+
+**Found:** 2026-12-22, card review of WHO 568 (Aplan Mortarium).
+
+Aplan Mortarium (WHO 568) creates Alien Angel artifact creature tokens with "Whenever an opponent casts a creature
+spell, this token isn't a creature until end of turn." The effect removes only the creature card type. Every other card
+type the token has stays, and under CR 205.1a only the subtypes correlated with the removed card type go with it. With
+Enchanted Evening on the battlefield ("All permanents are enchantments in addition to their other types"), the token
+must become an artifact enchantment that isn't a creature.
+
+The AplanMortarium constructor gives the token SetCardTypesUntilEndOfTurnEffect(Set.of(CardType.ARTIFACT),
+Subjects.source()). The SetCardTypesUntilEndOfTurnEffect case in LayerSystemService calls overrideCardTypes with that
+set, which replaces all the token's card types. Its timestamp is later than Enchanted Evening's, so the enchantment type
+is wiped and the token is only an artifact until end of turn. Any other card type gained before the ability resolves is
+lost the same way.
+
+The likely fix is to use RemoveCardTypeFromTargetPermanentEffect(CardType.CREATURE, Subjects.source()), as Blink (WHO
+116) does for the same token. The RemoveCardTypeFromTargetPermanentEffect case in LayerSystemService only calls
+removeCardType and doesn't drop the creature subtypes. It should also call removeSubtypesOfLostCardTypes, or the token
+would keep Alien and Angel while it isn't a creature, against CR 205.1a and the card's official ruling.
+
+The failing test is in AplanMortariumTest: "A token that stops being a creature keeps the other card types it has
+gained". It was not run during the review; the defect was confirmed by reading the code. The test "The tokens lose Alien
+and Angel while they aren't creatures and regain them as the turn ends" in the same class guards the subtype part of the
+fix.
