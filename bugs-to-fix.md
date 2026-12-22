@@ -15008,3 +15008,31 @@ activation, so that undoing the tap also removes them.
 
 The failing test is AvalancheOfSector7Test, "An opponent tapping an artifact Mountain for mana is dealt damage". It was
 written from reading the code and had not been run when this was reported.
+
+---
+
+## 553. An exchange of control moves the two permanents one after another, so a watcher that moves first wrongly triggers for its new controller
+
+**Found:** 2026-12-22, card review of 5DN 104 (Avarice Totem).
+
+When control of two permanents controlled by different players is exchanged, each of those players simultaneously gains
+control of the other's permanent (CR 701.12b). Abilities that trigger when a player's opponent gains control of an
+object from that player look back in time (CR 603.10d). If Switcheroo (M13 71) exchanges player A's Zidane, Tantalus
+Thief with player B's creature, Zidane was controlled by A immediately before the event, so its "Whenever an opponent
+gains control of a permanent from you, you create a Treasure token" must trigger once, for A, and B must get nothing.
+
+The engine also gives B a Treasure when Zidane is the first target. CreatureControlService.exchangeControl stamps both
+control effects but then calls recomputeControl separately for the first and the second permanent. The first call moves
+Zidane to B's battlefield. The second call then reports that A gains control of B's creature, and
+ControlChangeTriggers.opponentGains reads the watchers from B's current battlefield, where it finds Zidane. With Zidane
+as the second target the result is correct, so it depends on target order. The method is used by
+ExchangeControlOfTargetPermanentsEffectHandler, which many exchange cards share. Avarice Totem (5DN 104) uses it too,
+but always moves itself first, so it doesn't show the defect. Entry 206 has a similar symptom, but its cause is in a
+different handler, and its fix would not change this method.
+
+The likely fix is to replace the two recomputeControl calls in CreatureControlService.exchangeControl with one call to
+recomputeControls for both permanents, which reports every change before any permanent moves.
+
+No failing test was added, because the defect can't be shown with Avarice Totem and the review could only edit that
+card's tests. It was confirmed by reading the code. A test for the fix belongs in SwitcherooTest: exchange Zidane as the
+first target with an opponent's creature and check that only Zidane's previous controller gets a Treasure.
