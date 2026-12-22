@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AmbrosiaWhiteheart.class, Island.class})
+@CardUsed({AmbrosiaWhiteheart.class, Island.class, Unsummon.class})
 class AmbrosiaWhiteheartTest extends BaseCardTest {
 
     @Test
@@ -140,6 +142,26 @@ class AmbrosiaWhiteheartTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, ambrosia)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, ambrosia)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The ETB ability still returns a permanent if Ambrosia left the battlefield in response")
+    void etbResolvesAfterAmbrosiaLeaves() {
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.castFromHand(player1, new AmbrosiaWhiteheart(), "{1}{W}");
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Ambrosia Whiteheart"));
+        harness.assertInHand(player1, "Ambrosia Whiteheart");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, island.getId());
+
+        harness.assertInHand(player1, "Island");
+        harness.assertNotOnBattlefield(player1, "Island");
     }
 
     private void castAmbrosia() {
