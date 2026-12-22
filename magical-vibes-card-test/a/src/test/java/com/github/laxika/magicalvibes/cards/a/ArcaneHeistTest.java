@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
@@ -20,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArcaneHeist.class, Shock.class, GrizzlyBears.class, DeadlyDispute.class, Terror.class,
-        CounselOfTheSoratami.class})
+        CounselOfTheSoratami.class, Cancel.class, Blaze.class})
 class ArcaneHeistTest extends BaseCardTest {
 
     @Test
@@ -196,5 +198,96 @@ class ArcaneHeistTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getId).contains(counsel.getId());
         harness.assertNotInGraveyard(player2, "Counsel of the Soratami");
         harness.assertInGraveyard(player1, "Arcane Heist");
+    }
+
+    @Test
+    @DisplayName("The stolen spell is exiled instead of going to its owner's graveyard when it is countered")
+    void counteredStolenSpellIsExiled() {
+        Shock shock = new Shock();
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(shock));
+        harness.setHand(player1, List.of(new ArcaneHeist()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castAndResolveSorcery(player1, 0, shock.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, shock.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getId).containsExactly(shock.getId());
+        harness.assertNotInGraveyard(player2, "Shock");
+        harness.assertInGraveyard(player2, "Cancel");
+    }
+
+    @Test
+    @DisplayName("X is 0 for a stolen spell with X in its mana cost")
+    void stolenSpellHasXOfZero() {
+        Blaze blaze = new Blaze();
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(blaze));
+        harness.setHand(player1, List.of(new ArcaneHeist()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castAndResolveSorcery(player1, 0, blaze.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
+        assertThat(target.getMarkedDamage()).isZero();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getId).containsExactly(blaze.getId());
+    }
+
+    @Test
+    @DisplayName("Cipher can't encode on an opponent's creature")
+    void cannotEncodeOnOpponentsCreature() {
+        Shock shock = new Shock();
+        ArcaneHeist heist = new ArcaneHeist();
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(shock));
+        harness.setHand(player1, List.of(heist));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castAndResolveSorcery(player1, 0, shock.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentCreature.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handlePermanentChosen(player1, ownCreature.getId());
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId).containsExactly(heist.getId());
+    }
+
+    @Test
+    @DisplayName("A cipher copy with no card to target can't be cast and ceases to exist")
+    void cipherCopyWithoutTargetCeasesToExist() {
+        Shock shock = new Shock();
+        ArcaneHeist heist = new ArcaneHeist();
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(shock));
+        harness.setHand(player1, List.of(heist));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castAndResolveSorcery(player1, 0, shock.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.setGraveyard(player2, List.of());
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId).containsExactly(heist.getId());
     }
 }
