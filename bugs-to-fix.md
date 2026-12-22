@@ -11948,3 +11948,33 @@ and compare it with later removals when the keywords are merged, which would als
 
 The failing test is ArmamentOfNyxTest, "A later effect that makes the enchanted enchantment creature lose all abilities
 removes double strike". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 442. Ward granted by another permanent, such as Armguard Familiar's to the equipped creature, still triggers after an effect made the creature lose ward
+
+**Found:** 2026-12-22, card review of NEO 46 (Armguard Familiar).
+
+Armguard Familiar (NEO 46) says "Equipped creature gets +2/+1 and has ward {2}." Shay Cormac (ACR 65) says "{1}:
+Permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn." An
+effect that removes an ability removes all instances of it (CR 113.10b), and ability-adding and ability-removing effects
+both apply in layer 6 (CR 613.1f). When Shay's ability resolves after the Familiar became attached, the equipped
+creature must lose the granted ward, and a spell Shay's controller then casts at it must not cause a ward trigger.
+
+The engine still triggers the granted ward and counters the spell unless its controller pays {2}. LayerSystemService
+applies RemoveKeywordEffect by removing only the keyword from the creature's state, while the granted TriggeredAbility
+stays among its granted abilities. TargetTriggers.collectBecomesTargetOfOpponentCounterTriggers is meant to drop the
+ability of a removed ward, but its printedWardRemoved check requires the creature's own card to have the ward keyword. A
+creature without printed ward, such as Grizzly Bears, therefore keeps the granted ability. TriggerIndex.wardCosts has
+the same printed-keyword condition. From reading the code, Psychic Paper's granted ward is affected in the same way even
+though that card also grants the keyword. Armguard Familiar grants only the triggered ability and not Keyword.WARD, so
+the engine can't tell from the keyword whether the equipped creature has ward.
+
+The likely fix is to make removal of ward also remove granted ward abilities that are older than the removal, in
+timestamp order with the grants in layer 6, so that both TargetTriggers and TriggerIndex.wardCosts read the result. Ward
+granted after the removal must still work, and a "counter it unless" ability that isn't ward must stay. Armguard
+Familiar and other cards that grant ward only as a triggered ability should also grant Keyword.WARD, as Psychic Paper
+does, or the granted ability should be marked as ward.
+
+The failing test is in ArmguardFamiliarTest: "The equipped creature's ward doesn't trigger after an effect made it lose
+ward". It was added from reading the code and has not been run yet.
