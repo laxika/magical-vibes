@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.b.BruteSuit;
 import com.github.laxika.magicalvibes.cards.j.JukaiTrainee;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KamisFlare;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AkkiWarPaint.class, Forest.class, FountainOfYouth.class, GrizzlyBears.class,
-        BruteSuit.class, JukaiTrainee.class})
+        BruteSuit.class, JukaiTrainee.class, KamisFlare.class, Naturalize.class})
 class AkkiWarPaintTest extends BaseCardTest {
 
     @Test
@@ -62,6 +64,7 @@ class AkkiWarPaintTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An enchanted Vehicle gets +2/+1 only while it is a creature and stays enchanted afterwards")
     @CardUsed({AkkiWarPaint.class, BruteSuit.class, JukaiTrainee.class})
     void enchantedVehicleGetsBoostOnlyWhileItIsACreature() {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new BruteSuit());
@@ -90,6 +93,39 @@ class AkkiWarPaintTest extends BaseCardTest {
         assertThat(aura.getAttachedTo()).isEqualTo(vehicle.getId());
         harness.assertOnBattlefield(player1, "Akki War Paint");
 
+    }
+
+    @Test
+    @DisplayName("The enchanted creature loses the bonus when Akki War Paint is destroyed")
+    @CardUsed({AkkiWarPaint.class, GrizzlyBears.class, Naturalize.class})
+    void bonusEndsWhenAuraIsDestroyed() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        attachAkkiWarPaint(creature);
+        harness.setHand(player1, List.of(new Naturalize()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Akki War Paint"));
+
+        harness.assertInGraveyard(player1, "Akki War Paint");
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Akki War Paint is put into its owner's graveyard if its target dies before it resolves")
+    @CardUsed({AkkiWarPaint.class, GrizzlyBears.class, KamisFlare.class})
+    void doesNotResolveWhenTargetDiesInResponse() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AkkiWarPaint(), new KamisFlare()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castEnchantment(player1, 0, creature.getId());
+
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Akki War Paint");
+        harness.assertInGraveyard(player1, "Akki War Paint");
     }
 
     private void attachAkkiWarPaint(Permanent enchantedPermanent) {
