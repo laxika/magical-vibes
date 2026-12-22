@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GalvanicBlast;
 import com.github.laxika.magicalvibes.cards.m.MoriokReaver;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -16,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Asceticism.class, MoriokReaver.class, GalvanicBlast.class})
+@CardUsed({Asceticism.class, MoriokReaver.class, GalvanicBlast.class, Opalescence.class})
 class AsceticismTest extends BaseCardTest {
 
     @Test
@@ -245,6 +246,38 @@ class AsceticismTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("hexproof");
+    }
+
+    @Test
+    @DisplayName("An animated Asceticism has hexproof itself")
+    @CardUsed({Asceticism.class, Opalescence.class, GalvanicBlast.class})
+    void animatedAsceticismHasHexproof() {
+        Permanent asceticism = harness.addToBattlefieldAndReturn(player1, new Asceticism());
+        harness.addToBattlefield(player1, new Opalescence());
+        assertThat(gqs.isCreature(gd, asceticism)).isTrue();
+
+        harness.setHand(player2, List.of(new GalvanicBlast()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, asceticism.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("hexproof");
+    }
+
+    @Test
+    @DisplayName("A creature that enters after Asceticism has hexproof")
+    void creatureEnteringLaterHasHexproof() {
+        harness.addToBattlefield(player1, new Asceticism());
+        Permanent creature = addCreatureReady(player1, new MoriokReaver());
+
+        harness.setHand(player2, List.of(new GalvanicBlast()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("hexproof");
     }
