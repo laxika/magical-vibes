@@ -58,6 +58,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can give haste to an opponent's creature")
     void canTargetOpponentsCreature() {
         addCreatureReady(player1, new AxgardCavalry());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AxgardCavalry());
@@ -69,6 +70,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target itself")
     void canTargetItself() {
         Permanent cavalry = addCreatureReady(player1, new AxgardCavalry());
 
@@ -80,6 +82,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate the ability while summoning sick")
     void cannotActivateWhileSummoningSick() {
         Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new AxgardCavalry());
 
@@ -90,6 +93,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate the ability again while tapped")
     void cannotActivateAgainWhileTapped() {
         Permanent cavalry = addCreatureReady(player1, new AxgardCavalry());
         harness.activateAbility(player1, 0, null, cavalry.getId());
@@ -101,6 +105,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning sick creature given haste can activate its tap ability")
     void grantedHasteAllowsNewCreatureToActivateTapAbility() {
         Permanent cavalry = addCreatureReady(player1, new AxgardCavalry());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AxgardCavalry());
@@ -115,6 +120,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning sick creature given haste can attack")
     void grantedHasteAllowsNewCreatureToAttack() {
         addCreatureReady(player1, new AxgardCavalry());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AxgardCavalry());
@@ -127,6 +133,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still grants haste after its source leaves the battlefield")
     void abilityResolvesAfterSourceLeavesBattlefield() {
         Permanent cavalry = addCreatureReady(player1, new AxgardCavalry());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AxgardCavalry());
@@ -141,6 +148,7 @@ class AxgardCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability does nothing if its target left the battlefield")
     void abilityDoesNotAffectTargetThatLeftBattlefield() {
         Permanent cavalry = addCreatureReady(player1, new AxgardCavalry());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AxgardCavalry());
