@@ -3385,3 +3385,27 @@ LibraryBottomReorderRequest should be checked for the same delay.
 
 The failing test is AetherspoutsTest, "The owner orders the bottom cards at once while another spell is still on the
 stack". It has not been run yet.
+
+---
+
+## 133. A nontoken copy of an Aeve, Progenitor Ooze storm token isn't legendary
+
+**Found:** 2026-12-22, card review of MH2 148 (Aeve, Progenitor Ooze).
+
+Aeve, Progenitor Ooze (MH2 148) says "Aeve isn't legendary if it's a token." That is a static ability with a
+type-changing effect applied in layer 4 (CR 613.1d), and type-changing effects are not copied (CR 707.2). Storm itself
+only says to copy the spell (CR 702.40a), with no exception for the legendary supertype. A storm copy is therefore still
+legendary in its copiable values. A Clone that enters as a copy of an Aeve token copies the legendary supertype and the
+static ability, and because the Clone isn't a token, it is legendary.
+
+The AeveProgenitorOoze constructor adds withoutSupertypes(Set.of(CardSupertype.LEGENDARY)) to its storm effect.
+CopyControllerCastSpellEffectHandler.createCopy then removes the supertype from the copy's card, so it is missing from
+the copiable values. PermanentCopierService.applyCloneCopy copies the supertypes from that card, so the Clone is
+nonlegendary and the legend rule never applies to it. The storm copies are also wrongly nonlegendary spells on the
+stack, before they become tokens.
+
+The likely fix is to remove the withoutSupertypes call from AeveProgenitorOoze. The card already has the static
+LoseAllLandTypesEffect.supertype ability, filtered to tokens, which makes every Aeve token nonlegendary on the
+battlefield.
+
+The failing test is AeveProgenitorOozeTest, "A nontoken Clone of a storm token is legendary".
