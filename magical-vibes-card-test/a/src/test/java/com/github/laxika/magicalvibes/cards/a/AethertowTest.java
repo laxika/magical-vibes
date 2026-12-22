@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.s.SafeholdElite;
+import com.github.laxika.magicalvibes.cards.b.BoggartArsonists;
 import com.github.laxika.magicalvibes.cards.b.BriarberryCohort;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Card;
@@ -22,7 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Aethertow.class, SafeholdElite.class, BriarberryCohort.class})
+@CardUsed({Aethertow.class, SafeholdElite.class, BriarberryCohort.class, BoggartArsonists.class})
 class AethertowTest extends BaseCardTest {
 
     @Test
@@ -70,7 +71,7 @@ class AethertowTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Fizzles if the attacker leaves combat before resolution")
+    @DisplayName("Fizzles if the attacker leaves the battlefield before resolution")
     void fizzlesIfTargetRemovedBeforeResolution() {
         Permanent attacker = addAttacker(player2);
         int deckSizeBefore = harness.getGameData().playerDecks.get(player2.getId()).size();
@@ -85,6 +86,7 @@ class AethertowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing if the target is no longer attacking or blocking on resolution")
     void fizzlesWhenTargetStopsAttackingButRemainsOnBattlefield() {
         Permanent attacker = addAttacker(player2);
         int librarySize = gd.playerDecks.get(player2.getId()).size();
@@ -99,6 +101,7 @@ class AethertowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target your own attacking creature and be paid for with only blue mana")
     void canTargetOwnAttackingCreatureAndPayWithBlueMana() {
         Permanent attacker = addAttacker(player1);
         attacker.setAttackTarget(player2.getId());
@@ -112,6 +115,7 @@ class AethertowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A stolen attacker goes to its owner's library, not its controller's")
     void stolenAttackerReturnsToOwnersLibrary() {
         SafeholdElite card = new SafeholdElite();
         card.setOwnerId(player1.getId());
@@ -132,6 +136,7 @@ class AethertowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conspire can tap a white and a blue creature, and the copy can take a new target")
     void conspireWithWhiteAndBlueCreaturesCanRetargetCopy() {
         Permanent attacker = addAttacker(player2);
         Permanent blocker = addBlocker(player2);
@@ -158,6 +163,47 @@ class AethertowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The conspire copy's new target must be an attacking or blocking creature")
+    void conspireCopyCannotTargetNonCombatCreature() {
+        Permanent attacker = addAttacker(player2);
+        Permanent blocker = addBlocker(player2);
+        Permanent bystander = harness.addToBattlefieldAndReturn(player2, new SafeholdElite());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new SafeholdElite());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new SafeholdElite());
+        harness.setHand(player1, List.of(new Aethertow()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castWithConspire(player1, 0, attacker.getId(), List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bystander.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handlePermanentChosen(player1, blocker.getId());
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(bystander);
+    }
+
+    @Test
+    @DisplayName("Conspire can't tap a creature that is neither white nor blue")
+    void conspireRejectsCreatureNotSharingColor() {
+        Permanent attacker = addAttacker(player2);
+        Permanent white = harness.addToBattlefieldAndReturn(player1, new SafeholdElite());
+        Permanent red = harness.addToBattlefieldAndReturn(player1, new BoggartArsonists());
+        harness.setHand(player1, List.of(new Aethertow()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        assertThatThrownBy(() -> harness.castWithConspire(player1, 0, attacker.getId(),
+                List.of(white.getId(), red.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(white.isTapped()).isFalse();
+        assertThat(red.isTapped()).isFalse();
+        harness.assertInHand(player1, "Aethertow");
+    }
+
+    @Test
+    @DisplayName("The conspire copy can keep the original target, leaving the original spell without a legal target")
     void conspireCanKeepOriginalTargetAndOriginalThenFizzles() {
         Permanent attacker = addAttacker(player2);
         Permanent first = harness.addToBattlefieldAndReturn(player1, new SafeholdElite());
