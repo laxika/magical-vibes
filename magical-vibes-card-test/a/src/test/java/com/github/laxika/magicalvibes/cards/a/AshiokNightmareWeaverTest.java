@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.l.LightningStrike;
+import com.github.laxika.magicalvibes.cards.n.NessianAsp;
 import com.github.laxika.magicalvibes.cards.s.SparkJolt;
 import com.github.laxika.magicalvibes.cards.v.VoyagingSatyr;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -20,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AshiokNightmareWeaver.class, Forest.class, VoyagingSatyr.class, SparkJolt.class})
+@CardUsed({AshiokNightmareWeaver.class, Forest.class, VoyagingSatyr.class, SparkJolt.class, NessianAsp.class,
+        LightningStrike.class, ActOfTreason.class})
 class AshiokNightmareWeaverTest extends BaseCardTest {
 
     @Test
@@ -100,6 +104,7 @@ class AshiokNightmareWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 exiles every card of a library with fewer than three cards")
     void plusTwoExilesOnlyAvailableCardsFromShortLibrary() {
         Permanent ashiok = addReadyAshiok(player1, 3);
         Card creature = new VoyagingSatyr();
@@ -114,6 +119,7 @@ class AshiokNightmareWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-X returns nothing when no exiled creature card has mana value exactly X")
     void minusXRequiresExactManaValueEvenWhenNoCreatureMatches() {
         Permanent ashiok = addReadyAshiok(player1, 5);
         Card creature = new VoyagingSatyr();
@@ -129,6 +135,7 @@ class AshiokNightmareWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-X with X = 0 doesn't return an exiled land card")
     void minusZeroDoesNotReturnNoncreatureCards() {
         Permanent ashiok = addReadyAshiok(player1, 3);
         Card land = new Forest();
@@ -144,6 +151,7 @@ class AshiokNightmareWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-X can't return a creature card exiled with an earlier Ashiok")
     void minusXCannotReturnCreatureExiledByAnotherAshiok() {
         Permanent oldAshiok = addReadyAshiok(player1, 3);
         Card creature = new VoyagingSatyr();
@@ -159,6 +167,7 @@ class AshiokNightmareWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-X for all of Ashiok's loyalty still returns the creature under your control")
     void minusXReturnsOpponentCreatureAfterSpendingAllLoyalty() {
         Permanent ashiok = addReadyAshiok(player1, 2);
         Card creature = new VoyagingSatyr();
@@ -178,13 +187,116 @@ class AshiokNightmareWeaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-X can return a creature card that -10 exiled from an opponent's hand")
     void minusXCanReturnCreatureExiledFromHandByMinusTen() {
         assertUltimateExiledCreatureCanReturn(true);
     }
 
     @Test
+    @DisplayName("-X can return a creature card that -10 exiled from an opponent's graveyard")
     void minusXCanReturnCreatureExiledFromGraveyardByMinusTen() {
         assertUltimateExiledCreatureCanReturn(false);
+    }
+
+    @Test
+    @DisplayName("+2 leaves the fourth card of the library in place")
+    void plusTwoLeavesFourthCard() {
+        Permanent ashiok = addReadyAshiok(player1, 3);
+        List<Card> topCards = List.of(new Forest(), new VoyagingSatyr(), new SparkJolt());
+        Card fourth = new NessianAsp();
+        harness.setLibrary(player2, List.of(topCards.get(0), topCards.get(1), topCards.get(2), fourth));
+
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.getCardsExiledByPermanent(ashiok.getId())).containsExactlyElementsOf(topCards);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(fourth);
+    }
+
+    @Test
+    @DisplayName("-X offers only the exiled creature cards with mana value X")
+    void minusXOffersOnlyMatchingManaValue() {
+        Permanent ashiok = addReadyAshiok(player1, 5);
+        Card firstSatyr = new VoyagingSatyr();
+        Card secondSatyr = new VoyagingSatyr();
+        Card asp = new NessianAsp();
+        Card noncreatureOfOtherManaValue = new SparkJolt();
+        Card noncreatureOfSameManaValue = new LightningStrike();
+        for (Card card : List.of(firstSatyr, secondSatyr, asp,
+                noncreatureOfOtherManaValue, noncreatureOfSameManaValue)) {
+            gd.addToExile(player2.getId(), card, ashiok.getId());
+        }
+
+        harness.activateAbility(player1, 0, 1, 2, null);
+        harness.passBothPriorities();
+
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(firstSatyr.getId(), secondSatyr.getId());
+    }
+
+    @Test
+    @DisplayName("X can't be greater than Ashiok's loyalty")
+    void minusXCannotExceedLoyalty() {
+        Permanent ashiok = addReadyAshiok(player1, 3);
+        gd.addToExile(player2.getId(), new NessianAsp(), ashiok.getId());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, 5, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(ashiok.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A returned creature that dies goes to its owner's graveyard")
+    void returnedCreatureDiesToOwnersGraveyard() {
+        Card creature = new VoyagingSatyr();
+        Permanent returned = returnOpponentsCreature(creature);
+        harness.setHand(player1, List.of(new LightningStrike()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, returned.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(returned);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(creature);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
+    }
+
+    @Test
+    @DisplayName("A returned creature goes back to Ashiok's controller after its owner's Act of Treason ends")
+    void returnedCreatureComesBackAfterOwnersTemporaryControlEnds() {
+        Permanent returned = returnOpponentsCreature(new VoyagingSatyr());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new ActOfTreason()));
+        harness.addMana(player2, ManaColor.RED, 3);
+
+        harness.castAndResolveSorcery(player2, 0, returned.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(returned);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(returned);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(returned);
+    }
+
+    private Permanent returnOpponentsCreature(Card creature) {
+        Permanent ashiok = addReadyAshiok(player1, 5);
+        creature.setOwnerId(player2.getId());
+        gd.addToExile(player2.getId(), creature, ashiok.getId());
+
+        harness.activateAbility(player1, 0, 1, 2, null);
+        harness.passBothPriorities();
+
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(creature.getId()))
+                .findFirst().orElseThrow();
     }
 
     private void assertUltimateExiledCreatureCanReturn(boolean fromHand) {
