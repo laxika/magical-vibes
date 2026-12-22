@@ -14598,3 +14598,32 @@ pairRequirementCount, so it would then find the better declaration.
 
 The failing test is AuriokSiegeSledTest, "A creature required twice to block one Siege Sled and once to block another
 must block the first". It has not been run yet.
+
+---
+
+## 537. "You may attach it to this creature" is offered for an Equipment returned from the graveyard that can't be attached to that creature
+
+**Found:** 2026-12-22, card review of NPH 3 (Auriok Survivors).
+
+Auriok Survivors (NPH 3) says "When this creature enters, you may return target Equipment card from your graveyard to
+the battlefield. If you do, you may attach it to this creature." CR 608.2d says a player can't choose an illegal or
+impossible option while an effect is applied. An Equipment that's also a creature can't equip a creature unless it has
+reconfigure (CR 301.5c), and an Equipment can't be attached to an object it couldn't equip (CR 701.3a). With March of
+the Machines on the battlefield, a returned Sword of War and Peace is a creature, so no attach choice should be offered.
+The same holds for Konda's Banner, which can be attached only to a legendary creature.
+
+The engine asks anyway. The attachToSource branch of GraveyardReturnSupport.resolvePreTargetedById puts the Equipment
+onto the battlefield and then queues the attach question whenever the source permanent is still on the battlefield and
+attachToSourceOptional is set. It never checks whether the attachment is legal.
+MayMiscHandlerService.handleEquipmentAttachChoice does call EquipSupport.canAttachEquipment, but only after the player
+has accepted, so accepting does nothing and the final game state is the same as after declining.
+
+This is related to entry 451 (Armored Skyhunter), but it is a separate path: that entry's fix is in MayEffectHandler,
+which this question doesn't go through.
+
+The likely fix is to also require equipSupport.canAttachEquipment(gameData, equipment, sourcePermanent) before queueing
+the question in that branch. GraveyardChoiceHandlerService sets up the same question for a card chosen on resolution and
+should be checked too.
+
+The failing test is AuriokSurvivorsTest, "An Equipment that returns as a creature can't be attached, so no attach choice
+is offered (CR 608.2d)". It has not been run; the defect was confirmed by reading the code.
