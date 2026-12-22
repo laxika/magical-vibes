@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CarrionFeeder;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
 import com.github.laxika.magicalvibes.cards.m.MirrorEntity;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
+import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -24,7 +26,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AtlaPalaniNestTender.class, Forest.class, LlanowarElves.class, CarrionFeeder.class,
-        MaskwoodNexus.class, MirrorEntity.class, PsychogenicProbe.class, WrathOfGod.class})
+        MaskwoodNexus.class, MirrorEntity.class, PsychogenicProbe.class, WrathOfGod.class,
+        FirdochCore.class, Shatter.class})
 class AtlaPalaniNestTenderTest extends BaseCardTest {
 
     @Test
@@ -84,6 +87,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Putting the rest on the bottom in a random order doesn't count as shuffling")
     void randomBottomOrderDoesNotCountAsShufflingLibrary() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player1, new CarrionFeeder());
@@ -100,6 +104,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for Atla's own death when Atla is an Egg")
     void triggersForAtlaHerselfWhenSheIsAnEgg() {
         Permanent atla = addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player1, new CarrionFeeder());
@@ -114,6 +119,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for a creature that is an Egg only until end of turn")
     void triggersForCreatureThatGainedEggTypeUntilEndOfTurn() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player1, new CarrionFeeder());
@@ -133,6 +139,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns every revealed card to the library when it holds no creature card")
     void noCreatureRevealsEntireLibraryAndReturnsAllCards() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player1, new CarrionFeeder());
@@ -148,6 +155,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts nothing onto the battlefield when the library is empty")
     void emptyLibraryDoesNotPutAnythingOntoBattlefield() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player1, new CarrionFeeder());
@@ -161,6 +169,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when an opponent's Egg dies")
     void opposingEggDeathDoesNotTriggerAtla() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player2, new CarrionFeeder());
@@ -176,6 +185,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers separately for each Egg that dies")
     void eachEggDeathRevealsAnotherCreature() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player1, new CarrionFeeder());
@@ -195,6 +205,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for an Egg that dies at the same time as Atla")
     void triggersWhenAtlaAndEggDieSimultaneously() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         createEgg();
@@ -210,6 +221,7 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stops at the first creature card and leaves the unrevealed cards in order")
     void stopsAtFirstCreatureAndLeavesUnrevealedCardsInOrder() {
         addCreatureReady(player1, new AtlaPalaniNestTender());
         harness.addToBattlefield(player1, new CarrionFeeder());
@@ -224,6 +236,25 @@ class AtlaPalaniNestTenderTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Llanowar Elves")).isEqualTo(1);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest, secondCreature);
     }
+
+    @Test
+    @DisplayName("A noncreature Egg you control being put into the graveyard triggers Atla")
+    void triggersForNoncreatureEggDeath() {
+        harness.addToBattlefield(player1, new AtlaPalaniNestTender());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(forest, new LlanowarElves()));
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, core.getId());
+        harness.assertInGraveyard(player1, "Firdoch Core");
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
+
     private void createEgg() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
