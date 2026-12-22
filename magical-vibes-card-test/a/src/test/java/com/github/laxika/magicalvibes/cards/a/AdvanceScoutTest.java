@@ -6,10 +6,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,6 +64,7 @@ class AdvanceScoutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can be activated while Advance Scout is tapped and summoning sick")
     void canActivateWhileTappedAndSummoningSick() {
         Permanent scout = harness.addToBattlefieldAndReturn(player1, new AdvanceScout());
         scout.setSummoningSick(true);
@@ -76,6 +80,7 @@ class AdvanceScoutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can be activated repeatedly in a turn for different creatures")
     void canActivateRepeatedlyForDifferentCreatures() {
         Permanent scout = addCreatureReady(player1, new AdvanceScout());
         Permanent first = addCreatureReady(player1, new MoggFanatic());
@@ -93,6 +98,25 @@ class AdvanceScoutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature granted first strike kills an equal blocker before it deals damage back")
+    void grantedFirstStrikeAppliesInCombat() {
+        Permanent attacker = addCreatureReady(player1, new MoggFanatic());
+        addCreatureReady(player1, new AdvanceScout());
+        Permanent blocker = addCreatureReady(player2, new MoggFanatic());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 1, null, attacker.getId());
+        harness.passBothPriorities();
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
+    }
+
+    @Test
+    @DisplayName("The ability still resolves after Advance Scout leaves the battlefield")
     void abilityResolvesAfterScoutLeavesBattlefield() {
         Permanent scout = addCreatureReady(player1, new AdvanceScout());
         Permanent target = addCreatureReady(player1, new MoggFanatic());
