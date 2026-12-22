@@ -13642,3 +13642,31 @@ card's own printed evoke must keep working from every zone it can be cast from (
 
 The failing test is in AshlingTheLimitlessTest: "An Elemental cast from the top of the library doesn't have the evoke
 granted to spells cast from hand". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 503. Exiling the rest of the looked-at cards with Ashnod's Cylix exiles them as a separate event for each card
+
+**Found:** 2026-12-22, card review of ALL 117 (Ashnod's Cylix).
+
+Ashnod's Cylix (ALL 117) says "Target player looks at the top three cards of their library, puts one of them back on top
+of their library, then exiles the rest." Exiling the rest is one action taken on multiple objects, so the cards are
+exiled simultaneously (CR 608.2f). An ability triggers only once each time its trigger event occurs (CR 603.2c), and the
+official ruling on Laelia, the Blade Reforged says that its last ability triggers only once for each time cards are put
+into exile from your library and/or graveyard, no matter how many cards were exiled at the same time.
+
+LookAtTopCardsOfTargetLibraryEffectHandler.resolveKeepOneOnTopExileRest opens a LibrarySearch prompt with restToExile.
+When it is answered, the restToExile branch of LibraryChoiceHandlerService.handleLibraryCardChosen calls
+ExileService.exileCard once per remaining card. The answer is handled outside the batch EffectResolutionService opens
+around the effect's handler, and neither this branch nor LibrarySearchInteractionHandler opens one, so every exiled card
+is a batch of its own. If the target player controls Laelia and has three cards in their library, Laelia triggers twice
+and gets two +1/+1 counters instead of one.
+
+The likely fix is to wrap the loop in gameData.runAsSingleCardExileBatch, as ExileTopCardOfLibraryCostHandler already
+does. The two remainingToExile loops in the same class, which handle the answer to a LibraryRevealChoice (the one that
+exiles the rest after a card is put into hand is used by Browse), have the same unbatched form and should be wrapped
+too. This is a different code path from the one-at-a-time exile choice of Ancestral Knowledge and from the life payment
+replacement of Ashiok, Wicked Manipulator, which are documented separately.
+
+The failing test is AshnodsCylixTest, "The rest are exiled at the same time, triggering a "one or more cards" ability
+once". It was not run during the review; the defect was confirmed by reading the code.
