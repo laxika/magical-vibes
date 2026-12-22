@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DemonBolt;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Arachnoform.class, GrizzlyBears.class, Mountain.class})
+@CardUsed({Arachnoform.class, DemonBolt.class, GrizzlyBears.class, Mountain.class})
 class ArachnoformTest extends BaseCardTest {
 
     private Permanent enchant(Permanent host) {
@@ -106,5 +107,54 @@ class ArachnoformTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Arachnoform");
         harness.assertInGraveyard(player1, "Arachnoform");
+    }
+
+    @Test
+    @DisplayName("Arachnoform goes to its owner's graveyard when the enchanted creature dies")
+    void goesToGraveyardWhenEnchantedCreatureDies() {
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        castArachnoformOn(target);
+        harness.setHand(player1, List.of(new DemonBolt()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Arachnoform");
+        harness.assertInGraveyard(player1, "Arachnoform");
+    }
+
+    @Test
+    @DisplayName("A later effect that removes all creature types overrides Arachnoform's types but not its other effects")
+    void laterLossOfCreatureTypesOverridesArachnoform() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        castArachnoformOn(bears);
+
+        loseAllCreatureTypesUntilEndOfTurn(bears);
+
+        assertThat(gqs.hasEffectiveSubtype(gd, bears, CardSubtype.ELF)).isFalse();
+        assertThat(gqs.hasEffectiveSubtype(gd, bears, CardSubtype.BEAR)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.REACH)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Arachnoform gives every creature type to a creature that lost its creature types earlier")
+    void arachnoformAppliesAfterEarlierLossOfCreatureTypes() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        loseAllCreatureTypesUntilEndOfTurn(bears);
+
+        castArachnoformOn(bears);
+
+        assertThat(gqs.hasEffectiveSubtype(gd, bears, CardSubtype.ELF)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, bears, CardSubtype.BEAR)).isTrue();
+    }
+
+    private void castArachnoformOn(Permanent target) {
+        harness.setHand(player1, List.of(new Arachnoform()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castEnchantment(player1, 0, target.getId());
+        harness.passBothPriorities();
     }
 }
