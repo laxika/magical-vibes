@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
+import com.github.laxika.magicalvibes.cards.s.Snakeform;
+import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -8,10 +13,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AngelOfFury.class})
+@CardUsed({AngelOfFury.class, LeylineOfTheVoid.class, PsychogenicProbe.class, Snakeform.class, YixlidJailer.class})
 class AngelOfFuryTest extends BaseCardTest {
 
     @Test
@@ -118,5 +124,109 @@ class AngelOfFuryTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(card);
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(card.getId()));
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An accepted death trigger does not shuffle in an Angel of Fury that left the graveyard and returned")
+    void acceptedTriggerIgnoresAngelThatReturnedToGraveyard() {
+        harness.setLibrary(player2, List.of());
+        AngelOfFury card = new AngelOfFury();
+        harness.addToBattlefieldAndReturn(player2, card).setMarkedDamage(5);
+        harness.runStateBasedActions();
+        assertThat(gd.stack).hasSize(1);
+
+        // Model the card leaving the graveyard and being put there again while the ability is pending.
+        gd.markGraveyardExit(card.getId());
+        gd.markGraveyardEntry(card);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(card);
+        assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Accepting still shuffles the owner's library when Angel of Fury was exiled before resolution")
+    void acceptingAfterAngelWasExiledStillShufflesOwnersLibrary() {
+        harness.setLibrary(player2, List.of());
+        harness.setLife(player2, 20);
+        harness.addToBattlefield(player1, new PsychogenicProbe());
+        AngelOfFury card = new AngelOfFury();
+        harness.addToBattlefieldAndReturn(player2, card).setMarkedDamage(5);
+        harness.runStateBasedActions();
+
+        harness.setGraveyard(player2, List.of());
+        harness.setExile(player2, List.of(card));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(card);
+    }
+
+    @Test
+    @DisplayName("Declining does not shuffle the owner's library")
+    void decliningDoesNotShuffleLibrary() {
+        harness.setLife(player2, 20);
+        harness.addToBattlefield(player1, new PsychogenicProbe());
+        harness.addToBattlefieldAndReturn(player2, new AngelOfFury()).setMarkedDamage(5);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player2, "Angel of Fury");
+    }
+
+    @Test
+    @DisplayName("Angel of Fury that lost its abilities before dying does not trigger")
+    void doesNotTriggerAfterLosingAbilities() {
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new AngelOfFury());
+        harness.setHand(player1, List.of(new Snakeform()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castAndResolveInstant(player1, 0, angel.getId());
+        angel.setMarkedDamage(1);
+
+        harness.runStateBasedActions();
+
+        harness.assertInGraveyard(player2, "Angel of Fury");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The death trigger still works when cards in graveyards lose all abilities")
+    void triggersWhenGraveyardCardsLoseAbilities() {
+        harness.setLibrary(player2, List.of());
+        harness.addToBattlefield(player1, new YixlidJailer());
+        AngelOfFury card = new AngelOfFury();
+        harness.addToBattlefieldAndReturn(player2, card).setMarkedDamage(5);
+
+        harness.runStateBasedActions();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertNotInGraveyard(player2, "Angel of Fury");
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(card);
+    }
+
+    @Test
+    @DisplayName("Angel of Fury does not trigger when it is exiled instead of dying")
+    void doesNotTriggerWhenExiledInsteadOfDying() {
+        harness.addToBattlefield(player1, new LeylineOfTheVoid());
+        AngelOfFury card = new AngelOfFury();
+        harness.addToBattlefieldAndReturn(player2, card).setMarkedDamage(5);
+
+        harness.runStateBasedActions();
+
+        harness.assertNotOnBattlefield(player2, "Angel of Fury");
+        harness.assertNotInGraveyard(player2, "Angel of Fury");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(card);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }
