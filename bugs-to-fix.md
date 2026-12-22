@@ -5022,3 +5022,30 @@ fixed the same way.
 
 The failing test is in AlbiorixGooseTyrantTest: "The exile trigger doesn't boost Albiorix if it left exile before the
 ability resolved". It has not been run yet.
+
+---
+
+## 192. Spells and abilities limited to "during combat after blockers are declared" can be used at end of combat when the declare blockers step was skipped
+
+**Found:** 2026-12-22, card review of MIR 155 (Aleatory).
+
+Aleatory says "Cast this spell only during combat after blockers are declared." When no creatures are declared as
+attackers or put onto the battlefield attacking, the declare blockers and combat damage steps are skipped (CR 508.8),
+and CR 506.8f says such a spell may not be cast during that combat phase. CR 506.8g applies the same rule to activated
+abilities with this restriction.
+
+The engine skips the steps correctly: TurnProgressionService moves from declare attackers straight to end of combat when
+nothing is attacking. But CastingPermissionService.canCastWithSpellTimingRestriction accepts COMBAT_AFTER_BLOCKERS
+whenever the current step is a combat step at or after DECLARE_BLOCKERS, which includes END_OF_COMBAT, without checking
+that a declare blockers step took place. Aleatory, Chaotic Strike, Curtain of Light and Flash Foliage use this
+restriction. ActivationLegality has the same check for ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED, used by Trap Runner,
+and AutoPassService repeats it when deciding whether to stop for such an ability.
+
+The likely fix is to record in GameData that the current combat phase had a declare blockers step, set as that step
+begins and cleared for each new combat phase, and to require it in all three places. Checking for attackers that are
+still in combat would be wrong, because they may have left combat after blockers were declared. Existing tests that
+force the end of combat step without a real combat, such as the one in ChaoticStrikeTest, will need to go through a
+declare blockers step.
+
+The failing test is AleatoryTest, "Cannot be cast at end of combat when no creature attacked and the declare blockers
+step was skipped".
