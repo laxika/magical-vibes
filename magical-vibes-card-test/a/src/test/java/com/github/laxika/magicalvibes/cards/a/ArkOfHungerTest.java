@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.Disentomb;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.Reminisce;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,8 +20,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArkOfHunger.class, Disentomb.class, GrizzlyBears.class, Reminisce.class, Shock.class, Plains.class, BruvacTheGrandiloquent.class})
+@CardUsed({ArkOfHunger.class, Disentomb.class, GrizzlyBears.class, Reminisce.class, Shock.class, Plains.class, BruvacTheGrandiloquent.class,
+        RestInPeace.class})
 class ArkOfHungerTest extends BaseCardTest {
 
     @Test
@@ -192,6 +195,45 @@ class ArkOfHungerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("A milled card exiled instead of going to the graveyard may be played from exile this turn")
+    void milledCardExiledInsteadMayBePlayedFromExile() {
+        addReadyArk(player1);
+        harness.addToBattlefield(player2, new RestInPeace());
+        harness.setLife(player2, 20);
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+
+        harness.activateAbility(player1, arkIndex(player1), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castFromExile(player1, shock.getId(), player2.getId());
+        resolveAllTriggers();
+
+        // The card was never in the graveyard, so Ark of Hunger's first ability doesn't trigger.
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("A milled land can't be played after the land play for the turn was used")
+    void milledLandUsesTheLandPlayForTheTurn() {
+        addReadyArk(player1);
+        harness.setHand(player1, List.of(new Plains()));
+        harness.setLibrary(player1, List.of(new Plains()));
+        harness.playLand(player1, 0);
+
+        harness.activateAbility(player1, arkIndex(player1), null, null);
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.playLandFromGraveyard(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInGraveyard(player1, "Plains");
     }
 
     private void addReadyArk(Player player) {
