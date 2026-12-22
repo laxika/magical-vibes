@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.d.Demystify;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.s.StoneRain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Annex.class, Demystify.class, ElvishWarrior.class, Forest.class})
+@CardUsed({Annex.class, Confiscate.class, Demystify.class, ElvishWarrior.class, Forest.class, StoneRain.class})
 class AnnexTest extends BaseCardTest {
 
     // ===== Casting =====
@@ -165,6 +167,49 @@ class AnnexTest extends BaseCardTest {
         assertThat(forest.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @DisplayName("The enchanted land goes to whoever gains control of Annex")
+    void landFollowsControlOfAnnex() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.setHand(player1, List.of(new Annex()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castEnchantment(player1, 0, forest.getId());
+        harness.passBothPriorities();
+        Permanent annex = findPermanent(player1, "Annex");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(forest);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Confiscate()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+        harness.castEnchantment(player2, 0, annex.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(annex, forest);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(annex, forest);
+        assertThat(annex.getAttachedTo()).isEqualTo(forest.getId());
+    }
+
+    @Test
+    @DisplayName("When the stolen land is destroyed, it and Annex go to their owners' graveyards")
+    void destroyedLandAndAnnexGoToTheirOwnersGraveyards() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.setHand(player1, List.of(new Annex(), new StoneRain()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castEnchantment(player1, 0, forest.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(forest);
+
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, forest.getId());
+
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertInGraveyard(player1, "Annex");
+        harness.assertNotOnBattlefield(player1, "Forest");
+        harness.assertNotOnBattlefield(player1, "Annex");
     }
 
     @Test
