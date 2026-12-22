@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PiranhaFly;
 import com.github.laxika.magicalvibes.model.Card;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbhorrentOculus.class, Plains.class, PiranhaFly.class})
+@CardUsed({AbhorrentOculus.class, GrafdiggersCage.class, Plains.class, PiranhaFly.class})
 class AbhorrentOculusTest extends BaseCardTest {
 
     @Test
@@ -188,6 +189,27 @@ class AbhorrentOculusTest extends BaseCardTest {
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(permanent)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(permanent.isFaceDown()).isTrue();
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, nothing is manifested and both cards go to the graveyard")
+    void cageStopsManifestAndBothCardsGoToGraveyard() {
+        harness.addToBattlefield(player1, new AbhorrentOculus());
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card creature = new PiranhaFly();
+        Card land = new Plains();
+        harness.setLibrary(player1, List.of(creature, land));
+        harness.setGraveyard(player1, List.of());
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class) != null) {
+            harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        }
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(creature, land);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 
     @Test
