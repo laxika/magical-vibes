@@ -9838,3 +9838,30 @@ Bearer.
 
 The failing test is in ArachnusSpinnerTest: "Searching both zones can't find nothing while a Web is in the graveyard".
 It was not run when this was written.
+
+---
+
+## 368. A creature dealing combat damage to the monarch puts the "its controller becomes the monarch" ability on the stack twice
+
+**Found:** 2026-12-22, card review of LTC 5 (Aragorn, King of Gondor).
+
+Aragorn, King of Gondor (LTC 5) makes its controller the monarch, which brings the inherent ability "Whenever a creature
+deals combat damage to the monarch, its controller becomes the monarch" (CR 726.2). An ability triggers only once each
+time its trigger event occurs (CR 603.2c), so one creature dealing combat damage to the monarch must put exactly one
+such ability on the stack.
+
+CombatDamageService.finishCombatDamageStep calls updateMonarchFromCombatDamage twice for the same damage: once right
+after the poison and toxic counters are applied, and again after state-based actions, just before
+queueInitiativeTransferFromCombatDamage. The method used to set gameData.monarchPlayerId directly, so the second call
+found that the monarch had already changed and did nothing. It now puts a triggered ability on the stack through
+TriggeredAbilityStackService.putInherent and the monarch doesn't change until that ability resolves, so both calls queue
+one. Every creature that damages the monarch therefore gives two abilities. With nothing in between, the second resolves
+without effect, but if a player counters one of them, or the damaged player becomes the monarch again between the two
+resolutions, the remaining ability still moves the monarchy.
+
+The likely fix is to remove the first call and keep the one after state-based actions, which sits with the initiative
+trigger and the other combat damage triggers and is covered by the reorderTriggersAPNAP call that follows. The other
+cards that use the monarch share this path.
+
+Failing test: AragornKingOfGondorTest, "One creature dealing combat damage to the monarch triggers the monarch's ability
+only once".
