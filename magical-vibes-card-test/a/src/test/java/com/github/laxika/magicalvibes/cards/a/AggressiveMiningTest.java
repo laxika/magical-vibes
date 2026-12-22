@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BackToNature;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.n.NissasExpedition;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AggressiveMining.class, Forest.class})
+@CardUsed({AggressiveMining.class, BackToNature.class, Forest.class, NissasExpedition.class})
 class AggressiveMiningTest extends BaseCardTest {
 
     @Test
@@ -81,6 +84,59 @@ class AggressiveMiningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lands can still be put onto the battlefield by a spell")
+    void landsCanBePutOntoTheBattlefieldBySpells() {
+        harness.addToBattlefield(player1, new AggressiveMining());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+
+        harness.castFromHand(player1, new NissasExpedition(), "{4}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(perm -> perm.getCard() instanceof Forest)
+                .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Controller can play lands again once Aggressive Mining leaves the battlefield")
+    void landPlayIsAllowedAfterItLeaves() {
+        harness.addToBattlefield(player1, new AggressiveMining());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromHand(player1, new BackToNature(), "{1}{G}");
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Aggressive Mining");
+
+        harness.setHand(player1, List.of(new Forest()));
+        harness.playLand(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Controller chooses which of their lands to sacrifice")
+    void controllerChoosesTheLandToSacrifice() {
+        harness.addToBattlefield(player1, new AggressiveMining());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, sacrificed.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .contains(kept)
+                .doesNotContain(sacrificed);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The land is sacrificed as a cost before the cards are drawn")
     void sacrificeIsPaidBeforeCardsAreDrawn() {
         harness.addToBattlefield(player1, new AggressiveMining());
         harness.addToBattlefield(player1, new Forest());
@@ -100,6 +156,7 @@ class AggressiveMiningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's land can't be sacrificed to pay the cost")
     void cannotSacrificeAnOpponentsLand() {
         harness.addToBattlefield(player1, new AggressiveMining());
         harness.addToBattlefield(player2, new Forest());
@@ -112,6 +169,7 @@ class AggressiveMiningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability can be activated during an opponent's turn")
     void canActivateDuringOpponentsTurn() {
         harness.addToBattlefield(player1, new AggressiveMining());
         harness.addToBattlefield(player1, new Forest());
@@ -128,6 +186,7 @@ class AggressiveMiningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Aggressive Mining can be activated once in the same turn")
     void eachCopyHasItsOwnActivationLimit() {
         harness.addToBattlefield(player1, new AggressiveMining());
         harness.addToBattlefield(player1, new AggressiveMining());
@@ -145,6 +204,7 @@ class AggressiveMiningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Controller's attempt to play a land is rejected and the land stays in hand")
     void landPlayIsRejectedByTheActionService() {
         harness.addToBattlefield(player1, new AggressiveMining());
         harness.setHand(player1, List.of(new Forest()));
@@ -159,6 +219,7 @@ class AggressiveMiningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability can be activated again on the next player's turn")
     void activationLimitResetsOnTheNextPlayersTurn() {
         harness.addToBattlefield(player1, new AggressiveMining());
         harness.addToBattlefield(player1, new Forest());
@@ -179,6 +240,7 @@ class AggressiveMiningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability can't be activated again while its first activation is on the stack")
     void cannotActivateAgainWhileFirstActivationIsOnTheStack() {
         harness.addToBattlefield(player1, new AggressiveMining());
         harness.addToBattlefield(player1, new Forest());
