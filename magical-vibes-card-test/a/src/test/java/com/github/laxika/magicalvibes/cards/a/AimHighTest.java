@@ -117,6 +117,23 @@ class AimHighTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.REACH)).isFalse();
     }
 
+    @Test
+    @DisplayName("Untapping an attacking creature doesn't remove it from combat")
+    void untappedAttackerStaysInCombat() {
+        Permanent attacker = addTappedCreature(player1);
+        attacker.setAttacking(true);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+
+        castAimHigh(attacker);
+
+        assertThat(attacker.isTapped()).isFalse();
+        assertThat(attacker.isAttacking()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(4);
+    }
+
     private void castAimHigh(Permanent target) {
         harness.setHand(player1, List.of(new AimHigh()));
         harness.addMana(player1, ManaColor.GREEN, 2);
