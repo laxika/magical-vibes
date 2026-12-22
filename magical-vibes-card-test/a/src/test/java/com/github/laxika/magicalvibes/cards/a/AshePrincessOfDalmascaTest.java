@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IronGiant;
 import com.github.laxika.magicalvibes.cards.s.ShimmerMyr;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,8 +17,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AshePrincessOfDalmasca.class, ShimmerMyr.class, GrizzlyBears.class, Forest.class, IronGiant.class})
+@CardUsed({AshePrincessOfDalmasca.class, ShimmerMyr.class, GrizzlyBears.class, Forest.class, IronGiant.class,
+        Shock.class})
 class AshePrincessOfDalmascaTest extends BaseCardTest {
 
     @Test
@@ -155,9 +159,84 @@ class AshePrincessOfDalmascaTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
+    @Test
+    @DisplayName("Another creature attacking without Ashe doesn't look at any cards")
+    void anotherCreatureAttackingDoesNotTrigger() {
+        List<Card> library = List.of(new IronGiant(), new Forest(), new Forest(), new Forest(), new Forest(),
+                new Forest());
+        harness.setLibrary(player1, library);
+        addCreatureReady(player1, new AshePrincessOfDalmasca());
+        addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackers(List.of(1));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
+    }
+
+    @Test
+    @DisplayName("The ability still resolves after Ashe dies in response")
+    void resolvesAfterAsheDies() {
+        Card artifact = new IronGiant();
+        Card land = new Forest();
+        harness.setLibrary(player1, List.of(artifact, land));
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        Permanent ashe = addCreatureReady(player1, new AshePrincessOfDalmasca());
+
+        declareAttackers(List.of(0));
+        assertThat(gd.stack).hasSize(1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, ashe.getId());
+        harness.assertInGraveyard(player1, "Ashe, Princess of Dalmasca");
+        resolveAllTriggers();
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(artifact);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
+    }
+
+    @Test
+    @DisplayName("A nonartifact card or a second artifact can't be taken")
+    void rejectsIllegalSelections() {
+        Card firstArtifact = new IronGiant();
+        Card secondArtifact = new IronGiant();
+        Card land = new Forest();
+        harness.setLibrary(player1, List.of(firstArtifact, secondArtifact, land));
+
+        declareAttack();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(land.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(firstArtifact.getId(), secondArtifact.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleMultipleCardsChosen(player1, List.of(secondArtifact.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).contains(secondArtifact)
+                .doesNotContain(firstArtifact, land);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(firstArtifact, land);
+    }
+
+    @Test
+    @DisplayName("The opponent sees only the artifact that is revealed, not the other looked-at cards")
+    void onlyChosenArtifactIsRevealedToOpponent() {
+        Card artifact = new IronGiant();
+        Card creature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(artifact, creature));
+
+        declareAttack();
+        assertHiddenFrom(player2, artifact, creature);
+
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
+
+        assertThat(gameLogContains("Iron Giant")).isTrue();
+        assertHiddenFrom(player2, creature);
+    }
+
     private void declareAttack() {
-        Permanent ashe = harness.addToBattlefieldAndReturn(player1, new AshePrincessOfDalmasca());
-        ashe.setSummoningSick(false);
+        addCreatureReady(player1, new AshePrincessOfDalmasca());
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
