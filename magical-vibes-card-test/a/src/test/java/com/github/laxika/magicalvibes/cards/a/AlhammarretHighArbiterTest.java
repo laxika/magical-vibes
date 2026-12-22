@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.m.MonasteryFlock;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.z.Zombify;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -21,8 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlhammarretHighArbiter.class, Forest.class, GrizzlyBears.class, HillGiant.class,
-        Shock.class, Zombify.class})
+@CardUsed({AlhammarretHighArbiter.class, Cloudshift.class, Forest.class, GrizzlyBears.class, HillGiant.class,
+        MonasteryFlock.class, Shock.class, Zombify.class})
 class AlhammarretHighArbiterTest extends BaseCardTest {
 
     @Test
@@ -158,6 +160,74 @@ class AlhammarretHighArbiterTest extends BaseCardTest {
         harness.handleListChoice(player1, "Grizzly Bears");
         assertThat(findPermanent(player1, "Alhammarret, High Arbiter").getChosenName())
                 .isEqualTo("Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Returning from exile reveals the opponent's hand and chooses a new name before entry")
+    void flickerRequiresNewNameChoiceBeforeEntry() {
+        addReadyArbiter(player1, "Hill Giant");
+        Permanent arbiter = findPermanent(player1, "Alhammarret, High Arbiter");
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.setHand(player2, List.of(new GrizzlyBears(), new Forest()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, arbiter.getId());
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).containsExactly("Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Alhammarret, High Arbiter");
+        harness.handleListChoice(player1, "Grizzly Bears");
+        assertThat(findPermanent(player1, "Alhammarret, High Arbiter").getChosenName())
+                .isEqualTo("Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A name that wasn't revealed can't be chosen")
+    void unrevealedNameIsRejected() {
+        harness.setHand(player2, List.of(new GrizzlyBears(), new Forest()));
+        castAlhammarret();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "Hill Giant"))
+                .hasMessageContaining("Invalid card name");
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "Forest"))
+                .hasMessageContaining("Invalid card name");
+        harness.assertNotOnBattlefield(player1, "Alhammarret, High Arbiter");
+    }
+
+    @Test
+    @DisplayName("An opponent can cast a card with the chosen name face down")
+    void opponentCanCastChosenNameFaceDown() {
+        addReadyArbiter(player1, "Monastery Flock");
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new MonasteryFlock()));
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithMorph(player2, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player2.getId()).getFirst().isFaceDown()).isTrue();
+    }
+
+    @Test
+    @DisplayName("An opponent's spell can put a card with the chosen name onto the battlefield")
+    void opponentCanPutChosenNameOntoBattlefield() {
+        addReadyArbiter(player1, "Grizzly Bears");
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(bears));
+        harness.setHand(player2, List.of(new Zombify()));
+        harness.addMana(player2, ManaColor.BLACK, 4);
+
+        harness.castAndResolveSorcery(player2, 0, bears.getId());
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
     @Test
