@@ -4095,3 +4095,36 @@ stay the same.
 
 The failing tests are in AinokGuideTest: "With Panharmonicon, a mode is chosen separately for each of the two triggers"
 and "With Torpor Orb the ability doesn't trigger, so no mode is chosen".
+
+---
+
+## 158. A permanent your commander has mutated onto or melded into isn't recognized as your commander
+
+**Found:** 2026-12-22, card review of TDC 11 (Ainok Strike Leader).
+
+Ainok Strike Leader says "Whenever you attack with this creature and/or your commander, for each opponent, create a 1/1
+red Goblin creature token that's tapped and attacking that player." CR 903.3c says that if a player's commander is a
+component of a merged permanent, the resulting merged permanent is that player's commander, and CR 903.3b says the same
+of a melded permanent when the commander is one of its meld cards. Attacking with such a permanent must therefore
+trigger the ability even if Ainok Strike Leader doesn't attack.
+
+The engine doesn't trigger it. The card checks its attackers with PermanentIsCommanderPredicate, which
+PredicateEvaluationService evaluates as permanent.isCommander() or
+GameData.isCommander(permanent.getOriginalCard().getId()). When a commander mutates onto another creature,
+MutationSupport.merge adds the commander's card to the host's mutatedComponentCards but leaves the host's original card
+and commander flag unchanged, so the check sees only the host's card. When a commander melds,
+MeldWithNamedCreatureEffectHandler.meld creates a permanent whose original card is the meld result, keeps the two real
+cards in meldComponentCards, and doesn't set the commander flag either. The case where another creature mutates onto the
+commander works, because the host's original card is then the commander.
+
+The predicate is evaluated in three places in PredicateEvaluationService, and its ownedBySourceController variant
+compares the same original card, so every card that uses it is affected. CombatDamageService also looks up only the
+source's original card when it records commander damage, so combat damage from these permanents isn't counted as
+commander damage.
+
+The likely fix is one shared query that asks whether any card in Permanent.cardsLeavingBattlefield(), which already
+returns the merged or melded components, is a designated commander, and of which player. All branches of the predicate
+and the other callers that pass getOriginalCard().getId() to GameData.isCommander should use it, and commander damage
+should be recorded under the id of the component that is the commander.
+
+The failing test is AinokStrikeLeaderTest, "Attacking with a creature your commander mutated onto creates a Goblin".
