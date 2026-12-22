@@ -5,8 +5,13 @@ import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.p.Peek;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
+import com.github.laxika.magicalvibes.cards.s.StoneRain;
+import com.github.laxika.magicalvibes.cards.t.TomeScour;
+import com.github.laxika.magicalvibes.cards.t.TreetopVillage;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -30,7 +35,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AnafenzaTheForemost.class, GrizzlyBears.class, MindRot.class, Peek.class,
-        Shock.class, WrathOfGod.class, Humble.class, Cancel.class})
+        Shock.class, WrathOfGod.class, Humble.class, Cancel.class, TomeScour.class, TreetopVillage.class,
+        Murder.class, StoneRain.class, SongOfTheDryads.class})
 class AnafenzaTheForemostTest extends BaseCardTest {
 
     @Test
@@ -282,6 +288,85 @@ class AnafenzaTheForemostTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Peek");
+        assertThat(isExiled("Grizzly Bears")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Does nothing when Anafenza attacks without another tapped creature to target")
+    void attackingAloneHasNoTarget() {
+        Permanent anafenza = addCreatureReady(player1, new AnafenzaTheForemost());
+        Permanent untappedBears = addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackers(List.of(0));
+
+        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(anafenza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(untappedBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Exiles creature cards milled from an opponent's library but not noncreature cards")
+    void opponentCreatureCardMilledIsExiled() {
+        harness.addToBattlefield(player1, new AnafenzaTheForemost());
+        harness.setLibrary(player2, List.of(new GrizzlyBears(), new Peek(), new Peek(), new Peek(), new Peek(),
+                new Peek()));
+        harness.setHand(player1, List.of(new TomeScour()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        harness.assertNotInGraveyard(player2, "Grizzly Bears");
+        assertThat(isExiled("Grizzly Bears")).isTrue();
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(4);
+        assertThat(isExiled("Peek")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Exiles an opponent's land that dies while it is a creature")
+    void animatedLandIsExiledInsteadOfDying() {
+        harness.addToBattlefield(player1, new AnafenzaTheForemost());
+        Permanent village = harness.addToBattlefieldAndReturn(player2, new TreetopVillage());
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.activateAbility(player2, 0, null, null);
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new Murder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveInstant(player1, 0, village.getId());
+
+        harness.assertNotInGraveyard(player2, "Treetop Village");
+        assertThat(isExiled("Treetop Village")).isTrue();
+    }
+
+    @Test
+    @DisplayName("Does not exile an opponent's land that is destroyed while it isn't a creature")
+    void unanimatedLandGoesToGraveyard() {
+        harness.addToBattlefield(player1, new AnafenzaTheForemost());
+        Permanent village = harness.addToBattlefieldAndReturn(player2, new TreetopVillage());
+        harness.setHand(player1, List.of(new StoneRain()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveSorcery(player1, 0, village.getId());
+
+        harness.assertInGraveyard(player2, "Treetop Village");
+        assertThat(isExiled("Treetop Village")).isFalse();
+    }
+
+    @Test
+    @DisplayName("A creature card that was a noncreature land on the battlefield goes to the graveyard")
+    void creatureCardThatWasNotACreatureGoesToGraveyard() {
+        harness.addToBattlefield(player1, new AnafenzaTheForemost());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent song = harness.addToBattlefieldAndReturn(player1, new SongOfTheDryads());
+        song.setAttachedTo(bears.getId());
+        assertThat(gqs.isCreature(gd, bears)).isFalse();
+        harness.setHand(player1, List.of(new StoneRain()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveSorcery(player1, 0, bears.getId());
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(isExiled("Grizzly Bears")).isFalse();
     }
 
