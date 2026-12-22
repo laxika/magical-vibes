@@ -17,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArchmagesNewt.class, Blaze.class, Shock.class, ScorchingShot.class})
+@CardUsed({ArchmagesNewt.class, AncestralVision.class, Blaze.class, Shock.class, ScorchingShot.class})
 class ArchmagesNewtTest extends BaseCardTest {
 
     @Test
@@ -194,6 +194,103 @@ class ArchmagesNewtTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashback(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(shot);
+    }
+
+    @Test
+    @DisplayName("Flashback at the mana cost from an unsaddled Newt includes X, so the caster chooses and pays for X")
+    void unsaddledFlashbackLetsXBeChosen() {
+        Blaze blaze = new Blaze();
+        Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
+        newt.setAttacking(true);
+        harness.setGraveyard(player1, List.of(blaze));
+
+        resolveCombatAndChoose(blaze);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 4);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+        harness.castFlashback(player1, 0, 3, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 3);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(blaze);
+    }
+
+    @Test
+    @DisplayName("A card granted flashback at its mana cost and then flashback {0} can still be cast for its mana cost with X = 3")
+    void eitherGrantedFlashbackCostCanBePaid() {
+        Blaze blaze = new Blaze();
+        Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
+        newt.setAttacking(true);
+        harness.setGraveyard(player1, List.of(blaze));
+        resolveCombatAndChoose(blaze);
+
+        // An additional combat the same turn, with the Newt saddled this time.
+        newt.setSaddled(true);
+        newt.setAttacking(true);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        resolveCombatAndChoose(blaze);
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 4);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+        harness.castFlashback(player1, 0, 3, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 3);
+    }
+
+    @Test
+    @DisplayName("A saddled Newt that dies before its trigger resolves still grants flashback {0}")
+    void saddledNewtThatDiedStillGrantsFreeFlashback() {
+        Shock shock = new Shock();
+        Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
+        newt.setSaddled(true);
+        newt.setAttacking(true);
+        harness.setGraveyard(player1, List.of(shock));
+        harness.setHand(player2, List.of(new Shock()));
+
+        resolveCombat();
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, newt.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(newt);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+        harness.castFlashback(player1, gd.playerGraveyards.get(player1.getId()).indexOf(shock), player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @DisplayName("The combat trigger does not target an instant in an opponent's graveyard")
+    void cannotTargetOpponentsGraveyard() {
+        Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
+        newt.setAttacking(true);
+        harness.setGraveyard(player2, List.of(new Shock()));
+
+        resolveCombat();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A card with no mana cost can't be cast with the flashback an unsaddled Newt grants")
+    void unsaddledCannotCastCardWithoutManaCost() {
+        AncestralVision vision = new AncestralVision();
+        Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
+        newt.setAttacking(true);
+        harness.setGraveyard(player1, List.of(vision));
+
+        resolveCombatAndChoose(vision);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0, player1.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(vision);
     }
 
     private void resolveCombatAndChoose(Card card) {
