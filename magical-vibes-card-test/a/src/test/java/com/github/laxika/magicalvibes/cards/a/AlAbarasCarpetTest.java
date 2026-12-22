@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Fissure;
 import com.github.laxika.magicalvibes.cards.f.FrostGiant;
+import com.github.laxika.magicalvibes.cards.j.Jump;
+import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.p.Pyrotechnics;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +19,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlAbarasCarpet.class, FrostGiant.class, AzureDrake.class, Pyrotechnics.class})
+@CardUsed({AlAbarasCarpet.class, FrostGiant.class, AzureDrake.class, Pyrotechnics.class, ProdigalSorcerer.class,
+        Jump.class, Fissure.class})
 class AlAbarasCarpetTest extends BaseCardTest {
 
     @Test
@@ -116,5 +120,83 @@ class AlAbarasCarpetTest extends BaseCardTest {
 
         harness.assertLife(player2, 16);
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Prevents noncombat damage from an attacking creature without flying")
+    void preventsNoncombatDamageFromAttacker() {
+        harness.addToBattlefield(player1, new AlAbarasCarpet());
+        Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            attackWithSorcererAndActivateCarpet(sorcerer);
+            harness.activateAbility(player2, 0, null, player1.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.stack).isEmpty();
+            harness.assertLife(player1, 20);
+        });
+    }
+
+    @Test
+    @DisplayName("Does not prevent noncombat damage from a creature that isn't attacking")
+    void doesNotPreventNoncombatDamageFromNonattackingCreature() {
+        harness.addToBattlefield(player1, new AlAbarasCarpet());
+        addCreatureReady(player2, new ProdigalSorcerer());
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @DisplayName("Does not prevent damage from an attacker that gains flying after the ability resolves")
+    void doesNotPreventDamageFromAttackerThatGainsFlyingLater() {
+        harness.addToBattlefield(player1, new AlAbarasCarpet());
+        Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            attackWithSorcererAndActivateCarpet(sorcerer);
+            harness.setHand(player2, List.of(new Jump()));
+            harness.addMana(player2, ManaColor.BLUE, 1);
+            harness.castAndResolveInstant(player2, 0, sorcerer.getId());
+            harness.activateAbility(player2, 0, null, player1.getId());
+            harness.passBothPriorities();
+
+            harness.assertLife(player1, 19);
+        });
+    }
+
+    @Test
+    @DisplayName("Prevents damage from an ability whose source was attacking when it was destroyed")
+    void preventsDamageFromAttackerThatLeftTheBattlefield() {
+        harness.addToBattlefield(player1, new AlAbarasCarpet());
+        Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            attackWithSorcererAndActivateCarpet(sorcerer);
+            harness.activateAbility(player2, 0, null, player1.getId());
+            harness.setHand(player1, List.of(new Fissure()));
+            harness.addMana(player1, ManaColor.RED, 5);
+            harness.castAndResolveInstant(player1, 0, sorcerer.getId());
+            harness.assertInGraveyard(player2, "Prodigal Sorcerer");
+            harness.passBothPriorities();
+
+            assertThat(gd.stack).isEmpty();
+            harness.assertLife(player1, 20);
+        });
+    }
+
+    private void attackWithSorcererAndActivateCarpet(Permanent sorcerer) {
+        declareAttackers(player2, List.of(0));
+        sorcerer.untap();
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(sorcerer.isAttacking()).isTrue();
     }
 }
