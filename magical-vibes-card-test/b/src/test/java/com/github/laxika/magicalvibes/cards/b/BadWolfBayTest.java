@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.cards.g.GhostlyFlicker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Panopticon;
+import com.github.laxika.magicalvibes.cards.r.RecklessImpulse;
+import com.github.laxika.magicalvibes.cards.t.TempleOfMalice;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,8 +26,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BadWolfBay.class, GrizzlyBears.class, Panopticon.class, GhostlyFlicker.class, Island.class})
+@CardUsed({BadWolfBay.class, GrizzlyBears.class, Panopticon.class, GhostlyFlicker.class, Island.class,
+        RecklessImpulse.class, TempleOfMalice.class})
 class BadWolfBayTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -42,6 +47,7 @@ class BadWolfBayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles the target creature and returns it under its owner's control at the next end step")
     void exilesUpToOneCreatureAndReturnsItToItsOwnersBattlefieldAtTheNextEndStep() {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
@@ -63,6 +69,7 @@ class BadWolfBayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chaos ability goes on the stack as one ability")
     void chaosAbilityIsOneStackObject() {
         harness.inMutationScope(() -> planar.chaos(gd));
 
@@ -115,6 +122,87 @@ class BadWolfBayTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Island");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bear.getCard(), island.getCard());
+    }
+
+    @Test
+    @DisplayName("The beginning of combat ability may choose no target and then exiles nothing")
+    void mayChooseNoCreature() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        triggerBeginningOfCombat();
+        // The controller's own id answers "no target" for an "up to one target" ability.
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("After chaos, a creature spell cast from exile still enters, because it enters from the stack")
+    void afterChaosCreatureCastFromExileEnters() {
+        Card bear = new GrizzlyBears();
+        exileWithRecklessImpulseThenChaos(bear);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castFromExile(player1, bear.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(bear);
+    }
+
+    @Test
+    @DisplayName("After chaos, a land can't be played from exile and its enters ability doesn't trigger")
+    void afterChaosLandCantBePlayedFromExile() {
+        Card temple = new TempleOfMalice();
+        exileWithRecklessImpulseThenChaos(temple);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, temple.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player1, "Temple of Malice");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(temple);
+        assertThat(gd.exilePlayPermissionHolders()).containsEntry(temple.getId(), player1.getId());
+    }
+
+    @Test
+    @DisplayName("The chaos restriction ends with the turn: cards flickered on the next turn return")
+    void chaosRestrictionEndsWithTheTurn() {
+        harness.setHand(player1, List.of());
+        harness.inMutationScope(() -> planar.chaos(gd));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.setHand(player1, List.of(new GhostlyFlicker()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveInstant(player1, 0, List.<UUID>of(bear.getId(), island.getId()));
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Island");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    /** Exiles {@code card} with Reckless Impulse, which lets player1 play it, then resolves the chaos ability. */
+    private void exileWithRecklessImpulseThenChaos(Card card) {
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setLibrary(player1, List.of(card, new Island(), new Island(), new Island()));
+        harness.setHand(player1, List.of(new RecklessImpulse()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+
+        harness.inMutationScope(() -> planar.chaos(gd));
+        harness.passBothPriorities();
+        // Panopticon's "when you planeswalk here" ability.
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 
     private void triggerBeginningOfCombat() {
