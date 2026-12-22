@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DeepwoodWolverine;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.f.FreshVolunteers;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.o.OmnipresentImpostor;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AssemblyHall.class, Forest.class, DeepwoodWolverine.class, PsychogenicProbe.class,
-        ObNixilisUnshackled.class})
+        ObNixilisUnshackled.class, FreshVolunteers.class, OmnipresentImpostor.class})
 class AssemblyHallTest extends BaseCardTest {
 
     @Test
@@ -208,6 +210,45 @@ class AssemblyHallTest extends BaseCardTest {
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Deepwood Wolverine");
+    }
+
+    @Test
+    @DisplayName("Only the creature card chosen to be revealed sets the name searched for")
+    void searchesOnlyForTheNameOfTheChosenCreature() {
+        addAssemblyHallAndMana();
+        Card matching = new FreshVolunteers();
+        harness.setHand(player1, List.of(new DeepwoodWolverine(), new FreshVolunteers()));
+        harness.setLibrary(player1, List.of(new DeepwoodWolverine(), matching, new Forest()));
+
+        activateAndResolve();
+        chooseOfferedCards(player1, 1);
+
+        assertThat(gameLogContains("reveals Fresh Volunteers from their hand")).isTrue();
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(matching);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Deepwood Wolverine", "Fresh Volunteers", "Fresh Volunteers");
+    }
+
+    @Test
+    @DisplayName("Revealing a creature card with all card names can find any card in the library")
+    void revealedCardWithAllNamesFindsAnyCard() {
+        // Omnipresent Impostor has all card names in every zone (CR 604.3), and one name in common is enough for two
+        // cards to have the same name (CR 201.2a).
+        addAssemblyHallAndMana();
+        Card volunteers = new FreshVolunteers();
+        Card forest = new Forest();
+        harness.setHand(player1, List.of(new OmnipresentImpostor()));
+        harness.setLibrary(player1, List.of(volunteers, forest));
+
+        activateAndResolve();
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactlyInAnyOrder(volunteers, forest);
     }
 
     private void addAssemblyHallAndMana() {
