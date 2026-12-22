@@ -50,6 +50,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("Its controller can choose no permanents or players when proliferating")
     void canChooseNoPermanentsOrPlayers() {
         Permanent atraxa = harness.addToBattlefieldAndReturn(player1, new AtraxaPraetorsVoice());
         atraxa.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -64,6 +65,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("Adds one counter of each existing kind to only the chosen opposing permanent and player")
     void addsEachExistingCounterKindToSelectedOpposingPermanentAndPlayer() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new AtraxaPraetorsVoice());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new AtraxaPraetorsVoice());
@@ -86,6 +88,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("Resolves without a choice when no permanent or player has counters")
     void resolvesWithoutAChoiceWhenNobodyHasCounters() {
         harness.addToBattlefield(player1, new AtraxaPraetorsVoice());
 
@@ -97,6 +100,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("Can choose a player whose only counters are energy counters")
     void canProliferatePlayerWithOnlyEnergyCounters() {
         harness.addToBattlefield(player1, new AtraxaPraetorsVoice());
         gd.playerEnergyCounters.put(player1.getId(), 2);
@@ -110,6 +114,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("Gives a chosen player another poison, energy and experience counter")
     void addsEveryCounterKindToSelectedPlayer() {
         harness.addToBattlefield(player1, new AtraxaPraetorsVoice());
         gd.playerPoisonCounters.put(player1.getId(), 1);
@@ -126,6 +131,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("Can choose several permanents and players for one proliferate")
     void canSelectMultiplePermanentsAndPlayersInOneProliferation() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new AtraxaPraetorsVoice());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new AtraxaPraetorsVoice());
@@ -146,6 +152,7 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("The triggered ability still proliferates after Atraxa leaves the battlefield")
     void triggeredAbilityStillProliferatesAfterAtraxaLeavesBattlefield() {
         Permanent atraxa = harness.addToBattlefieldAndReturn(player1, new AtraxaPraetorsVoice());
         gd.playerPoisonCounters.put(player2.getId(), 1);
@@ -163,6 +170,25 @@ class AtraxaPraetorsVoiceTest extends BaseCardTest {
 
         assertThat(gd.playerPoisonCounters.get(player2.getId())).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AtraxaPraetorsVoice.class})
+    @DisplayName("Can choose a permanent that got its first counter after the ability triggered")
+    void choosesAmongCountersPresentOnResolution() {
+        Permanent atraxa = harness.addToBattlefieldAndReturn(player1, new AtraxaPraetorsVoice());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).hasSize(1);
+
+        atraxa.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(atraxa.getId()));
+
+        assertThat(atraxa.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     private void resolveEndStepTrigger() {
