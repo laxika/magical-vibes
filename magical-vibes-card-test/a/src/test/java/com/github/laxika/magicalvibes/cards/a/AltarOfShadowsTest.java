@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.s.Shatter;
+import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AltarOfShadows.class, AlphaMyr.class, Shatter.class})
+@CardUsed({AltarOfShadows.class, AlphaMyr.class, Shatter.class, TrollAscetic.class})
 class AltarOfShadowsTest extends BaseCardTest {
 
     @Test
@@ -109,6 +110,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First main phase adds no mana without charge counters")
     void firstMainPhaseWithoutChargeCountersAddsNoMana() {
         addAltar(player1);
 
@@ -119,6 +121,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Charge counter added in response is counted when the main phase trigger resolves")
     void counterAddedInResponseIsCountedWhenMainPhaseTriggerResolves() {
         Permanent altar = addAltar(player1);
         altar.setCounterCount(CounterType.CHARGE, 2);
@@ -138,6 +141,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No charge counter is added if the target is gone before the ability resolves")
     void illegalTargetPreventsAddingChargeCounter() {
         Permanent altar = addAltar(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
@@ -157,6 +161,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Main phase trigger uses the last known charge counters if Altar of Shadows is destroyed")
     void mainPhaseTriggerUsesLastKnownCountersWhenAltarIsDestroyed() {
         Permanent altar = addAltar(player1);
         altar.setCounterCount(CounterType.CHARGE, 3);
@@ -172,6 +177,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Target creature is still destroyed if Altar of Shadows is destroyed in response")
     void destroyingAltarInResponseDoesNotPreventCreatureDestruction() {
         Permanent altar = addAltar(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
@@ -191,6 +197,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second main phase does not add mana")
     void secondMainPhaseDoesNotAddMana() {
         Permanent altar = addAltar(player1);
         altar.setCounterCount(CounterType.CHARGE, 3);
@@ -201,6 +208,51 @@ class AltarOfShadowsTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+    }
+
+    @Test
+    @CardUsed({AltarOfShadows.class, TrollAscetic.class})
+    @DisplayName("Charge counter is added even if the targeted creature regenerates")
+    void addsChargeCounterWhenTargetRegenerates() {
+        Permanent altar = addAltar(player1);
+        Permanent troll = harness.addToBattlefieldAndReturn(player1, new TrollAscetic());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.activateAbility(player1, 0, null, troll.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Troll Ascetic");
+        assertThat(troll.isTapped()).isTrue();
+        assertThat(gd.regenerationShieldCount(troll.getId())).isZero();
+        assertThat(altar.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AltarOfShadows.class, AlphaMyr.class, Shatter.class})
+    @DisplayName("Main phase trigger counts a charge counter added in response before Altar of Shadows was destroyed")
+    void lastKnownCountersIncludeCounterAddedAfterTriggering() {
+        Permanent altar = addAltar(player1);
+        altar.setCounterCount(CounterType.CHARGE, 2);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
+        advanceToFirstMainPhase(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        assertThat(altar.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
+
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, altar.getId());
+        harness.assertInGraveyard(player1, "Altar of Shadows");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
     }
 
     private Permanent addAltar(Player owner) {
