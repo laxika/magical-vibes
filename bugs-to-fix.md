@@ -8920,3 +8920,43 @@ branches do, and to remove validatePermanentTargetableBySpell, which has no othe
 
 The failing test is AntiMagicAuraTest, "A spell that distributes counters can't target the enchanted creature". It was
 not run when this was written.
+
+---
+
+## 335. Anti-Venom, Horrifying Healer treats simultaneous preventable and unpreventable combat damage as if all of it came from the first source
+
+**Found:** 2026-12-22, card review of SPM 1 (Anti-Venom, Horrifying Healer).
+
+Anti-Venom, Horrifying Healer (SPM 1) says "If damage would be dealt to Anti-Venom, prevent that damage and put that
+many +1/+1 counters on him." All combat damage of a step is dealt simultaneously (CR 510.2), and a prevention effect
+still applies to damage that can't be prevented: it prevents none of that damage, but its additional effects take place
+(CR 615.12). If Anti-Venom is blocked by Grizzly Bears (2 damage) and Excruciator (7 damage that can't be prevented),
+the 2 damage must be prevented, the 7 must be dealt, and he must get 9 +1/+1 counters. He survives as a 14/14 with 7
+damage marked on him.
+
+The engine splits the ability into two steps in DamagePreventionService.buildCreatureDamageSteps:
+OtherCreatureToCounters, a prevention that needs preventable damage, and OtherCreatureToCountersUnpreventable, a
+replacement that needs unpreventable damage. PermanentDamagePreventions.stepRule gives both the WHOLE scope, so each is
+asked once about the combined event. DamageCandidateSource.wholeView presents that event as damage from its first
+portion's source, and DamagePreventionService.preventable then asks damageCantBePreventedFromSource about that one
+source.
+
+With Grizzly Bears first, the prevention step prevents 2 damage and puts 2 counters. The unpreventable step never
+applies, because the first portion's source is still the Bears, so the 7 damage kills a 7/7 Anti-Venom. With Excruciator
+first, the prevention step doesn't apply and the unpreventable step puts 9 counters but leaves all 9 damage to be dealt,
+including the 2 that should be prevented. Either source alone works correctly.
+
+This is separate from the Angel of Suffering entry about simultaneous preventable and unpreventable damage. That one
+concerns damage to a player and the PreventAndMill rule in PlayerDamageFinalReplacements.
+
+The likely fix is to handle the "prevent that damage and put that many counters" wording as one prevention rule with the
+WHOLE_INCLUDING_UNPREVENTABLE scope, as PreventCombatDamageAndExile does. It would put counters for the full amount and
+remove only the preventable damage. The rule must report the damage as prevented without asking whether the first
+source's damage is preventable, since DamageCandidateSource.run already limits the reduction to the preventable
+portions. The "for each 1 damage prevented this way" wording of Vigor and Stormwild Capridor uses the same
+OtherCreatureToCounters step and has the same first-source check, so it should be decided from the event's preventable
+amount as well.
+
+The failing test is AntiVenomHorrifyingHealerTest, "Simultaneous preventable and unpreventable combat damage all adds
+counters, and only the preventable part is prevented". It was not run during the review; the defect was confirmed by
+reading the code.
