@@ -5186,3 +5186,52 @@ player whose upkeep it is, which needs a placer that names the trigger's player.
 
 The failing test is AlexiosDeimosOfKosmosTest, "The player whose upkeep it is puts the counter, so their Vorinclex
 doubles it".
+
+---
+
+## 198. Alex Wilder, Runaway boosts a creature that an opponent cast when it enters under Alex's controller's control
+
+**Found:** 2026-12-22, card review of MSC 677 (Alex Wilder, Runaway).
+
+Alex Wilder, Runaway (MSC 677) says "Whenever Alex Wilder or another creature you control enters, if you cast it from
+anywhere other than your hand, it gets +2/+0 and gains haste until end of turn." The intervening "if" (CR 603.4)
+requires that Alex's controller cast the creature. If an opponent escapes a creature and it enters under Alex's
+controller's control because of Gather Specimens, that player didn't cast it, so the ability must not trigger. The same
+is true of a creature spell taken with Aethersnatch.
+
+The engine triggers it anyway. The filter in the AlexWilderRunaway constructor combines PermanentWasCastPredicate with
+the negation of PermanentCastFromZonePredicate(Zone.HAND). PredicateEvaluationService evaluates the first as
+permanent.isCast() and the second as permanent.wasCastFrom(zone), and neither looks at who cast the spell.
+StackResolutionService.createEnteringPermanent does record the caster with setCastControllerId, and
+StackEntry.getCasterId keeps the original caster when control of the spell changes, but this filter never reads it.
+
+The likely fix is to replace PermanentWasCastPredicate in the card's filter with
+PermanentCastBySourceControllerThisTurnPredicate, which compares the recorded caster with the source's controller and is
+already used this way by Wild Pair.
+
+The failing test is AlexWilderRunawayTest, "An Alex an opponent escaped that enters under your control isn't boosted,
+because you didn't cast it". It has not been run yet.
+
+---
+
+## 199. Alex Wilder, Runaway doesn't trigger for a copy of a creature card its controller cast, because it ignores tokens
+
+**Found:** 2026-12-22, card review of MSC 677 (Alex Wilder, Runaway).
+
+Alex Wilder, Runaway (MSC 677) triggers for any creature its controller controls that enters, if that player cast it
+from anywhere other than their hand. It has no "nontoken" restriction. A copy of a card that an effect lets a player
+cast is created in the zone the object is in and is then really cast (CR 707.12), and a copy of a permanent spell
+becomes a token as it resolves (CR 608.3f). When Garth One-Eye's controller casts the copy of Shivan Dragon, they have
+cast a creature from somewhere other than their hand, so the Dragon must get +2/+0 and haste.
+
+The engine doesn't trigger the ability. The filter in the AlexWilderRunaway constructor includes Triggers.NONTOKEN,
+which rejects the Dragon because StackResolutionService.createEnteringPermanent calls becomeTokenFromCopiedSpell for it.
+The rest of the filter would match: SpellCastingService.stampExileCast marks the spell as a cast copy with exile as its
+source zone, and createEnteringPermanent then sets the permanent as cast.
+
+The likely fix is to remove Triggers.NONTOKEN from the filter. Created tokens and copies of spells that weren't cast
+stay excluded, because createEnteringPermanent sets cast to false for an uncast copy and created tokens are never marked
+as cast.
+
+The failing test is AlexWilderRunawayTest, "A copy of a creature card you cast from exile is boosted even though it
+enters as a token". It has not been run yet.
