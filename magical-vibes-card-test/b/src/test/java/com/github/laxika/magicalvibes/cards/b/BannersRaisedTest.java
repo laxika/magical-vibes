@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -90,6 +91,23 @@ class BannersRaisedTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, original)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, later)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, later)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(ActOfTreason.class)
+    @DisplayName("A creature you gain control of after resolution does not receive the boost")
+    void doesNotBoostCreaturesGainedLater() {
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BannersRaised(), new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.castAndResolveSorcery(player1, 0, stolen.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(original, stolen);
+        assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, stolen)).isEqualTo(2);
     }
 
     @Test
