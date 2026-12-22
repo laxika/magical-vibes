@@ -12411,3 +12411,31 @@ that Arni still triggers for it.
 
 The failing test is in ArniMetalbrowTest: "A Phantasmal Image put onto the battlefield as a copy can attack a
 planeswalker while Arni attacks the player". It has not been run yet.
+
+---
+
+## 459. Arrester's Zeal grants flying to a player who gained control of it during their main phase although an opponent cast it
+
+**Found:** 2026-12-22, card review of RNA 4 (Arrester's Zeal).
+
+Arrester's Zeal (RNA 4, RVR 4) says "Addendum — If you cast this spell during your main phase, that creature gains
+flying until end of turn." "You" on an object refers to its controller (CR 109.5). If an opponent casts Arrester's Zeal
+during your main phase and you gain control of it with Aethersnatch, you control the spell but didn't cast it, so the
+creature must get only +2/+2.
+
+The engine also grants flying. The ArrestersZeal constructor combines new WasCast() with new ControllerMainPhase(). In
+ConditionEvaluationService, the first is true for any spell that isn't a copy and has a source zone, and the second only
+compares the spell's current controller with the active player during a main phase. Neither looks at who cast the spell,
+although StackEntry.gainControl remembers the original caster and StackEntry.getCasterId returns it. Arrester's
+Admonition, Code of Constraint and Sentinel's Mark use the same pair of conditions.
+
+The likely fix is a condition that is true only when the spell was cast, its caster is its current controller, and it
+was cast during that player's main phase. StackEntry already records the last part as castDuringMainPhase for the
+caster, so the CastDuringMainPhase condition could also require the resolving entry's getCasterId to equal its
+controller, and these cards could use it. As written, CastDuringMainPhase doesn't compare the caster with the controller
+either, so cards that use it need the same comparison where their text says "you cast this spell". Switching to new
+WasCast(true) alone would not work, because that form reads the caster only from a permanent and is false for a
+resolving instant. Entry 321 concerns the caster recorded on a permanent and its fix would not change this case.
+
+The failing test is ArrestersZealTest, "Gaining control of an opponent's spell during your main phase does not grant
+flying". It has not been run yet; the defect was confirmed by reading the code.
