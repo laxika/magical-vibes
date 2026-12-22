@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvenEternal.class, PollenbrightDruid.class, DoublingSeason.class})
+@CardUsed({AvenEternal.class, PollenbrightDruid.class, DoublingSeason.class, ArcaneAdaptation.class})
 class AvenEternalTest extends BaseCardTest {
 
     @Test
@@ -128,6 +128,44 @@ class AvenEternalTest extends BaseCardTest {
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .singleElement()
                 .satisfies(created -> assertThat(created.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("Amass still resolves after Aven Eternal leaves the battlefield")
+    void amassesAfterSourceLeaves() {
+        harness.castFromHand(player1, new AvenEternal(), "{2}{U}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.sacrifice(findPermanent(player1, "Aven Eternal"));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aven Eternal");
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .singleElement()
+                .satisfies(army -> {
+                    assertThat(army.getCard().isToken()).isTrue();
+                    assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+                });
+    }
+
+    @Test
+    @DisplayName("Amassing an Army that is already a Zombie doesn't keep it a Zombie once the effect making it one ends")
+    void doesNotGrantZombieToArmyThatIsAlreadyZombie() {
+        Permanent army = harness.addToBattlefieldAndReturn(player1, new PollenbrightDruid());
+        PermanentGrants.subtype(gd, army, CardSubtype.ARMY);
+        Permanent adaptation = harness.addToBattlefieldAndReturn(player1, new ArcaneAdaptation());
+        adaptation.setChosenSubtype(CardSubtype.ZOMBIE);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, army)).contains(CardSubtype.ARMY, CardSubtype.ZOMBIE);
+
+        castAvenEternal();
+        assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+
+        harness.sacrifice(adaptation);
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, army))
+                .contains(CardSubtype.ARMY)
+                .doesNotContain(CardSubtype.ZOMBIE);
     }
 
     private void castAvenEternal() {
