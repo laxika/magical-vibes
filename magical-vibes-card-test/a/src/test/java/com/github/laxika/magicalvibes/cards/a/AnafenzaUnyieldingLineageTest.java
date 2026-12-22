@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnafenzaUnyieldingLineage.class, GrizzlyBears.class})
+@CardUsed({AnafenzaUnyieldingLineage.class, GrizzlyBears.class, ActOfAggression.class, Solemnity.class})
 class AnafenzaUnyieldingLineageTest extends BaseCardTest {
 
     private static final String COUNTERS = "Put 2 +1/+1 counters on this permanent";
@@ -151,6 +154,64 @@ class AnafenzaUnyieldingLineageTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({AnafenzaUnyieldingLineage.class, GrizzlyBears.class, Solemnity.class})
+    @DisplayName("If counters can't be put on Anafenza, a Spirit is created without a choice")
+    void createsSpiritWhenCountersCannotBePlaced() {
+        Permanent anafenza = addAnafenzaAndBear();
+        harness.addToBattlefield(player2, new Solemnity());
+
+        killBear();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(anafenza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(findPermanents(player1, "Spirit")).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({AnafenzaUnyieldingLineage.class, GrizzlyBears.class, ActOfAggression.class})
+    @DisplayName("A player who gained control of Anafenza before endure resolves makes the choice and creates the Spirit")
+    void newControllerEndures() {
+        Permanent anafenza = addAnafenzaAndBear();
+        killBear();
+        assertThat(gd.stack).hasSize(1);
+        castActOfAggression(player2, anafenza);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(anafenza);
+
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, SPIRIT);
+
+        assertThat(findPermanents(player2, "Spirit")).hasSize(1);
+        assertThat(findPermanents(player1, "Spirit")).isEmpty();
+        assertThat(anafenza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({AnafenzaUnyieldingLineage.class, GrizzlyBears.class, ActOfAggression.class})
+    @DisplayName("An opponent's nontoken creature dying under your control triggers Anafenza")
+    void stolenCreatureDeathTriggers() {
+        Permanent anafenza = harness.addToBattlefieldAndReturn(player1, new AnafenzaUnyieldingLineage());
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        castActOfAggression(player1, bear);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
+
+        killBear();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, COUNTERS);
+
+        assertThat(anafenza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    private void castActOfAggression(Player caster, Permanent target) {
+        harness.setHand(caster, List.of(new ActOfAggression()));
+        harness.addMana(caster, ManaColor.RED, 5);
+        harness.castAndResolveInstant(caster, 0, target.getId());
     }
 
     private Permanent addAnafenzaAndBear() {
