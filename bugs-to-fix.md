@@ -8069,3 +8069,26 @@ types as well.
 
 The failing test is AngelicCuratorTest, "Takes combat damage from an artifact creature that has lost the artifact type".
 It was added from reading the code and has not been run locally.
+
+---
+
+## 304. Angelic Intervention puts its +1/+1 counter on the creature before the protection is chosen and granted
+
+**Found:** 2026-12-22, card review of MOM 5 (Angelic Intervention).
+
+Angelic Intervention reads "Target creature or planeswalker you control gains protection from colorless or from the
+color of your choice until end of turn. If it's a creature, put a +1/+1 counter on it." CR 608.2c has the controller of
+a spell follow its instructions in the order written, so the quality is chosen and the protection granted first, and
+only then is the counter put on the creature.
+
+The constructor of AngelicIntervention adds the ConditionalEffect with the PutCountersEffect as the first spell effect
+and GrantProtectionChoiceUntilEndOfTurnEffect.colorOrColorless() as the second. The spell's effects resolve in that
+order, so the counter is already on the creature when GrantProtectionChoiceUntilEndOfTurnEffectHandler.resolve asks for
+the color. The controller makes the choice after the counter has been placed, along with any replacement effect that
+changes how many counters are put, instead of before.
+
+The likely fix is to swap the two addSpellEffect calls in AngelicIntervention so the protection comes first. Gods
+Willing and Shelter already put another effect after the same protection choice. Choosing white must still leave the
+counter placed, because the target's legality is checked only once, as the spell starts to resolve (CR 608.2b).
+
+The failing test is AngelicInterventionTest, "The protection is chosen before the +1/+1 counter is put on the creature".
