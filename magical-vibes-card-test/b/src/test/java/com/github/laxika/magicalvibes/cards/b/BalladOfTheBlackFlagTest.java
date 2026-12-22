@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.EzioBrashNovice;
 import com.github.laxika.magicalvibes.cards.j.JhoirasFamiliar;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,10 +19,28 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalladOfTheBlackFlag.class, JhoirasFamiliar.class, GrizzlyBears.class, EzioBrashNovice.class})
+@CardUsed({BalladOfTheBlackFlag.class, JhoirasFamiliar.class, GrizzlyBears.class, EzioBrashNovice.class,
+        RestInPeace.class})
 class BalladOfTheBlackFlagTest extends BaseCardTest {
 
     @Test
+    @DisplayName("A historic card exiled as it is milled may still be put into its owner's hand")
+    void mayTakeAMilledHistoricCardFromExile() {
+        JhoirasFamiliar historic = new JhoirasFamiliar();
+        harness.addToBattlefield(player2, new RestInPeace());
+        harness.setLibrary(player1, List.of(historic, new GrizzlyBears(), new GrizzlyBears()));
+        addSagaWithLore(0);
+
+        advanceToNextChapter();
+        chooseOfferedCards(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(historic);
+        assertThat(gd.findExiledCard(historic.getId())).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Chapter I mills three cards and may put a historic one into its controller's hand")
     void chapterIMillsThreeAndMayReturnAHistoricCard() {
         JhoirasFamiliar historic = new JhoirasFamiliar();
         GrizzlyBears firstNonHistoric = new GrizzlyBears();
@@ -40,6 +60,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II mills three cards and may put a historic one into its controller's hand")
     void chapterIIMillsThreeAndMayReturnAHistoricCard() {
         harness.setLibrary(player1, List.of(
                 new JhoirasFamiliar(), new GrizzlyBears(), new GrizzlyBears()));
@@ -55,6 +76,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III mills three cards and may put a historic one into its controller's hand")
     void chapterIIIMillsThreeAndMayReturnAHistoricCard() {
         harness.setLibrary(player1, List.of(
                 new JhoirasFamiliar(), new GrizzlyBears(), new GrizzlyBears()));
@@ -70,6 +92,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("After chapter IV the Saga is sacrificed and historic spells cost {2} less")
     void chapterIVReducesHistoricSpellsUntilEndOfTurn() {
         addSagaWithLore(3);
 
@@ -83,6 +106,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter IV doesn't reduce the cost of nonhistoric spells")
     void chapterIVDoesNotReduceNonHistoricSpells() {
         addSagaWithLore(3);
         advanceToNextChapter();
@@ -95,6 +119,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I triggers when the cast Saga enters")
     void enteringTheBattlefieldTriggersChapterI() {
         JhoirasFamiliar historic = new JhoirasFamiliar();
         GrizzlyBears first = new GrizzlyBears();
@@ -112,6 +137,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller may leave the milled historic card in the graveyard")
     void mayDeclineReturningAHistoricCard() {
         JhoirasFamiliar historic = new JhoirasFamiliar();
         harness.setLibrary(player1, List.of(historic, new GrizzlyBears(), new GrizzlyBears()));
@@ -126,6 +152,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only one of several milled historic cards is put into hand, and any of them may be chosen")
     void mayChooseALaterHistoricCardButReturnsOnlyOne() {
         JhoirasFamiliar artifact = new JhoirasFamiliar();
         EzioBrashNovice legendary = new EzioBrashNovice();
@@ -142,6 +169,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A milled nonlegendary Saga is historic and may be put into hand")
     void mayReturnANonlegendarySaga() {
         BalladOfTheBlackFlag milledSaga = new BalladOfTheBlackFlag();
         harness.setLibrary(player1, List.of(milledSaga, new GrizzlyBears(), new GrizzlyBears()));
@@ -155,6 +183,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A historic card that was already in the graveyard can't be chosen")
     void cannotReturnAHistoricCardAlreadyInTheGraveyard() {
         JhoirasFamiliar oldCard = new JhoirasFamiliar();
         gd.playerGraveyards.get(player1.getId()).add(oldCard);
@@ -169,6 +198,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of fewer than three cards is milled entirely and its historic card may be taken")
     void millsAllRemainingCardsWhenLibraryHasFewerThanThree() {
         JhoirasFamiliar historic = new JhoirasFamiliar();
         harness.setLibrary(player1, List.of(historic));
@@ -183,6 +213,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library nothing is milled and no choice is asked")
     void emptyLibraryDoesNotRequireAChoice() {
         harness.setLibrary(player1, List.of());
         addSagaWithLore(0);
@@ -195,6 +226,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter IV reduces every historic spell that turn, but only its generic mana")
     void chapterIVReducesMultipleSpellsWithoutReducingColoredMana() {
         addSagaWithLore(3);
         advanceToNextChapter();
@@ -216,6 +248,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter IV doesn't reduce an opponent's historic spells")
     void chapterIVDoesNotReduceOpponentsSpells() {
         addSagaWithLore(3);
         advanceToNextChapter();
@@ -229,6 +262,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter IV's cost reduction ends with the turn")
     void chapterIVReductionExpiresAfterTheTurn() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
