@@ -4681,3 +4681,65 @@ lookup, the graveyard stay comparison, the owner and the card added to the libra
 
 The failing test is AlabasterDragonTest, "A Clone that died as a copy of Alabaster Dragon is shuffled into its owner's
 library". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 180. A colored cost increase isn't charged when a spell is cast for an alternative cost without mana or without paying its mana cost
+
+**Found:** 2026-12-22, card review of INV 1 (Alabaster Leech).
+
+Alabaster Leech says "White spells you cast cost {W} more to cast." Cost increases that affect a spell also apply to an
+alternative cost paid for it (CR 118.9d), and the total cost is the mana cost or alternative cost plus all cost
+increases (CR 601.2f). Abolish cast by discarding a Plains card while its caster controls Alabaster Leech therefore
+costs the discard and {W}.
+
+The engine charges nothing but the discard. For an alternative cost without a mana component, SpellCastingService
+validates and pays through payFreeCastManaPortion, with the amount from
+CastingCostService.handAlternativeCostWithoutManaIncrease. That amount comes from getTotalCostChange, which counts
+generic mana only: IncreaseSpellCostEffectHandler.modifyCost returns 0 for an increase given as a mana cost, and the
+colored part is reported only by coloredManaCostIncrease, which only applyColoredManaCostReductions reads.
+payFreeCastManaPortion never calls that method and returns at once when the generic amount is zero and there is no mana
+suffix. A generic increase such as Sphere of Resistance's is charged correctly on the same route.
+
+The same omission affects the granted discard and collect evidence alternative costs,
+SpellCastingService.canPayFreeCastCostIncreases, and the life and energy branches of payAlternativeCostSelection, which
+apply colored increases only when the spell has other additional mana costs. The matching affordability checks in
+CastingCostService (canPayAlternateHandCastFrom, canPayHandAlternativeCost and affordableSelection) also test only
+generic mana. Every card with a colored increase is affected, such as Sapphire Leech and Derelor. This was found by
+reading the code; the test has not been run.
+
+The likely fix is to build the cost in payFreeCastManaPortion, and in those life and energy branches, by passing {0}
+plus the mana suffix through applyColoredManaCostReductions, to return early only when the resulting cost is also empty,
+and to use the same total in the affordability checks.
+
+The failing test is in AlabasterLeechTest: "The additional {W} is paid on top of an alternative cost that has no mana".
+
+---
+
+## 181. A colored cost increase is charged on a morph card cast face down because it is judged by the face-up card
+
+**Found:** 2026-12-22, card review of INV 1 (Alabaster Leech).
+
+Alabaster Leech says "White spells you cast cost {W} more to cast." A card cast with morph is turned face down before it
+is put onto the stack, and only effects that would apply to an object with the face-down characteristics apply to
+casting it (CR 708.4, 702.37c). A face-down spell is colorless, so Daru Healer cast face down by a player who controls
+Alabaster Leech costs {3}.
+
+The engine charges {3}{W}. When SpellCastingService validates and pays the morph cost, it passes the real white card to
+CastingCostService.applyColoredManaCostReductions. That method builds its CostModificationContext from the card it is
+given, so CardColorPredicate sees a white spell and IncreaseSpellCostEffectHandler.coloredManaCostIncrease adds {W}. The
+generic part is already right: getCastCostModifierForFaceDownSpell uses
+CastingPermissionService.faceDownSpellCharacteristics, which is why Gloom's {3} isn't charged on a face-down white card.
+
+The same call with the face-up card is made in CastingCostService.canPayAlternateHandCastFrom, so a player with exactly
+three mana isn't offered the cast, in the face-down branch of CastLegality.libraryTopRouteAffordable, and in
+SpellCastingService.computeSpellManaPaymentInternal for face-down casts from other zones. Colored cost reductions go
+through the same method and are judged by the wrong characteristics too. This was found by reading the code; the test
+has not been run.
+
+The likely fix is to give applyColoredManaCostReductions the face-down characteristics whenever the spell is cast face
+down, for example with a castFaceDown parameter that substitutes faceDownSpellCharacteristics as
+getCastCostModifierFromCurrentState does, and to pass it from each of those callers.
+
+The failing test is in AlabasterLeechTest: "A white morph card cast face down is a colorless spell, so it doesn't cost
+{W} more".
