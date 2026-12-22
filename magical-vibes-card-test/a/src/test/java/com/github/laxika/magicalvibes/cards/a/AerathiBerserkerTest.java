@@ -101,6 +101,23 @@ class AerathiBerserkerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rampage gives no penalty when the only blocker leaves before it resolves")
+    void onlyBlockerReturnedBeforeResolutionGivesNoPenalty() {
+        harness.setHand(player1, List.of(new Boomerang()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        Permanent berserker = addBerserkerAndDeclareBlockers(1, false);
+
+        assertThat(gd.stack).hasSize(1);
+        Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
+        harness.castAndResolveInstant(player1, 0, blocker.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, berserker)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, berserker)).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("Removing a blocker after rampage resolves does not change its bonus")
     void blockerReturnedAfterResolutionDoesNotReduceBonus() {
         harness.setHand(player1, List.of(new Boomerang()));
