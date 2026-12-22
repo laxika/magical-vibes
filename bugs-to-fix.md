@@ -2482,3 +2482,30 @@ source's timestamp with later removals when the keywords are merged.
 
 The failing test is AerialEngineerTest, "A later effect that removes flying leaves only the +2/+0 while an artifact is
 controlled". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 100. Exiling a mutated creature with Aerial Extortionist, Soul Partition or Extraordinary Journey lets its owner cast only one of its cards
+
+**Found:** 2026-12-22, card review of NCC 11 (Aerial Extortionist).
+
+Aerial Extortionist reads "exile up to one target nonland permanent. For as long as that card remains exiled, its owner
+may cast it." When a merged permanent leaves the battlefield, each of its components is put into the appropriate zone
+(CR 731.3), and an effect that can find the new object the permanent became finds all of those objects and takes the
+same actions on each of them (CR 731.3c). The owner of an exiled mutated creature must therefore be allowed to cast
+every card that represented it.
+
+ExileTargetPermanentMayPlayWithOpponentTaxEffectHandler.resolve builds its list of exiled cards from
+Permanent.getMeldComponentCards, and when that is empty it uses only Permanent.getOriginalCard. A creature merged by
+mutate keeps its components in getMutatedComponentCards instead, so the handler sees only the original host card.
+PermanentRemovalService.removePermanentToExile does exile every component, because it uses cardsLeavingBattlefield, but
+only the host card then receives the exile play permission. The remaining cards stay in exile and can't be cast. Every
+card using this effect is affected, including Soul Partition and Extraordinary Journey, and for those with an opponent
+tax the tax is likewise recorded only for the host card.
+
+The likely fix is to take the list from target.cardsLeavingBattlefield() before the permanent is removed. That method
+already covers mutated, melded and ordinary permanents, and the existing loop would then grant the permission for each
+card.
+
+The failing test is AerialExtortionistTest, "When it exiles a mutated creature, its owner may cast each of the cards
+that represented it".
