@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BoundByMoonsilver;
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.s.SoulsFire;
 import com.github.laxika.magicalvibes.cards.t.TokTokVolcanoBorn;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AkkiLavarunner.class, TokTokVolcanoBorn.class, GrizzlyBears.class, SoulsFire.class,
-        BoundByMoonsilver.class})
+        BoundByMoonsilver.class, Clone.class})
 class AkkiLavarunnerTest extends BaseCardTest {
 
     @Test
@@ -75,6 +76,43 @@ class AkkiLavarunnerTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         assertThat(akki.isTransformed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Once flipped, its own later damage to a player is increased by 1")
+    void flippedCreatureUsesFlippedAbilities() {
+        Permanent akki = addCreatureReady(player1, new AkkiLavarunner());
+        harness.setHand(player1, List.of(new SoulsFire()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, List.of(akki.getId(), player2.getId()));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        declareAttackers(List.of(0));
+        resolveCombat(player1);
+
+        // 1 damage as Akki Lavarunner, then 2 plus 1 as Tok-Tok, Volcano Born.
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
+    }
+
+    @Test
+    @DisplayName("A Clone that copied it flips after dealing damage to an opponent")
+    void cloneOfAkkiFlips() {
+        Permanent akki = addCreatureReady(player2, new AkkiLavarunner());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, akki.getId());
+        Permanent clone = findPermanent(player1, "Akki Lavarunner");
+
+        harness.setHand(player1, List.of(new SoulsFire()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, List.of(clone.getId(), player2.getId()));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
+        assertThat(clone.getCard().getName()).isEqualTo("Tok-Tok, Volcano Born");
     }
 
     @Test

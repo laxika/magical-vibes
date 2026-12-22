@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.a.AkkiLavarunner;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TokTokVolcanoBorn.class, AkkiLavarunner.class, AvatarOfMight.class,
-        GrizzlyBears.class, LightningBolt.class, RagingGoblin.class, Humble.class})
+        GrizzlyBears.class, LightningBolt.class, RagingGoblin.class, Humble.class, Clone.class})
 class TokTokVolcanoBornTest extends BaseCardTest {
 
     /** Puts a flipped Akki Lavarunner (i.e. Tok-Tok) onto {@code player}'s battlefield. */
@@ -158,6 +159,20 @@ class TokTokVolcanoBornTest extends BaseCardTest {
         resolveCombat();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
+    }
+
+    @Test
+    @DisplayName("A Clone copying Tok-Tok enters unflipped, as Akki Lavarunner")
+    void cloneOfTokTokIsUnflipped() {
+        Permanent tokTok = addTokTok(player2);
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, tokTok.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getName())
+                .containsExactly("Akki Lavarunner");
     }
 
     @Test
