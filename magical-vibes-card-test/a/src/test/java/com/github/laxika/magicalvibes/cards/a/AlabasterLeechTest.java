@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DaruHealer;
 import com.github.laxika.magicalvibes.cards.m.MetathranZombie;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.h.HornedCheetah;
 import com.github.laxika.magicalvibes.cards.h.Humble;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.t.TripNoose;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,8 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlabasterLeech.class, ArdentSoldier.class, HolyDay.class, HornedCheetah.class,
-        MetathranZombie.class})
+@CardUsed({AlabasterLeech.class, Abolish.class, ArdentSoldier.class, DaruHealer.class, HolyDay.class,
+        HornedCheetah.class, Humble.class, MetathranZombie.class, Plains.class, TripNoose.class})
 class AlabasterLeechTest extends BaseCardTest {
 
     @Nested
@@ -112,6 +115,37 @@ class AlabasterLeechTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The additional {W} is paid on top of an alternative cost that has no mana")
+    @CardUsed({AlabasterLeech.class, Abolish.class, Plains.class, TripNoose.class})
+    void taxAppliesToAlternativeCostWithoutMana() {
+        harness.addToBattlefield(player1, new AlabasterLeech());
+        var target = harness.addToBattlefieldAndReturn(player2, new TripNoose());
+        harness.setHand(player1, List.of(new Abolish(), new Plains()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstantWithAlternateDiscards(player1, 0, target.getId(), 1, List.of());
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertInGraveyard(player1, "Plains");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A white morph card cast face down is a colorless spell, so it doesn't cost {W} more")
+    @CardUsed({AlabasterLeech.class, DaruHealer.class})
+    void faceDownWhiteCardIsNotTaxed() {
+        harness.addToBattlefield(player1, new AlabasterLeech());
+        harness.setHand(player1, List.of(new DaruHealer()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithMorph(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Alabaster Leech does not tax its own casting")
     void leechDoesNotTaxItsOwnCastingBeforeEnteringBattlefield() {
         harness.castFromHand(player1, new AlabasterLeech(), "{W}");
 
@@ -120,6 +154,7 @@ class AlabasterLeechTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Alabaster Leech adds its own {W} to a white spell's cost")
     void multipleLeechesEachAddWhiteManaToTheCost() {
         harness.addToBattlefield(player1, new AlabasterLeech());
         harness.addToBattlefield(player1, new AlabasterLeech());
@@ -131,6 +166,7 @@ class AlabasterLeechTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Alabaster Leech in the graveyard does not tax white spells")
     void leechInGraveyardDoesNotIncreaseCosts() {
         gd.playerGraveyards.get(player1.getId()).add(new AlabasterLeech());
 
@@ -141,6 +177,7 @@ class AlabasterLeechTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Alabaster Leech that has lost all abilities does not tax white spells")
     @CardUsed({AlabasterLeech.class, HolyDay.class, Humble.class})
     void losingAllAbilitiesStopsTheWhiteSpellTax() {
         var leech = harness.addToBattlefieldAndReturn(player1, new AlabasterLeech());
