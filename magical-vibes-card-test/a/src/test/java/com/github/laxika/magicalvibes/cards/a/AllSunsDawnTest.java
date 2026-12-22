@@ -1,16 +1,21 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CelestialDawn;
 import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
 import com.github.laxika.magicalvibes.cards.f.FeedbackBolt;
 import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.n.NayaCharm;
 import com.github.laxika.magicalvibes.cards.n.NightsWhisper;
 import com.github.laxika.magicalvibes.cards.s.SerumVisions;
+import com.github.laxika.magicalvibes.cards.s.SilentGravestone;
 import com.github.laxika.magicalvibes.cards.t.TelJiladJustice;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AllSunsDawn.class, AuriokChampion.class, SerumVisions.class, NightsWhisper.class,
         FeedbackBolt.class, TelJiladJustice.class, NayaCharm.class, EngineeredExplosives.class,
-        MycosynthLattice.class})
+        MycosynthLattice.class, CelestialDawn.class, SilentGravestone.class, Twincast.class})
 class AllSunsDawnTest extends BaseCardTest {
 
     private void addMana() {
@@ -182,5 +187,91 @@ class AllSunsDawnTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(allSunsDawn);
         assertThat(gd.getPlayerExiledCards(player1.getId()).stream().map(Card::getId))
                 .doesNotContain(allSunsDawn.getId());
+    }
+
+    @Test
+    @DisplayName("A card targeted as the blue card isn't returned if it has become white, but the white card is")
+    void doesNotReturnATargetThatIsNoLongerTheColorItWasChosenAs() {
+        Card whiteCard = new AuriokChampion();
+        Card blueCard = new SerumVisions();
+        Card allSunsDawn = new AllSunsDawn();
+        harness.setGraveyard(player1, List.of(whiteCard, blueCard));
+        harness.setHand(player1, List.of(allSunsDawn));
+        addMana();
+
+        harness.castSorcery(player1, 0, List.of(whiteCard.getId(), blueCard.getId()));
+        harness.enterBattlefieldAndReturn(player1, new CelestialDawn());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(whiteCard);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(blueCard);
+        assertThat(gd.getPlayerExiledCards(player1.getId()).stream().map(Card::getId))
+                .contains(allSunsDawn.getId());
+    }
+
+    @Test
+    @DisplayName("Doesn't resolve or exile itself if its only target left the graveyard and came back")
+    void doesNotResolveWhenItsOnlyTargetLeftTheGraveyardAndCameBack() {
+        Card whiteCard = new AuriokChampion();
+        Card allSunsDawn = new AllSunsDawn();
+        harness.setGraveyard(player1, List.of(whiteCard));
+        harness.setHand(player1, List.of(allSunsDawn));
+        addMana();
+
+        harness.castSorcery(player1, 0, List.of(whiteCard.getId()));
+        gd.markGraveyardExit(whiteCard.getId());
+        gd.markGraveyardEntry(whiteCard);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .containsExactlyInAnyOrder(whiteCard, allSunsDawn);
+        assertThat(gd.getPlayerExiledCards(player1.getId()).stream().map(Card::getId))
+                .doesNotContain(allSunsDawn.getId());
+    }
+
+    @Test
+    @DisplayName("Doesn't resolve if cards in graveyards can't be targeted anymore")
+    void doesNotResolveWhenGraveyardCardsCanNoLongerBeTargeted() {
+        Card whiteCard = new AuriokChampion();
+        Card allSunsDawn = new AllSunsDawn();
+        harness.setGraveyard(player1, List.of(whiteCard));
+        harness.setHand(player1, List.of(allSunsDawn));
+        addMana();
+
+        harness.castSorcery(player1, 0, List.of(whiteCard.getId()));
+        harness.enterBattlefieldAndReturn(player2, new SilentGravestone());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .containsExactlyInAnyOrder(whiteCard, allSunsDawn);
+        assertThat(gd.getPlayerExiledCards(player1.getId()).stream().map(Card::getId))
+                .doesNotContain(allSunsDawn.getId());
+    }
+
+    @Test
+    @DisplayName("A copy's white target can be changed only to another white card")
+    void copyCanOnlyChooseANewTargetOfTheSameColor() {
+        Card whiteCard = new AuriokChampion();
+        Card otherWhiteCard = new AuriokChampion();
+        Card blueCard = new SerumVisions();
+        Card colorlessCard = new EngineeredExplosives();
+        Card allSunsDawn = new AllSunsDawn();
+        harness.setGraveyard(player1, List.of(whiteCard, otherWhiteCard, blueCard, colorlessCard));
+        harness.setHand(player1, List.of(allSunsDawn, new Twincast()));
+        addMana();
+
+        harness.castSorcery(player1, 0, List.of(whiteCard.getId()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, allSunsDawn.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validIds())
+                .contains(otherWhiteCard.getId())
+                .doesNotContain(blueCard.getId(), colorlessCard.getId());
     }
 }
