@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DurkwoodBoars;
+import com.github.laxika.magicalvibes.cards.e.EldraziDisplacer;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,10 +19,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
-@CardUsed({Arboria.class, DurkwoodBoars.class})
+@CardUsed({Arboria.class, DurkwoodBoars.class, EldraziDisplacer.class, Forest.class})
 class ArboriaTest extends BaseCardTest {
 
     @Test
@@ -161,6 +165,64 @@ class ArboriaTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttackers(List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
+    }
+
+    @Test
+    @DisplayName("A player who only played a land during their last turn can be attacked")
+    void canAttackPlayerWhoPlayedLandDuringLastTurn() {
+        harness.addToBattlefield(player1, new Arboria());
+        Permanent attacker = addCreatureReady(player1, new DurkwoodBoars());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Forest()));
+        harness.playLand(player2, 0);
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+
+        declareAttackers(List.of(1));
+
+        assertThat(attacker.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A player who returned an opponent's creature to the battlefield under its owner's control can be attacked")
+    void returningOpponentsCreatureUnderOwnersControlQualifies() {
+        harness.addToBattlefield(player1, new Arboria());
+        Permanent attacker = addCreatureReady(player1, new DurkwoodBoars());
+        Permanent flickered = addCreatureReady(player1, new DurkwoodBoars());
+        addCreatureReady(player2, new EldraziDisplacer());
+        activateDisplacerDuringPlayer2sTurn(player2, 0, flickered);
+        assertThat(findPermanents(player1, "Durkwood Boars")).hasSize(2).doesNotContain(flickered);
+        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+
+        declareAttackers(List.of(1));
+
+        assertThat(attacker.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A player whose creature an opponent returned to the battlefield during their last turn can't be attacked")
+    void opponentReturningPlayersCreatureDoesNotQualify() {
+        harness.addToBattlefield(player1, new Arboria());
+        addCreatureReady(player1, new DurkwoodBoars());
+        addCreatureReady(player1, new EldraziDisplacer());
+        Permanent flickered = addCreatureReady(player2, new DurkwoodBoars());
+        activateDisplacerDuringPlayer2sTurn(player1, 2, flickered);
+        assertThat(findPermanents(player2, "Durkwood Boars")).hasSize(1).doesNotContain(flickered);
+        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+
+        assertThatThrownBy(() -> declareAttackers(List.of(1)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
+    private void activateDisplacerDuringPlayer2sTurn(Player activator, int displacerIndex, Permanent target) {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(activator, ManaColor.COLORLESS, 3);
+        harness.activateAbility(activator, displacerIndex, null, target.getId());
+        harness.passBothPriorities();
     }
 
     private void beginAttack(Player attacker) {
