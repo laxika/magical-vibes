@@ -8615,3 +8615,31 @@ kind of mistake in the discard code.
 
 The failing test is in AnnulTest: "Counters a creature spell that Encroaching Mycosynth makes an artifact". It was not
 run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 324. Choosing several cards to return from your graveyard to your hand makes them leave one at a time, so "one or more cards leave your graveyard" abilities trigger more than once
+
+**Found:** 2026-12-22, card review of LCI 90 (Another Chance).
+
+Another Chance (LCI 90) reads "Return up to two creature cards from your graveyard to your hand." That is one action
+taken on several objects, so the cards are returned simultaneously (CR 608.2f). An ability triggers only once each time
+its trigger event occurs (CR 603.2c), so Attuned Hunter's "Whenever one or more cards leave your graveyard during your
+turn" must trigger once. The official ruling on Chalk Outline (2024-02-02) says the same: if multiple creature cards
+leave your graveyard at the same time, its ability triggers only once.
+
+The engine returns the cards one at a time. ReturnCardsFromControllerGraveyardToHandEffectHandler.resolve queues a
+PendingGraveyardReturnChoice and calls GraveyardReturnSupport.beginNextGraveyardReturnFromQueue, which opens no
+graveyard-leave batch. After each answer, GraveyardChoiceHandlerService removes the chosen card from the graveyard and
+puts it into the hand at once, before the next choice is offered. RulesEventLog.emit closes a batch of its own for each
+move made outside an open batch, so a TriggerOptions.ONE_OR_MORE ability sees two events and triggers twice. The same
+handler's automatic path, used for a mandatory return when no choice is needed, does wrap its moves in
+beginGraveyardLeaveBatch and endGraveyardLeaveBatch, so only the path with choices is wrong. Other cards that use
+ReturnCardsFromControllerGraveyardToHandEffect with a choice of several cards share the defect.
+
+The likely fix is for the handler to call GraveyardReturnSupport.beginGraveyardReturnQueueAsOneEvent instead, as
+ReturnUpToOneCardOfEachManaValueFromGraveyardToHandEffectHandler already does for Seasons Past. That keeps one batch
+open until the queue runs out.
+
+The failing test is in AnotherChanceTest: "Two returned cards leave the graveyard as one event, so a "one or more cards"
+ability triggers once (CR 603.2c)". It has not been run; the defect was confirmed by reading the code.
