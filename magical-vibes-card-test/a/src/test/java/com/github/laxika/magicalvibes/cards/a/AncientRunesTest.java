@@ -1,12 +1,17 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BottleGnomes;
+import com.github.laxika.magicalvibes.cards.d.Disenchant;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@CardUsed({AncientRunes.class, BottleGnomes.class})
+import java.util.List;
+
+@CardUsed({AncientRunes.class, BottleGnomes.class, Disenchant.class})
 class AncientRunesTest extends BaseCardTest {
 
     @Test
@@ -88,6 +93,26 @@ class AncientRunesTest extends BaseCardTest {
 
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("An upkeep trigger still deals damage after Ancient Runes is destroyed in response")
+    void triggerResolvesAfterRunesLeavesBattlefield() {
+        Permanent runes = harness.addToBattlefieldAndReturn(player1, new AncientRunes());
+        harness.addToBattlefield(player2, new BottleGnomes());
+        harness.addToBattlefield(player2, new BottleGnomes());
+
+        advanceToUpkeep(player2);
+        harness.setHand(player2, List.of(new Disenchant()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player2, 0, runes.getId());
+        harness.assertInGraveyard(player1, "Ancient Runes");
+        harness.assertLife(player2, 20);
+        harness.passBothPriorities(); // resolve trigger
+
+        harness.assertLife(player2, 18);
+        harness.assertLife(player1, 20);
     }
 
     @Test
