@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.d.DeepFreeze;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BackstreetBruiser.class, GrizzlyBears.class, Island.class})
+@CardUsed({BackstreetBruiser.class, DeepFreeze.class, GrizzlyBears.class, Island.class})
 class BackstreetBruiserTest extends BaseCardTest {
 
     @Test
@@ -114,6 +116,24 @@ class BackstreetBruiserTest extends BaseCardTest {
         Permanent bruiser = addReadyBruiser();
         bruiser.setSummoningSick(true);
         bruiser.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+        beginAttackers();
+
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+        assertThat(bruiser.isAttacking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cannot attack when it has defender from Deep Freeze but lost its own attack permission")
+    void losingAbilitiesRemovesAttackPermission() {
+        Permanent bruiser = addReadyBruiser();
+        bruiser.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        addReadyCreature(player2);
+        Permanent deepFreeze = harness.addToBattlefieldAndReturn(player2, new DeepFreeze());
+        deepFreeze.setAttachedTo(bruiser.getId());
+        assertThat(gqs.hasKeyword(gd, bruiser, Keyword.DEFENDER)).isTrue();
 
         beginAttackers();
 
