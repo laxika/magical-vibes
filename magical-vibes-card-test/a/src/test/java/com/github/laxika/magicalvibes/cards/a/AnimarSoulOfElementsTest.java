@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
+import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AnimarSoulOfElements.class, GrizzlyBears.class, Divination.class,
-        SwordsToPlowshares.class, DoomBlade.class})
+        SwordsToPlowshares.class, DoomBlade.class, Counterspell.class, ZoeticCavern.class})
 class AnimarSoulOfElementsTest extends BaseCardTest {
 
     @Test
@@ -90,6 +92,48 @@ class AnimarSoulOfElementsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Animar still gets its counter when the creature spell is countered in response")
+    void gainsCounterEvenIfCreatureSpellIsCountered() {
+        Permanent animar = harness.addToBattlefieldAndReturn(player1, new AnimarSoulOfElements());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(animar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        harness.passBothPriorities();
+
+        assertThat(animar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A land card cast face down is a creature spell, so it costs less and gives Animar a counter")
+    void faceDownLandCardIsACreatureSpell() {
+        Permanent animar = harness.addToBattlefieldAndReturn(player1, new AnimarSoulOfElements());
+        animar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.setHand(player1, List.of(new ZoeticCavern()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castCreatureWithMorph(player1, 0);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+
+        assertThat(animar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("The cost reduction doesn't reduce the colored part of a creature spell's cost")
     void reductionDoesNotPayColoredMana() {
         Permanent animar = harness.addToBattlefieldAndReturn(player1, new AnimarSoulOfElements());
         animar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 10);
@@ -101,6 +145,7 @@ class AnimarSoulOfElementsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter a creature spell would give Animar doesn't reduce that spell's own cost")
     void newCounterCannotDiscountTheSpellThatTriggersIt() {
         Permanent animar = harness.addToBattlefieldAndReturn(player1, new AnimarSoulOfElements());
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -112,6 +157,7 @@ class AnimarSoulOfElementsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that enters without being cast doesn't give Animar a counter")
     void enteringWithoutBeingCastDoesNotTriggerAnimar() {
         Permanent animar = harness.addToBattlefieldAndReturn(player1, new AnimarSoulOfElements());
 
@@ -122,6 +168,7 @@ class AnimarSoulOfElementsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Animar neither reduces your creature spells nor gets counters from them")
     void opponentsAnimarDoesNotReduceOrTriggerForYourCreature() {
         Permanent animar = harness.addToBattlefieldAndReturn(player2, new AnimarSoulOfElements());
         animar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -141,6 +188,7 @@ class AnimarSoulOfElementsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a noncreature spell doesn't give Animar a counter")
     void castingNoncreatureSpellDoesNotAddCounter() {
         Permanent animar = harness.addToBattlefieldAndReturn(player1, new AnimarSoulOfElements());
         harness.setHand(player1, List.of(new Divination()));
@@ -153,6 +201,7 @@ class AnimarSoulOfElementsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting Animar itself doesn't trigger its own ability")
     void animarDoesNotTriggerForItsOwnCasting() {
         harness.setHand(player1, List.of(new AnimarSoulOfElements()));
         harness.addMana(player1, ManaColor.GREEN, 1);
