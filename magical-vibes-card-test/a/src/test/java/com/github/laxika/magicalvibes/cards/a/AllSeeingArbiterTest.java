@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.Censor;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Murder;
+import com.github.laxika.magicalvibes.cards.o.ObscuraInterceptor;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -18,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AllSeeingArbiter.class, Censor.class, Forest.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AllSeeingArbiter.class, Censor.class, FireIce.class, Forest.class, GrizzlyBears.class, Murder.class,
+        ObscuraInterceptor.class, Shock.class})
 class AllSeeingArbiterTest extends BaseCardTest {
 
     @Test
@@ -189,5 +193,69 @@ class AllSeeingArbiterTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({AllSeeingArbiter.class, FireIce.class, Forest.class, ObscuraInterceptor.class})
+    @DisplayName("A split card in the graveyard has only the total mana value of both halves")
+    void splitCardCountsItsCombinedManaValueOnce() {
+        addCreatureReady(player1, new AllSeeingArbiter());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AllSeeingArbiter());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setGraveyard(player1, List.of(new FireIce(), new ObscuraInterceptor()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        // Forest is 0; Fire // Ice and Obscura Interceptor are both 4.
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AllSeeingArbiter.class, Forest.class, Murder.class})
+    @DisplayName("The discard trigger still resolves after its source dies, counting the source in the graveyard")
+    void discardTriggerResolvesAfterSourceDies() {
+        Permanent source = addCreatureReady(player1, new AllSeeingArbiter());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AllSeeingArbiter());
+        harness.setHand(player1, List.of(new Murder()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 1);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, source.getId());
+
+        harness.assertInGraveyard(player1, "All-Seeing Arbiter");
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
+
+        harness.passBothPriorities();
+
+        // Forest is 0, Murder is 3 and All-Seeing Arbiter is 6.
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({AllSeeingArbiter.class, Forest.class})
+    @DisplayName("The discard trigger is removed when no opponent controls a creature")
+    void discardTriggerWithoutLegalTargetIsRemoved() {
+        harness.setHand(player1, List.of(new AllSeeingArbiter()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "All-Seeing Arbiter"))).isEqualTo(5);
     }
 }
