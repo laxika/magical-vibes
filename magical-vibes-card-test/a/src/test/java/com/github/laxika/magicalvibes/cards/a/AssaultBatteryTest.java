@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CrimsonAcolyte;
 import com.github.laxika.magicalvibes.cards.d.Desert;
 import com.github.laxika.magicalvibes.cards.d.Dodecapod;
 import com.github.laxika.magicalvibes.cards.h.Hydroblast;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfInnistrad;
 import com.github.laxika.magicalvibes.cards.j.JaceThePerfectedMind;
 import com.github.laxika.magicalvibes.cards.r.RevivingVapors;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,8 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AssaultBattery.class, Desert.class, Dodecapod.class, InvasionOfInnistrad.class,
-        JaceThePerfectedMind.class, Hydroblast.class, RevivingVapors.class})
+@CardUsed({AssaultBattery.class, CrimsonAcolyte.class, Desert.class, Dodecapod.class, InvasionOfInnistrad.class,
+        JaceThePerfectedMind.class, Hydroblast.class, RevivingVapors.class, Twincast.class})
 class AssaultBatteryTest extends BaseCardTest {
 
     @Test
@@ -174,6 +176,67 @@ class AssaultBatteryTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Hydroblast");
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A copy of Battery is also Battery and gives its own controller an Elephant")
+    void copyOfBatteryIsBattery() {
+        AssaultBattery spell = new AssaultBattery();
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castModalSorcery(player1, 0, 1, List.of());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, spell.getId());
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().isCopy()).isTrue();
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Battery");
+
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Elephant");
+        harness.assertNotOnBattlefield(player1, "Elephant");
+
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Elephant");
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Assault cannot target a creature with protection from red")
+    void assaultCannotTargetProtectionFromRed() {
+        Permanent acolyte = harness.addToBattlefieldAndReturn(player2, new CrimsonAcolyte());
+        harness.setHand(player1, List.of(new AssaultBattery()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0, acolyte.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection from red");
+    }
+
+    @Test
+    @DisplayName("Assault doesn't resolve when its target gains protection from red, and the whole card goes to the graveyard")
+    void assaultDoesNotResolveAgainstIllegalTarget() {
+        harness.addToBattlefield(player2, new CrimsonAcolyte());
+        Permanent dodecapod = harness.addToBattlefieldAndReturn(player2, new Dodecapod());
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.setHand(player1, List.of(new AssaultBattery()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castSorcery(player1, 0, 0, dodecapod.getId());
+        harness.passPriority(player1);
+        harness.activateAbility(player2, 0, 0, null, dodecapod.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(dodecapod.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Assault // Battery");
+        harness.assertNotOnBattlefield(player1, "Elephant");
     }
 
     @Test
