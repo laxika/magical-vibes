@@ -8220,3 +8220,34 @@ does, judging the attachments before the creature is removed in the last known i
 
 The failing test is AnimalFriendTest, "Counts an attached artifact that Bludgeon Brawl made an Equipment". It has not
 been run yet.
+
+---
+
+## 310. Casting a card as an Omen ignores every additional cost its caster announces, so a casualty granted by Anhelo, the Painter can't be paid for it
+
+**Found:** 2026-12-22, card review of NCC 1 (Anhelo, the Painter).
+
+Anhelo, the Painter (NCC 1) gives the first instant or sorcery spell its controller casts each turn casualty 2. CR
+721.3b says that while on the stack as an Omen, a spell has only its alternative characteristics, so Coil and Catch, the
+instant Omen of Marang River Regent (TDM 51), is an instant spell and has casualty 2 when it is the first one cast that
+turn. CR 702.153a makes casualty an optional additional cost, announced and paid under CR 601.2b and 601.2f-h, with a
+triggered ability that copies the spell when that cost was paid.
+
+SpellCastingService.beginsAnotherRoute sends an Omen cast to castOmenOrPlot and then playOmenCard, passing only the card
+index, X and the targets of the CastRequest. The request's cost payments are never read or validated on that path.
+playOmenCard pays the mana cost with paySpellManaCost and puts the spell on the stack without calling payTotalCost or
+payCasualty. The creature named for casualty is therefore not sacrificed, no copy ability triggers, and the player gets
+no error. The Omen is still recorded as an instant or sorcery cast this turn, so the next such spell doesn't get
+casualty either. Other optional help and costs that the normal cast pipeline handles, such as convoke creatures and
+granted conspire, are dropped in the same way because playOmenCard passes an empty convoke list and reads nothing else
+from the request.
+
+The likely fix is to cast an Omen through the same pipeline as an Adventure, with the alternative face as the spell
+being cast and the entry marked as cast with Omen, so that additional and keyword costs are offered, validated and paid
+like those of any other spell. A smaller fix would be to pass the whole request to playOmenCard and have it validate and
+pay the costs listed by CastCosts.imposedAndKeywordCosts for the Omen face. The casualty copy count is stored under the
+id of the card given to payCasualty and is read back in SpellEvents under the id of the card given to finishSpellCast,
+which is the physical card here, so the two ids must agree.
+
+The failing test is AnheloThePainterTest, "The casualty of the first instant or sorcery can be paid when it is cast as
+an Omen". It was not run during the review; the defect was confirmed by reading the code.
