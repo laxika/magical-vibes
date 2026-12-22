@@ -10489,3 +10489,32 @@ Equipment from being returned to hand as part of the same exchange.
 
 The failing test is ArcanumThingsTest, "An Equipment attached by Equipment swap triggers its becomes-attached ability
 (CR 701.12e)". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 391. Modular doesn't let the target's controller choose the order of the replacement effects that change how many counters are put
+
+**Found:** 2026-12-22, card review of DST 96 (Arcbound Fiend).
+
+Arcbound Fiend (DST 96) has modular 3. When it dies, its controller may put a +1/+1 counter on target artifact creature
+for each +1/+1 counter on it (CR 702.43a). When two or more replacement effects would modify that placement, CR 616.1
+has the affected permanent's controller choose one to apply, and CR 616.1f repeats the process for the rest. Hardened
+Scales puts that many plus one, and Corpsejack Menace puts twice that many. If Arcbound Fiend dies with three +1/+1
+counters, applying Hardened Scales first gives 8 counters and applying Corpsejack Menace first gives 7.
+
+The engine never asks. PutCounterOnTargetForEachDyingSourceCounterEffectHandler.resolve calls
+PermanentCounterSupport.placeCounterOnPermanent directly, which calls GameQueryService.replaceCounters. That method
+applies the replacements from counterReplacementsFor in the order the permanents are on the battlefield, so if
+Corpsejack Menace is listed first the target always gets 7 counters. Every card using
+PutCounterOnTargetForEachDyingSourceCounterEffect is affected, which includes the other modular cards, Soulstinger and
+Grief Tyrant. The documented entries about moved counters, doubled counters, proliferate and energy describe the same
+missing choice in other code paths, and none of them goes through this handler.
+
+The likely fix is for the handler to collect the replacements with counterReplacementsFor, passing the placing player
+and the effect's modular flag so that Zabaz, the Glimmerwasp is included, and to ask the target's controller when
+counterReplacementOrderMatters says the order changes the result. The chosen total is then placed with
+placeCounterOnPermanentAfterReplacements. ChoiceContext.CounterReplacementOrder is tied to PutCountersEffect today, so
+it has to be generalized for this.
+
+The failing test is in ArcboundFiendTest: "The target's controller chooses the order of Corpsejack Menace and Hardened
+Scales for modular's counters".
