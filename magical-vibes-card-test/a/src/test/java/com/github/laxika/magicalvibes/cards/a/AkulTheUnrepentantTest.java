@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BloodArtist;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -18,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkulTheUnrepentant.class, GrizzlyBears.class, BloodArtist.class, Plains.class})
+@CardUsed({AkulTheUnrepentant.class, GrizzlyBears.class, BloodArtist.class, Murder.class, Plains.class})
 class AkulTheUnrepentantTest extends BaseCardTest {
 
     @Test
@@ -195,6 +197,86 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         }
         harness.assertLife(player1, 23);
         harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Only creature cards in a mixed hand can be chosen, and the others stay in hand")
+    void onlyCreatureCardsInMixedHandCanBeChosen() {
+        Permanent source = addSourceWithOtherCreatures(3);
+        Plains land = new Plains();
+        harness.setHand(player1, List.of(land, new BloodArtist()));
+        prepareSorcerySpeed(player1);
+
+        activateAndPayThreeOtherCreatures(source);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).validIndices())
+                .containsExactly(1);
+        harness.handleCardChosen(player1, 1);
+
+        harness.assertOnBattlefield(player1, "Blood Artist");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
+    }
+
+    @Test
+    @DisplayName("Akul and noncreature permanents are not offered for the sacrifice")
+    void sourceAndNoncreaturesAreNotOfferedForSacrifice() {
+        Permanent source = addSourceWithOtherCreatures(4);
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
+        prepareSorcerySpeed(player1);
+
+        harness.activateAbility(player1, permanentIndex(source), 0, null, null);
+
+        PendingInteraction.PermanentChoice choice =
+                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validPermanentIds())
+                .hasSize(4)
+                .doesNotContain(source.getId(), land.getId());
+    }
+
+    @Test
+    @DisplayName("Cannot activate in the main phase while a spell is on the stack")
+    void cannotActivateWithSpellOnStack() {
+        Permanent source = addSourceWithOtherCreatures(3);
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Murder()));
+        prepareSorcerySpeed(player1);
+        addMurderMana();
+        harness.castInstant(player1, 0, opponentCreature.getId());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, permanentIndex(source), 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("sorcery speed");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("The ability still puts a creature onto the battlefield if Akul is destroyed in response")
+    void abilityResolvesAfterSourceIsDestroyed() {
+        Permanent source = addSourceWithOtherCreatures(3);
+        harness.setHand(player1, List.of(new GrizzlyBears(), new Murder()));
+        prepareSorcerySpeed(player1);
+        addMurderMana();
+
+        activateAndPayThreeOtherCreatures(source);
+        harness.castInstant(player1, 1, source.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Akul the Unrepentant");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    private void addMurderMana() {
+        harness.addMana(player1, ManaColor.BLACK, 3);
     }
 
     private Permanent addSourceWithOtherCreatures(int count) {
