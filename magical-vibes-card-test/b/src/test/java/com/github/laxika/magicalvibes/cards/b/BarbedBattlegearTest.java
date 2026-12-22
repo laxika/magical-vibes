@@ -154,6 +154,42 @@ class BarbedBattlegearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equipping a damaged creature kills it when its damage reaches the reduced toughness")
+    void equippingDamagedCreatureKillsIt() {
+        Permanent gear = addGearReady(player1);
+        Permanent creature = addReadyCreature(player1);
+        creature.setMarkedDamage(1);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.activateAbility(player1, 0, null, creature.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Carapace Forger");
+        harness.assertOnBattlefield(player1, "Barbed Battlegear");
+        assertThat(gear.isAttached()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Battlegear stays on its creature when the new equip target changes controller before resolution")
+    void staysAttachedWhenNewTargetChangesController() {
+        Permanent gear = addGearReady(player1);
+        Permanent equipped = addReadyCreature(player1);
+        Permanent target = addReadyCreature(player1);
+        gear.setAttachedTo(equipped.getId());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(target);
+        gd.playerBattlefields.get(player2.getId()).add(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gear.getAttachedTo()).isEqualTo(equipped.getId());
+        assertThat(gqs.getEffectivePower(gd, equipped)).isEqualTo(6);
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Equip cannot target an opponent's creature")
     void cannotEquipOpponentsCreature() {
         Permanent gear = addGearReady(player1);
