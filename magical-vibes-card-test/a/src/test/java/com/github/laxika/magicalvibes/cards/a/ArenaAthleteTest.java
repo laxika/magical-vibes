@@ -2,9 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
+import com.github.laxika.magicalvibes.cards.d.DragonMantle;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.NessianCourser;
+import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TitansStrength;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArenaAthlete.class, GrizzlyBears.class, Shock.class, TitansStrength.class})
+@CardUsed({ArenaAthlete.class, DragonMantle.class, GrizzlyBears.class, NessianCourser.class, SeedsOfStrength.class,
+        Shock.class, TitansStrength.class})
 class ArenaAthleteTest extends BaseCardTest {
 
     @Test
@@ -152,6 +157,94 @@ class ArenaAthleteTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.hasFloatingEffectOnPermanent(blocker.getId(), CantBlockEffect.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The chosen creature can't be declared as a blocker, but another creature can")
+    void chosenCreatureCannotBeDeclaredAsBlocker() {
+        Permanent athlete = addCreatureReady(player1, new ArenaAthlete());
+        addCreatureReady(player1, new NessianCourser());
+        Permanent chosen = addCreatureReady(player2, new NessianCourser());
+        Permanent other = addCreatureReady(player2, new NessianCourser());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, athlete.getId());
+        harness.handlePermanentChosen(player1, chosen.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Arena Athlete");
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(chosen.isBlocking()).isFalse();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(1, 0))));
+        assertThat(other.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Resolving heroic after blocks doesn't remove the blocker from combat or unblock the attacker")
+    void heroicAfterBlocksDoesNotUndoBlock() {
+        addCreatureReady(player1, new NessianCourser());
+        Permanent athlete = addCreatureReady(player1, new ArenaAthlete());
+        Permanent blocker = addCreatureReady(player2, new NessianCourser());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new Shock()));
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+            harness.addMana(player1, ManaColor.RED, 1);
+            harness.castInstant(player1, 0, athlete.getId());
+            harness.handlePermanentChosen(player1, blocker.getId());
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+        });
+
+        assertThat(gd.hasFloatingEffectOnPermanent(blocker.getId(), CantBlockEffect.class)).isTrue();
+        assertThat(blocker.isBlocking()).isTrue();
+
+        resolveCombat();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Nessian Courser");
+        harness.assertInGraveyard(player2, "Nessian Courser");
+    }
+
+    @Test
+    @DisplayName("Casting an Aura spell that targets Arena Athlete triggers heroic, which resolves before the Aura")
+    void auraSpellTriggersHeroic() {
+        Permanent athlete = harness.addToBattlefieldAndReturn(player1, new ArenaAthlete());
+        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new NessianCourser());
+        harness.setHand(player1, List.of(new DragonMantle()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castEnchantment(player1, 0, athlete.getId());
+        harness.handlePermanentChosen(player1, blocker.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.hasFloatingEffectOnPermanent(blocker.getId(), CantBlockEffect.class)).isTrue();
+        harness.assertNotOnBattlefield(player1, "Dragon Mantle");
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A spell that targets Arena Athlete three times triggers heroic only once")
+    void spellTargetingAthleteSeveralTimesTriggersOnce() {
+        Permanent athlete = harness.addToBattlefieldAndReturn(player1, new ArenaAthlete());
+        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new NessianCourser());
+        harness.setHand(player1, List.of(new SeedsOfStrength()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player1, 0, List.of(athlete.getId(), athlete.getId(), athlete.getId()));
+        harness.handlePermanentChosen(player1, blocker.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).hasSize(2);
     }
 
     @Test
