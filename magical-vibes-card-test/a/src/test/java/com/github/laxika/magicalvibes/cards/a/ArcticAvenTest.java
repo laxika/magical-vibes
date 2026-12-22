@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.e.EvilPresence;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.m.MagicalHack;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -158,5 +160,62 @@ class ArcticAvenTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, source, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, other, Keyword.LIFELINK)).isFalse();
         assertThat(source.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Loses the boost when its controller's only Plains becomes a Swamp")
+    @CardUsed({EvilPresence.class})
+    void losesBoostWhenPlainsBecomesSwamp() {
+        Permanent aven = harness.addToBattlefieldAndReturn(player1, new ArcticAven());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+        assertThat(gqs.getEffectivePower(gd, aven)).isEqualTo(3);
+        harness.setHand(player1, List.of(new EvilPresence()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castEnchantment(player1, 0, plains.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, aven)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, aven)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("After a control change the boost depends on the new controller's Plains")
+    @CardUsed({ActOfTreason.class})
+    void boostFollowsNewController() {
+        Permanent aven = addCreatureReady(player2, new ArcticAven());
+        harness.addToBattlefield(player2, new Plains());
+        assertThat(gqs.getEffectivePower(gd, aven)).isEqualTo(3);
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castSorcery(player1, 0, aven.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, aven)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, aven)).isEqualTo(1);
+
+        harness.addToBattlefield(player1, new Plains());
+
+        assertThat(gqs.getEffectivePower(gd, aven)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, aven)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Changing Plains to Island in its text makes the boost depend on controlling an Island")
+    @CardUsed({MagicalHack.class})
+    void textChangeRewritesLandTypeOfBoostCondition() {
+        Permanent aven = harness.addToBattlefieldAndReturn(player1, new ArcticAven());
+        harness.addToBattlefield(player1, new Island());
+        assertThat(gqs.getEffectivePower(gd, aven)).isEqualTo(2);
+        harness.setHand(player1, List.of(new MagicalHack()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, aven.getId());
+        harness.handleListChoice(player1, "PLAINS");
+        harness.handleListChoice(player1, "ISLAND");
+
+        assertThat(gqs.getEffectivePower(gd, aven)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, aven)).isEqualTo(2);
     }
 }
