@@ -13366,3 +13366,80 @@ separate exile effects, for a creature and a land, and needs a step that covers 
 
 The failing test is AshesToAshesTest, "Both creatures are exiled simultaneously, so Dour Port-Mage targeted first sees
 the other leave". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 493. Ashes of the Fallen doesn't give the chosen creature type to a graveyard card that is a creature card only because of an effect, such as Grist
+
+**Found:** 2026-12-22, card review of SOK 152 (Ashes of the Fallen).
+
+Ashes of the Fallen (SOK 152) says "Each creature card in your graveyard has the chosen creature type in addition to its
+other types." Grist, the Hunger Tide is a 1/1 Insect creature in addition to its other types as long as it isn't on the
+battlefield, and its rulings confirm that anything affecting a creature card in another zone can affect it. With Elf
+chosen, Grist in the graveyard is an Elf card, so Elvish Eulogist should count it.
+
+The engine doesn't give Grist the type. GameQueryService.computeGrantedGraveyardSubtypesForOwnedCreatureCard returns an
+empty list when card.hasType(CardType.CREATURE) is false, and
+GrantChosenSubtypeToOwnGraveyardCreatureCardsEffect.appliesTo makes the same check. Both read only the card's own type
+line. They miss the type from BecomeCreatureOutsideBattlefieldEffect, perpetual card types and graveyard card
+animations. The callers, cardHasSubtype and getCardSubtypes, already use GameQueryService.cardHasType, which counts all
+of those.
+
+The likely fix is to use cardHasType(card, CardType.CREATURE, gameData, ownerId) in
+computeGrantedGraveyardSubtypesForOwnedCreatureCard and to drop the printed type check from the effect's appliesTo,
+because the method has already made it. The entries about Aid the Fallen and craft describe the same kind of mistake in
+other code, and fixing those doesn't fix this one.
+
+The failing test is AshesOfTheFallenTest, "Grist in your graveyard is a creature card, so it has the chosen creature
+type". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 494. A Conspiracy that entered after Ashes of the Fallen doesn't replace the creature type Ashes gives to creature cards in the graveyard
+
+**Found:** 2026-12-22, card review of SOK 152 (Ashes of the Fallen).
+
+Ashes of the Fallen (SOK 152) adds the chosen creature type to creature cards in its controller's graveyard. Conspiracy
+makes creature cards its controller owns outside the battlefield the type chosen for it, which replaces their other
+creature types (CR 205.1a). Both are type-changing effects in layer 4 (CR 613.1d) and neither depends on the other (CR
+613.8a), so they apply in timestamp order (CR 613.7), and each has the timestamp of its permanent (CR 613.7a). If Ashes
+enters first with Elf chosen and Conspiracy enters later with Samurai chosen, creature cards in the graveyard are only
+Samurai.
+
+The engine makes them both Samurai and Elf. GameQueryService.getCardSubtypes removes the creature types when a
+Conspiracy is present and adds the result of computeGrantedSubtypesForOwnedCreatureCard, which does sort its sources by
+timestamp. It then adds everything from computeGrantedGraveyardSubtypesForOwnedCreatureCard without comparing
+timestamps. cardHasSubtype uses getCardSubtypes when such an override exists, so graveyard counts, targets and other
+card predicates see the extra type. The opposite order, with Conspiracy first, gives the right result.
+
+The likely fix is to include GraveyardSubtypeGrantingEffect sources in the timestamp-ordered loop of
+computeGrantedSubtypesForOwnedCreatureCard when the card is in its owner's graveyard, so that a later overriding grant
+removes the type. The separate method could then go, and GameViewProjectionFactory, which also calls it, would need the
+combined result.
+
+The failing test is AshesOfTheFallenTest, "A Conspiracy that entered later replaces the type given by Ashes of the
+Fallen". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 495. A face-down Ashes of the Fallen still gives the chosen creature type to creature cards in its controller's graveyard
+
+**Found:** 2026-12-22, card review of SOK 152 (Ashes of the Fallen).
+
+A face-down permanent has no characteristics other than those listed by the effect that turned it face down (CR 708.2),
+and by default it is a 2/2 creature with no text (CR 708.2a). If Ashes of the Fallen (SOK 152) has become a creature and
+an effect such as Ixidron's then turns it face down, it no longer has its static ability, and creature cards in its
+controller's graveyard lose the chosen type.
+
+The engine keeps applying the ability. GameQueryService.computeGrantedGraveyardSubtypesForOwnedCreatureCard reads the
+static effects of permanent.getCard() for every permanent on the battlefield and never checks isFaceDown. The chosen
+type stays stored on the permanent, so the grant still works. The sibling methods
+computeGrantedSubtypesForOwnedCreatureCard and computeGrantedGraveyardAbilitiesForOwnedCard both skip face-down
+permanents.
+
+The likely fix is to skip face-down permanents in that loop. A check for lost abilities should not be added with it:
+this is a type-changing effect in layer 4 (CR 613.1d), so an effect that removes the abilities of Ashes in layer 6 comes
+too late to stop it.
+
+The failing test is AshesOfTheFallenTest, "A face-down Ashes of the Fallen has no abilities, so it gives no creature
+type". It was not run during the review; the defect was confirmed by reading the code.
