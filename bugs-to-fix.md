@@ -11978,3 +11978,80 @@ does, or the granted ability should be marked as ward.
 
 The failing test is in ArmguardFamiliarTest: "The equipped creature's ward doesn't trigger after an effect made it lose
 ward". It was added from reading the code and has not been run yet.
+
+---
+
+## 443. Arming Gala doesn't give itself the perpetual +1/+1 while it is a creature
+
+**Found:** 2026-12-22, card review of YSNC 16 (Arming Gala).
+
+Arming Gala (YSNC 16) says "At the beginning of your end step, creatures you control and creature cards in your hand,
+library, and graveyard perpetually get +1/+1." The wording is not "other creatures you control", so the enchantment
+itself is included if it is a creature as the ability resolves (CR 109.2, 611.2c). With Opalescence on the battlefield
+it is a creature with base power and toughness 5/5 (CR 613.4b), and after its ability resolves it must be 6/6.
+
+The engine leaves it 5/5. The ArmingGala constructor uses
+PerpetuallyBoostOtherControlledCreaturesAndCardsInHandAndLibraryEffect, which was written for Stalwart Speartail's
+"other Dinosaurs you control". PerpetuallyBoostOtherControlledCreaturesAndCardsInHandAndLibraryEffectHandler.resolve
+skips the permanent whose id equals the ability's source permanent id, and the effect has no way to include it.
+
+The likely fix is to let the effect say whether the source is excluded, or to replace the "other" in its name with a
+subject such as Subjects.creaturesYouControl() or Subjects.otherCreaturesYouControl(), and to have Arming Gala include
+the source while Stalwart Speartail keeps excluding it. The same handler also tests the creature type on the permanent's
+card, which is reported as a separate defect. Both must be fixed before an animated Arming Gala is boosted.
+
+The failing test is ArmingGalaTest, "Arming Gala boosts itself while it is a creature". It was not run during the
+review; the defect was confirmed by reading the code.
+
+---
+
+## 444. Arming Gala's perpetual boost skips permanents that are creatures only because of another effect
+
+**Found:** 2026-12-22, card review of YSNC 16 (Arming Gala).
+
+Arming Gala (YSNC 16) perpetually gives +1/+1 to "creatures you control". That means every permanent its controller
+controls that is a creature on the battlefield (CR 109.2), including one that a type-changing effect made a creature in
+layer 4 (CR 613.1d). With Opalescence on the battlefield, Future Sight is a 5/5 creature and must become 6/6. Animated
+lands and artifacts and crewed Vehicles must be boosted in the same way.
+
+The engine gives these permanents nothing.
+PerpetuallyBoostOtherControlledCreaturesAndCardsInHandAndLibraryEffectHandler.resolve first checks
+GameQueryService.isCreature, which is correct, but then also requires the effect's card filter to match
+permanent.getCard(). Arming Gala passes CardTypePredicate(CardType.CREATURE) as that filter, and
+PredicateEvaluationService evaluates it with GameQueryService.cardHasType on the card, which is not a creature card. The
+handler's fallback, hasEffectiveSubtypeOnBattlefield, uses the permanent's layered characteristics only for a
+CardSubtypePredicate, so it doesn't help a card type filter.
+
+The likely fix is to test battlefield permanents with a permanent predicate that reads their current characteristics,
+and to use the card filter only for cards in the hand and library. For Arming Gala the isCreature check is then enough
+on the battlefield, and for Stalwart Speartail the predicate is the effective Dinosaur subtype.
+
+The failing test is ArmingGalaTest, "Boosts a noncreature permanent that another effect has made a creature". It was not
+run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 445. A perpetual +1/+1 given to a creature that is a copy is lost when it leaves the battlefield or stops being a copy
+
+**Found:** 2026-12-22, card review of YSNC 16 (Arming Gala).
+
+Arming Gala (YSNC 16) perpetually gives +1/+1 to creatures you control. A perpetual change belongs to the physical card
+and stays with it in every zone. If a Clone that entered as a copy of Grizzly Bears gets the boost and is then returned
+to its owner's hand, the Clone card must still have +1/+1. When it is cast again and its controller declines to copy
+anything, it must enter as a 1/1 and survive.
+
+The engine forgets the boost, so that Clone enters as a 0/0 and dies. PermanentCopierService.applyCloneCopy gives the
+copying permanent a newly created Card with its own id, while the physical card stays in Permanent.getOriginalCard().
+PerpetuallyBoostOtherControlledCreaturesAndCardsInHandAndLibraryEffectHandler.resolve passes permanent.getCard() to
+PerpetualCardPowerToughnessSupport.remember, so the modifier is stored under the id of the temporary copied card and is
+never found again once that card is gone. Stalwart Speartail uses the same handler.
+PerpetuallyBoostTargetCreatureEffectHandler.resolve also passes target.getCard() and has the same defect.
+
+The likely fix is to store the modifier under permanent.getOriginalCard() in both handlers. The keyword and triggered
+ability grants, such as PerpetuallyGrantKeywordToMatchingCardsEffectHandler, already do this. GameQueryService already
+adds the modifier of the original card to a permanent that is a copy, so the boost would still apply on the battlefield.
+The other callers of PerpetualCardPowerToughnessSupport.remember that pass a permanent's current card should be checked
+as well.
+
+The failing test is ArmingGalaTest, "A Clone boosted while it is a copy keeps the boost after it is returned to hand and
+cast again". It was not run during the review; the defect was confirmed by reading the code.
