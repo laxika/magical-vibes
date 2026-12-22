@@ -14936,3 +14936,75 @@ the X of an additional or kicker cost.
 
 The failing test is AvacynsJudgmentTest, "Cast for its mana cost, it can't divide more than 2 damage by announcing an
 X". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 550. Avalanche of Sector 7 triggers when an opponent activates an ability of an artifact they don't control
+
+**Found:** 2026-12-22, card review of FIC 53 (Avalanche of Sector 7).
+
+Avalanche of Sector 7 (FIC 53) says "Whenever an opponent activates an ability of an artifact they control, Avalanche of
+Sector 7 deals 1 damage to that player." The opponent must control the artifact. Normally only an object's controller
+can activate its abilities, but an object can say otherwise (CR 602.2), as Armageddon Clock does with "Any player may
+activate this ability". An opponent activating the Clock of Avalanche's controller must not trigger Avalanche.
+
+The engine triggers it. The AvalancheOfSector7 constructor uses Triggers.opponentActivatesAbility().withSource(new
+PermanentIsArtifactPredicate()), which checks only that the activating player is an opponent and that the source is an
+artifact. SpellTriggers.activationTriggers has no check that the activating player controls the activated permanent.
+Because the damage goes to the controller of the triggering permanent, Avalanche's own controller is dealt the damage.
+
+The likely fix is to let the trigger require that the activating player controls the activated permanent, by comparing
+activatingPlayerId with activatedPermanentControllerId of SpellEvent.Activated. That value is recorded before the costs
+are paid, so it is also right for an artifact sacrificed to pay for its own ability.
+
+The failing test is AvalancheOfSector7Test, "An opponent activating an ability of an artifact they don't control deals
+no damage". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 551. Avalanche of Sector 7 damages the artifact's current controller instead of the opponent who activated its ability
+
+**Found:** 2026-12-22, card review of FIC 53 (Avalanche of Sector 7).
+
+Avalanche of Sector 7 (FIC 53) deals 1 damage to "that player", the opponent who activated the ability. A later change
+of the artifact's controller doesn't change who that player is. If an opponent activates Rod of Ruin and Avalanche's
+controller responds to the trigger by taking the Rod with Word of Seizing, the opponent must still be dealt the damage.
+
+The engine deals it to the player who controls the artifact as the trigger resolves, here Avalanche's own controller.
+The AvalancheOfSector7 constructor uses DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), 1).
+SubjectResolutionService.controllerOf returns the permanent's current controller while it is on the battlefield and uses
+the controller recorded by the trigger only once the permanent has left.
+
+The likely fix is to use Subjects.targetPlayer(), as Burning-Tree Shaman and Flamescroll Celebrant do.
+SpellTriggers.activationRecord already stamps the activating player on the entry as the non-targeting "that player" of
+an "an opponent activates" trigger.
+
+The failing test is AvalancheOfSector7Test, "The opponent who activated the ability is dealt the damage after losing
+control of the artifact". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 552. Tapping a land for the mana of its basic land type doesn't trigger "whenever a player activates an ability" abilities
+
+**Found:** 2026-12-22, card review of FIC 53 (Avalanche of Sector 7).
+
+A land with a basic land type has the intrinsic ability "{T}: Add [mana symbol]" (CR 305.6). It is an activated mana
+ability (CR 605.1a), so tapping the land for mana activates an ability of that land. Avalanche of Sector 7 (FIC 53)
+triggers whenever an opponent activates an ability of an artifact they control, with no exception for mana abilities.
+When Liquimetal Coating has made an opponent's Mountain an artifact and that player taps it for mana, Avalanche must
+deal 1 damage to them.
+
+The engine doesn't trigger it. AbilityActivationService.tapPermanent sends a permanent without a basic land type or an
+overridden land type to activateAbilityInternalImpl, which ends in ActivatedAbilityExecutionService and calls
+SpellEvents.activated. For a land with intrinsic or overridden basic land mana, tapPermanent taps the land and adds the
+mana itself. It emits SpellEvent.ManaAbilityResolved and the tap events but never calls SpellEvents.activated, so
+SpellTriggers.activated never sees the activation. Any other ability that triggers on activated abilities including mana
+abilities misses these lands in the same way.
+
+The likely fix is to call SpellEvents.activated in that branch of tapPermanent once the costs are paid, with the land's
+intrinsic mana ability, the entry it would have been on the stack and manaAbility set to true. The resulting triggers
+should be moved to pendingManaAbilityTriggers and included in the deferred triggers recorded for the revertable mana
+activation, so that undoing the tap also removes them.
+
+The failing test is AvalancheOfSector7Test, "An opponent tapping an artifact Mountain for mana is dealt damage". It was
+written from reading the code and had not been run when this was reported.
