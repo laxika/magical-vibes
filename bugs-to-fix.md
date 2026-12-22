@@ -5551,3 +5551,31 @@ Registering the returns before the removals and removing the source last would h
 
 The failing test is AlignedHedronNetworkTest, "A network that is a creature with power 5 exiles itself and every exiled
 card returns immediately". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 212. Casting a split card, as one half or fused, counts as casting a modal spell
+
+**Found:** 2026-12-22, card review of DGM 121 (Alive // Well).
+
+A spell is modal only if it has two or more options in a bulleted list preceded by instructions to choose a number of
+them (CR 700.2). Choosing which half of a split card to cast is a separate choice made before the card is put onto the
+stack (CR 709.3), and so is choosing to cast both halves with fuse (CR 702.102a). Neither half of Alive // Well (DGM
+121) has modes, so casting Alive, Well or the fused spell must not trigger Riku of Many Paths's "Whenever you cast a
+modal spell".
+
+The card class represents the halves and the fused spell as options of a ChooseOneEffect. The choices step of
+SpellCastingService computes wasModal and modalModeCount from any caster's ChooseOneEffect, without excluding split
+cards. SpellCastingService.stampCast then calls StackEntry.setModalModeCount(1). StackEntryIsModalSpellPredicate,
+evaluated in PredicateEvaluationService and TargetLegalityService, only checks that this count is not null, so Riku
+triggers and its controller may choose a mode. Every instant or sorcery split card whose halves are ChooseOneEffect
+options is affected.
+
+Entry 176 describes the same stamp for modal double-faced cards, but the check it proposes, CastAnnouncer.selectsFace,
+is false for a split card, so that fix alone would leave this defect in place. The likely fix is for stampCast to also
+leave the mode count unset when SplitCards.isSplitCard is true for the card being cast, ideally in one shared check with
+entry 176. The choices step already excludes both kinds of card in this way when it decides whether a spell cast from
+outside the game may gain an additional mode. The unwrapping and validation that use wasModal can stay as they are.
+
+The failing tests are in AliveWellTest: "Casting one half is not casting a modal spell" and "Casting both halves fused
+is not casting a modal spell". They have not been run yet.
