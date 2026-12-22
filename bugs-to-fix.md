@@ -16261,3 +16261,37 @@ find it once it has become a new object (CR 400.7).
 
 The failing test is BackFromTheBrinkTest, "The token is created even if the exiled card leaves exile in response". It
 was written from reading the code and had not been run when this was reported.
+
+---
+
+## 597. A spell that returns exactly X target cards from a graveyard to the battlefield opens an unanswerable target choice while cards in graveyards can't be targeted
+
+**Found:** 2026-12-23, card review of OTC 18 (Back in Town).
+
+Back in Town (OTC 18) says "Return X target outlaw creature cards from your graveyard to the battlefield." The player
+must announce an appropriate object for each target the spell requires (CR 601.2c), and a cast that can't comply with a
+step is illegal and is reversed (CR 601.2). With Ground Seal or Silent Gravestone on the battlefield no card in a
+graveyard can be targeted, so the spell can be cast only with X = 0. A cast with X of 1 or more must be refused.
+
+The engine accepts the cast when the graveyard has enough matching cards. The X-scaled
+ReturnTargetCardsFromGraveyardToBattlefieldEffect check in SpellCastingService.checkTargetLegality counts the matching
+cards without asking GameQueryService.canGraveyardCardsBeTargeted. SpellCastingService.handCastGraveyardTargets then
+calls GraveyardTargetingService.handleExactNGraveyardSpellTargeting, which reads the graveyard through
+targetableGraveyard. That returns null under the restriction, so the method begins a MultiGraveyardChoice with no valid
+cards and a minimum of X. GraveyardChoiceHandlerService.handleMultipleCardsChosen rejects an empty answer because
+exactly X cards are required, and rejects any card because none is valid. The player can only get out by cancelling the
+cast. CastAnnouncer.xTargetCardCap has the same unchecked count, so the step by step cast also offers values of X that
+have no legal targets.
+
+Other spells that use the X-scaled form of this effect, such as Return to the Ranks, go through the same code. Entry 136
+covers the separate branch for "up to" counts, where the cast is legal with no targets and is silently dropped. Its
+proposed fix doesn't touch the X-scaled checks.
+
+The likely fix is to count only targetable cards in the X-scaled check and in xTargetCardCap, treating the count as zero
+when canGraveyardCardsBeTargeted returns false. The existing targetableGraveyardCardCount helper with
+requireGraveyardTargets, already used for this effect in the SpellCastingService method that begins a graveyard target
+choice from a list of effects, does this. Having handleExactNGraveyardSpellTargeting throw when it finds fewer
+candidates than targets would protect every caller.
+
+The failing test is BackInTownTest, "Can't be cast with X=1 while cards in graveyards can't be targeted". It was not run
+during the review; the defect was confirmed by reading the code.
