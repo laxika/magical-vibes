@@ -2,10 +2,15 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
+import com.github.laxika.magicalvibes.cards.q.QuantumRiddler;
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -13,10 +18,83 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlmsCollector.class, Forest.class, DressDown.class, Abundance.class})
+@CardUsed({AlmsCollector.class, Forest.class, DressDown.class, Abundance.class, Divination.class,
+        ThoughtReflection.class, QuantumRiddler.class})
 class AlmsCollectorTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Cast with flash in response to Divination, it replaces that spell's two-card draw")
+    void flashedInResponseReplacesDivinationDraw() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new AlmsCollector()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castFromHand(player2, new Divination(), "{2}{U}");
+        harness.passPriority(player2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Thought Reflection doubles the drawer's replaced draw without Alms Collector applying again")
+    void doublerAppliesAfterCollectorWithoutCollectorReapplying() {
+        harness.addToBattlefield(player1, new AlmsCollector());
+        harness.addToBattlefield(player2, new ThoughtReflection());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCards(gd, player2.getId(), 2));
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Replaces the two-card draw that an opponent's Thought Reflection makes of a single draw")
+    void replacesTwoCardDrawMadeByThoughtReflection() {
+        harness.addToBattlefield(player1, new AlmsCollector());
+        harness.addToBattlefield(player2, new ThoughtReflection());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Quantum Riddler does not apply again to the draw left after Alms Collector replaces its two-card draw")
+    void quantumRiddlerDoesNotReapplyAfterCollector() {
+        harness.addToBattlefield(player1, new AlmsCollector());
+        harness.addToBattlefield(player2, new QuantumRiddler());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Does not replace draws after losing its abilities")
     void doesNotReplaceDrawAfterLosingAbilities() {
         harness.addToBattlefield(player1, new AlmsCollector());
         harness.addToBattlefield(player2, new DressDown());
@@ -32,6 +110,7 @@ class AlmsCollectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The active player draws first when they control Alms Collector")
     void drawsInActivePlayerOrderWhenCollectorControllerIsActive() {
         harness.forceActivePlayer(player1);
         harness.addToBattlefield(player1, new AlmsCollector());
@@ -50,6 +129,7 @@ class AlmsCollectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two separate single-card draws are not replaced")
     void doesNotCombineSeparateSingleCardDraws() {
         harness.addToBattlefield(player1, new AlmsCollector());
         harness.setHand(player1, List.of());
@@ -67,6 +147,7 @@ class AlmsCollectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Alms Collectors under one player replace a seven-card draw only once")
     void multipleCollectorsReplaceLargeDrawOnlyOnce() {
         harness.addToBattlefield(player1, new AlmsCollector());
         harness.addToBattlefield(player1, new AlmsCollector());
