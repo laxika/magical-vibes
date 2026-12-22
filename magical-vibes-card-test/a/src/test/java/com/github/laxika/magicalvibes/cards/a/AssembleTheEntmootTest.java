@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.z.ZuranOrb;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -9,16 +10,18 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AssembleTheEntmoot.class, Forest.class, GrizzlyBears.class, ZuranOrb.class})
+@CardUsed({AssembleTheEntmoot.class, Forest.class, GrizzlyBears.class, Opalescence.class, ZuranOrb.class})
 class AssembleTheEntmootTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Gives reach to creatures you control but not to an opponent's creatures")
     void givesReachToCreaturesYouControl() {
         harness.addToBattlefield(player1, new AssembleTheEntmoot());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -29,6 +32,20 @@ class AssembleTheEntmootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An animated Assemble the Entmoot has reach itself")
+    @CardUsed({AssembleTheEntmoot.class, Opalescence.class})
+    void animatedEntmootHasReach() {
+        Permanent entmoot = harness.addToBattlefieldAndReturn(player1, new AssembleTheEntmoot());
+        assertThat(gqs.hasKeyword(gd, entmoot, Keyword.REACH)).isFalse();
+
+        harness.addToBattlefield(player1, new Opalescence());
+
+        assertThat(gqs.isCreature(gd, entmoot)).isTrue();
+        assertThat(gqs.hasKeyword(gd, entmoot, Keyword.REACH)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Sacrificing it creates three tapped Treefolk sized by the life gained, each with a reach counter")
     void sacrificesToCreateTappedTreefolkSizedByLifeGainedWithReachCounters() {
         harness.addToBattlefield(player1, new AssembleTheEntmoot());
         harness.addToBattlefield(player1, new ZuranOrb());
@@ -55,6 +72,7 @@ class AssembleTheEntmootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts life gained in response and doesn't resize the tokens after resolution")
     void usesLifeGainedInResponseAndDoesNotResizeTokensAfterResolution() {
         harness.addToBattlefield(player1, new AssembleTheEntmoot());
         harness.addToBattlefield(player1, new ZuranOrb());
@@ -88,6 +106,7 @@ class AssembleTheEntmootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Adds up separate life gains and ignores life an opponent gained")
     void sumsSeparateLifeGainsAndIgnoresOpponentsLifeGain() {
         harness.addToBattlefield(player1, new AssembleTheEntmoot());
         harness.addToBattlefield(player1, new ZuranOrb());
@@ -118,6 +137,7 @@ class AssembleTheEntmootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates 0/0 tokens that die if no life was gained, and the sacrifice ends the reach grant at once")
     void zeroLifeGainProducesTokensThatDieAndSacrificeEndsReachGrantImmediately() {
         harness.addToBattlefield(player1, new AssembleTheEntmoot());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -137,6 +157,7 @@ class AssembleTheEntmootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ignores life gained on previous turns")
     void ignoresLifeGainedOnPreviousTurns() {
         harness.addToBattlefield(player1, new AssembleTheEntmoot());
         harness.addToBattlefield(player1, new ZuranOrb());
