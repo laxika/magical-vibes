@@ -10855,3 +10855,31 @@ ShuffleLibraryEffect then shuffles the blocked land into the library.
 
 The failing test is ArchdruidsCharmTest, "With Worms of the Earth on the battlefield, a found land stays in the library
 instead of going to hand". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 404. A one-shot keyword grant from Spry and Mighty, Ride Down or a boost that also gives a keyword is stored on a creature that can't gain the keyword, and appears once the restriction leaves
+
+**Found:** 2026-12-22, card review of BNG 88 (Archetype of Aggression).
+
+Archetype of Aggression says "Creatures your opponents control lose trample and can't have or gain trample." If a
+resolving spell or ability creates a continuous effect that would add an ability to an object that can't have it, that
+part of the effect does not apply (CR 113.11). The card's official ruling says such effects aren't created, so the
+creature doesn't get the ability even if the Archetype leaves the battlefield later that turn.
+
+GrantKeywordEffectHandler follows this by filtering the keywords through GameQueryService.cantHaveOrGainKeyword before
+it creates the floating effect. Other handlers create a floating GrantKeywordEffect without that check:
+ChooseTwoCreaturesByPowerDifferenceEffectHandler.completeChoice (Spry and Mighty),
+GrantTrampleToCreaturesBlockedByTargetEffectHandler.resolve (Ride Down) and BoostEffectHandler.applyBoost for a
+BoostEffect with keywords (Bestial Fury, Spiked Ripsaw, Reckless Velocitaur, Garruk, Apex Predator's emblem). The
+creature lacks trample while the Archetype is on the battlefield, because GameQueryService removes blocked keywords from
+the final result. The stored grant starts to apply as soon as the Archetype leaves. The same applies to other keywords a
+BoostEffect gives and to the other Archetypes.
+
+The likely fix is to move the grantableKeywords filter of GrantKeywordEffectHandler into a shared helper and use it in
+these three handlers, creating no keyword grant when nothing is left. The power and toughness part must still apply, and
+the log should not say that the creature gained the keyword.
+
+The failing test is ArchetypeOfAggressionTest, "Trample from Spry and Mighty that was prevented does not appear after
+the restriction leaves". It covers only the Spry and Mighty path; the other two handlers were found by reading the code.
+The test had not been run when this was reported.
