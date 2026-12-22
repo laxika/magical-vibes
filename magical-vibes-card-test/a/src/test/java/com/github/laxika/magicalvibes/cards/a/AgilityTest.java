@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BadRiver;
+import com.github.laxika.magicalvibes.cards.d.Disenchant;
+import com.github.laxika.magicalvibes.cards.f.FemerefKnight;
 import com.github.laxika.magicalvibes.cards.f.FemerefScouts;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Agility.class, BadRiver.class, FemerefScouts.class})
+@CardUsed({Agility.class, BadRiver.class, Disenchant.class, FemerefKnight.class, FemerefScouts.class})
 class AgilityTest extends BaseCardTest {
 
     private Permanent enchantedScouts() {
@@ -108,6 +110,51 @@ class AgilityTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(6);
         assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(-1);
         assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({Agility.class, FemerefKnight.class, FemerefScouts.class})
+    @DisplayName("Granted flanking is cumulative with the enchanted creature's own flanking")
+    void grantedFlankingIsCumulativeWithPrintedFlanking() {
+        Permanent attacker = addCreatureReady(player1, new FemerefKnight());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new Agility());
+        aura.setAttachedTo(attacker.getId());
+        attacker.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new FemerefScouts());
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(-1);
+        assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({Agility.class, Disenchant.class, FemerefScouts.class})
+    @DisplayName("Flanking trigger still resolves after Agility is destroyed in response")
+    void flankingTriggerResolvesAfterAuraIsDestroyed() {
+        Permanent attacker = enchantedScouts();
+        attacker.setAttacking(true);
+        Permanent aura = findPermanent(player1, "Agility");
+        Permanent blocker = addCreatureReady(player2, new FemerefScouts());
+        harness.setHand(player1, List.of(new Disenchant()));
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, aura.getId());
+
+        harness.assertInGraveyard(player1, "Agility");
+        assertThat(gqs.hasKeyword(gd, attacker, Keyword.FLANKING)).isFalse();
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(4);
+        assertThat(gd.stack).hasSize(1);
+
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, blocker)).isZero();
+        assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(3);
     }
 
     @Test
