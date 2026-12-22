@@ -203,6 +203,53 @@ class AdventurousImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining puts all three cards below the unseen cards in the chosen order without revealing one")
+    void decliningPutsAllThreeOnBottomInChosenOrder() {
+        LlanowarElves elves = new LlanowarElves();
+        Divination divination = new Divination();
+        Plains plains = new Plains();
+        Plains unseen = new Plains();
+        harness.setLibrary(player1, List.of(elves, divination, plains, unseen));
+        harness.setHand(player1, List.of(new AdventurousImpulse()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleCardChosen(player1, -1);
+        GameData gd = harness.getGameData();
+        harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardOrder(List.of(2, 0, 1)));
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unseen, plains, elves, divination);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .noneMatch(log -> log.contains("reveals"));
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Adventurous Impulse");
+    }
+
+    @Test
+    @DisplayName("A creature below the top three is not offered and stays above the cards put on the bottom")
+    void matchingCardBelowTopThreeIsNotOffered() {
+        Divination first = new Divination();
+        Divination second = new Divination();
+        Divination third = new Divination();
+        LlanowarElves unseen = new LlanowarElves();
+        harness.setLibrary(player1, List.of(first, second, third, unseen));
+        harness.setHand(player1, List.of(new AdventurousImpulse()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        GameData gd = harness.getGameData();
+        harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardOrder(List.of(2, 1, 0)));
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unseen, third, second, first);
+        harness.assertInGraveyard(player1, "Adventurous Impulse");
+    }
+
+    @Test
+    @DisplayName("The chosen card is revealed and the rest go below the unseen cards in the chosen order")
     void chosenCardIsRevealedAndRestGoesBelowUnseenCardsInChosenOrder() {
         LlanowarElves elves = new LlanowarElves();
         Divination divination = new Divination();
@@ -227,6 +274,7 @@ class AdventurousImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the only card in the library leaves it there")
     void mayDeclineOnlyCardInLibrary() {
         Plains plains = new Plains();
         harness.setLibrary(player1, List.of(plains));
