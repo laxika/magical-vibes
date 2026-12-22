@@ -3866,3 +3866,28 @@ phase comes before the other queued combats.
 
 The failing test is AggravatedAssaultTest, "The additional main phase still follows the additional combat when Full
 Throttle also added combats after the same main phase".
+
+---
+
+## 150. Agent's Toolkit doesn't trigger for its own entry when it enters the battlefield as a creature
+
+**Found:** 2026-12-22, card review of NCC 66 (Agent's Toolkit).
+
+Agent's Toolkit (NCC 66) says "Whenever a creature you control enters, you may move a counter from this artifact onto
+that creature." It does not say "another creature". CR 603.6a says that all permanents on the battlefield, including the
+newcomers, are checked for enters-the-battlefield triggers that match the event. With March of the Machines on the
+battlefield, the Toolkit enters as an artifact creature, so its own ability must trigger. CR 122.5 means no counter
+moves when both objects are the same, but the ability still goes on the stack, where players can respond to it.
+
+The AgentsToolkit constructor registers the ability with Triggers.enters(Triggers.CREATURE,
+ObjectRelation.ANOTHER_YOU_CONTROL). TriggerMatcher.relates recognizes that the entering permanent is the source and
+returns false, because ObjectRelation.includesThis is false for that relation. The ability therefore never triggers for
+the Toolkit itself.
+
+The likely fix is to use ObjectRelation.YOU_CONTROL, as Angel's Tomb does. The creature filter still keeps the Toolkit
+from triggering when it enters as a noncreature artifact, and MoveCounterFromSourceToTargetCreatureEffectHandler already
+moves nothing when both permanents are the same. Other noncreature permanents whose text says "a creature you control
+enters" should be checked for the same relation.
+
+The failing test is in AgentsToolkitTest: "Triggers for its own entry when it enters as a creature, but can't move a
+counter onto itself".
