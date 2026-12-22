@@ -12903,3 +12903,36 @@ with a card type filter share the second route.
 
 The failing test is ArvinoxTheMindFlailTest, "An exiled creature card can't be cast as its instant Adventure (CR
 716.3a)". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 477. The web client never asks for X when an activated ability's only X is in a "Tap X untapped permanents you control" cost, so X is always 0.
+
+**Found:** 2026-12-22, card review of DOM 192 (Aryel, Knight of Windgrace).
+
+Aryel, Knight of Windgrace has "{B}, {T}, Tap X untapped Knights you control: Destroy target creature with power X or
+less." The value of X isn't defined by the ability's text, so its controller chooses and announces it while activating
+the ability (CR 107.3a, and CR 601.2b through CR 602.2b), before choosing the target.
+
+The client has no way to announce that X. In targeting-choice.service.ts, activateAbilityAtIndex opens the X prompt only
+when the ability view has requiresXValue, a variable loyalty cost, a variable counter cost, or a mana cost containing
+{X}. The AryelKnightOfWindgrace constructor doesn't mark the ability with ActivatedAbility.withXValue(), and
+CardViewFactory.createAbilityView copies that flag without looking at the costs, so none of these apply. The client goes
+straight to targeting and requests the valid targets without an X. PredicateEvaluationService reads the missing X as 0
+for PermanentPowerAtMostXPredicate, so only creatures with power 0 or less are offered. The activation is also sent
+without an X, and AbilityActivationService.activateAbilityInternalImpl treats that as 0, so no Knights are tapped. Its
+only server-side prompt for a missing X is for RemoveXCountersFromSourceCost.
+
+The same applies to the other cards that use TapMultiplePermanentsCost with an XValue count and have no {X} in the mana
+cost: Hazel of the Rootbloom, Secluded Starforge, Belisarius Cawl and Merchant's Dockhand. Necron Overlord has {X} in
+its mana cost, so its player is asked.
+
+The likely fix is to have the ability view say that X is needed when a tap cost's count is an XValue, with a maximum
+equal to the number of untapped matching permanents (excluding the source where the cost does) and a minimum of 0.
+Calling withXValue() on the cards isn't enough, because the client's availableXValue then caps X by the +1/+1 counters
+on the source and canUseAbility requires at least 1 by default. Alternatively, the server could ask for X before the
+targets are chosen, as it does for RemoveXCountersFromSourceCost.
+
+No failing test was added. The defect is in the exchange between the client and the server, and the card tests pass X to
+the engine directly, where it works. The fix needs a frontend spec, or a server test for the new view data or prompt.
+The defect was confirmed by reading the code.
