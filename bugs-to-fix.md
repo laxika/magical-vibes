@@ -14102,3 +14102,31 @@ instead. No engine change should be needed.
 
 The failing test is in AtlaPalaniNestTenderTest: "A noncreature Egg you control being put into the graveyard triggers
 Atla". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 519. Connive gives a +1/+1 counter for a nonland card that Library of Leng put on the library unrevealed
+
+**Found:** 2026-12-22, card review of MSC 616 (Atlantean Skirmisher).
+
+Atlantean Skirmisher (MSC 616) connives whenever it attacks. CR 701.50a puts a +1/+1 counter on the conniving permanent
+only if a nonland card is discarded this way. CR 701.9c says that if a card is discarded, but an effect causes it to be
+put into a hidden zone instead of into its owner's graveyard without being revealed, all values of that card's
+characteristics are considered to be undefined. Library of Leng's ruling confirms that the card goes directly to the
+library and is not revealed. Such a card is therefore not a nonland card discarded this way, and the creature gets no
+counter.
+
+The engine adds the counter anyway. CardChoiceHandlerService.discardChosenCard works out that the card went to the
+library hidden (putOnLibraryHidden) and uses that to clear the discarded card's mana value, but then calls
+checkPendingConniveOnDiscard with only the card. That method counts a nonland discard whenever the card's real types
+don't include land. The counter is wrong and shows the opponent that the hidden card is not a land. Every connive card
+shares this path. It is separate from entry 116, which is about ConditionEvaluationService, and from entry 233, which is
+about the stop condition of a discard choice, because connive uses neither.
+
+The likely fix is to pass putOnLibraryHidden to checkPendingConniveOnDiscard and not count a hidden card as nonland. The
+card must still count toward the remaining discards, so that the permanent still connives and abilities that trigger on
+conniving still trigger. The other caller of checkPendingConniveOnDiscard in the same class should be given the same
+information.
+
+The failing test is AtlanteanSkirmisherTest, "A nonland card Library of Leng puts on the library unrevealed gives no
++1/+1 counter". It was not run during the review; the defect was confirmed by reading the code.
