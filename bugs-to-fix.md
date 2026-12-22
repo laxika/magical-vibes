@@ -17673,3 +17673,32 @@ rollingPlayerId, RollWithAdvantageEffect.class), as D20RollService does.
 
 The failing test is BarbarianClassTest, "A face-down Barbarian Class has no abilities, so it adds no die to a d6 roll".
 It has not been run.
+
+---
+
+## 647. A text-changing effect doesn't change the land type in a "when you control no Swamps" state trigger
+
+**Found:** 2026-12-23, card review of TOR 92 (Barbarian Outcast).
+
+Barbarian Outcast (TOR 92) says "When you control no Swamps, sacrifice this creature." Magical Hack (4ED 83) says
+"Change the text of target spell or permanent by replacing all instances of one basic land type with another." A
+text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a land type word used
+as a land type (CR 612.2). If Magical Hack changes Swamp to Island on Barbarian Outcast, its ability must trigger when
+its controller controls no Islands (CR 603.8), even if they control a Swamp.
+
+The engine keeps checking for Swamps. StateTriggerService.stateTriggeredAbilities reads the ability through
+TriggerIndex.textChangedPermanentAbilities, and TextChangeTransformer.transformStateTrigger does pass the trigger's
+source predicate to the private TextChangeTransformer.apply(PermanentPredicate, Substitution). The PermanentNotPredicate
+case there goes into its inner predicate, but that is a PermanentControllerControlsPermanentPredicate, which has no case
+and reaches the default branch unchanged. The creature therefore stays on the battlefield with a Swamp and no Island,
+and is sacrificed with an Island and no Swamp. Manta Ray's "When you control no Islands" ability is built from the same
+predicates and has the same defect, as does any other text-changeable ability whose land type, creature type or color is
+inside this predicate.
+
+The likely fix is a PermanentControllerControlsPermanentPredicate case in
+TextChangeTransformer.apply(PermanentPredicate, Substitution) that rewrites its filter with the same method and keeps
+its excludeSelf value. Other predicates that wrap a permanent filter, such as
+PermanentControllerControlsPermanentCountAtMostPredicate, should be checked for the same gap.
+
+The failing test is BarbarianOutcastTest, "Changing Swamp to Island in its text makes it look for Islands instead of
+Swamps".
