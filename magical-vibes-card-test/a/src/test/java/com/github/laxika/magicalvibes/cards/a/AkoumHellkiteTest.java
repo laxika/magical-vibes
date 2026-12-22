@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BloodMoon;
+import com.github.laxika.magicalvibes.cards.c.CanopyVista;
+import com.github.laxika.magicalvibes.cards.c.CinderGlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.s.ScourFromExistence;
 import com.github.laxika.magicalvibes.cards.s.SmiteTheMonstrous;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AkoumHellkite.class, Forest.class, Mountain.class, SmiteTheMonstrous.class})
+@CardUsed({AkoumHellkite.class, BloodMoon.class, CanopyVista.class, CinderGlade.class, Forest.class,
+        Mountain.class, ScourFromExistence.class, SmiteTheMonstrous.class})
 class AkoumHellkiteTest extends BaseCardTest {
 
     @Test
@@ -103,5 +108,76 @@ class AkoumHellkiteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed({AkoumHellkite.class, CinderGlade.class})
+    @DisplayName("A nonbasic Mountain deals 2 damage")
+    void nonbasicMountainDealsTwoDamage() {
+        harness.addToBattlefield(player1, new AkoumHellkite());
+        harness.setHand(player1, List.of(new CinderGlade()));
+        harness.setLife(player2, 20);
+
+        harness.playLand(player1, 0);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed({AkoumHellkite.class, CanopyVista.class, BloodMoon.class})
+    @DisplayName("A land that becomes a Mountain before the ability resolves deals 2 damage")
+    void landBecomingMountainBeforeResolutionDealsTwoDamage() {
+        harness.addToBattlefield(player1, new AkoumHellkite());
+        harness.setHand(player1, List.of(new CanopyVista()));
+        harness.setLife(player2, 20);
+
+        harness.playLand(player1, 0);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.addToBattlefield(player1, new BloodMoon());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed({AkoumHellkite.class, Mountain.class, ScourFromExistence.class})
+    @DisplayName("A Mountain exiled before the ability resolves still deals 2 damage")
+    void exiledMountainStillDealsTwoDamage() {
+        harness.addToBattlefield(player1, new AkoumHellkite());
+        harness.setHand(player1, List.of(new Mountain(), new ScourFromExistence()));
+        harness.setLife(player2, 20);
+
+        harness.playLand(player1, 0);
+        exileLastLandInResponse();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed({AkoumHellkite.class, BloodMoon.class, CanopyVista.class, ScourFromExistence.class})
+    @DisplayName("A nonbasic land that was a Mountain under Blood Moon when it was exiled still deals 2 damage")
+    void exiledLandUsesLastKnownSubtype() {
+        harness.addToBattlefield(player1, new AkoumHellkite());
+        harness.addToBattlefield(player1, new BloodMoon());
+        harness.setHand(player1, List.of(new CanopyVista(), new ScourFromExistence()));
+        harness.setLife(player2, 20);
+
+        harness.playLand(player1, 0);
+        exileLastLandInResponse();
+
+        harness.assertLife(player2, 18);
+    }
+
+    private void exileLastLandInResponse() {
+        Permanent land = gd.playerBattlefields.get(player1.getId()).getLast();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.castInstant(player1, 0, land.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);
+        harness.assertLife(player2, 20);
+        harness.passBothPriorities();
     }
 }
