@@ -9,7 +9,11 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.r.RealityRipple;
+import com.github.laxika.magicalvibes.cards.t.Thoughtlace;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,8 +23,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AwakenerDruid.class, Forest.class})
+@CardUsed({AwakenerDruid.class, Forest.class, Thoughtlace.class, DryadArbor.class, Island.class, RealityRipple.class})
 class AwakenerDruidTest extends BaseCardTest {
 
     @Test
@@ -321,5 +326,90 @@ class AwakenerDruidTest extends BaseCardTest {
                 .removePermanentToHand(gd, druids.getFirst()));
         assertThat(gqs.isCreature(gd, forest)).isFalse();
         assertThat(gqs.getEffectiveColors(gd, forest)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A blue Forest becomes only green while animated and is blue again after the Druid leaves")
+    void greenReplacesPreviousColor() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(new Thoughtlace()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, forest.getId());
+        assertThat(gqs.getEffectiveColors(gd, forest)).containsExactly(CardColor.BLUE);
+
+        castDruidTargeting(forest);
+
+        assertThat(gqs.isCreature(gd, forest)).isTrue();
+        assertThat(gqs.getEffectiveColors(gd, forest)).containsExactly(CardColor.GREEN);
+
+        Permanent druid = findPermanent(player1, "Awakener Druid");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, druid));
+        assertThat(gqs.getEffectiveColors(gd, forest)).containsExactly(CardColor.BLUE);
+    }
+
+    @Test
+    @DisplayName("Dryad Arbor is a legal Forest and keeps its land and creature types while becoming a 4/5 Treefolk")
+    void animatesForestByLandTypeKeepingItsTypes() {
+        Permanent arbor = harness.addToBattlefieldAndReturn(player1, new DryadArbor());
+
+        castDruidTargeting(arbor);
+
+        assertThat(gqs.getEffectivePower(gd, arbor)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, arbor)).isEqualTo(5);
+        assertThat(gqs.getEffectiveCardTypes(gd, arbor)).contains(CardType.LAND, CardType.CREATURE);
+        assertThat(gqs.getEffectiveSubtypes(gd, arbor))
+                .contains(CardSubtype.FOREST, CardSubtype.DRYAD, CardSubtype.TREEFOLK);
+    }
+
+    @Test
+    @DisplayName("A Forest that entered this turn can't tap for mana once it is animated")
+    void newlyEnteredForestHasSummoningSickness() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        forest.setSummoningSick(true);
+
+        castDruidTargeting(forest);
+
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("summoning sickness");
+        assertThat(forest.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The ability is not put on the stack when the only land is not a Forest")
+    void nonForestLandIsNotALegalTarget() {
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.setHand(player1, List.of(new AwakenerDruid()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Awakener Druid");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.isCreature(gd, island)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The Forest stops being a creature when the Druid phases out")
+    void forestRevertsWhenDruidPhasesOut() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        castDruidTargeting(forest);
+        assertThat(gqs.isCreature(gd, forest)).isTrue();
+
+        harness.setHand(player1, List.of(new RealityRipple()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Awakener Druid"));
+
+        harness.assertNotOnBattlefield(player1, "Awakener Druid");
+        assertThat(gqs.isCreature(gd, forest)).isFalse();
+        assertThat(gqs.getEffectiveColors(gd, forest)).isEmpty();
+    }
+
+    private void castDruidTargeting(Permanent forest) {
+        harness.setHand(player1, List.of(new AwakenerDruid()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castCreature(player1, 0, forest.getId());
+        resolveAllTriggers();
     }
 }
