@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.o.OvergrownTomb;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalambTRexaur.class, Forest.class})
+@CardUsed({BalambTRexaur.class, Forest.class, OvergrownTomb.class, Swamp.class})
 class BalambTRexaurTest extends BaseCardTest {
 
     @Test
@@ -51,6 +53,30 @@ class BalambTRexaurTest extends BaseCardTest {
         harness.assertInHand(player1, "Forest");
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
+
+    @Test
+    @CardUsed({BalambTRexaur.class, OvergrownTomb.class, Swamp.class})
+    @DisplayName("Forestcycling finds a nonbasic land with the Forest type but not a basic land of another type")
+    void forestcyclingFindsNonbasicForest() {
+        harness.setHand(player1, List.of(new BalambTRexaur()));
+        harness.setLibrary(player1, List.of(new Swamp(), new OvergrownTomb()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards())
+                .extracting(Card::getName)
+                .containsExactly("Overgrown Tomb");
+
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Overgrown Tomb");
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Swamp");
+    }
+
     @Test
     @DisplayName("Forestcycling discards immediately and does not gain life or draw a card")
     void forestcyclingPaysDiscardBeforeResolution() {
