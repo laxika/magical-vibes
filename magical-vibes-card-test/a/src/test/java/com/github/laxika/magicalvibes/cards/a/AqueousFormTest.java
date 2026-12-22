@@ -2,11 +2,14 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.RayOfDissolution;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AqueousForm.class, GrizzlyBears.class, FountainOfYouth.class})
+@CardUsed({AqueousForm.class, GrizzlyBears.class, FountainOfYouth.class, RayOfDissolution.class, TurnToFrog.class})
 class AqueousFormTest extends BaseCardTest {
 
     @Test
@@ -131,6 +134,65 @@ class AqueousFormTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top, next);
+    }
+
+    @Test
+    @DisplayName("Declaring a blocker for the enchanted creature is illegal")
+    void blockingEnchantedCreatureIsRejected() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        creature.setAttacking(true);
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AqueousForm());
+        aura.setAttachedTo(creature.getId());
+        addCreatureReady(player2, new GrizzlyBears());
+
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked");
+    }
+
+    @Test
+    @CardUsed(RayOfDissolution.class)
+    @DisplayName("Destroying the Aura in response doesn't stop the scry but makes the creature blockable")
+    void scryResolvesAfterAuraIsDestroyed() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AqueousForm());
+        aura.setAttachedTo(creature.getId());
+        harness.setHand(player1, List.of(new RayOfDissolution()));
+
+        declareAttackers(player1, List.of(0));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castAndResolveInstant(player1, 0, aura.getId());
+
+        harness.assertInGraveyard(player1, "Aqueous Form");
+        assertThat(gqs.hasCantBeBlocked(gd, creature)).isFalse();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).playerId())
+                .isEqualTo(player1.getId());
+    }
+
+    @Test
+    @CardUsed(TurnToFrog.class)
+    @DisplayName("Both Aura abilities still work when the enchanted creature loses all abilities")
+    void worksWhenEnchantedCreatureLosesAllAbilities() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AqueousForm());
+        aura.setAttachedTo(creature.getId());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+
+        assertThat(gqs.hasCantBeBlocked(gd, creature)).isTrue();
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).playerId())
+                .isEqualTo(player1.getId());
     }
 
     @Test
