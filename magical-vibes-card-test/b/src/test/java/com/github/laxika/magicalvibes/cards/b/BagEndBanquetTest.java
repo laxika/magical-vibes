@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.g.Gingerbrute;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,7 +12,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(BagEndBanquet.class)
+@CardUsed({BagEndBanquet.class, Gingerbrute.class})
 class BagEndBanquetTest extends BaseCardTest {
 
     @Test
@@ -44,6 +45,39 @@ class BagEndBanquetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Food tokens come from a triggered ability, and the mana ability used in response counts none of them")
+    void manaAbilityInResponseToEntersTriggerCountsNoFood() {
+        harness.setHand(player1, List.of(new BagEndBanquet()));
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        Permanent banquet = findPermanent(player1, "Bag End Banquet");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(countPermanents(player1, "Food")).isZero();
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(banquet), null, null);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+        resolveAllTriggers();
+        assertThat(countPermanents(player1, "Food")).isEqualTo(3);
+        assertThat(banquet.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Counts a nontoken Food along with the Food tokens")
+    void countsNontokenFood() {
+        castBanquet();
+        harness.addToBattlefield(player1, new Gingerbrute());
+        Permanent banquet = findPermanent(player1, "Bag End Banquet");
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(banquet), null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A Food token can be sacrificed for 3 life and then no longer counts for mana")
     void foodCanBeSacrificedForLifeAndNoLongerCountsForMana() {
         castBanquet();
         Permanent food = findPermanent(player1, "Food");
@@ -64,6 +98,7 @@ class BagEndBanquetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapped Foods still count for mana")
     void tappedFoodStillCountsForMana() {
         castBanquet();
         findPermanents(player1, "Food").forEach(food -> food.tap());
@@ -75,6 +110,7 @@ class BagEndBanquetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be tapped for no mana while you control no Food")
     void producesNoManaWithoutFood() {
         Permanent banquet = harness.addToBattlefieldAndReturn(player1, new BagEndBanquet());
 
@@ -86,6 +122,7 @@ class BagEndBanquetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not count Foods an opponent controls")
     void doesNotCountOpponentsFood() {
         castBanquet();
         Permanent opposingBanquet = harness.addToBattlefieldAndReturn(player2, new BagEndBanquet());
