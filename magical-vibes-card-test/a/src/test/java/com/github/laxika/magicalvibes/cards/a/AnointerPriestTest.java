@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BladeSplicer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SailorOfMeans;
+import com.github.laxika.magicalvibes.cards.s.StartFinish;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnointerPriest.class, BladeSplicer.class, GrizzlyBears.class})
+@CardUsed({AnointedProcession.class, AnointerPriest.class, BladeSplicer.class, GrizzlyBears.class, SailorOfMeans.class,
+        StartFinish.class})
 class AnointerPriestTest extends BaseCardTest {
 
     @Test
@@ -141,6 +144,51 @@ class AnointerPriestTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player1, 22);
+    }
+
+    @Test
+    @DisplayName("Two Priests embalmed with Anointed Procession each trigger for themselves and each other")
+    void doubledEmbalmedPriestsSeeEachOther() {
+        setUpEmbalm();
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new AnointedProcession());
+
+        harness.activateGraveyardAbility(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Anointer Priest")).hasSize(2);
+        harness.assertLife(player1, 24);
+    }
+
+    @Test
+    @DisplayName("Triggers once for each of several creature tokens entering together")
+    void triggersForEachTokenEnteringTogether() {
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new AnointerPriest());
+        harness.castFromHand(player1, new StartFinish(), "{2}{W}");
+
+        harness.passBothPriorities(); // resolve Start
+
+        assertThat(findPermanents(player1, "Warrior")).hasSize(2);
+        assertThat(gd.stack).hasSize(2);
+        harness.assertLife(player1, 20);
+
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 22);
+    }
+
+    @Test
+    @DisplayName("No life gained when a noncreature token you control enters")
+    void noLifeOnNoncreatureToken() {
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new AnointerPriest());
+        harness.castFromHand(player1, new SailorOfMeans(), "{2}{U}");
+
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Treasure");
+        harness.assertLife(player1, 20);
     }
 
     @Test
