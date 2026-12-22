@@ -3671,3 +3671,27 @@ searched, and is still shuffled, when the player chooses to search it.
 
 The failing test is in AgencyOutfitterTest: "With Weathered Runestone on the battlefield, a named card in the library
 can't be chosen but one in hand can".
+
+---
+
+## 143. Agent of Kotis's renew ability puts counters equal to the card's power instead of exactly two
+
+**Found:** 2026-12-22, card review of TDM 36 (Agent of Kotis).
+
+Agent of Kotis (TDM 36) has "Renew — {3}{U}, Exile this card from your graveyard: Put two +1/+1 counters on target
+creature. Activate only as a sorcery." The number of counters is fixed. Renew is an ability word with no rules meaning
+of its own (CR 207.2c), so nothing ties the number to the card's power. Scavenge is a different ability, and it is the
+one that counts the power of the exiled card (CR 702.97a).
+
+The AgentOfKotis constructor calls addScavenge("{3}{U}"). Card.scavengeAbility builds an ability that puts
+SourceCardPower counters and marks it as scavenge, and AbilityActivationPipeline.asActivated then replaces the amount
+with GameQueryService.getEffectiveCardPower as the ability is activated. This gives two only while the card's power is
+its printed 2. If Elvish Elegy has perpetually given the card +1/+1 in the graveyard, renew puts three counters on the
+target. The ability is also described to players as "Scavenge", with scavenge's text.
+
+The likely fix is to replace the addScavenge call with an ordinary graveyard activated ability, as Constrictor Sage does
+for its renew ability: ExileSelfFromGraveyardCost and a PutCountersEffect with a fixed two +1/+1 counters, a creature
+target filter, sorcery-speed timing and the printed renew text.
+
+The failing test is AgentOfKotisTest, "Renew puts exactly two +1/+1 counters even when Agent of Kotis has 3 power in the
+graveyard".
