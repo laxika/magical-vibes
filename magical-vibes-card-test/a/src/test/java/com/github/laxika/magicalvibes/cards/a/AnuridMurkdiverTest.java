@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnuridMurkdiver.class, ElvishWarrior.class, Swamp.class})
+@CardUsed({AnuridMurkdiver.class, ElvishWarrior.class, Forest.class, Swamp.class})
 class AnuridMurkdiverTest extends BaseCardTest {
 
     @Test
@@ -66,6 +67,23 @@ class AnuridMurkdiverTest extends BaseCardTest {
 
         assertThat(blocker.isBlocking()).isTrue();
     }
+
+    @Test
+    @DisplayName("Anurid Murkdiver can be blocked when the defending player's only land is a Forest")
+    void canBeBlockedWhenDefenderControlsOnlyNonSwampLand() {
+        harness.addToBattlefield(player2, new Forest());
+        Permanent blocker = addCreatureReady(player2, new ElvishWarrior());
+        Permanent attacker = addCreatureReady(player1, new AnuridMurkdiver());
+        attacker.setAttacking(true);
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2,
+                List.of(new BlockerAssignment(gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
+                        gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
     @Test
     @DisplayName("Anurid Murkdiver can't be blocked when the defending player's Swamp is tapped")
     void cannotBeBlockedWhenDefendersSwampIsTapped() {
