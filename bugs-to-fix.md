@@ -17429,3 +17429,36 @@ sequence. Baral currently handles that case correctly only because of the condit
 
 The failing test is BaralChiefOfComplianceTest, "Dredging instead of the chosen draw still requires the discard". It was
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 638. A spell with only optional targets can't be cast for free from hand when it has no legal target
+
+**Found:** 2026-12-23, card review of AER 29 (Baral's Expertise).
+
+Baral's Expertise (AER 29) says "You may cast a spell with mana value 4 or less from your hand without paying its mana
+cost." A spell with a variable number of targets lets its caster announce how many they choose (CR 601.2c), and a spell
+that requires targets may allow zero to be chosen (CR 115.6). A spell cast during a resolution follows the same steps
+(CR 608.2g). Scale the Heights (ZNR 202, "Put a +1/+1 counter on up to one target creature. You gain 2 life. You may
+play an additional land this turn. Draw a card.") can therefore be cast with no targets when there are no creatures on
+the battlefield.
+
+The engine offers the card but refuses the cast once the offer is accepted. The private
+MayCastHandlerService.handleMayCastFromHandWithoutPaying rejects a nonsplit card when EffectResolution.needsTarget or
+needsSpellTarget is true and buildValidSpellTargets returns no candidates. The only exception,
+choosesUpToZeroGraveyardTargets, covers spells that return up to some number of cards from graveyards to the
+battlefield. No part of that condition looks at the target group's minimum of zero, so the engine logs that the spell
+has no legal targets and leaves it in hand. The next check in the same condition, hasNoLegalHandCastTarget, already
+accepts such a spell, because handCastTargets uses hasOnlyOptionalDeclaredTargets, but the first check has already
+refused it. Every effect that casts cards from hand through this method is affected, including the other Expertise cards
+and Maelstrom Archangel.
+
+The likely fix is to drop the first check and rely on hasNoLegalHandCastTarget, or to exempt spells for which
+hasOnlyOptionalDeclaredTargets is true. CastAnnouncer.announceFace already casts such a spell with no targets when there
+are no candidates, through choosesUpToZeroTargets. This is separate from the documented Aetherworks Marvel entry, whose
+cause is LibraryChoiceHandlerService.freeCastRefusal for casts from the library, from the Ashiok, Nightmare Muse entry,
+whose cause is ExileFreeCastQueueSupport.hasLegalModeOrTarget for casts from exile, and from the Aether Burst entry,
+which concerns choosing no targets when a legal target exists.
+
+The failing test is BaralsExpertiseTest, "A free spell with up to one target may be cast with no targets when there is
+no legal target (CR 601.2c)". It has not been run yet; the defect was confirmed by reading the code.
