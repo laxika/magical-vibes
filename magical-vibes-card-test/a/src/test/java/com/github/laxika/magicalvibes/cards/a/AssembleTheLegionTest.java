@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AssembleTheLegion.class, Naturalize.class})
+@CardUsed({AssembleTheLegion.class, DoublingSeason.class, Naturalize.class})
 class AssembleTheLegionTest extends BaseCardTest {
 
     @Test
@@ -110,6 +111,20 @@ class AssembleTheLegionTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Assemble the Legion").get(1)
                 .getCounterCount(CounterType.MUSTER)).isEqualTo(1);
         assertThat(countPermanents(player1, "Soldier")).isEqualTo(5);
+    }
+
+    @Test
+    @CardUsed({AssembleTheLegion.class, DoublingSeason.class})
+    @DisplayName("Doubling Season doubles the muster counter and then the Soldiers counted from it")
+    void doublingSeasonDoublesCountersAndTokens() {
+        harness.addToBattlefield(player1, new DoublingSeason());
+        Permanent legion = harness.addToBattlefieldAndReturn(player1, new AssembleTheLegion());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(legion.getCounterCount(CounterType.MUSTER)).isEqualTo(2);
+        assertThat(countPermanents(player1, "Soldier")).isEqualTo(4);
     }
 
     @ParameterizedTest
