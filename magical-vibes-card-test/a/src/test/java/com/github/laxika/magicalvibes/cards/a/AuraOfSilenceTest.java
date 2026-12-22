@@ -134,6 +134,40 @@ class AuraOfSilenceTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana");
     }
 
+    @Test
+    @DisplayName("An enchantment spell can be cast under two opposing Auras of Silence by paying {4} more")
+    void canPayForTwoAuras() {
+        harness.addToBattlefield(player1, new AuraOfSilence());
+        harness.addToBattlefield(player1, new AuraOfSilence());
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.WHITE, 4);
+
+        harness.castFromHand(player2, new AuraOfSilence(), "{1}{W}{W}");
+
+        assertThat(harness.getGameData().stack).hasSize(1);
+        assertThat(harness.getGameData().playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("With an Aura of Silence on each side, a player's spell is taxed only by the opponent's")
+    void onlyOpposingAuraTaxesWhenBothPlayersControlOne() {
+        harness.addToBattlefield(player1, new AuraOfSilence());
+        harness.addToBattlefield(player2, new AuraOfSilence());
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.WHITE, 2);
+
+        harness.castFromHand(player2, new AngelsFeather(), "{2}");
+
+        assertThat(harness.getGameData().stack).hasSize(1);
+        assertThat(harness.getGameData().playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
     // ===== Sacrifice ability =====
 
     @Test
