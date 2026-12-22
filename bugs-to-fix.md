@@ -7407,3 +7407,29 @@ EnterWithKeywordEffect only takes a keyword.
 
 The failing tests are in AnavolverTest: "Kicked with blue, Anavolver keeps flying after it becomes a copy of another
 creature" and "Kicked with black, Anavolver keeps its regeneration ability after it becomes a copy of another creature".
+
+---
+
+## 279. A spell that counts cards with a given name in a graveyard doesn't count a card that has all card names
+
+**Found:** 2026-12-22, card review of SOS 106 (Ancestral Anger).
+
+Ancestral Anger gives +X/+0, where X is 1 plus the number of cards named Ancestral Anger in your graveyard. Omnipresent
+Impostor says that it has all card names. That is a characteristic-defining ability, which functions in all zones (CR
+604.3), so an Omnipresent Impostor in the graveyard is a card named Ancestral Anger and X should be 2.
+
+The engine makes X 1. While a spell resolves, AmountEvaluationService.countGraveyardCards passes the spell's name to
+matchesGraveyardCountFilter, whose CardNamedPredicate case compares named.cardName() with card.getName() and otherwise
+accepts only a CountAsNamedCardForSpellEffect (Pardic Firecat, Diligent Farmhand). It never asks Card.hasName, which
+covers cards with all names and both names of a split card. The ordinary CardNamedPredicate case in
+PredicateEvaluationService does use Card.hasName, so the same count made by an ability is correct.
+
+The defect is shared by the other spells that count named cards in graveyards through CardsInGraveyard, such as
+Accumulated Knowledge, Take Inventory, Frantic Inventory, Galvanic Bombardment, Growth Cycle, Kindle, Flame Burst,
+Muscle Burst, Life Burst, Rite of Flame and Rune Snag.
+
+The likely fix is to replace the name comparison in the CardNamedPredicate case of matchesGraveyardCountFilter with
+card.hasName(named.cardName()), keeping the CountAsNamedCardForSpellEffect check as the alternative.
+
+The failing test is AncestralAngerTest, "A card with all card names in your graveyard counts as a card named Ancestral
+Anger". It has not been run yet.
