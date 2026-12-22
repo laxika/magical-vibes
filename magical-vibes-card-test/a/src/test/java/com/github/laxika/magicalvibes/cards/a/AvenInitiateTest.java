@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.assertj.core.api.Assertions;
@@ -151,6 +152,37 @@ class AvenInitiateTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Aven Initiate");
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The embalmed token is white instead of blue and keeps the card's 3/2 body")
+    void embalmedTokenIsOnlyWhiteAndKeepsPowerAndToughness() {
+        setUpEmbalm();
+
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent token = findPermanent(player1, "Aven Initiate");
+        assertThat(token.getCard().getColors()).containsExactly(CardColor.WHITE);
+        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The embalmed token has flying, so a creature without flying or reach can't block it")
+    void embalmedTokenCannotBeBlockedByGroundCreature() {
+        setUpEmbalm();
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+        findPermanent(player1, "Aven Initiate").setSummoningSick(false);
+        addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        Assertions.assertThatThrownBy(() ->
+                        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("(flying)");
     }
 
     @Test
