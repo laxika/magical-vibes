@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.c.ChancellorOfTheTangle;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.TajuruPreserver;
 import com.github.laxika.magicalvibes.cards.u.Unhinge;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArchfiendOfSpite.class, GrizzlyBears.class, Shock.class, Unhinge.class, ActOfAggression.class,
-        ChancellorOfTheTangle.class})
+        ChancellorOfTheTangle.class, TajuruPreserver.class})
 class ArchfiendOfSpiteTest extends BaseCardTest {
 
     @Test
@@ -224,5 +226,50 @@ class ArchfiendOfSpiteTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 14);
+    }
+
+    @Test
+    @DisplayName("Two creatures dealing combat damage at once each cause their own choice")
+    void simultaneousSourcesEachCauseTheirOwnChoice() {
+        Permanent archfiend = addCreatureReady(player1, new ArchfiendOfSpite());
+        Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        archfiend.setAttacking(true);
+        firstBlocker.setBlocking(true);
+        firstBlocker.addBlockingTarget(0);
+        secondBlocker.setBlocking(true);
+        secondBlocker.addBlockingTarget(0);
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveCombat();
+            harness.handleCombatDamageAssigned(player1, 0,
+                    Map.of(firstBlocker.getId(), 3, secondBlocker.getId(), 3));
+        });
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+
+        harness.passBothPriorities();
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("A player who can't be made to sacrifice by opponents loses the life without a choice")
+    void playerWhoCantBeMadeToSacrificeLosesLife() {
+        harness.addToBattlefield(player1, new TajuruPreserver());
+        setupDamageScenario(3);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(4);
     }
 }
