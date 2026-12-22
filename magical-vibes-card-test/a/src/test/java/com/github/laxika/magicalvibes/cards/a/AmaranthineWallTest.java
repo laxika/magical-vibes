@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.c.CastDown;
+import com.github.laxika.magicalvibes.cards.f.FightWithFire;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmaranthineWall.class, CastDown.class})
+@CardUsed({AmaranthineWall.class, CastDown.class, FightWithFire.class})
 class AmaranthineWallTest extends BaseCardTest {
 
     @Test
@@ -205,6 +206,33 @@ class AmaranthineWallTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, replacement, Keyword.INDESTRUCTIBLE)).isFalse();
     }
+
+    @Test
+    @DisplayName("Indestructible Wall survives lethal damage, including when the effect ends at cleanup")
+    void survivesLethalDamageThroughCleanup() {
+        Permanent wall = addWallReady(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new FightWithFire(), new FightWithFire()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, wall.getId());
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, wall.getId());
+
+        assertThat(wall.getMarkedDamage()).isEqualTo(10);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(wall);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, wall, Keyword.INDESTRUCTIBLE)).isFalse();
+        assertThat(wall.getMarkedDamage()).isZero();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(wall);
+    }
+
     private Permanent addWallReady(Player player) {
         Permanent perm = harness.addToBattlefieldAndReturn(player, new AmaranthineWall());
         perm.setSummoningSick(false);
