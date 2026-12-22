@@ -129,6 +129,44 @@ class BallroomBrawlersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing gains a keyword if an opponent gains control of the target before resolution")
+    void targetUnderOpponentsControlPreventsEntireAbility() {
+        Permanent brawlers = addCreatureReady(player1, new BallroomBrawlers());
+        Permanent target = addCreatureReady(player1, new BackupAgent());
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(target);
+        gd.playerBattlefields.get(player2.getId()).add(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        for (Permanent creature : List.of(brawlers, target)) {
+            assertThat(gqs.hasKeyword(gd, creature, Keyword.FIRST_STRIKE)).isFalse();
+            assertThat(gqs.hasKeyword(gd, creature, Keyword.LIFELINK)).isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("Both creatures gain the chosen keyword even if an opponent gains control of Ballroom Brawlers")
+    void sourceUnderOpponentsControlStillGainsKeyword() {
+        Permanent brawlers = addCreatureReady(player1, new BallroomBrawlers());
+        Permanent target = addCreatureReady(player1, new BackupAgent());
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(brawlers);
+        gd.playerBattlefields.get(player2.getId()).add(brawlers);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Lifelink");
+
+        for (Permanent creature : List.of(brawlers, target)) {
+            assertThat(gqs.hasKeyword(gd, creature, Keyword.LIFELINK)).isTrue();
+            assertThat(gqs.hasKeyword(gd, creature, Keyword.FIRST_STRIKE)).isFalse();
+        }
+    }
+
+    @Test
     @DisplayName("The target still gains the chosen keyword if Ballroom Brawlers leaves")
     void removedSourceDoesNotPreventTargetGrant() {
         Permanent brawlers = addCreatureReady(player1, new BallroomBrawlers());
