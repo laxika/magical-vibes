@@ -9671,3 +9671,38 @@ Witness has the same mistake in its own constructor and needs its own card fix.
 
 The failing test is ArabellaAbandonedDollTest, "Gains the same X life as the damage dealt when that damage raises a
 counted creature's power above 2". It has not been run yet.
+
+---
+
+## 362. A creature modified only by an Equipment or Aura that dies from the same combat damage it dealt to a player doesn't trigger "whenever a modified creature you control deals combat damage to a player"
+
+**Found:** 2026-12-22, card review of SPM 123 (Araña, Heart of the Spider).
+
+Araña, Heart of the Spider (SPM 123) says "Whenever a modified creature you control deals combat damage to a player,
+exile the top card of your library. You may play that card this turn." A permanent is modified if it has one or more
+counters on it, if it is equipped, or if it is enchanted by an Aura controlled by its controller (CR 700.9). An ability
+triggers when a game event matches its trigger event (CR 603.2), and objects that exist immediately after the event are
+checked to see whether it matched (CR 603.10). All combat damage is dealt simultaneously (CR 510.2), and state-based
+actions are only checked afterwards, when a player would get priority (CR 704.3). An equipped trampling creature that
+deals damage to the player and lethal damage is dealt to it in the same step is therefore still on the battlefield and
+equipped when the damage is dealt, so the ability must trigger.
+
+Instead nothing triggers. CombatDamageService emits the AFTER_STATE_BASED_ACTIONS stage of CombatDamageStepEvent after
+performStateBasedActions, and CombatDamageTriggers.putAfterStateBasedActions collects these abilities in that stage. It
+reaches collectAllyCombatDamageAbilities, which judges the trigger's filter on the damaging creature against the live
+game state. The snapshot taken in the DEALT stage keeps the abilities of each permanent, but not whether the creature
+was modified. By then StateBasedActionService has run removeOrphanedAuras, where AuraAttachmentService sets the
+Equipment's attachedTo to null or puts the Aura into the graveyard, and the simultaneousDyingPermanents snapshots of the
+departure have been cleared. GameQueryService.isModified then finds no attached Equipment or Aura and returns false. A
+creature modified by a counter isn't affected in this way, because the counter stays on the Permanent object.
+
+Other cards that use PermanentIsModifiedPredicate as the filter of a combat damage trigger, such as Kodama of the West
+Tree, take the same path. This is separate from the entry about artifacts that became Equipment through an effect, which
+concerns how isModified reads subtypes.
+
+The likely fix is to judge the trigger filters during the DEALT stage, or to record in CombatDamageTriggers.Snapshot
+which creatures matched each watcher's filter as the damage was dealt, and to use that result when the abilities are put
+on the stack after state-based actions.
+
+The failing test is AraAHeartOfTheSpiderTest, "An equipped trampling creature that dies as it deals combat damage to a
+player still exiles a card". It was not run during the review; the defect was confirmed by reading the code.
