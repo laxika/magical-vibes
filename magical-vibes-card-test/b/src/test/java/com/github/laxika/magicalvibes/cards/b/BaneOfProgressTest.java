@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +19,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BaneOfProgress.class, GrizzlyBears.class, Ornithopter.class, RuleOfLaw.class})
+@CardUsed({BaneOfProgress.class, GrizzlyBears.class, Ornithopter.class, RestInPeace.class, RuleOfLaw.class,
+        SwordsToPlowshares.class})
 class BaneOfProgressTest extends BaseCardTest {
 
     @Test
@@ -102,6 +106,45 @@ class BaneOfProgressTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Rule of Law");
         harness.assertNotOnBattlefield(player2, "Rule of Law");
         assertThat(bane.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({BaneOfProgress.class, Ornithopter.class, RestInPeace.class})
+    @DisplayName("Counts destroyed permanents that Rest in Peace exiles instead of putting into a graveyard")
+    void countsDestroyedPermanentsThatAreExiledInstead() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        harness.addToBattlefield(player2, new Ornithopter());
+
+        Permanent bane = castBaneOfProgress();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Rest in Peace", "Ornithopter");
+        harness.assertNotInGraveyard(player2, "Rest in Peace");
+        harness.assertNotInGraveyard(player2, "Ornithopter");
+        assertThat(bane.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({BaneOfProgress.class, Ornithopter.class, SwordsToPlowshares.class})
+    @DisplayName("Still destroys artifacts if it leaves the battlefield before its ability resolves")
+    void stillDestroysAfterLeavingBattlefield() {
+        harness.addToBattlefield(player2, new Ornithopter());
+        harness.setHand(player1, List.of(new BaneOfProgress(), new SwordsToPlowshares()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        Permanent bane = findPermanent(player1, "Bane of Progress");
+        harness.assertOnBattlefield(player2, "Ornithopter");
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, bane.getId());
+        harness.assertNotOnBattlefield(player1, "Bane of Progress");
+        harness.assertOnBattlefield(player2, "Ornithopter");
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Ornithopter");
+        harness.assertNotOnBattlefield(player1, "Bane of Progress");
     }
 
     private Permanent castBaneOfProgress() {
