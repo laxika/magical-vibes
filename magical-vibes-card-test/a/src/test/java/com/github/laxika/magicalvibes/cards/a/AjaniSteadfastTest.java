@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.ChandraPyromaster;
+import com.github.laxika.magicalvibes.cards.d.DictateOfTheTwinGods;
 import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,10 +17,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AjaniSteadfast.class, RuneclawBear.class, ChandraPyromaster.class, LightningStrike.class})
+@CardUsed({AjaniSteadfast.class, RuneclawBear.class, ChandraPyromaster.class, LightningStrike.class,
+        DictateOfTheTwinGods.class})
 class AjaniSteadfastTest extends BaseCardTest {
 
     @Test
@@ -156,6 +160,112 @@ class AjaniSteadfastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, player2.getId());
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
+    }
+
+    @Test
+    @DisplayName("-2 puts both kinds of counters on another planeswalker that is also a creature")
+    void minusTwoPutsBothCountersOnPlaneswalkerCreature() {
+        addReadyAjani(player1, 4);
+        Permanent chandra = harness.addToBattlefieldAndReturn(player1, new ChandraPyromaster());
+        chandra.setCounterCount(CounterType.LOYALTY, 3);
+        animateUntilEndOfTurn(chandra, 2, 2);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(chandra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The emblem leaves 1 combat damage from each of two unblocked attackers")
+    void emblemAppliesToEachAttackerSeparately() {
+        createEmblem(player1);
+        harness.setLife(player1, 20);
+        addCreatureReady(player2, new RuneclawBear());
+        addCreatureReady(player2, new RuneclawBear());
+
+        declareAttackers(player2, List.of(0, 1));
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Preventing before Dictate of the Twin Gods doubles deals 2 damage to the emblem's controller")
+    void playerMayPreventBeforeDoubling() {
+        createEmblem(player1);
+        harness.addToBattlefield(player2, new DictateOfTheTwinGods());
+        harness.setLife(player1, 20);
+
+        castLightningStrike(player1.getId());
+        chooseReplacement(player1, "Prevent");
+
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Preventing after Dictate of the Twin Gods doubles deals 1 damage to the emblem's controller")
+    void playerMayDoubleBeforePreventing() {
+        createEmblem(player1);
+        harness.addToBattlefield(player2, new DictateOfTheTwinGods());
+        harness.setLife(player1, 20);
+
+        castLightningStrike(player1.getId());
+        chooseReplacement(player1, "Dictate of the Twin Gods");
+
+        harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @DisplayName("One emblem applies only once to damage to a planeswalker that is doubled after the prevention")
+    void emblemAppliesOnlyOnceToPlaneswalkerDamage() {
+        createEmblem(player1);
+        harness.addToBattlefield(player2, new DictateOfTheTwinGods());
+        Permanent chandra = harness.addToBattlefieldAndReturn(player1, new ChandraPyromaster());
+        chandra.setCounterCount(CounterType.LOYALTY, 6);
+
+        castLightningStrike(chandra.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        chooseReplacement(player1, "Prevent");
+
+        assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Two emblems each apply, so doubled damage to their controller is always reduced to 1")
+    void twoEmblemsEachApplyToDoubledDamage() {
+        createEmblem(player1);
+        createEmblem(player1);
+        harness.addToBattlefield(player2, new DictateOfTheTwinGods());
+        harness.setLife(player1, 20);
+
+        castLightningStrike(player1.getId());
+        if (gd.interaction.isAwaitingInput()) {
+            chooseReplacement(player1, "Prevent");
+        }
+
+        harness.assertLife(player1, 19);
+    }
+
+    private void createEmblem(Player player) {
+        Permanent ajani = addReadyAjani(player, 7);
+        harness.activateAbility(player, gd.playerBattlefields.get(player.getId()).indexOf(ajani), 2, null, null);
+        harness.passBothPriorities();
+    }
+
+    private void castLightningStrike(UUID targetId) {
+        harness.setHand(player2, List.of(new LightningStrike()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player2, 0, targetId);
+    }
+
+    private void chooseReplacement(Player chooser, String labelPrefix) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(chooser.getId());
+        harness.handleListChoice(chooser, choice.options().stream()
+                .filter(option -> option.startsWith(labelPrefix))
+                .findFirst().orElseThrow());
     }
 
     private Permanent addReadyAjani(Player player, int loyalty) {
