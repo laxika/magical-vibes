@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cytoshape;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdvancedFloralInvocations.class, Forest.class, GrizzlyBears.class, Naturalize.class})
+@CardUsed({AdvancedFloralInvocations.class, Cytoshape.class, Forest.class, GrizzlyBears.class,
+        Naturalize.class, Opalescence.class})
 class AdvancedFloralInvocationsTest extends BaseCardTest {
 
     @Test
@@ -87,6 +90,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level two a land entering triggers two separate abilities")
     void levelTwoLandfallCreatesTwoSeparateTriggeredAbilities() {
         Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
@@ -101,6 +105,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's land triggers neither landfall ability")
     void opponentsLandDoesNotTriggerEitherLandfallAbility() {
         Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
@@ -120,6 +125,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land entering at level one doesn't boost creature cards")
     void levelOneLandfallDoesNotPerpetuallyBoostCreatures() {
         Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
@@ -142,6 +148,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature cast from the graveyard enters with a finality counter even if the Class is destroyed first")
     void creatureCastFromGraveyardStillEntersWithFinalityAfterClassIsDestroyed() {
         Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
@@ -168,6 +175,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Level two boost still resolves after the Class is destroyed in response")
     void levelTwoLandfallBoostResolvesAfterClassIsDestroyed() {
         Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
@@ -197,6 +205,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Permission to play cards from the graveyard ends when the Class leaves the battlefield")
     void graveyardPermissionsEndWhenClassLeavesBattlefield() {
         Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
@@ -219,6 +228,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Level three doesn't allow casting noncreature spells from the graveyard")
     void levelThreeDoesNotAllowCastingNoncreatureSpellsFromGraveyard() {
         Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
@@ -231,6 +241,67 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(naturalize);
+    }
+
+    @Test
+    @DisplayName("Level two boost still resolves if the Class became a copy of another creature after it triggered")
+    @CardUsed({AdvancedFloralInvocations.class, Cytoshape.class, Forest.class, GrizzlyBears.class, Opalescence.class})
+    void levelTwoBoostResolvesAfterClassBecomesCopy() {
+        Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
+                new AdvancedFloralInvocations());
+        levelUpToTwo(classPermanent);
+        harness.addToBattlefield(player1, new Opalescence());
+        Permanent copied = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        GrizzlyBears inGraveyard = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(inGraveyard));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new Forest(), new Cytoshape()));
+        harness.playLand(player1, 0);
+        assertThat(gd.stack).hasSize(2);
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, classPermanent.getId());
+        harness.handlePermanentChosen(player1, copied.getId());
+        assertThat(classPermanent.getCard().getName()).isEqualTo("Grizzly Bears");
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectiveCardPower(gd, inGraveyard)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardToughness(gd, inGraveyard)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Level two does not boost creature cards in an opponent's graveyard")
+    void levelTwoDoesNotBoostOpponentsGraveyard() {
+        Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
+                new AdvancedFloralInvocations());
+        GrizzlyBears own = new GrizzlyBears();
+        GrizzlyBears opposing = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(own));
+        harness.setGraveyard(player2, List.of(opposing));
+        levelUpToTwo(classPermanent);
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new Forest()));
+
+        harness.playLand(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectiveCardPower(gd, own)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardToughness(gd, own)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardPower(gd, opposing)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, opposing)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A level one Class can't become level three directly")
+    void cannotSkipLevelTwo() {
+        Permanent classPermanent = harness.addToBattlefieldAndReturn(player1,
+                new AdvancedFloralInvocations());
+
+        assertThatThrownBy(() -> levelUpFromTwoToThree(classPermanent))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(classPermanent.getClassLevel()).isEqualTo(1);
     }
 
     private void levelUpToTwo(Permanent classPermanent) {
