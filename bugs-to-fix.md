@@ -7727,3 +7727,33 @@ reject such printings in every format. That mapping change needs a StoredSet.CON
 registered token classes explicitly and checking that mark in the validator would also work.
 
 The failing test is in AngelTest: "Angel is a token, not a card, so it can't be in a casual starting deck".
+
+---
+
+## 291. Several cards exiled by one permanent's activated "until this leaves the battlefield" ability return one after the other instead of together
+
+**Found:** 2026-12-22, card review of HOU 3 (Angel of Condemnation).
+
+Angel of Condemnation (HOU 3) says "{2}{W}, {T}, Exert this creature: Exile another target creature until this creature
+leaves the battlefield." The ability can be activated again once the Angel untaps, so one Angel can have several
+creatures in exile. One-shot effects that return objects immediately after the same event are simultaneous (CR 610.3d),
+and every permanent that enters in one event is checked for enters triggers that match it, including the newcomers (CR
+603.6a). If the Angel has exiled two Soul Wardens and then leaves, the two enter together, each sees the other enter,
+and their controller gains 2 life.
+
+The engine returns them one at a time. PermanentRemovalService.handleExileReturnOnLeave enters several pending cards
+together through BattlefieldEntryBatchSupport.begin only when its simultaneousReturn flag is set. For
+ExileTargetPermanentUntilSourceLeavesEffect that flag looks for the effect among the leaving card's
+getOwnEntryEffects(), which holds only its "when this enters" abilities. The Angel's effect is on an activated ability,
+so the flag stays false and the method loops over returnPendingExiledCard. Each call puts one card onto the battlefield
+and runs handleCreatureEnteredBattlefield before the next card has returned, so the first Soul Warden sees the second
+enter but not the other way round, and the player gains only 1 life. The same check misses any other card whose exile
+doesn't come from its own enters ability and whose cards return without a leaves-the-battlefield trigger. This is
+separate from entry 185, which is about several permanents leaving at once; here a single permanent leaves.
+
+The likely fix is to decide on a simultaneous return from the pending returns themselves: whenever more than one of them
+goes to the battlefield, enter them together through BattlefieldEntryBatchSupport.begin, whatever kind of ability exiled
+them.
+
+The failing test is in AngelOfCondemnationTest: "Two creatures exiled by the same Angel return together and see each
+other enter". It was not run during the review; the defect was confirmed by reading the code.
