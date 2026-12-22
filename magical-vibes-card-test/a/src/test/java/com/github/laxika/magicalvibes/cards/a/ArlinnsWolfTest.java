@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -80,6 +81,29 @@ class ArlinnsWolfTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Reducing a blocker's power to 2 after it has blocked doesn't make the Wolf unblocked")
+    void staysBlockedWhenBlockerPowerIsReducedAfterBlocking() {
+        Permanent blocker = addCreatureReady(player2, new HillGiant());
+        Permanent wolf = addCreatureReady(player1, new ArlinnsWolf());
+        harness.setLife(player2, 20);
+        wolf.setAttacking(true);
+        prepareDeclareBlockers();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
+
+        PermanentGrants.setPowerBoost(gd, blocker, -1);
+
+        assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(2);
+        assertThat(blocker.isBlocking()).isTrue();
+
+        resolveCombat();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player2, "Hill Giant");
+        harness.assertInGraveyard(player1, "Arlinn's Wolf");
     }
 
     @Test
