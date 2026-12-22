@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
+import com.github.laxika.magicalvibes.cards.h.HornetQueen;
 import com.github.laxika.magicalvibes.cards.l.Lignify;
+import com.github.laxika.magicalvibes.cards.l.LivingDeath;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -12,10 +14,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArwenWeaverOfHope.class, GrizzlyBears.class, ElvishMystic.class, Lignify.class,
-        MarchOfTheMachines.class, MindStone.class})
+        MarchOfTheMachines.class, MindStone.class, LivingDeath.class, HornetQueen.class})
 class ArwenWeaverOfHopeTest extends BaseCardTest {
 
     @Test
@@ -103,5 +107,34 @@ class ArwenWeaverOfHopeTest extends BaseCardTest {
         Permanent mindStone = harness.enterBattlefieldAndReturn(player1, new MindStone());
 
         assertThat(mindStone.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature entering at the same time as Arwen gets no counters")
+    void simultaneouslyEnteringCreatureGetsNoCounters() {
+        harness.setGraveyard(player1, List.of(new ArwenWeaverOfHope(), new ElvishMystic()));
+
+        harness.castFromHand(player1, new LivingDeath(), "{3}{B}{B}");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Arwen, Weaver of Hope").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isZero();
+        assertThat(findPermanent(player1, "Elvish Mystic").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("A creature that was cast and the creature tokens it creates each enter with the counters")
+    void castCreatureAndTokensGetCounters() {
+        Permanent arwen = harness.addToBattlefieldAndReturn(player1, new ArwenWeaverOfHope());
+        arwen.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        harness.castFromHand(player1, new HornetQueen(), "{4}{G}{G}{G}");
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Hornet Queen").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(2);
+        assertThat(findPermanents(player1, "Insect")).hasSize(4).allSatisfy(token ->
+                assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2));
     }
 }
