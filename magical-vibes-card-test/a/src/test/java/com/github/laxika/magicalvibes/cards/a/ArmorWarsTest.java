@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.ChromaticStar;
 import com.github.laxika.magicalvibes.cards.j.JhoirasFamiliar;
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmorWars.class, ChromaticStar.class, JhoirasFamiliar.class})
+@CardUsed({ArmorWars.class, ChromaticStar.class, JhoirasFamiliar.class, SpiritOfTheLabyrinth.class})
 class ArmorWarsTest extends BaseCardTest {
 
     @Test
@@ -185,6 +187,57 @@ class ArmorWarsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Chapter I isn't offered to a player who can't draw another card this turn, so the opponent doesn't draw")
+    void chapterINotOfferedWhenDrawLimitIsReached() {
+        addSagaWithLore(0);
+        harness.addToBattlefield(player1, new ChromaticStar());
+        harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+
+        assertChapterINotOfferedAndNobodyDraws();
+    }
+
+    @Test
+    @DisplayName("Chapter I isn't offered when it would draw two cards and its controller can draw only one this turn")
+    void chapterINotOfferedWhenOnlySomeOfItsDrawsArePossible() {
+        addSagaWithLore(0);
+        harness.addToBattlefield(player1, new ChromaticStar());
+        harness.addToBattlefield(player1, new JhoirasFamiliar());
+        harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
+
+        assertChapterINotOfferedAndNobodyDraws();
+    }
+
+    @Test
+    @DisplayName("Chapter II doesn't reduce the cost of nonartifact spells")
+    void chapterIIDoesNotReduceNonartifactSpells() {
+        addSagaWithLore(1);
+        harness.setHand(player1, List.of(new SpiritOfTheLabyrinth()));
+
+        triggerNextChapter();
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void assertChapterINotOfferedAndNobodyDraws() {
+        int playerDeckBefore = gd.playerDecks.get(player1.getId()).size();
+        int opponentDeckBefore = gd.playerDecks.get(player2.getId()).size();
+
+        triggerNextChapter();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(playerDeckBefore);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(opponentDeckBefore);
     }
 
     private Permanent addSagaWithLore(int loreCounters) {
