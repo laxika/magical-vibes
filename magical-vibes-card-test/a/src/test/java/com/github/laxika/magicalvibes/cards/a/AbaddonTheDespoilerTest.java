@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -18,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbaddonTheDespoiler.class, GrizzlyBears.class, LlanowarElves.class, Mountain.class, Shock.class, Unsummon.class})
+@CardUsed({AbaddonTheDespoiler.class, Blaze.class, Counterspell.class, GrizzlyBears.class, LlanowarElves.class, Mountain.class, Shock.class, Unsummon.class})
 class AbaddonTheDespoilerTest extends BaseCardTest {
 
     @Test
@@ -29,10 +31,7 @@ class AbaddonTheDespoilerTest extends BaseCardTest {
 
         LlanowarElves hit = new LlanowarElves();
         harness.setLibrary(player1, List.of(new Mountain(), hit));
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -46,10 +45,7 @@ class AbaddonTheDespoilerTest extends BaseCardTest {
         setupAbaddon();
 
         harness.setLibrary(player1, List.of(new LlanowarElves()));
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -81,10 +77,7 @@ class AbaddonTheDespoilerTest extends BaseCardTest {
 
         LlanowarElves hit = new LlanowarElves();
         harness.setLibrary(player1, List.of(hit));
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -101,10 +94,7 @@ class AbaddonTheDespoilerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
 
         harness.setLibrary(player1, List.of(new LlanowarElves()));
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -120,10 +110,7 @@ class AbaddonTheDespoilerTest extends BaseCardTest {
 
         LlanowarElves hit = new LlanowarElves();
         harness.setLibrary(player1, List.of(hit));
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
 
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -148,10 +135,7 @@ class AbaddonTheDespoilerTest extends BaseCardTest {
         LlanowarElves hit = new LlanowarElves();
         Mountain untouched = new Mountain();
         harness.setLibrary(player1, List.of(equalManaValue, hit, untouched));
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -165,6 +149,86 @@ class AbaddonTheDespoilerTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A spell's chosen X counts toward both the life-loss limit and the cascade's own limit")
+    void chosenXCountsTowardManaValue() {
+        setupAbaddon();
+        dealTwoDamageToOpponent();
+
+        LlanowarElves hit = new LlanowarElves();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), hit));
+        harness.setHand(player1, List.of(new Blaze()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castSorcery(player1, 0, 1, player2.getId());
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(hit);
+    }
+
+    @Test
+    @DisplayName("A spell whose chosen X puts it one above the life lost does not cascade")
+    void chosenXAboveLifeLossDoesNotCascade() {
+        setupAbaddon();
+        dealTwoDamageToOpponent();
+
+        LlanowarElves top = new LlanowarElves();
+        harness.setLibrary(player1, List.of(top));
+        harness.setHand(player1, List.of(new Blaze()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, 2, player2.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
+    }
+
+    @Test
+    @DisplayName("Declining to cast the cascade hit puts every exiled card on the bottom of the library")
+    void decliningPutsExiledCardsOnBottom() {
+        setupAbaddon();
+        dealTwoDamageToOpponent();
+
+        Mountain exiledLand = new Mountain();
+        LlanowarElves hit = new LlanowarElves();
+        Mountain untouched = new Mountain();
+        harness.setLibrary(player1, List.of(exiledLand, hit, untouched));
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3)
+                .containsExactlyInAnyOrder(exiledLand, hit, untouched)
+                .first().isSameAs(untouched);
+        resolveAllTriggers();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Llanowar Elves");
+    }
+
+    @Test
+    @DisplayName("Cascade still resolves after the spell that has it is countered")
+    void cascadeSurvivesSpellBeingCountered() {
+        setupAbaddon();
+        dealTwoDamageToOpponent();
+
+        GrizzlyBears bears = new GrizzlyBears();
+        LlanowarElves hit = new LlanowarElves();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), hit));
+        harness.castFromHand(player1, bears, "{1}{G}");
+
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(hit);
     }
 
     private void setupAbaddon() {
