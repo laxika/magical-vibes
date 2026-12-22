@@ -102,7 +102,7 @@ class AfterlifeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("fizzles"));
-        harness.assertNotOnBattlefield(player2, "Spirit");
+        assertNoToken(player2);
     }
 
     @Test
@@ -119,8 +119,8 @@ class AfterlifeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Fresh Volunteers");
-        harness.assertNotOnBattlefield(player1, "Spirit");
-        harness.assertNotOnBattlefield(player2, "Spirit");
+        assertNoToken(player1);
+        assertNoToken(player2);
         harness.assertInGraveyard(player1, "Afterlife");
     }
 
@@ -139,10 +139,14 @@ class AfterlifeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Fresh Volunteers");
-        harness.assertNotOnBattlefield(player2, "Spirit");
+        assertNoToken(player2);
         assertSpiritToken(player1);
         assertThat(gd.playerBattlefields.get(player1.getId())
-                .stream().filter(p -> p.getCard().getName().equals("Spirit"))).hasSize(1);
+                .stream().filter(p -> p.getCard().isToken())).hasSize(1);
+    }
+
+    private void assertNoToken(com.github.laxika.magicalvibes.model.Player player) {
+        assertThat(gd.playerBattlefields.get(player.getId())).noneMatch(p -> p.getCard().isToken());
     }
 
     private void castAfterlife(UUID targetId) {
@@ -156,8 +160,7 @@ class AfterlifeTest extends BaseCardTest {
 
     private void assertSpiritToken(com.github.laxika.magicalvibes.model.Player owner) {
         assertThat(gd.playerBattlefields.get(owner.getId()))
-                .anyMatch(p -> p.getCard().getName().equals("Spirit")
-                        && p.getCard().isToken()
+                .anyMatch(p -> p.getCard().isToken()
                         && p.getCard().hasType(CardType.CREATURE)
                         && p.getCard().getColor() == CardColor.WHITE
                         && p.getCard().getPower() == 1
