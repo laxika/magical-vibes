@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
+import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArcadeGannon.class, DarksteelCitadel.class, DarksteelRelic.class, EliteVanguard.class,
-        Forest.class, GrizzlyBears.class})
+        Forest.class, GrizzlyBears.class, LurrusOfTheDreamDen.class, WalkingBallista.class})
 class ArcadeGannonTest extends BaseCardTest {
 
     @Test
@@ -209,6 +211,61 @@ class ArcadeGannonTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("An artifact with X in its cost can be cast when its mana value with the chosen X equals the quest counters")
+    void castsXArtifactUpToQuestCounterCount() {
+        Permanent arcade = addReadyArcade();
+        arcade.setCounterCount(CounterType.QUEST, 2);
+        harness.setGraveyard(player1, List.of(new WalkingBallista()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        prepareMainPhase(player1);
+        harness.ensurePriority(player1);
+
+        gs.playFlashbackSpell(gd, player1, 0, 1, null);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Walking Ballista").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An artifact with X in its cost cannot be cast when the chosen X puts its mana value above the quest counters")
+    void rejectsXArtifactAboveQuestCounterCount() {
+        Permanent arcade = addReadyArcade();
+        arcade.setCounterCount(CounterType.QUEST, 1);
+        harness.setGraveyard(player1, List.of(new WalkingBallista()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        prepareMainPhase(player1);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 1, null))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInGraveyard(player1, "Walking Ballista");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A Human cast through Arcade Gannon leaves Lurrus's own permission available for another spell")
+    void castingThroughArcadeLeavesLurrusPermissionAvailable() {
+        harness.addToBattlefield(player1, new LurrusOfTheDreamDen());
+        Permanent arcade = addReadyArcade();
+        arcade.setCounterCount(CounterType.QUEST, 1);
+        harness.setGraveyard(player1, List.of(new EliteVanguard(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        prepareMainPhase(player1);
+
+        harness.castFromGraveyard(player1, 0);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Elite Vanguard");
+
+        // Only Lurrus can let the non-Human Grizzly Bears be cast.
+        harness.castFromGraveyard(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 
     private Permanent addReadyArcade() {
