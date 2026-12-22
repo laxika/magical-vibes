@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,8 +16,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalothNull.class, Forest.class, GrizzlyBears.class})
+@CardUsed({BalothNull.class, Forest.class, GrizzlyBears.class, GroundSeal.class})
 class BalothNullTest extends BaseCardTest {
 
     @Test
@@ -151,6 +153,83 @@ class BalothNullTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(remainingCreature);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("With three creature cards in the graveyard, no more than two can be targeted")
+    void cannotTargetThreeCreatures() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        Card third = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(first, second, third));
+        harness.setHand(player1, List.of(new BalothNull()));
+
+        castBalothNull();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(first.getId(), second.getId(), third.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), third.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(first, third);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(second);
+    }
+
+    @Test
+    @DisplayName("Doesn't return a targeted card that left the graveyard and came back before resolution")
+    void doesNotReturnATargetThatLeftAndCameBack() {
+        Card stayed = new GrizzlyBears();
+        Card cameBack = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(stayed, cameBack));
+        harness.setHand(player1, List.of(new BalothNull()));
+
+        castBalothNull();
+        harness.handleMultipleCardsChosen(player1, List.of(stayed.getId(), cameBack.getId()));
+        gd.markGraveyardExit(cameBack.getId());
+        gd.markGraveyardEntry(cameBack);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(stayed);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(cameBack);
+    }
+
+    @Test
+    @CardUsed({BalothNull.class, GrizzlyBears.class, GroundSeal.class})
+    @DisplayName("Offers no targets while cards in graveyards can't be targeted")
+    void offersNoTargetsUnderGroundSeal() {
+        Card creature = new GrizzlyBears();
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new BalothNull()));
+
+        castBalothNull();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature);
+    }
+
+    @Test
+    @CardUsed({BalothNull.class, GrizzlyBears.class, GroundSeal.class})
+    @DisplayName("Returns nothing if cards in graveyards can't be targeted anymore as the ability resolves")
+    void returnsNothingWhenTargetsBecomeIllegal() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.setHand(player1, List.of(new BalothNull()));
+
+        castBalothNull();
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
     }
 
     private void castBalothNull() {
