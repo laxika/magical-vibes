@@ -1,21 +1,26 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SerraAscendant;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
+import com.github.laxika.magicalvibes.cards.s.SquadronHawk;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AjanisPridemate.class, AngelOfMercy.class, SoulWarden.class, GrizzlyBears.class})
+@CardUsed({AjanisPridemate.class, AngelOfMercy.class, SoulWarden.class, GrizzlyBears.class, SerraAscendant.class,
+        SquadronHawk.class})
 class AjanisPridemateTest extends BaseCardTest {
 
     @Test
@@ -121,6 +126,62 @@ class AjanisPridemateTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(pridemate.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Two lifelink creatures dealing combat damage at the same time give two counters")
+    @CardUsed({AjanisPridemate.class, SerraAscendant.class})
+    void eachLifelinkCreatureIsSeparateLifeGain() {
+        Permanent pridemate = addCreatureReady(player1, new AjanisPridemate());
+        addCreatureReady(player1, new SerraAscendant());
+        addCreatureReady(player1, new SerraAscendant());
+
+        declareAttackers(List.of(1, 2));
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 18);
+        assertThat(pridemate.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("One lifelink creature damaging two blockers gives only one counter")
+    @CardUsed({AjanisPridemate.class, SerraAscendant.class, SquadronHawk.class})
+    void lifelinkDamageToTwoBlockersIsOneLifeGain() {
+        harness.setLife(player1, 30);
+        Permanent pridemate = addCreatureReady(player1, new AjanisPridemate());
+        addCreatureReady(player1, new SerraAscendant());
+        Permanent firstBlocker = addCreatureReady(player2, new SquadronHawk());
+        Permanent secondBlocker = addCreatureReady(player2, new SquadronHawk());
+
+        declareAttackersAndPrepareBlockers(List.of(1));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1), new BlockerAssignment(1, 1)));
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 1,
+                Map.of(firstBlocker.getId(), 3, secondBlocker.getId(), 3));
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 36);
+        assertThat(pridemate.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Lethal combat damage dealt as its controller gains life kills it before it gets a counter")
+    @CardUsed({AjanisPridemate.class, SerraAscendant.class, GrizzlyBears.class})
+    void simultaneousLifeGainDoesNotSaveIt() {
+        addCreatureReady(player1, new AjanisPridemate());
+        addCreatureReady(player1, new SerraAscendant());
+        addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 21);
+        harness.assertNotOnBattlefield(player1, "Ajani's Pridemate");
+        harness.assertInGraveyard(player1, "Ajani's Pridemate");
     }
 
     @Test
