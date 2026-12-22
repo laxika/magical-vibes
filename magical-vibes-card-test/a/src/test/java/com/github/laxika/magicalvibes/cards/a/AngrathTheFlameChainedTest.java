@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThrashingBrontodon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngrathTheFlameChained.class, Forest.class, GrizzlyBears.class, SerraAngel.class, Shock.class, ThrashingBrontodon.class})
+@CardUsed({AngrathTheFlameChained.class, Cloudshift.class, Forest.class, GrizzlyBears.class, SerraAngel.class, Shock.class, ThrashingBrontodon.class})
 class AngrathTheFlameChainedTest extends BaseCardTest {
 
     @Test
@@ -215,6 +217,30 @@ class AngrathTheFlameChainedTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
         harness.assertInGraveyard(player2, "Thrashing Brontodon");
+    }
+
+    @Test
+    @DisplayName("-3 does not sacrifice the creature if it left the battlefield and returned in response")
+    void minusThreeDoesNotSacrificeReturnedCreature() {
+        addReadyAngrath(player1, 4);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passBothPriorities();
+        declareAttackers(List.of());
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
 
     private Permanent addReadyAngrath(Player player, int loyalty) {
