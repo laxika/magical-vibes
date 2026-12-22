@@ -73,6 +73,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Share can target an opponent's creature in the postcombat main phase, and its controller draws")
     void shareCanTargetOpponentsCreatureInPostcombatMainPhase() {
         Permanent bagel = harness.addToBattlefieldAndReturn(player1, new BagelAndSchmear());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new HobgoblinMantledMarauder());
@@ -98,6 +99,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Share draws no card when its chosen target has left the battlefield")
     void shareDoesNotDrawWhenChosenTargetLeavesBattlefield() {
         harness.addToBattlefield(player1, new BagelAndSchmear());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new HobgoblinMantledMarauder());
@@ -119,6 +121,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Share can't target a noncreature artifact, and no cost is paid")
     void shareCannotTargetNoncreatureArtifact() {
         Permanent bagel = harness.addToBattlefieldAndReturn(player1, new BagelAndSchmear());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -134,6 +137,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Share can't be activated outside a main phase")
     void shareCannotActivateOutsideMainPhase() {
         harness.addToBattlefield(player1, new BagelAndSchmear());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -146,6 +150,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Share can't be activated during an opponent's main phase")
     void shareCannotActivateDuringOpponentsMainPhase() {
         harness.addToBattlefield(player1, new BagelAndSchmear());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -158,6 +163,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Share can't be activated while another ability is on the stack")
     void shareCannotActivateWithAnAbilityOnStack() {
         harness.addToBattlefield(player1, new BagelAndSchmear());
         harness.addToBattlefield(player1, new BagelAndSchmear());
@@ -180,6 +186,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nosh can be activated during an opponent's upkeep and resolves after the artifact is sacrificed")
     void noshCanActivateDuringOpponentsUpkeepAndResolvesAfterSacrifice() {
         Permanent bagel = harness.addToBattlefieldAndReturn(player1, new BagelAndSchmear());
         harness.setHand(player1, List.of());
@@ -206,6 +213,7 @@ class BagelAndSchmearTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1})
+    @DisplayName("Neither ability can be activated with only one colorless mana")
     void neitherAbilityCanActivateWithOnlyOneColorlessMana(int abilityIndex) {
         Permanent bagel = harness.addToBattlefieldAndReturn(player1, new BagelAndSchmear());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -221,6 +229,7 @@ class BagelAndSchmearTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Share can be activated without a target even when a creature could be chosen")
     void shareCanDeclineTargetEvenWhenCreatureIsAvailable() {
         harness.addToBattlefield(player1, new BagelAndSchmear());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HobgoblinMantledMarauder());
@@ -240,6 +249,7 @@ class BagelAndSchmearTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1})
+    @DisplayName("Neither ability can be activated while the artifact is tapped")
     void neitherAbilityCanActivateWhileTapped(int abilityIndex) {
         Permanent bagel = harness.addToBattlefieldAndReturn(player1, new BagelAndSchmear());
         bagel.tap();
