@@ -155,6 +155,33 @@ class AprilONeilKunoichiTraineeTest extends BaseCardTest {
         assertThat(blocker.isBlocking()).isTrue();
     }
 
+    @Test
+    @DisplayName("Raising the blocker's power to 3 after the block leaves April blocked")
+    void staysBlockedWhenBlockerPowerRises() {
+        Permanent blocker = addCreatureReady(player2, new ZooEscapees());
+        Permanent april = addCreatureReady(player1, new AprilONeilKunoichiTrainee());
+        april.setAttacking(true);
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        resolveCombat();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "April O'Neil, Kunoichi Trainee");
+    }
+
+    @Test
+    @DisplayName("Entering with an empty library asks for no scry choice")
+    void emptyLibraryNeedsNoScryChoice() {
+        harness.setLibrary(player1, List.of());
+        castAprilAndResolve();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "April O'Neil, Kunoichi Trainee");
+    }
+
     private void castAprilAndResolve() {
         harness.setHand(player1, List.of(new AprilONeilKunoichiTrainee()));
         harness.addMana(player1, ManaColor.WHITE, 2);
