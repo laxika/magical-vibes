@@ -11444,3 +11444,34 @@ effects and amounts that the transformer doesn't handle, not conditions.
 
 The failing test is in ArcticAvenTest: "Changing Plains to Island in its text makes the boost depend on controlling an
 Island". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 424. Mana abilities that cost mana, such as Arcum's Astrolabe's, are left out of the mana a player could still make, so a payment that needs their color isn't offered
+
+**Found:** 2026-12-22, card review of MH1 220 (Arcum's Astrolabe).
+
+Arcum's Astrolabe says "{1}, {T}: Add one mana of any color." A player may activate a mana ability whenever a rule or
+effect asks for a mana payment, even in the middle of resolving an ability (CR 605.3a). When Flameblast Dragon attacks
+and its ability lets its controller pay {X}{R}, a controller with an untapped Arcum's Astrolabe and three untapped
+Plains can spend one white mana on Astrolabe to make {R} and pay X = 2 with the other two Plains.
+
+The engine counts no red mana and judges the cost unpayable, so the payment is never offered. UnlessPaysEffectHandler
+offers a payment only when ResolutionCostPaymentService.couldPossiblyPay accepts it, and the bound on X comes from
+ResolutionCostPaymentService.mostXPayable. The mana still available comes from PotentialManaService.buildManaWindowPool
+or buildManaWindowPoolForSpecialAction. The tap abilities in that pool pass through canTapForManaNow, which requires
+isFreeTapManaAbility and so rejects every ability with a mana cost. The second loop in buildManaWindowPool, for
+abilities that don't tap, also skips any ability whose getManaCost() isn't null. The method's Javadoc promises that a
+question bounded by this pool never leaves out mana the player could make, which isn't true for these abilities.
+
+The same pool is used by CastPayability and CastAnnouncer for the kicker, X and other cost questions of a spell being
+cast, so those are too restrictive in the same way when the color or snow mana has to come from such an ability. Every
+mana ability with a mana cost is affected, including other permanents that turn one mana into another color. Adding the
+mana to the pool before the question is asked avoids the problem.
+
+The likely fix is to have the mana window pool model mana abilities that cost mana as conversions: when the rest of the
+pool can pay the ability's cost, offer its output with the source's traits (snow for Astrolabe) and record the mana
+spent on it as an overcount, so the total doesn't rise. The payment itself is still checked against the real pool.
+
+The failing test is in ArcumsAstrolabeTest: "A payment of {X}{R} counts the red mana an untapped Astrolabe could make
+from a Plains". It has not been run yet; the defect was found by reading the code.
