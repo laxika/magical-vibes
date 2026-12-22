@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
+import com.github.laxika.magicalvibes.cards.s.Snakeform;
+import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AscendantSpirit.class, MaskwoodNexus.class})
+@CardUsed({AscendantSpirit.class, MaskwoodNexus.class, Snakeform.class, SnowCoveredIsland.class})
 class AscendantSpiritTest extends BaseCardTest {
 
     private Permanent addSpirit() {
@@ -191,6 +194,69 @@ class AscendantSpiritTest extends BaseCardTest {
         assertThat(spirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, spirit)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Mana from snow lands pays for the first ability, which makes it exactly a Spirit Warrior")
+    void snowLandsPayForFirstAbility() {
+        Permanent spirit = addSpirit();
+        harness.addToBattlefield(player1, new SnowCoveredIsland());
+        harness.addToBattlefield(player1, new SnowCoveredIsland());
+        harness.tapPermanent(player1, 1);
+        harness.tapPermanent(player1, 2);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, spirit))
+                .containsExactlyInAnyOrder(CardSubtype.SPIRIT, CardSubtype.WARRIOR);
+        assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, spirit)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("The first ability overwrites the creature types given by an earlier Maskwood Nexus")
+    void firstAbilityOverwritesEarlierMaskwoodNexus() {
+        Permanent spirit = addSpirit();
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        addSnowMana(6);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, spirit))
+                .containsExactlyInAnyOrder(CardSubtype.SPIRIT, CardSubtype.WARRIOR);
+
+        resetPriority();
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        assertThat(spirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Abilities resolving after Snakeform still give every form, and the changes outlast the turn")
+    void abilitiesResolveAfterSnakeformAndLastIndefinitely() {
+        Permanent spirit = addSpirit();
+        harness.setHand(player1, List.of(new Snakeform()));
+        harness.setLibrary(player1, List.of(new AscendantSpirit()));
+        addSnowMana(2 + 3 + 4 + 3);
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.castInstant(player1, 0, spirit.getId());
+
+        resolveAllTriggers();
+        assertAngelFormWithTwoCounters(spirit);
+
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+        assertAngelFormWithTwoCounters(spirit);
+    }
+
+    private void assertAngelFormWithTwoCounters(Permanent spirit) {
+        assertThat(gqs.effectiveCreatureSubtypes(gd, spirit))
+                .containsExactlyInAnyOrder(CardSubtype.SPIRIT, CardSubtype.WARRIOR, CardSubtype.ANGEL);
+        assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, spirit)).isEqualTo(6);
+        assertThat(gqs.hasKeyword(gd, spirit, Keyword.FLYING)).isTrue();
     }
 
     @Test
