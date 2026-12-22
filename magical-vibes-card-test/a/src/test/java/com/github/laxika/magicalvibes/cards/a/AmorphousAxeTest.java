@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GoblinMatron;
 import com.github.laxika.magicalvibes.cards.m.MotherBear;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -11,10 +12,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmorphousAxe.class, MotherBear.class})
+@CardUsed({AmorphousAxe.class, GoblinMatron.class, MotherBear.class})
 class AmorphousAxeTest extends BaseCardTest {
 
     @Test
@@ -130,6 +133,41 @@ class AmorphousAxeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(5);
         assertThat(gqs.countControlledSubtypePermanents(gd, player1.getId(), CardSubtype.ELF)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Creature cards in the library don't become every creature type while the Axe is on the battlefield")
+    void creatureCardsInLibraryKeepTheirTypes() {
+        Permanent creature = addCreatureReady(player1, new MotherBear());
+        Permanent axe = addAxeReady(player1);
+        axe.setAttachedTo(creature.getId());
+        MotherBear bearCard = new MotherBear();
+        harness.setLibrary(player1, List.of(bearCard));
+
+        harness.castFromHand(player1, new GoblinMatron(), "{2}{R}");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bearCard);
+        assertThat(gameLogContains("finds no Goblin cards")).isTrue();
+    }
+
+    @Test
+    @DisplayName("The Axe's effects apply to an equipped creature an opponent controls and to no other creature")
+    void affectsEquippedCreatureControlledByOpponent() {
+        Permanent axe = addAxeReady(player1);
+        Permanent own = addCreatureReady(player1, new MotherBear());
+        Permanent equipped = addCreatureReady(player2, new MotherBear());
+        Permanent other = addCreatureReady(player2, new MotherBear());
+        axe.setAttachedTo(equipped.getId());
+
+        assertThat(gqs.getEffectivePower(gd, equipped)).isEqualTo(5);
+        assertThat(gqs.hasEffectiveSubtype(gd, equipped, CardSubtype.ELF)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(2);
+        assertThat(gqs.hasEffectiveSubtype(gd, own, CardSubtype.ELF)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(2);
+        assertThat(gqs.hasEffectiveSubtype(gd, other, CardSubtype.ELF)).isFalse();
     }
 
     private Permanent addAxeReady(com.github.laxika.magicalvibes.model.Player player) {
