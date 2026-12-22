@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AspectOfManticore.class, NyxbornCourser.class, ReturnToNature.class})
+@CardUsed({AspectOfManticore.class, AuraGraft.class, NyxbornCourser.class,ReturnToNature.class})
 class AspectOfManticoreTest extends BaseCardTest {
 
     @Test
@@ -97,6 +97,52 @@ class AspectOfManticoreTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("If the Aura moves in response to its entry trigger, its new host gains first strike")
+    void triggerAffectsNewHostIfAuraMoves() {
+        Permanent originalHost = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
+        Permanent newHost = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
+        harness.setHand(player1, List.of(new AspectOfManticore(), new AuraGraft()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castEnchantment(player1, 0, originalHost.getId());
+        harness.passBothPriorities();
+
+        Permanent aura = findPermanent(player1, "Aspect of Manticore");
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castInstant(player1, 0, aura.getId());
+        harness.passBothPriorities();
+        assertThat(aura.getAttachedTo()).isEqualTo(newHost.getId());
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, originalHost, Keyword.FIRST_STRIKE)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, originalHost)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, newHost, Keyword.FIRST_STRIKE)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, newHost)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The Aura goes to the graveyard without triggering if its target leaves in response")
+    void auraDoesNotEnterIfTargetLeaves() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
+        harness.setHand(player1, List.of(new AspectOfManticore()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castEnchantment(player1, 0, creature.getId());
+
+        harness.setHand(player2, List.of(new ReturnToNature()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.passPriority(player1);
+        harness.castModalInstant(player2, 0, 1, List.of(creature.getId()));
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Nyxborn Courser");
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Aspect of Manticore");
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.stack).isEmpty();
     }
 
     private Permanent castAspectOfManticore() {
