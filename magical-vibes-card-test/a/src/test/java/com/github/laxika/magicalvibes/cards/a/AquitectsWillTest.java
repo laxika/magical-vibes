@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.j.JudgeOfCurrents;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.n.NestingGrounds;
+import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -24,7 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AquitectsWill.class, JudgeOfCurrents.class, Mountain.class})
+@CardUsed({AquitectsWill.class, JudgeOfCurrents.class, Mountain.class, NestingGrounds.class, Solemnity.class})
 class AquitectsWillTest extends BaseCardTest {
 
     @Test
@@ -242,6 +244,51 @@ class AquitectsWillTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, judgeId))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({NestingGrounds.class})
+    @DisplayName("The Island type doesn't come back when a flood counter returns after the last one was moved away")
+    void islandGrantDoesNotResumeWhenFloodCounterReturns() {
+        UUID mountainId = castWillOnMountain();
+        Permanent mountain = gqs.findPermanentById(gd, mountainId);
+        Permanent otherMountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent grounds = harness.addToBattlefieldAndReturn(player1, new NestingGrounds());
+
+        moveCounter(grounds, mountain, otherMountain);
+
+        assertThat(mountain.getCounterCount(CounterType.FLOOD)).isZero();
+        assertThat(otherMountain.getCounterCount(CounterType.FLOOD)).isEqualTo(1);
+        assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.MOUNTAIN);
+        assertThat(gqs.effectiveBasicLandTypes(gd, otherMountain)).containsExactly(CardSubtype.MOUNTAIN);
+
+        grounds.untap();
+        moveCounter(grounds, otherMountain, mountain);
+
+        assertThat(mountain.getCounterCount(CounterType.FLOOD)).isEqualTo(1);
+        assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.MOUNTAIN);
+    }
+
+    @Test
+    @CardUsed({Solemnity.class})
+    @DisplayName("If the flood counter can't be put on the land, it doesn't become an Island but the draw still happens")
+    void noIslandWhenCounterCannotBePut() {
+        harness.addToBattlefield(player2, new Solemnity());
+        harness.addToBattlefield(player1, new JudgeOfCurrents());
+
+        UUID mountainId = castWillOnMountain();
+
+        Permanent mountain = gqs.findPermanentById(gd, mountainId);
+        assertThat(mountain.getCounterCount(CounterType.FLOOD)).isZero();
+        assertThat(gqs.effectiveBasicLandTypes(gd, mountain)).containsExactly(CardSubtype.MOUNTAIN);
+        assertThat(handSize()).isEqualTo(1);
+    }
+
+    private void moveCounter(Permanent grounds, Permanent from, Permanent to) {
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        int groundsIndex = gd.playerBattlefields.get(player1.getId()).indexOf(grounds);
+        harness.activateAbilityWithMultiTargets(player1, groundsIndex, 1, List.of(from.getId(), to.getId()));
+        harness.passBothPriorities();
     }
 
     private int handSize() {
