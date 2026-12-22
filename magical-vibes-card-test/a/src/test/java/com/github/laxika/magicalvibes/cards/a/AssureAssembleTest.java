@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DisdainfulStroke;
 import com.github.laxika.magicalvibes.cards.s.SelesnyaGuildgate;
 import com.github.laxika.magicalvibes.cards.v.VernadiShieldmate;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AssureAssemble.class, VernadiShieldmate.class, SelesnyaGuildgate.class})
+@CardUsed({AssureAssemble.class, VernadiShieldmate.class, SelesnyaGuildgate.class, DisdainfulStroke.class})
 class AssureAssembleTest extends BaseCardTest {
 
     private static final int ASSURE = 0;
@@ -103,6 +105,88 @@ class AssureAssembleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Assemble's tokens are both green and white")
+    void assembleTokensAreGreenAndWhite() {
+        harness.setHand(player1, List.of(new AssureAssemble()));
+        addAssembleMana();
+
+        harness.castModalInstant(player1, 0, ASSEMBLE, List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .hasSize(3)
+                .allSatisfy(token -> assertThat(gqs.getEffectiveColors(gd, token))
+                        .containsExactlyInAnyOrder(CardColor.GREEN, CardColor.WHITE));
+    }
+
+    @Test
+    @DisplayName("Assemble cannot be cast for Assure's mana cost")
+    void assembleCannotBeCastForAssureCost() {
+        harness.setHand(player1, List.of(new AssureAssemble()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.castModalInstant(player1, 0, ASSEMBLE, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Assure cannot be cast with mana that is neither green nor white")
+    void assureCannotBeCastWithOffColorMana() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new VernadiShieldmate());
+        harness.setHand(player1, List.of(new AssureAssemble()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.castModalInstant(player1, 0, ASSURE, List.of(creature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AssureAssemble.class, VernadiShieldmate.class, DisdainfulStroke.class})
+    @DisplayName("Assure on the stack has only its own mana value, so Disdainful Stroke cannot target it")
+    void assureOnStackIgnoresAssembleManaValue() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new VernadiShieldmate());
+        AssureAssemble spell = new AssureAssemble();
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setHand(player2, List.of(new DisdainfulStroke()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castModalInstant(player1, 0, ASSURE, List.of(creature.getId()));
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, spell.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AssureAssemble.class, DisdainfulStroke.class})
+    @DisplayName("A countered Assemble makes no tokens and is the whole split card in the graveyard")
+    void counteredAssembleIsWholeCardInGraveyard() {
+        AssureAssemble spell = new AssureAssemble();
+        harness.setHand(player1, List.of(spell));
+        addAssembleMana();
+        harness.setHand(player2, List.of(new DisdainfulStroke()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castModalInstant(player1, 0, ASSEMBLE, List.of());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, spell.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Assure // Assemble");
+    }
+
+    private void addAssembleMana() {
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+    }
+
+    @Test
+    @DisplayName("Assure can target an opponent's creature and be paid with only white mana")
     void assureCanTargetOpponentsCreatureUsingWhiteMana() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new VernadiShieldmate());
         harness.setHand(player1, List.of(new AssureAssemble()));
@@ -118,6 +202,7 @@ class AssureAssembleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Assure does nothing and goes to the graveyard when its target has left the battlefield")
     void assureDoesNotResolveWhenTargetLeavesBattlefield() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new VernadiShieldmate());
         AssureAssemble spell = new AssureAssemble();
