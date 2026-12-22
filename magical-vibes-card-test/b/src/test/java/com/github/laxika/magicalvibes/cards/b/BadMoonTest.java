@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DrudgeSkeletons;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.p.Purelace;
+import com.github.laxika.magicalvibes.cards.s.SleightOfMind;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BadMoon.class, DrudgeSkeletons.class, GrizzlyBears.class, Opalescence.class, Deathlace.class, Purelace.class})
+@CardUsed({BadMoon.class, DrudgeSkeletons.class, GrizzlyBears.class, Opalescence.class, Deathlace.class, Purelace.class,
+        SleightOfMind.class})
 class BadMoonTest extends BaseCardTest {
 
     @Test
@@ -128,6 +130,25 @@ class BadMoonTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, skeletons)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, skeletons)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Changing black to green in Bad Moon's text moves the bonus to green creatures")
+    void colorWordChangeMovesBonus() {
+        Permanent badMoon = harness.addToBattlefieldAndReturn(player1, new BadMoon());
+        Permanent skeletons = harness.addToBattlefieldAndReturn(player1, new DrudgeSkeletons());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new SleightOfMind()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, badMoon.getId());
+        harness.handleListChoice(player1, "BLACK");
+        harness.handleListChoice(player1, "GREEN");
+
+        assertThat(gqs.getEffectivePower(gd, skeletons)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, skeletons)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
     }
 
     @Test
