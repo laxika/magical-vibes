@@ -8429,3 +8429,82 @@ neither ability triggers twice or for the wrong permanent. The agent-docs row th
 Animation Module needs the same correction.
 
 The failing test is in AnimationModuleTest: "A +1/+1 counter an opponent puts on your permanent offers you a Servo".
+
+---
+
+## 317. Animate Dead and Dance of the Dead stay attached to a permanent that is no longer a creature
+
+**Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).
+
+Once its enters ability has resolved, Animate Dead (5ED 140) has "enchant creature put onto the battlefield with this
+Aura." If the enchanted permanent stops being a creature, for example because Song of the Dryads makes it a Forest land,
+it is an illegal object for that enchant ability. CR 303.4c and CR 704.5m then put the Aura into its owner's graveyard,
+and its delayed ability has the permanent's controller sacrifice it.
+
+Instead nothing happens. AuraAttachmentService.illegalAttachmentReason checks an Aura's enchant restriction only through
+the target filter its card declares. The AnimateDead and DanceOfTheDead constructors declare no target group, because
+the spell targets a graveyard card through ReturnCardFromGraveyardEffect, so getDeclaredTargetFilter returns null and
+the method reports the attachment as legal. canEnchant in the same class does treat a missing filter as "enchant
+creature", so the two methods disagree.
+
+The likely fix is for illegalAttachmentReason to require a creature host when the Aura has
+LinkedChoice.PUT_ONTO_BATTLEFIELD set by its enters ability, and to require that host to be the linked permanent, as
+canEnchant already does.
+
+The failing test is AnimateDeadTest, "Animate Dead is put into the graveyard and the permanent is sacrificed when it
+stops being a creature".
+
+---
+
+## 318. An Aura that enchants a card in a graveyard is attached to a creature on the battlefield when a batch return such as Replenish puts it onto the battlefield
+
+**Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).
+
+Animate Dead (5ED 140) enters with "enchant creature card in a graveyard." CR 303.4f says that when an Aura enters other
+than by resolving as an Aura spell, its controller chooses a legal object according to its enchant ability. For Animate
+Dead that is a creature card in a graveyard, never a creature on the battlefield. If no graveyard has a creature card,
+the Aura remains in its current zone (CR 303.4g).
+
+BattlefieldEntryBatchSupport.continueChoices collects hosts only from the permanents on the battlefield and the players.
+It asks AuraAttachmentService.canEnchant, which treats an Aura without a declared target filter as "enchant creature",
+so every creature on the battlefield is offered to Animate Dead and no graveyard card is. With Replenish, Animate Dead
+enters attached to an unrelated creature, and its enters ability finds no enchanted card. With no creature on the
+battlefield it stays in the graveyard even when a creature card could be enchanted.
+BattlefieldEntryBatchSupport.beginSingleAuraHostChoice gathers its hosts the same way. Dance of the Dead is affected as
+well. The single targeted return used by Sun Titan is correct, because
+GraveyardReturnSupport.beginGraveyardCardAuraAttachment handles graveyard hosts.
+
+The likely fix is for the batch to offer the matching graveyard cards when the Aura's spell effect targets a graveyard
+card, reusing the candidate search of beginGraveyardCardAuraAttachment, and for canEnchant to refuse a battlefield
+permanent for such an Aura until its enters ability has linked it to a creature. Other callers that choose a host for an
+entering Aura should be checked at the same time.
+
+The failing test is AnimateDeadTest, "Replenish leaves Animate Dead in the graveyard when no graveyard has a creature
+card (CR 303.4g)".
+
+---
+
+## 319. Animate Dead's and Dance of the Dead's sacrifice ability is a printed ability instead of a delayed one, so it is lost with the Aura's abilities and triggers before it should exist
+
+**Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).
+
+"When this Aura leaves the battlefield, that creature's controller sacrifices it" is part of the enters ability of
+Animate Dead (5ED 140). The official ruling of 2016-06-08 calls it a delayed triggered ability. It is created when the
+enters ability resolves (CR 603.7a), and from then on it doesn't depend on the Aura still having its abilities. If the
+Aura leaves before the enters ability resolves, the delayed ability never triggers.
+
+The AnimateDead and DanceOfTheDead constructors instead add it as a separate printed ability with
+addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), ...). TriggerIndex.departedPermanentCandidates skips a
+permanent's printed abilities when it had lost them as it left. If Song of the Dryads turns Animate Dead into a Forest,
+which removes its printed abilities (CR 305.7), and the Forest is then destroyed, nothing triggers and the returned
+creature stays on the battlefield. In the other direction, destroying Animate Dead in response to its enters ability
+puts a sacrifice ability on the stack that shouldn't exist. It finds no linked creature and does nothing, but it is an
+extra object on the stack.
+
+The likely fix is for ReanimateEnchantedCreatureCardEffectHandler, or a step after it in the same enters ability, to
+register a delayed triggered ability about the Aura leaving the battlefield that sacrifices the returned creature, and
+for both cards to drop the printed trigger. TriggerIndex already matches delayed abilities about a departed permanent
+through delayedAbilitiesAbout.
+
+The failing tests are in AnimateDeadTest: "The creature is sacrificed when Animate Dead leaves after having lost its
+abilities" and "No sacrifice ability triggers when Animate Dead leaves before its enters ability resolves (CR 603.7a)".
