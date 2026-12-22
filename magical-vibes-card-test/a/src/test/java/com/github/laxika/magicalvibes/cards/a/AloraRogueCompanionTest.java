@@ -14,17 +14,20 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AloraRogueCompanion.class, Forest.class, GrizzlyBears.class, Island.class,
         Mountain.class, Plains.class, Swamp.class, Unsummon.class})
 class AloraRogueCompanionTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The chosen attacker can't be blocked and returns to its owner's hand at the next end step")
     void attackingMakesTheChosenAttackerUnblockableAndReturnsItAtNextEndStep() {
         addAloraReady();
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -40,6 +43,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cheerful Mastermind creates a Soldier when the attacker returns")
     void whiteFaceCreatesASoldierAfterTheAttackerReturns() {
         specialize(0, new Plains());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -51,6 +55,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cheerful Assassin makes each opponent lose 2 life when the attacker returns")
     void blackFaceMakesEachOpponentLoseTwoLifeAfterTheAttackerReturns() {
         specialize(2, new Swamp());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -62,6 +67,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cheerful Swashbuckler creates a Treasure when the attacker returns")
     void redFaceCreatesATreasureAfterTheAttackerReturns() {
         specialize(3, new Mountain());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -73,6 +79,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cheerful Scout gives the returned card a perpetual +1/+1")
     void greenFaceReturnsTheAttackerWithAPerpetualBoost() {
         specialize(4, new Forest());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -86,6 +93,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cheerful Thief's controller chooses an opponent's creature to perpetually get -1/-0")
     void blueFaceLetsTheControllerChooseAnOpponentCreatureForAPerpetualMinusOnePower() {
         specialize(1, new Island());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -106,6 +114,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no target chosen, nothing returns and no Soldier is created")
     void choosingNoAttackerDoesNotReturnAloraOrCreateAToken() {
         Permanent alora = specialize(0, new Plains());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -123,6 +132,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attacker still returns at the end step after Alora leaves the battlefield")
     void delayedReturnStillHappensAfterAloraLeavesTheBattlefield() {
         Permanent alora = addAloraReady();
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -141,6 +151,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cheerful Assassin causes no life loss when the attacker already left the battlefield")
     void blackFaceDoesNotCauseLifeLossWhenTheAttackerAlreadyLeft() {
         specialize(2, new Swamp());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -160,6 +171,7 @@ class AloraRogueCompanionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Alora stays specialized after returning to hand and being recast")
     void specializedAloraKeepsItsTokenAbilityAfterReturningToHandAndBeingRecast() {
         Permanent alora = specialize(0, new Plains());
         alora.setSummoningSick(false);
@@ -182,6 +194,76 @@ class AloraRogueCompanionTest extends BaseCardTest {
         returnAttackerAtEndStep();
 
         assertThat(countPermanents(player1, "Soldier")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Returning a token still counts as returning it, so Cheerful Mastermind creates another Soldier")
+    void returningATokenStillCreatesASoldier() {
+        specialize(0, new Plains());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        attackWithAlora(bears);
+        returnAttackerAtEndStep();
+        Permanent firstSoldier = findPermanent(player1, "Soldier");
+        firstSoldier.setSummoningSick(false);
+
+        attackWithAlora(firstSoldier);
+        returnAttackerAtEndStep();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firstSoldier);
+        assertThat(countPermanents(player1, "Soldier")).isEqualTo(1);
+        harness.assertNotInHand(player1, "Soldier");
+    }
+
+    @Test
+    @DisplayName("Cheerful Thief returns the attacker without a choice when no opponent controls a creature")
+    void blueFaceWithNoOpposingCreatureOnlyReturnsTheAttacker() {
+        specialize(1, new Island());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+
+        attackWithAlora(attacker);
+        returnAttackerAtEndStep();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A nonland card of the chosen color can be discarded to specialize")
+    void specializesByDiscardingACardOfTheChosenColor() {
+        specialize(1, new Unsummon());
+
+        harness.assertOnBattlefield(player1, "Alora, Cheerful Thief");
+        harness.assertInGraveyard(player1, "Unsummon");
+    }
+
+    @Test
+    @DisplayName("A card of another color can't be discarded to specialize")
+    void specializeRejectsACardOfAnotherColor() {
+        addAloraReady();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Unsummon");
+    }
+
+    @Test
+    @DisplayName("Specialize can't be activated outside a main phase")
+    void specializeRequiresSorceryTiming() {
+        addAloraReady();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new Island()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Island");
     }
 
     private Permanent addAloraReady() {
