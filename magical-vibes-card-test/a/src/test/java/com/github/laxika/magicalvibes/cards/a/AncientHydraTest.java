@@ -127,6 +127,29 @@ class AncientHydraTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("Spending the last fade counter in response to fading deals damage, then fading sacrifices Ancient Hydra")
+    void spendingLastCounterInResponseToFadingCausesSacrifice() {
+        Permanent hydra = addCreatureReady(player1, new AncientHydra());
+        hydra.setCounterCount(CounterType.FADE, 1);
+        int lifeBefore = gd.getLife(player2.getId());
+
+        advanceToUpkeep(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, player2.getId());
+        assertThat(hydra.getCounterCount(CounterType.FADE)).isZero();
+
+        harness.passBothPriorities();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 1);
+        harness.assertOnBattlefield(player1, "Ancient Hydra");
+
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Ancient Hydra");
+        harness.assertInGraveyard(player1, "Ancient Hydra");
+    }
+
     @Test
     @DisplayName("The damage ability requires mana and does not spend a counter when payment fails")
     void cannotActivateWithoutMana() {
