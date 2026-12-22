@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JoinTheRanks;
 import com.github.laxika.magicalvibes.cards.x.Xenograft;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvatarEnthusiasts.class, JoinTheRanks.class, GrizzlyBears.class, Xenograft.class})
+@CardUsed({AvatarEnthusiasts.class, FirdochCore.class,JoinTheRanks.class, GrizzlyBears.class, Xenograft.class})
 class AvatarEnthusiastsTest extends BaseCardTest {
 
     @Test
@@ -96,6 +97,19 @@ class AvatarEnthusiastsTest extends BaseCardTest {
 
         assertThat(existing.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Triggers when a noncreature Ally enters under your control")
+    void triggersForNoncreatureAlly() {
+        Permanent avatarEnthusiasts = harness.addToBattlefieldAndReturn(player1, new AvatarEnthusiasts());
+
+        harness.castFromHand(player1, new FirdochCore(), "{3}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Firdoch Core"))).isFalse();
+        assertThat(avatarEnthusiasts.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
