@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.m.MemoryPlunder;
 import com.github.laxika.magicalvibes.cards.r.RabidElephant;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AetherBurst.class, Island.class, RabidElephant.class})
+@CardUsed({AetherBurst.class, Island.class, MemoryPlunder.class, RabidElephant.class})
 class AetherBurstTest extends BaseCardTest {
 
     @Test
@@ -147,5 +149,53 @@ class AetherBurstTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(remaining.getCard());
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(departed.getCard());
+    }
+
+    @Test
+    @CardUsed(MemoryPlunder.class)
+    @DisplayName("Cast from a graveyard by another spell, it may target one creature plus one for each other Aether Burst")
+    void castDuringResolutionCountsOtherAetherBursts() {
+        Permanent creature1 = harness.addToBattlefieldAndReturn(player2, new RabidElephant());
+        Permanent creature2 = harness.addToBattlefieldAndReturn(player2, new RabidElephant());
+        Permanent unchosen = harness.addToBattlefieldAndReturn(player2, new RabidElephant());
+        AetherBurst cast = new AetherBurst();
+        harness.setGraveyard(player2, List.of(cast, new AetherBurst()));
+        harness.setHand(player2, List.of());
+        castWithMemoryPlunder(cast);
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.maxCount()).isEqualTo(2);
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature1.getId(), creature2.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(unchosen);
+        assertThat(gd.playerHands.get(player2.getId()))
+                .containsExactlyInAnyOrder(creature1.getCard(), creature2.getCard());
+    }
+
+    @Test
+    @CardUsed(MemoryPlunder.class)
+    @DisplayName("Cast from a graveyard by another spell with X equal to one, it may be cast with no targets")
+    void castDuringResolutionMayChooseNoTargets() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new RabidElephant());
+        AetherBurst cast = new AetherBurst();
+        harness.setGraveyard(player2, List.of(cast));
+        castWithMemoryPlunder(cast);
+
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(creature);
+        harness.assertInGraveyard(player2, "Aether Burst");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void castWithMemoryPlunder(AetherBurst cast) {
+        harness.setHand(player1, List.of(new MemoryPlunder()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, cast.getId());
+        harness.handleMayAbilityChosen(player1, true);
     }
 }
