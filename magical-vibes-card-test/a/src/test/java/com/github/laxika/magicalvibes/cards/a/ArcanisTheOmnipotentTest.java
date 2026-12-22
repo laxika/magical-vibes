@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.t.Terror;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,8 +14,37 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(ArcanisTheOmnipotent.class)
+@CardUsed({ArcanisTheOmnipotent.class, Terror.class})
 class ArcanisTheOmnipotentTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Return ability does not return Arcanis from the graveyard if it is destroyed in response")
+    void returnAbilityDoesNothingIfArcanisIsDestroyedInResponse() {
+        ArcanisTheOmnipotent card = new ArcanisTheOmnipotent();
+        card.setOwnerId(player1.getId());
+        Permanent arcanis = addCreatureReady(player1, card);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Terror()));
+        forceMainPhase(player1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, arcanis.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
 
     @Test
     @DisplayName("Tap ability draws three cards for its controller")
