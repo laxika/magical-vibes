@@ -8,8 +8,11 @@ import com.github.laxika.magicalvibes.cards.h.HauntedGuardian;
 import com.github.laxika.magicalvibes.cards.h.HuntedGhoul;
 import com.github.laxika.magicalvibes.cards.m.MidnightDuelist;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AngelOfGlorysRise.class, DiregrafGhoul.class, EliteVanguard.class,
         GrizzlyBears.class, SavannahLions.class, WalkingCorpse.class,
-        HauntedGuardian.class, HuntedGhoul.class, MidnightDuelist.class, ChampionOfLambholt.class})
+        HauntedGuardian.class, HuntedGhoul.class, MidnightDuelist.class, ChampionOfLambholt.class,
+        Unsummon.class, WoodlandChangeling.class})
 class AngelOfGlorysRiseTest extends BaseCardTest {
 
     private void castAngel() {
@@ -111,5 +115,43 @@ class AngelOfGlorysRiseTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getName().equals("Champion of Lambholt"))
                 .findFirst().orElseThrow()
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Zombies are exiled before Humans return, so a returning card that is both stays on the battlefield")
+    void exilesBeforeReturning() {
+        WoodlandChangeling onBattlefield = new WoodlandChangeling();
+        WoodlandChangeling inGraveyard = new WoodlandChangeling();
+        harness.addToBattlefield(player1, onBattlefield);
+        harness.setGraveyard(player1, List.of(inGraveyard));
+
+        castAngel();
+
+        assertThat(gd.findExiledCard(onBattlefield.getId())).isNotNull();
+        assertThat(gd.findExiledCard(inGraveyard.getId())).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getId())
+                .contains(inGraveyard.getId())
+                .doesNotContain(onBattlefield.getId());
+    }
+
+    @Test
+    @DisplayName("The enters ability still resolves in full after the Angel leaves the battlefield")
+    void resolvesAfterAngelLeaves() {
+        harness.addToBattlefield(player2, new HuntedGhoul());
+        harness.setGraveyard(player1, List.of(new MidnightDuelist()));
+        harness.castFromHand(player1, new AngelOfGlorysRise(), "{5}{W}{W}");
+        harness.passBothPriorities(); // resolve creature spell -> ETB trigger
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Angel of Glory's Rise"));
+        harness.assertNotOnBattlefield(player1, "Angel of Glory's Rise");
+        harness.assertOnBattlefield(player2, "Hunted Ghoul");
+
+        harness.passBothPriorities(); // resolve ETB trigger
+
+        harness.assertNotOnBattlefield(player2, "Hunted Ghoul");
+        harness.assertOnBattlefield(player1, "Midnight Duelist");
     }
 }
