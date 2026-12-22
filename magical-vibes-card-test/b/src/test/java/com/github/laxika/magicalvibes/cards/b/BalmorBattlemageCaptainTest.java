@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -133,5 +135,77 @@ class BalmorBattlemageCaptainTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Balmor's ability resolves before the spell that caused it to trigger")
+    void abilityResolvesBeforeSpell() {
+        Permanent balmor = harness.addToBattlefieldAndReturn(player1, new BalmorBattlemageCaptain());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, balmor)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, balmor, Keyword.TRAMPLE)).isTrue();
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player2, 20);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed(Cancel.class)
+    @DisplayName("Balmor's ability still resolves when the spell that triggered it is countered")
+    void abilityResolvesAfterSpellIsCountered() {
+        Permanent balmor = harness.addToBattlefieldAndReturn(player1, new BalmorBattlemageCaptain());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, shock.getId());
+
+        harness.assertInGraveyard(player1, "Shock");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gqs.getEffectivePower(gd, balmor)).isEqualTo(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, balmor)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, balmor, Keyword.TRAMPLE)).isTrue();
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed(Unsummon.class)
+    @DisplayName("Your other creatures still get the bonus when Balmor leaves before the ability resolves")
+    void abilityResolvesAfterBalmorLeaves() {
+        Permanent balmor = harness.addToBattlefieldAndReturn(player1, new BalmorBattlemageCaptain());
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, balmor.getId());
+
+        harness.assertInHand(player1, "Balmor, Battlemage Captain");
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isTrue();
     }
 }
