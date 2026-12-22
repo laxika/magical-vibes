@@ -226,6 +226,27 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Agent of Shauku");
     }
 
+    @Test
+    @DisplayName("With several lands, only the chosen one is sacrificed and the target still gets the boost")
+    void sacrificesOnlyTheChosenLand() {
+        harness.addToBattlefield(player1, new AgentOfShauku());
+        Permanent keptLand = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
+        Permanent chosenLand = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
+        prepareForActivation();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.handlePermanentChosen(player1, chosenLand.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Wintermoon Mesa")).containsExactly(keptLand);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(chosenLand.getCard());
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(0);
+    }
+
     private void prepareForActivation() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
