@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.c.CopyEnchantment;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KrosanGrip;
 import com.github.laxika.magicalvibes.cards.w.WipeAway;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AspectOfMongoose.class, AshcoatBear.class, Forest.class, WipeAway.class, KrosanGrip.class})
+@CardUsed({AspectOfMongoose.class, AshcoatBear.class, Forest.class, WipeAway.class, KrosanGrip.class, Cancel.class,
+        CopyEnchantment.class})
 class AspectOfMongooseTest extends BaseCardTest {
 
     @Test
@@ -163,6 +166,59 @@ class AspectOfMongooseTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInHand(player1, "Aspect of Mongoose");
         assertThat(gqs.hasKeyword(gd, creature, Keyword.SHROUD)).isFalse();
+    }
+
+    @Test
+    @CardUsed({AspectOfMongoose.class, AshcoatBear.class, Cancel.class})
+    @DisplayName("Aspect of Mongoose stays in the graveyard when it is countered")
+    void doesNotReturnWhenCountered() {
+        Permanent creature = addCreature();
+        AspectOfMongoose auraCard = new AspectOfMongoose();
+        harness.setHand(player1, List.of(auraCard));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castEnchantment(player1, 0, creature.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, auraCard.getId());
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Aspect of Mongoose");
+        harness.assertNotInHand(player1, "Aspect of Mongoose");
+    }
+
+    @Test
+    @CardUsed({AspectOfMongoose.class, AshcoatBear.class, CopyEnchantment.class, KrosanGrip.class})
+    @DisplayName("A Copy Enchantment that was a copy of Aspect of Mongoose returns to its owner's hand")
+    void copyReturnsToOwnersHand() {
+        Permanent creature = addCreature();
+        Permanent otherCreature = addCreature();
+        Permanent aura = attachAura(creature);
+        CopyEnchantment copyCard = new CopyEnchantment();
+        harness.castFromHand(player1, copyCard, "{2}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, aura.getId());
+        harness.handlePermanentChosen(player1, otherCreature.getId());
+        Permanent copy = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard().getId().equals(copyCard.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(gqs.hasKeyword(gd, otherCreature, Keyword.SHROUD)).isTrue();
+        harness.setHand(player1, List.of(new KrosanGrip()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveInstant(player1, 0, copy.getId());
+        harness.assertInGraveyard(player1, "Copy Enchantment");
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertNotInGraveyard(player1, "Copy Enchantment");
+        harness.assertInHand(player1, "Copy Enchantment");
     }
 
     private Permanent addCreature() {
