@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.h.HonorWornShaku;
 import com.github.laxika.magicalvibes.cards.k.KamiOfTheHunt;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,8 +14,62 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuraOfDominion.class, KamiOfTheHunt.class})
+@CardUsed({AuraOfDominion.class, HonorWornShaku.class, KamiOfTheHunt.class})
 class AuraOfDominionTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Cannot enchant a noncreature permanent")
+    void cannotEnchantNoncreaturePermanent() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new HonorWornShaku());
+        addCreatureReady(player1, new KamiOfTheHunt());
+        harness.setHand(player1, List.of(new AuraOfDominion()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, artifact.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInHand(player1, "Aura of Dominion");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("With several untapped creatures, the Aura's controller chooses which one to tap")
+    void controllerChoosesCreatureToTap() {
+        Permanent enchanted = addCreatureReady(player2, new KamiOfTheHunt());
+        enchanted.tap();
+        Permanent first = addCreatureReady(player1, new KamiOfTheHunt());
+        Permanent second = addCreatureReady(player1, new KamiOfTheHunt());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AuraOfDominion());
+        aura.setAttachedTo(enchanted.getId());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(aura), null, null);
+        harness.handlePermanentChosen(player1, second.getId());
+
+        assertThat(second.isTapped()).isTrue();
+        assertThat(first.isTapped()).isFalse();
+        harness.passBothPriorities();
+        assertThat(enchanted.isTapped()).isFalse();
+        assertThat(second.isTapped()).isTrue();
+        assertThat(first.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An untapped noncreature permanent cannot pay the cost")
+    void noncreaturePermanentCannotPayCost() {
+        Permanent enchanted = addCreatureReady(player1, new KamiOfTheHunt());
+        enchanted.tap();
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new HonorWornShaku());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AuraOfDominion());
+        aura.setAttachedTo(enchanted.getId());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1,
+                gd.playerBattlefields.get(player1.getId()).indexOf(aura), null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(artifact.isTapped()).isFalse();
+        assertThat(enchanted.isTapped()).isTrue();
+    }
 
     @Test
     @DisplayName("Casting the Aura attaches it to an opponent's creature and its controller can untap that creature")
