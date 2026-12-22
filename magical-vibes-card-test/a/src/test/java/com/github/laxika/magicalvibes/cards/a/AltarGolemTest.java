@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Snakeform;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltarGolem.class, GrizzlyBears.class})
+@CardUsed({AltarGolem.class, GrizzlyBears.class, Snakeform.class})
 class AltarGolemTest extends BaseCardTest {
 
     @Test
@@ -139,6 +141,39 @@ class AltarGolemTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(golem.isTapped()).isFalse();
         assertThat(fodder.getFirst().isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Power and toughness count battlefield creatures while Altar Golem is in a graveyard")
+    void ptIsDefinedInGraveyard() {
+        AltarGolem golem = new AltarGolem();
+        harness.setGraveyard(player1, List.of(golem));
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        // The Golem card itself is not on the battlefield, so it doesn't count itself.
+        assertThat(gqs.getEffectiveCardPower(gd, golem)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, golem)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({AltarGolem.class, GrizzlyBears.class, Snakeform.class})
+    @DisplayName("Altar Golem that lost all abilities is 1/1 from Snakeform and untaps normally")
+    void losingAbilitiesRemovesPowerDefinitionAndUntapRestriction() {
+        Permanent golem = addCreatureReady(player1, new AltarGolem());
+        addReadyCreatures(player1, 2);
+        golem.tap();
+        harness.setHand(player1, List.of(new Snakeform()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castAndResolveInstant(player1, 0, golem.getId());
+
+        assertThat(gqs.getEffectivePower(gd, golem)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, golem)).isEqualTo(1);
+
+        harness.performUntapStep(player1);
+
+        assertThat(golem.isTapped()).isFalse();
     }
 
     private List<Permanent> addReadyCreatures(Player player, int count) {
