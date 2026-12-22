@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.d.DromarsAttendant;
 import com.github.laxika.magicalvibes.cards.c.ClayStatue;
+import com.github.laxika.magicalvibes.cards.f.FeldonsCane;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
 import com.github.laxika.magicalvibes.cards.i.IronMyr;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -19,9 +20,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArtifactPossession.class, AetherSpellbomb.class, DromarsAttendant.class, ClayStatue.class,
-        IcyManipulator.class, IronMyr.class, Ornithopter.class, RayOfCommand.class, AshnodsAltar.class})
+        IcyManipulator.class, IronMyr.class, Ornithopter.class, RayOfCommand.class, AshnodsAltar.class,
+        FeldonsCane.class, ArmageddonClock.class, ArgothianPixies.class})
 class ArtifactPossessionTest extends BaseCardTest {
 
     @Test
@@ -184,5 +187,71 @@ class ArtifactPossessionTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("Tapping and exiling the enchanted artifact as a cost deals damage to the player who last controlled it")
+    void tappingAndExilingTheEnchantedArtifactDealsDamageToItsLastController() {
+        Permanent artifact = attachAuraTo(player1, player2, new FeldonsCane());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player2, 0, null, null);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact);
+        harness.assertInGraveyard(player1, "Artifact Possession");
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Another player activating the enchanted artifact's ability deals damage to the artifact's controller, not to that player")
+    void anotherPlayerActivatingTheAbilityDamagesTheArtifactsController() {
+        Permanent clock = attachAuraTo(player1, player2, new ArmageddonClock());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateAbilityOfPermanent(player1, clock, 0, null, null);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Cast on an opponent's artifact, it is attached to that artifact and triggers when the artifact becomes tapped")
+    void castOnAnArtifactAttachesAndTriggers() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new IronMyr());
+        artifact.setSummoningSick(false);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new ArtifactPossession()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castEnchantment(player1, 0, artifact.getId());
+        harness.passBothPriorities();
+        assertThat(findPermanent(player1, "Artifact Possession").getAttachedTo()).isEqualTo(artifact.getId());
+
+        harness.tapPermanent(player2, 0);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Can't be cast targeting a nonartifact permanent")
+    void cannotEnchantANonartifact() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new ArgothianPixies());
+        harness.setHand(player1, List.of(new ArtifactPossession()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, creature.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }
