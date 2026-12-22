@@ -4069,3 +4069,29 @@ other callers updated.
 
 The failing test is in AidTheFallenTest: "Both modes can target Grist as the creature card alongside another
 planeswalker card". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 157. Ainok Guide chooses its mode as it enters instead of as its enters ability is put on the stack
+
+**Found:** 2026-12-22, card review of FRF 121 (Ainok Guide).
+
+Ainok Guide says "When this creature enters, choose one — Put a +1/+1 counter on this creature; or search your library
+for a basic land card, reveal it, then shuffle and put that card on top." This is a modal triggered ability, so its
+controller announces the mode when putting the ability on the stack (CR 603.3c, 700.2b). The card's official ruling says
+the same: the mode is chosen as the ability is put on the stack, after the creature has entered the battlefield.
+
+The AinokGuide constructor instead uses the static ChooseModeOnEnterEffect, which models "As this enters, choose", and
+wraps each half of the enters trigger in a ConditionalEffect on SourceHasChosenMode.
+AsEntersInteractionService.handleCreatureEnteredBattlefield therefore asks for the mode before any trigger is
+considered, and ChooseModeChoiceContinuation.applyAsEntersMode records it on the permanent. With Torpor Orb on the
+battlefield the ability doesn't trigger, yet the player is still asked for a mode. With Panharmonicon the ability
+triggers twice and each instance should get its own mode, as Panharmonicon's rulings state, but both read the single
+mode recorded on the permanent, so the player can't take one counter and one land search.
+
+The likely fix is to remove the static effect and the two conditional wrappers, and give the enters trigger a single
+ChooseOneAtTriggerTimeEffect around a ChooseOneEffect with the two modes, as Aether Channeler does. The mode labels can
+stay the same.
+
+The failing tests are in AinokGuideTest: "With Panharmonicon, a mode is chosen separately for each of the two triggers"
+and "With Torpor Orb the ability doesn't trigger, so no mode is chosen".
