@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BubbleUp;
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SleightOfHand;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,10 +21,35 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AquaticAlchemistBubbleUp.class, BubbleUp.class, GrizzlyBears.class, Shock.class, SleightOfHand.class})
+@CardUsed({AquaticAlchemistBubbleUp.class, BubbleUp.class, Counterspell.class, GrizzlyBears.class, Shock.class,
+        SleightOfHand.class})
 class AquaticAlchemistBubbleUpTest extends BaseCardTest {
 
     @Test
+    @DisplayName("A countered Bubble Up goes to the graveyard and gives no permission to cast the creature")
+    void counteredAdventureGoesToGraveyardInsteadOfExile() {
+        AquaticAlchemistBubbleUp card = new AquaticAlchemistBubbleUp();
+        Card target = new Shock();
+        harness.setHand(player1, List.of(card));
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.setGraveyard(player1, List.of(target));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castAdventure(player1, 0, target.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, gd.stack.getLast().getTargetableId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(card, target);
+        assertThat(gd.findExiledCard(card.getId())).isNull();
+        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(card.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(target);
+    }
+
+    @Test
+    @DisplayName("Bubble Up puts the target instant card on top of the library and exiles itself, castable later")
     void adventurePutsTargetInstantOrSorceryOnTopOfLibraryAndExilesCard() {
         AquaticAlchemistBubbleUp card = new AquaticAlchemistBubbleUp();
         Card target = new Shock();
@@ -43,6 +70,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bubble Up can't target a creature card")
     void adventureCannotTargetCreatureCard() {
         AquaticAlchemistBubbleUp card = new AquaticAlchemistBubbleUp();
         Card target = new GrizzlyBears();
@@ -56,6 +84,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the first instant or sorcery each turn gives +2/+0, which ends at end of turn")
     void boostsOnlyTheFirstInstantOrSorcerySpellEachTurn() {
         Permanent alchemist = harness.addToBattlefieldAndReturn(player1, new AquaticAlchemistBubbleUp());
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -81,6 +110,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature spell cast earlier doesn't count as the first instant or sorcery spell")
     void creatureSpellDoesNotConsumeTheFirstInstantOrSorceryTrigger() {
         Permanent alchemist = harness.addToBattlefieldAndReturn(player1, new AquaticAlchemistBubbleUp());
         harness.setHand(player1, List.of(new GrizzlyBears(), new Shock()));
@@ -103,6 +133,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An instant cast before the creature entered counts as the first one of the turn")
     void doesNotTriggerIfAnInstantWasCastBeforeItEnteredThisTurn() {
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -117,6 +148,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its own Adventure counts as the first sorcery when the creature is cast from exile the same turn")
     void adventureCountsAsTheFirstSorceryBeforeTheCreatureIsCastFromExile() {
         AquaticAlchemistBubbleUp card = new AquaticAlchemistBubbleUp();
         Card target = new Shock();
@@ -140,6 +172,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bubble Up can't target an instant card in an opponent's graveyard")
     void adventureCannotTargetAnOpponentsInstant() {
         Card target = new Shock();
         harness.setHand(player1, List.of(new AquaticAlchemistBubbleUp()));
@@ -152,6 +185,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bubble Up can't target an adventurer creature card in the graveyard")
     void adventureCannotTargetAnAdventurerInTheGraveyard() {
         Card target = new AquaticAlchemistBubbleUp();
         harness.setHand(player1, List.of(new AquaticAlchemistBubbleUp()));
@@ -164,6 +198,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bubble Up goes to the graveyard instead of exile when its target becomes illegal")
     void adventureWithAnIllegalTargetGoesToGraveyardInsteadOfExile() {
         AquaticAlchemistBubbleUp card = new AquaticAlchemistBubbleUp();
         Card target = new Shock();
@@ -183,6 +218,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's instant neither triggers the creature nor counts as its controller's first")
     void anOpponentsInstantDoesNotConsumeTheControllersFirstSpellTrigger() {
         Permanent alchemist = harness.addToBattlefieldAndReturn(player1, new AquaticAlchemistBubbleUp());
         harness.setHand(player2, List.of(new Shock()));
@@ -200,6 +236,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting Bubble Up triggers the creature, and it can put a sorcery card on top of the library")
     void aSorceryAdventureTriggersTheCreatureAndReturnsASorceryCard() {
         Permanent alchemist = harness.addToBattlefieldAndReturn(player1, new AquaticAlchemistBubbleUp());
         Card target = new SleightOfHand();
@@ -217,6 +254,7 @@ class AquaticAlchemistBubbleUpTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers again on its controller's first instant during the opponent's next turn")
     void triggersAgainOnTheControllersFirstInstantDuringTheNextPlayersTurn() {
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         Permanent alchemist = harness.addToBattlefieldAndReturn(player1, new AquaticAlchemistBubbleUp());
