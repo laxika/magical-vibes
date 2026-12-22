@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NarsetParterOfVeils;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SirenStormtamer;
+import com.github.laxika.magicalvibes.cards.s.StinkweedImp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BaralChiefOfCompliance.class, Counterspell.class, Disallow.class, Divination.class,
-        Forest.class, GrizzlyBears.class, NarsetParterOfVeils.class, Shock.class, SirenStormtamer.class})
+        Forest.class, GrizzlyBears.class, NarsetParterOfVeils.class, Shock.class, SirenStormtamer.class,
+        StinkweedImp.class})
 class BaralChiefOfComplianceTest extends BaseCardTest {
 
     @Test
@@ -303,5 +305,38 @@ class BaralChiefOfComplianceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(blockedDraw);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
+    }
+
+    @Test
+    @DisplayName("Dredging instead of the chosen draw still requires the discard")
+    void dredgingInsteadOfDrawingStillDiscards() {
+        harness.addToBattlefield(player1, new BaralChiefOfCompliance());
+        Shock shock = new Shock();
+        Shock held = new Shock();
+        StinkweedImp imp = new StinkweedImp();
+        harness.setHand(player2, List.of(shock));
+        harness.setHand(player1, List.of(new Disallow(), held));
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.forceActivePlayer(player2);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.passPriority(player2);
+        harness.castInstant(player1, 0, shock.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(imp));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(held, imp);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(held);
     }
 }
