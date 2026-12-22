@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.w.WanderingWolf;
+import com.github.laxika.magicalvibes.cards.w.WhirlpoolWarrior;
 import com.github.laxika.magicalvibes.cards.f.FavorableWinds;
 import com.github.laxika.magicalvibes.cards.o.OtherworldAtlas;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,7 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BanishingStroke.class, WanderingWolf.class, Mountain.class, FavorableWinds.class, OtherworldAtlas.class})
+@CardUsed({BanishingStroke.class, WanderingWolf.class, Mountain.class, FavorableWinds.class, OtherworldAtlas.class,
+        WhirlpoolWarrior.class})
 class BanishingStrokeTest extends BaseCardTest {
 
     private void giveFullCost() {
@@ -167,6 +170,82 @@ class BanishingStrokeTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).contains(stroke);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        harness.assertOnBattlefield(player2, "Wandering Wolf");
+    }
+
+    @Test
+    @DisplayName("A creature controlled by another player goes to the bottom of its owner's library")
+    void stolenCreatureGoesToOwnersLibrary() {
+        Permanent wolf = harness.addToBattlefieldAndReturn(player1, new WanderingWolf());
+        setOwnerAndController(wolf, player2, player1);
+        harness.setLibrary(player1, List.of(new Mountain()));
+        harness.setLibrary(player2, List.of(new Mountain()));
+        harness.setHand(player1, List.of(new BanishingStroke()));
+        giveFullCost();
+
+        harness.castAndResolveInstant(player1, 0, wolf.getId());
+
+        harness.assertNotOnBattlefield(player1, "Wandering Wolf");
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).containsExactly("Mountain");
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Mountain", "Wandering Wolf");
+    }
+
+    @Test
+    @DisplayName("With no legal target the miracle cast doesn't happen and the card stays in hand")
+    void miracleWithoutLegalTargetStaysInHand() {
+        BanishingStroke stroke = new BanishingStroke();
+        harness.addToBattlefield(player2, new Mountain());
+        harness.setLibrary(player1, List.of(stroke));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).contains(stroke);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        harness.assertOnBattlefield(player2, "Mountain");
+    }
+
+    @Test
+    @CardUsed({BanishingStroke.class, WanderingWolf.class, WhirlpoolWarrior.class})
+    @DisplayName("Miracle can't cast the card if it left the hand and was drawn again in response")
+    void miracleDoesNotFindCardThatLeftHandAndReturned() {
+        BanishingStroke stroke = new BanishingStroke();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player1, new WhirlpoolWarrior());
+        harness.addToBattlefield(player2, new WanderingWolf());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(stroke));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.stack).hasSize(1);
+
+        // Stroke is the only card in hand and the library is empty, so it is shuffled in and drawn again.
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Whirlpool Warrior");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(stroke);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(stroke);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
         harness.assertOnBattlefield(player2, "Wandering Wolf");
     }
