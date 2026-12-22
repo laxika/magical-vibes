@@ -59,6 +59,7 @@ class ArmoryOfIroasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter goes on the creature that attacked even if Armory of Iroas moves before the ability resolves")
     void attackCounterStaysWithOriginalAttackerWhenEquipmentMoves() {
         Permanent attacker = addCreatureReady(player1, new PheresBandThunderhoof());
         Permanent other = addCreatureReady(player1, new PheresBandThunderhoof());
@@ -74,6 +75,7 @@ class ArmoryOfIroasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attacker still gets its counter if Armory of Iroas becomes unattached before the ability resolves")
     void attackCounterStillResolvesWhenEquipmentBecomesUnattached() {
         Permanent attacker = addCreatureReady(player1, new PheresBandThunderhoof());
         Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
@@ -87,6 +89,7 @@ class ArmoryOfIroasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the equipped creature gets a counter when several creatures attack")
     void onlyEquippedAttackerGetsCounter() {
         Permanent attacker = addCreatureReady(player1, new PheresBandThunderhoof());
         Permanent other = addCreatureReady(player1, new PheresBandThunderhoof());
@@ -101,6 +104,7 @@ class ArmoryOfIroasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger when only an unequipped creature attacks")
     void attackingWithOtherCreatureDoesNotTrigger() {
         Permanent equipped = addCreatureReady(player1, new PheresBandThunderhoof());
         Permanent attacker = addCreatureReady(player1, new PheresBandThunderhoof());
@@ -115,6 +119,7 @@ class ArmoryOfIroasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't target an opponent's creature")
     void cannotEquipOpponentsCreature() {
         Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
         Permanent creature = addCreatureReady(player2, new PheresBandThunderhoof());
@@ -128,6 +133,7 @@ class ArmoryOfIroasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't be activated during combat")
     void cannotEquipDuringCombat() {
         Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
         Permanent creature = addCreatureReady(player1, new PheresBandThunderhoof());
@@ -140,7 +146,9 @@ class ArmoryOfIroasTest extends BaseCardTest {
         assertThat(armory.getAttachedTo()).isNull();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
     }
+
     @Test
+    @DisplayName("Equip costs two generic mana and puts no counter on the creature")
     void equipPaysExactlyTwoGenericMana() {
         Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
         Permanent creature = addCreatureReady(player1, new PheresBandThunderhoof());
@@ -155,6 +163,69 @@ class ArmoryOfIroasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter is put on the attacker before combat damage is dealt")
+    void counterIsPutBeforeCombatDamage() {
+        harness.setLife(player2, 20);
+        Permanent attacker = addCreatureReady(player1, new PheresBandThunderhoof());
+        Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
+        armory.setAttachedTo(attacker.getId());
+
+        declareAttackers(player1, List.of(0));
+        resolveAllTriggers();
+        resolveCombat();
+
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Each Armory of Iroas attached to the attacker puts its own counter on it")
+    void twoArmoriesEachPutACounter() {
+        Permanent attacker = addCreatureReady(player1, new PheresBandThunderhoof());
+        addCreatureReady(player1, new ArmoryOfIroas()).setAttachedTo(attacker.getId());
+        addCreatureReady(player1, new ArmoryOfIroas()).setAttachedTo(attacker.getId());
+
+        declareAttackers(player1, List.of(0));
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Triggers under its own controller when an opponent controls the equipped attacker")
+    void triggersForOpponentsEquippedCreature() {
+        Permanent attacker = addCreatureReady(player2, new PheresBandThunderhoof());
+        Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
+        armory.setAttachedTo(attacker.getId());
+
+        declareAttackers(player2, List.of(0));
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getControllerId()).isEqualTo(player1.getId()));
+        resolveAllTriggers();
+
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Counters stay on the first creature when Armory of Iroas is equipped to another")
+    void countersRemainAfterEquippingAnotherCreature() {
+        Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
+        Permanent first = addCreatureReady(player1, new PheresBandThunderhoof());
+        Permanent second = addCreatureReady(player1, new PheresBandThunderhoof());
+        armory.setAttachedTo(first.getId());
+        first.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, second.getId());
+        harness.passBothPriorities();
+
+        assertThat(armory.getAttachedTo()).isEqualTo(second.getId());
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("The attacker still gets its counter if Armory of Iroas leaves the battlefield before the ability resolves")
     void attackCounterStillResolvesWhenEquipmentLeavesBattlefield() {
         Permanent attacker = addCreatureReady(player1, new PheresBandThunderhoof());
         Permanent armory = addCreatureReady(player1, new ArmoryOfIroas());
