@@ -67,6 +67,28 @@ class AureliaTheWarleaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Aurelia deals combat damage in both combats and only one postcombat main phase follows them")
+    void bothCombatsHappenBeforeTheOnlyPostcombatMainPhase() {
+        addCreatureReady(player1, new AureliaTheWarleader());
+        harness.setLife(player2, 20);
+
+        declareAttackers(player1, List.of(0), 1);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+        harness.assertLife(player2, 17);
+
+        harness.passUntil(TurnStep.DECLARE_ATTACKERS);
+        harness.beginAttackerDeclarationInput();
+        harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, () -> gs.declareAttackers(gd, player1, List.of(0)));
+        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
+
+        harness.assertLife(player2, 14);
+        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        String postcombatMain = "Step: " + TurnStep.POSTCOMBAT_MAIN.getDisplayName();
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().equals(postcombatMain)).hasSize(1);
+    }
+
+    @Test
     @DisplayName("Attacking for the first time in a later combat phase still triggers")
     void firstAttackInLaterCombatPhaseStillTriggers() {
         Permanent aurelia = addCreatureReady(player1, new AureliaTheWarleader());
