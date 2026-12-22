@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.d.DireWolfProwler;
+import com.github.laxika.magicalvibes.cards.p.PowerWordKill;
 import com.github.laxika.magicalvibes.cards.s.Stifle;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
@@ -19,7 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AcererakTheArchlich.class, DireWolfProwler.class, Stifle.class})
+@CardUsed({AcererakTheArchlich.class, DireWolfProwler.class, PowerWordKill.class, Stifle.class})
 class AcererakTheArchlichTest extends BaseCardTest {
 
     @Test
@@ -161,6 +164,46 @@ class AcererakTheArchlichTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still ventures when Acererak left the battlefield before the enter trigger resolves (ruling)")
+    void venturesWhenAcererakIsGone() {
+        gd.playerDungeonProgress.put(player1.getId(), new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 1));
+        castAcererak(player1);
+        harness.passBothPriorities();
+        harness.setHand(player2, List.of(new PowerWordKill()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.castInstant(player2, 0, harness.getPermanentId(player1, "Acererak the Archlich"));
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Acererak the Archlich");
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Acererak the Archlich");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDungeonProgress.get(player1.getId()))
+                .isEqualTo(new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 2));
+    }
+
+    @Test
+    @DisplayName("Venturing into Throne of the Dead Three puts a revealed creature onto the battlefield with three +1/+1 counters and hexproof")
+    void throneOfTheDeadThreePutsCreatureOntoBattlefield() {
+        gd.playerDungeonProgress.put(player1.getId(), new DungeonProgress(Dungeon.UNDERCITY, 7));
+        harness.setLibrary(player1, List.of(new DireWolfProwler()));
+        castAcererak(player1);
+
+        resolveAllTriggers();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleCardChosen(player1, 0);
+        }
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
+            assertThat(permanent.getCard()).isInstanceOf(DireWolfProwler.class);
+            assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+            assertThat(gqs.hasKeyword(gd, permanent, Keyword.HEXPROOF)).isTrue();
+        });
+    }
+
+    @Test
+    @DisplayName("Countering the bottom room's ability still completes the dungeon")
     void counteringBottomRoomAbilityStillCompletesDungeon() {
         gd.playerDungeonProgress.put(player1.getId(), new DungeonProgress(Dungeon.TOMB_OF_ANNIHILATION, 3));
         castAcererak(player1);
@@ -181,6 +224,7 @@ class AcererakTheArchlichTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fungi Cavern gives the target creature -4/-0 until the venturing player's next turn")
     void fungiCavernWeakensCreatureUntilVenturingPlayersNextTurn() {
         Permanent target = addCreatureReady(player2, new DireWolfProwler());
         int originalPower = gqs.getEffectivePower(gd, target);
