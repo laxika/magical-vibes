@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BorealDruid;
+import com.github.laxika.magicalvibes.cards.b.BorealShelf;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredPlains;
+import com.github.laxika.magicalvibes.cards.t.TimberProtector;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +23,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Avalanche.class, Plains.class, SnowCoveredPlains.class})
+@CardUsed({Avalanche.class, BorealDruid.class, BorealShelf.class, Plains.class, SnowCoveredForest.class,
+        SnowCoveredPlains.class, TimberProtector.class})
 class AvalancheTest extends BaseCardTest {
 
     private Permanent snowLand(Player controller) {
@@ -130,6 +135,64 @@ class AvalancheTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Snow-Covered Plains");
         harness.assertInGraveyard(player1, "Snow-Covered Plains");
         harness.assertInGraveyard(player2, "Snow-Covered Plains");
+    }
+
+    @Test
+    @CardUsed({Avalanche.class, BorealShelf.class})
+    @DisplayName("Destroys a nonbasic snow land")
+    void destroysNonbasicSnowLand() {
+        Permanent shelf = harness.addToBattlefieldAndReturn(player2, new BorealShelf());
+        harness.setHand(player1, List.of(new Avalanche()));
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        harness.castSorcery(player1, 0, 1, List.of(shelf.getId()));
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Boreal Shelf");
+        harness.assertInGraveyard(player2, "Boreal Shelf");
+    }
+
+    @Test
+    @CardUsed({Avalanche.class, BorealDruid.class})
+    @DisplayName("Cannot target a snow permanent that isn't a land")
+    void cannotTargetSnowCreature() {
+        Permanent druid = harness.addToBattlefieldAndReturn(player2, new BorealDruid());
+        harness.setHand(player1, List.of(new Avalanche()));
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 1, List.of(druid.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({Avalanche.class, SnowCoveredForest.class, SnowCoveredPlains.class, TimberProtector.class})
+    @DisplayName("An indestructible snow land survives while the other target is destroyed")
+    void indestructibleSnowLandSurvives() {
+        harness.addToBattlefield(player2, new TimberProtector());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new SnowCoveredForest());
+        Permanent plains = snowLand(player2);
+        harness.setHand(player1, List.of(new Avalanche()));
+        harness.addMana(player1, ManaColor.RED, 6);
+
+        harness.castSorcery(player1, 0, 2, List.of(forest.getId(), plains.getId()));
+        harness.passBothPriorities();
+
+        assertThat(battlefieldIds(player2)).contains(forest.getId()).doesNotContain(plains.getId());
+        harness.assertInGraveyard(player2, "Snow-Covered Plains");
+        harness.assertNotInGraveyard(player2, "Snow-Covered Forest");
+    }
+
+    @Test
+    @DisplayName("Cannot choose more snow land targets than X")
+    void cannotChooseMoreThanXTargets() {
+        Permanent first = snowLand(player2);
+        Permanent second = snowLand(player2);
+        harness.setHand(player1, List.of(new Avalanche()));
+        harness.addMana(player1, ManaColor.RED, 6);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 1,
+                List.of(first.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
