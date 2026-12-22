@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.CantPlayChosenNameUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AcademicProbation.class, Forest.class, GrizzlyBears.class, LlanowarElves.class,
-        Shock.class, LetterOfAcceptance.class})
+        Shock.class, LetterOfAcceptance.class, FlamescrollCelebrant.class})
 class AcademicProbationTest extends BaseCardTest {
 
     @Test
@@ -197,6 +198,57 @@ class AcademicProbationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Letter of Acceptance");
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card instanceof Shock);
+    }
+
+    @Test
+    @DisplayName("A noncreature target that later becomes a creature still can't attack or block")
+    void permanentModeLocksTargetThatLaterBecomesCreature() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new LetterOfAcceptance());
+        harness.setHand(player1, List.of(new AcademicProbation()));
+        addManaForSpell();
+        harness.castModalSorcery(player1, 0, 1, List.of(artifact.getId()));
+        harness.passBothPriorities();
+
+        animateUntilEndOfTurn(artifact);
+        assertThat(gqs.isCreature(gd, artifact)).isTrue();
+
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
+        prepareDeclareBlockers(player1);
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
+                List.of(new BlockerAssignment(indexOf(player2, artifact), indexOf(player1, attacker)))))
+                .isInstanceOf(IllegalStateException.class);
+        attacker.setAttacking(false);
+
+        assertThatThrownBy(() -> declareAttack(artifact))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
+    @Test
+    @CardUsed({AcademicProbation.class, FlamescrollCelebrant.class})
+    @DisplayName("Naming one face of a modal double-faced card leaves its other face castable")
+    void nameModeRestrictsOnlyTheNamedFace() {
+        harness.setHand(player1, List.of(new AcademicProbation()));
+        harness.setHand(player2, List.of(new FlamescrollCelebrant()));
+        addManaForSpell();
+        harness.castModalSorcery(player1, 0, 0, List.of());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Flamescroll Celebrant");
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.RED, 2);
+        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player2, "Flamescroll Celebrant");
+
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.castModalInstant(player2, 0, 1, List.of());
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(card -> card instanceof FlamescrollCelebrant);
     }
 
     private void addManaForSpell() {
