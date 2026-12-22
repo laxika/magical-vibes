@@ -1,18 +1,22 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.k.KomodoRhino;
 import com.github.laxika.magicalvibes.cards.k.KyoshiWarriorGuard;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlliedTeamwork.class, KomodoRhino.class, KyoshiWarriorGuard.class})
+@CardUsed({AlliedTeamwork.class, Disenchant.class,KomodoRhino.class, KyoshiWarriorGuard.class})
 class AlliedTeamworkTest extends BaseCardTest {
 
     @Test
@@ -68,5 +72,31 @@ class AlliedTeamworkTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, ally)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, ally)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("Destroying it in response to its trigger ends the boost but still creates a 1/1 Ally")
+    void destroyedWithTriggerOnStack() {
+        Permanent guard = harness.addToBattlefieldAndReturn(player1, new KyoshiWarriorGuard());
+        harness.castFromHand(player1, new AlliedTeamwork(), "{2}{W}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gqs.getEffectivePower(gd, guard)).isEqualTo(3);
+
+        harness.setHand(player1, List.of(new Disenchant()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Allied Teamwork"));
+
+        harness.assertInGraveyard(player1, "Allied Teamwork");
+        assertThat(gqs.getEffectivePower(gd, guard)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, guard)).isEqualTo(3);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        Permanent ally = findPermanent(player1, "Ally");
+        assertThat(gqs.getEffectivePower(gd, ally)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, ally)).isEqualTo(1);
     }
 }
