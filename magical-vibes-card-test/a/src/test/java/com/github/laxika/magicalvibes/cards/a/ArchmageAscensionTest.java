@@ -119,6 +119,64 @@ class ArchmageAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two draws by an opponent do not trigger the quest counter ability")
+    void opponentDrawsDoNotOfferQuestCounter() {
+        Permanent ascension = addAscension();
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
+
+        draw(player2);
+        draw(player2);
+        advanceToEndStep(player2);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
+    }
+
+    @Test
+    @DisplayName("A card found instead of a draw does not count toward the two cards drawn this turn")
+    void replacedDrawDoesNotCountTowardQuestCounter() {
+        Permanent ascension = addAscension();
+        ascension.setCounterCount(CounterType.QUEST, 6);
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
+
+        draw(player1);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        draw(player1);
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        advanceToEndStep(player2);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("With two active copies, using one replaces the draw and leaves nothing for the other to replace")
+    void secondCopyDoesNotApplyToReplacedDraw() {
+        addAscension().setCounterCount(CounterType.QUEST, 6);
+        addAscension().setCounterCount(CounterType.QUEST, 6);
+        harness.setHand(player1, List.of());
+        Island island = new Island();
+        StoneworkPuma puma = new StoneworkPuma();
+        harness.setLibrary(player1, List.of(island, puma));
+
+        draw(player1);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(puma);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(island);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("The controller may decline to put a quest counter on it")
     void mayDeclineQuestCounter() {
         Permanent ascension = addAscension();
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
@@ -132,6 +190,7 @@ class ArchmageAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the search draws the card normally")
     void mayDeclineReplacementAndDrawNormally() {
         Permanent ascension = addAscension();
         ascension.setCounterCount(CounterType.QUEST, 7);
@@ -147,6 +206,7 @@ class ArchmageAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Searching an empty library instead of drawing from it does not lose the game")
     void emptyLibrarySearchReplacesDrawWithoutLosing() {
         Permanent ascension = addAscension();
         ascension.setCounterCount(CounterType.QUEST, 6);
@@ -163,6 +223,7 @@ class ArchmageAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each draw of a two-card draw can be replaced or declined on its own")
     void eachDrawInMultipleDrawsCanBeReplacedIndependently() {
         Permanent ascension = addAscension();
         ascension.setCounterCount(CounterType.QUEST, 6);
