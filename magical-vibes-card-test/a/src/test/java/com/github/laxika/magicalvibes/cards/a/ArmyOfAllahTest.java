@@ -83,6 +83,24 @@ class ArmyOfAllahTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A boosted creature keeps the boost after it stops attacking")
+    void boostRemainsAfterCreatureStopsAttacking() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
+        harness.setHand(player1, List.of(new ArmyOfAllah()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+
+        harness.castAndResolveInstant(player1, 0);
+        attacker.setAttacking(false);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("The boost wears off at end of turn")
     void boostWearsOffAtEndOfTurn() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
