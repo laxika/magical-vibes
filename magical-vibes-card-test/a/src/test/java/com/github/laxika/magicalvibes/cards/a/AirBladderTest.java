@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AirBladderTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Resolving Air Bladder attaches it to the target creature")
     void resolvingAirBladderAttachesToTargetCreature() {
         Permanent target = addCreatureReady(player1, new RootwaterCommando());
 
@@ -36,6 +38,20 @@ class AirBladderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        enchantedCreatureOnBattlefield(player1);
+        Permanent noncreature = findPermanent(player1, "Air Bladder");
+        harness.setHand(player1, List.of(new AirBladder()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, noncreature.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a creature");
+    }
+
+    @Test
+    @DisplayName("Enchanted creature has flying")
     void enchantedCreatureHasFlying() {
         Permanent target = addCreatureReady(player1, new RootwaterCommando());
 
@@ -47,6 +63,22 @@ class AirBladderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking enchanted creature can't be blocked by a creature without flying")
+    void attackingEnchantedCreatureCannotBeBlockedByNonflyingCreature() {
+        Permanent attacker = enchantedCreatureOnBattlefield(player1);
+        attacker.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new RootwaterCommando());
+
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("(flying)");
+        assertThat(blocker.isBlocking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Enchanted creature can block a creature with flying")
     void enchantedCreatureCanBlockFlyingCreature() {
         Permanent blocker = enchantedCreatureOnBattlefield(player2);
 
@@ -60,6 +92,7 @@ class AirBladderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanted creature can't block a creature without flying")
     void enchantedCreatureCannotBlockCreatureWithoutFlying() {
         enchantedCreatureOnBattlefield(player2);
 
@@ -74,6 +107,7 @@ class AirBladderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creature can block creatures without flying again after Air Bladder leaves the battlefield")
     void blockRestrictionEndsWhenAuraLeaves() {
         Permanent blocker = enchantedCreatureOnBattlefield(player2);
         Permanent aura = findPermanent(player2, "Air Bladder");
@@ -90,6 +124,7 @@ class AirBladderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can enchant an opponent's creature, giving it flying and restricting its blocks")
     void canEnchantOpponentsCreature() {
         Permanent target = addCreatureReady(player2, new RootwaterCommando());
         harness.setHand(player1, List.of(new AirBladder()));
@@ -113,6 +148,7 @@ class AirBladderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that isn't enchanted doesn't gain flying and can block a creature without flying")
     void unenchantedCreatureCanStillBlockNonflyingAttacker() {
         enchantedCreatureOnBattlefield(player2);
         Permanent blocker = addCreatureReady(player2, new RootwaterCommando());
@@ -127,6 +163,7 @@ class AirBladderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanted creature can block an attacker given flying by another Air Bladder")
     void canBlockAttackerWithFlyingGrantedByAnotherAirBladder() {
         Permanent blocker = enchantedCreatureOnBattlefield(player2);
         Permanent attacker = enchantedCreatureOnBattlefield(player1);
