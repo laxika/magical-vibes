@@ -163,6 +163,40 @@ class ActOfHeroismTest extends BaseCardTest {
         assertThat(gd.additionalBlocksThisTurn(other.getId())).isZero();
     }
 
+    @Test
+    @DisplayName("Untapping an attacking creature leaves it attacking")
+    void untappedAttackerStaysInCombat() {
+        Permanent attacker = addTappedCreature(player1);
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
+
+        castActOfHeroism(attacker);
+
+        assertThat(attacker.isTapped()).isFalse();
+        assertThat(attacker.isAttacking()).isTrue();
+        assertThat(attacker.getAttackTarget()).isEqualTo(player2.getId());
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("A creature that wasn't targeted still can't block two attackers")
+    void untargetedCreatureKeepsNormalBlockingLimit() {
+        Permanent target = addTappedCreature(player2);
+        addCreatureReady(player2, new HarrierNaga());
+        castActOfHeroism(target);
+        addAttacker();
+        addAttacker();
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(1, 0),
+                new BlockerAssignment(1, 1)
+        )))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("too many times");
+    }
+
     private void castActOfHeroism(Permanent target) {
         harness.setHand(player1, List.of(new ActOfHeroism()));
         harness.addMana(player1, ManaColor.WHITE, 2);
