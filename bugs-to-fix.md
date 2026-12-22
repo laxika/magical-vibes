@@ -1766,3 +1766,35 @@ be exiled.
 
 The failing test is ActivatedSleeperTest, "Copying another Activated Sleeper that died offers the copied card's own
 graveyard copy".
+
+---
+
+## 74. A graveyard ability that watches for combat damage to a player triggers for a card that only died from that same combat damage
+
+**Found:** 2026-12-22, card review of ACR 44 (Adéwalé, Breaker of Chains).
+
+Adéwalé, Breaker of Chains says "Whenever a Vehicle you control deals combat damage to a player, you may return this
+card from your graveyard to your hand." The ruling of 2024-07-05 says the ability triggers only if Adéwalé is already in
+your graveyard as the Vehicle deals the damage. All combat damage is dealt simultaneously (CR 510.2), and the objects
+that exist immediately after the event are checked for trigger conditions (CR 603.10). A creature dealt lethal damage in
+that event is still on the battlefield then, and goes to the graveyard only when state-based actions are performed (CR
+704.3). An Adéwalé that dies in the same combat damage step must therefore stay in the graveyard without triggering.
+
+Instead the ability triggers and offers the return. CombatDamageService emits the AFTER_STATE_BASED_ACTIONS stage of the
+combat damage event after performStateBasedActions. In that stage CombatDamageTriggers.putAfterStateBasedActions calls
+processCombatDamageToPlayerTriggers, which reaches checkGraveyardAllyCreatureCombatDamageTriggers through
+checkAllyCreatureCombatDamageToPlayerTriggers. That method iterates over the live gameData.playerGraveyards, which by
+then holds the creature that just died. The ability snapshot taken as the damage was dealt
+(EventAbilitySupport.snapshot) lists only permanents on the battlefield, so it doesn't exclude the card.
+
+Every graveyard ability read by this method in that stage is affected in the same way when its card is a creature that
+dies in that combat, such as Auntie's Snitch. The scan for "whenever a creature deals combat damage to you or a
+planeswalker you control" (checkGraveyardCombatDamageToYouOrPlaneswalkerTriggers) already runs in the DEALT stage,
+before the state-based actions, and is not affected.
+
+The likely fix is to record in CombatDamageTriggers.Snapshot, during the DEALT stage, which cards are in each graveyard
+together with their graveyard entry versions, and to have checkGraveyardAllyCreatureCombatDamageTriggers consider only
+those cards in the second stage. A card whose entry version has changed since the damage was dealt should be skipped.
+
+The failing test is AdWalBreakerOfChainsTest, "Doesn't return if it dies in the same combat damage step in which the
+Vehicle deals damage". It was not run during the review; the defect was confirmed by reading the code.
