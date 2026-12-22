@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
+import com.github.laxika.magicalvibes.cards.b.BorealDruid;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -15,10 +16,13 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcumsSleigh.class, BalduvianBears.class, Island.class, SnowCoveredIsland.class})
+@CardUsed({ArcumsSleigh.class, ArcumsWeathervane.class, BalduvianBears.class, BorealDruid.class, Island.class,
+        SnowCoveredIsland.class})
 class ArcumsSleighTest extends BaseCardTest {
 
     @Test
@@ -197,6 +201,80 @@ class ArcumsSleighTest extends BaseCardTest {
                 player1, indexOf(player1, sleigh), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A snow permanent that isn't a land doesn't allow activation")
+    @CardUsed({ArcumsSleigh.class, BalduvianBears.class, BorealDruid.class, Island.class})
+    void snowNonlandDoesNotAllowActivation() {
+        harness.addToBattlefield(player2, new BorealDruid());
+        harness.addToBattlefield(player2, new Island());
+        Permanent sleigh = harness.addToBattlefieldAndReturn(player1, new ArcumsSleigh());
+        Permanent bears = addCreatureReady(player1, new BalduvianBears());
+
+        enterCombat();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(
+                player1, indexOf(player1, sleigh), 0, null, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(sleigh.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A land that became snow through another effect allows activation")
+    @CardUsed({ArcumsSleigh.class, ArcumsWeathervane.class, BalduvianBears.class, Island.class})
+    void landThatBecameSnowAllowsActivation() {
+        Permanent island = harness.addToBattlefieldAndReturn(player2, new Island());
+        Permanent sleigh = harness.addToBattlefieldAndReturn(player1, new ArcumsSleigh());
+        Permanent weathervane = harness.addToBattlefieldAndReturn(player1, new ArcumsWeathervane());
+        Permanent bears = addCreatureReady(player1, new BalduvianBears());
+
+        enterCombat();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, indexOf(player1, weathervane), 1, null, island.getId());
+        harness.passBothPriorities();
+
+        enterCombat();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature given vigilance before attackers are declared attacks without tapping")
+    void targetAttacksWithoutTapping() {
+        harness.addToBattlefield(player2, new SnowCoveredIsland());
+        Permanent sleigh = harness.addToBattlefieldAndReturn(player1, new ArcumsSleigh());
+        Permanent bears = addCreatureReady(player1, new BalduvianBears());
+
+        enterCombat();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.passBothPriorities();
+        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, bears)));
+
+        assertThat(bears.isAttacking()).isTrue();
+        assertThat(bears.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Can activate in the end of combat step")
+    void canActivateAtEndOfCombat() {
+        harness.addToBattlefield(player2, new SnowCoveredIsland());
+        Permanent sleigh = harness.addToBattlefieldAndReturn(player1, new ArcumsSleigh());
+        Permanent bears = addCreatureReady(player1, new BalduvianBears());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
     }
 
     private void enterCombat() {
