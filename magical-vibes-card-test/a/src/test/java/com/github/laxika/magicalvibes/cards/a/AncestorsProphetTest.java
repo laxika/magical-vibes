@@ -116,6 +116,31 @@ class AncestorsProphetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With six untapped Clerics the player chooses five and may leave the Prophet untapped")
+    void choosesWhichFiveClericsToTap() {
+        harness.setLife(player1, 10);
+        Permanent prophet = harness.addToBattlefieldAndReturn(player1, new AncestorsProphet());
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(player1, new DiscipleOfGrace());
+        }
+
+        harness.activateAbility(player1, 0, null, null);
+        assertThat(gd.stack).isEmpty();
+        for (Permanent disciple : findPermanents(player1, "Disciple of Grace")) {
+            harness.handlePermanentChosen(player1, disciple.getId());
+        }
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(findPermanents(player1, "Disciple of Grace")).hasSize(5).allMatch(Permanent::isTapped);
+        assertThat(prophet.isTapped()).isFalse();
+        harness.assertLife(player1, 10);
+
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
     @DisplayName("Removing the Prophet after activation does not stop the life gain")
     void resolvesAfterSourceLeavesBattlefield() {
         harness.setLife(player1, 10);
