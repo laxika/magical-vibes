@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.e.EdgarMarkov;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,10 +20,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkromasWill.class, EdgarMarkov.class, GrizzlyBears.class})
+@CardUsed({AkromasWill.class, EdgarMarkov.class, GrizzlyBears.class, Pacifism.class})
 class AkromasWillTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The first mode gives your creatures flying, vigilance and double strike")
     void firstModeGrantsCombatKeywordsToOwnCreatures() {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
@@ -34,6 +37,7 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second mode gives your creatures lifelink, indestructible and protection from each color")
     void secondModeGrantsLifelinkIndestructibleAndAllColorProtection() {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
@@ -48,6 +52,42 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without a commander, choosing one mode doesn't grant the other mode's abilities")
+    void oneModeDoesNotGrantTheOtherModesAbilities() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        castMode(new int[]{1});
+
+        for (Keyword keyword : List.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.DOUBLE_STRIKE)) {
+            assertThat(gqs.hasKeyword(gd, creature, keyword)).isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("Protection from each color isn't protection from colorless")
+    void secondModeDoesNotProtectFromColorless() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        castMode(new int[]{1});
+
+        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.hasProtectionFrom(gd, creature, null)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The second mode's protection puts a colored Aura on your creature into its owner's graveyard")
+    void secondModeRemovesColoredAura() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent pacifism = harness.addToBattlefieldAndReturn(player2, new Pacifism());
+        pacifism.setAttachedTo(creature.getId());
+
+        castMode(new int[]{1});
+
+        harness.assertNotOnBattlefield(player2, "Pacifism");
+        harness.assertInGraveyard(player2, "Pacifism");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Controlling your commander lets you choose both modes")
     void commanderAllowsBothModes() {
         EdgarMarkov commander = new EdgarMarkov();
         gd.makeCommander(player1.getId(), commander);
@@ -55,16 +95,43 @@ class AkromasWillTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         castMode(new int[]{0, 1});
 
-        for (Keyword keyword : List.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.DOUBLE_STRIKE,
-                Keyword.LIFELINK, Keyword.INDESTRUCTIBLE)) {
-            assertThat(gqs.hasKeyword(gd, ownCreature, keyword)).isTrue();
-        }
-        for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, ownCreature, color)).isTrue();
-        }
+        assertHasBothModes(ownCreature);
     }
 
     @Test
+    @DisplayName("You may choose just one mode while you control a commander")
+    void commanderStillAllowsOnlyOneMode() {
+        EdgarMarkov commander = new EdgarMarkov();
+        gd.makeCommander(player1.getId(), commander);
+        addCreatureReady(player1, commander);
+        Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
+        castMode(new int[]{0});
+
+        assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.DOUBLE_STRIKE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.INDESTRUCTIBLE)).isFalse();
+        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Both chosen modes still happen if you no longer control the commander as the spell resolves")
+    void losingTheCommanderAfterCastingKeepsBothModes() {
+        EdgarMarkov commander = new EdgarMarkov();
+        gd.makeCommander(player1.getId(), commander);
+        Permanent commanderPermanent = addCreatureReady(player1, commander);
+        Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AkromasWill()));
+        addMana();
+        harness.castModalInstantWithModes(player1, 0, 1, 2, new int[]{0, 1}, List.of());
+
+        gd.playerBattlefields.get(player1.getId()).remove(commanderPermanent);
+        gd.playerBattlefields.get(player2.getId()).add(commanderPermanent);
+        harness.passBothPriorities();
+
+        assertHasBothModes(ownCreature);
+    }
+
+    @Test
+    @DisplayName("A commander in the command zone doesn't let you choose both modes")
     void bothModesRequireControllingTheRegisteredCommander() {
         addToCommandZone(player1, new EdgarMarkov());
         harness.setHand(player1, List.of(new AkromasWill()));
@@ -76,6 +143,21 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A commander controlled by an opponent doesn't let you choose both modes")
+    void opponentControlledCommanderDoesNotAllowBothModes() {
+        EdgarMarkov commander = new EdgarMarkov();
+        gd.makeCommander(player1.getId(), commander);
+        addCreatureReady(player2, commander);
+        harness.setHand(player1, List.of(new AkromasWill()));
+        addMana();
+
+        assertThatThrownBy(() -> harness.castModalInstantWithModes(
+                player1, 0, 1, 2, new int[]{0, 1}, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Controlling an opponent's commander lets you choose both modes")
     void controllingAnOpponentsCommanderAllowsBothModes() {
         EdgarMarkov commander = new EdgarMarkov();
         gd.makeCommander(player2.getId(), commander);
@@ -89,6 +171,7 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that only shares your commander's name doesn't let you choose both modes")
     void aNoncommanderWithTheSameNameDoesNotAllowBothModes() {
         addToCommandZone(player1, new EdgarMarkov());
         addCreatureReady(player1, new EdgarMarkov());
@@ -101,6 +184,7 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second mode doesn't affect creatures that enter after it resolves")
     void secondModeDoesNotAffectCreaturesEnteringAfterResolution() {
         Permanent original = addCreatureReady(player1, new GrizzlyBears());
         castMode(new int[]{1});
@@ -116,6 +200,7 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first mode doesn't affect creatures that enter after it resolves")
     void firstModeDoesNotAffectCreaturesEnteringAfterResolution() {
         castMode(new int[]{0});
         Permanent laterCreature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -126,6 +211,7 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second mode's abilities end at end of turn")
     void secondModeExpiresAtEndOfTurn() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         castMode(new int[]{1});
@@ -143,6 +229,7 @@ class AkromasWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first mode's abilities end at end of turn")
     void firstModeExpiresAtEndOfTurn() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         castMode(new int[]{0});
@@ -154,6 +241,16 @@ class AkromasWillTest extends BaseCardTest {
 
         for (Keyword keyword : List.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.DOUBLE_STRIKE)) {
             assertThat(gqs.hasKeyword(gd, creature, keyword)).isFalse();
+        }
+    }
+
+    private void assertHasBothModes(Permanent creature) {
+        for (Keyword keyword : List.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.DOUBLE_STRIKE,
+                Keyword.LIFELINK, Keyword.INDESTRUCTIBLE)) {
+            assertThat(gqs.hasKeyword(gd, creature, keyword)).isTrue();
+        }
+        for (CardColor color : CardColor.values()) {
+            assertThat(gqs.hasProtectionFrom(gd, creature, color)).isTrue();
         }
     }
 
