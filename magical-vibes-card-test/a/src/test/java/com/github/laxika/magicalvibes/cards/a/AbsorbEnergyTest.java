@@ -4,12 +4,16 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.c.CarnageTyrant;
+import com.github.laxika.magicalvibes.cards.d.DjinnOfFoolsFall;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -44,6 +48,63 @@ class AbsorbEnergyTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(DjinnOfFoolsFall.class)
+    @DisplayName("The perpetual discount doesn't reduce a card's plot cost, because plotting isn't casting")
+    void discountDoesNotReducePlotCost() {
+        GrizzlyBears target = new GrizzlyBears();
+        DjinnOfFoolsFall djinn = new DjinnOfFoolsFall();
+        harness.setHand(player1, List.of(target));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setHand(player2, List.of(new AbsorbEnergy(), djinn));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.castAndResolveInstant(player2, 0, target.getId());
+        assertThat(gd.perpetualGenericCastCostIncreases.get(djinn.getId())).isEqualTo(-1);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        assertThatThrownBy(() -> harness.plot(player2, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.plot(player2, 0);
+        assertThat(gd.plottedCardIds).contains(djinn.getId());
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({Ornithopter.class, RodOfRuin.class})
+    @DisplayName("Countering an artifact creature spell discounts artifact cards and creature cards once each")
+    void multipleTypeSpellReducesCardsSharingAnyOfItsTypes() {
+        Ornithopter target = new Ornithopter();
+        RodOfRuin artifactCard = new RodOfRuin();
+        AirElemental creatureCard = new AirElemental();
+        Ornithopter bothTypesCard = new Ornithopter();
+        Divination otherCard = new Divination();
+        harness.setHand(player1, List.of(target));
+        harness.setHand(player2, List.of(new AbsorbEnergy(), artifactCard, creatureCard, bothTypesCard, otherCard));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.castAndResolveInstant(player2, 0, target.getId());
+
+        harness.assertInGraveyard(player1, "Ornithopter");
+        assertThat(gd.perpetualGenericCastCostIncreases)
+                .containsEntry(artifactCard.getId(), -1)
+                .containsEntry(creatureCard.getId(), -1)
+                .containsEntry(bothTypesCard.getId(), -1)
+                .doesNotContainKey(otherCard.getId());
+    }
+
+    @Test
+    @DisplayName("A creature card in hand can be cast for {1} less after a creature spell is countered")
     void perpetuallyReducesMatchingCreatureCardsInHand() {
         GrizzlyBears target = new GrizzlyBears();
         AirElemental matchingCard = new AirElemental();
@@ -68,6 +129,7 @@ class AbsorbEnergyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that shares no card type with the countered spell keeps its full cost")
     void doesNotReduceCardsWithoutASharedCardType() {
         GrizzlyBears target = new GrizzlyBears();
 
@@ -93,6 +155,7 @@ class AbsorbEnergyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters the spell and discounts every matching card in its controller's hand, not the opponent's")
     void countersTheSpellAndReducesEveryMatchingCardInItsControllersHand() {
         GrizzlyBears target = new GrizzlyBears();
         harness.setHand(player1, List.of(target, new AirElemental()));
@@ -124,6 +187,7 @@ class AbsorbEnergyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gives no discount when its target has already left the stack")
     void doesNotApplyASecondReductionWhenTargetHasAlreadyBeenCountered() {
         GrizzlyBears target = new GrizzlyBears();
         harness.setHand(player1, List.of(target));
@@ -149,6 +213,7 @@ class AbsorbEnergyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The discount doesn't reduce colored mana requirements")
     void reductionDoesNotPayColoredManaRequirements() {
         GrizzlyBears target = new GrizzlyBears();
         harness.setHand(player1, List.of(target));
@@ -172,6 +237,7 @@ class AbsorbEnergyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discounts from two resolutions add up")
     void reductionsFromSeparateResolutionsAccumulate() {
         GrizzlyBears firstTarget = new GrizzlyBears();
         GrizzlyBears secondTarget = new GrizzlyBears();
@@ -194,6 +260,7 @@ class AbsorbEnergyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Countering an instant discounts another Absorb Energy in hand")
     void counteringAnInstantReducesMatchingInstants() {
         AbsorbEnergy target = new AbsorbEnergy();
         Divination originalSpell = new Divination();
