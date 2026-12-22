@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GenerousGift;
 import com.github.laxika.magicalvibes.cards.m.MotherBear;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -132,6 +134,42 @@ class AnsweredPrayersTest extends BaseCardTest {
         harness.assertLife(player1, 22);
         assertThat(gqs.isCreature(gd, prayers)).isTrue();
         assertThat(gqs.hasKeyword(gd, prayers, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Becoming an Angel doesn't change its color or affect the entering creature")
+    void animationKeepsColorAndAffectsOnlyItself() {
+        Permanent prayers = harness.addToBattlefieldAndReturn(player1, new AnsweredPrayers());
+        Permanent bear = harness.enterBattlefieldAndReturn(player1, new MotherBear());
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, prayers)).isTrue();
+        assertThat(gqs.getEffectiveColors(gd, prayers)).containsExactly(CardColor.WHITE);
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isFalse();
+        assertThat(gqs.isEnchantment(gd, bear)).isFalse();
+    }
+
+    @Test
+    @CardUsed(GenerousGift.class)
+    @DisplayName("Still gains life when it is destroyed in response to its trigger")
+    void gainsLifeWhenDestroyedInResponse() {
+        harness.setLife(player1, 20);
+        Permanent prayers = harness.addToBattlefieldAndReturn(player1, new AnsweredPrayers());
+        harness.enterBattlefieldAndReturn(player1, new MotherBear());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new GenerousGift()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castAndResolveInstant(player1, 0, prayers.getId());
+        harness.assertInGraveyard(player1, "Answered Prayers");
+        harness.assertLife(player1, 20);
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 21);
+        harness.assertNotOnBattlefield(player1, "Answered Prayers");
     }
 
     @Test
