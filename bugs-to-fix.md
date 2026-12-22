@@ -5349,3 +5349,49 @@ color-word changes instead of reading the live source permanent.
 
 The failing tests are in AliBabaTest: "Changing Ali Baba's text does not change an ability already on the stack" and "An
 ability activated with changed text keeps that text after Ali Baba dies".
+
+---
+
+## 204. Combat damage doubled by Bloodletter of Aclazotz can reduce a player below the life floor of Ali from Cairo or Worship.
+
+**Found:** 2026-12-22, card review of ME4 107 (Ali from Cairo).
+
+Ali from Cairo says that damage that would reduce your life total to less than 1 reduces it to 1 instead. Bloodletter of
+Aclazotz makes an opponent lose twice as much life during its controller's turn, and that includes life lost to damage.
+Both are replacement effects on the results of damage (CR 120.4c). After one is applied, the process repeats with those
+that are now applicable (CR 616.1f). When Ali's controller is at 5 life and is dealt 3 combat damage, the loss of 3
+would leave them at 2, so only Bloodletter applies at first. The doubled loss of 6 would take them to -1, so Ali's
+effect then applies and they end at 1.
+
+CombatDamageService.applyPlayerDamage compares the life floor with the undoubled damage, and only then multiplies the
+capped loss by GameQueryService.opponentLifeLossMultiplier. The result is never compared with the floor again, so the
+player goes to -1 and loses the game. DamageSupport.finishPlayerDamage does it in the right order for noncombat damage:
+it multiplies first and applies the floor afterwards. Every card that uses DamageLifeFloorEffect is affected in combat,
+including Worship, Fortune Thief, Sustaining Spirit, Elderscale Wurm and Angel's Grace.
+
+The likely fix is to multiply the combat damage by the life loss multiplier before applying the floor, as
+DamageSupport.finishPlayerDamage does, ideally through one shared method. The failing test is AliFromCairoTest, "Combat
+damage whose life loss is doubled can't reduce its controller's life total below 1".
+
+---
+
+## 205. Combat damage applies a life floor such as Ali from Cairo's or Worship's before counting the life gained from lifelink in the same damage step.
+
+**Found:** 2026-12-22, card review of ME4 107 (Ali from Cairo).
+
+All combat damage is dealt simultaneously (CR 510.2), and the life gained from lifelink is one of the results of that
+damage (CR 120.3f). The damage event is first processed into all its results and only then occurs (CR 120.4c, 120.4d).
+The Worship example under CR 120.4d shows that life gained in the same event counts when deciding whether the damage
+would reduce the life total to less than 1. If Ali from Cairo's controller is at 3 life, takes 3 damage from an
+unblocked creature and has a blocker with lifelink dealing 2 damage, they lose 3 and gain 2 in one event. They end at 2
+life and Ali's effect is not applied.
+
+CombatDamageService.finishCombatDamageStep calls applyDamageToEachPlayer first. That method uses applyPlayerDamage to
+subtract the damage and cap the result at the floor from GameQueryService.damageLifeFloor. processLifelink adds the life
+gain only later in the step. The player is therefore held at 1 and then gains 2, ending at 3 life. Every card that uses
+DamageLifeFloorEffect is affected.
+
+The likely fix is to work out the lifelink gain each player will receive in the step before applying the floor, and to
+apply the floor only when the current life plus that gain minus the life loss is below it. The gain and the loss still
+have to be recorded as separate events for abilities that trigger on them. The failing test is AliFromCairoTest, "Life
+gained from lifelink in the same combat damage counts before the life total is held at 1".
