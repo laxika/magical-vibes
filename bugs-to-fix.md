@@ -14652,3 +14652,99 @@ refuses to attach a permanent to itself.
 
 The failing test is AuriokWindwalkerTest, "An animated Equipment can be chosen for both targets and does not become
 attached to itself". It has not been run yet; the defect was confirmed by reading the code.
+
+---
+
+## 539. Aurora Shifter loses its beginning of combat ability after it becomes a copy, because the copy handler doesn't look inside reflexive abilities
+
+**Found:** 2026-12-22, card review of M3C 45 (Aurora Shifter).
+
+Aurora Shifter (M3C 45) says "At the beginning of combat on your turn, you may pay {E}{E}. When you do, this creature
+becomes a copy of another target creature you control, except it has this ability and 'Whenever this creature deals
+combat damage to a player, you get that many {E}.'" The ability is part of the copy's copiable values (CR 707.9a), so
+the copy can pay again on a later turn and become another creature.
+
+Instead the copy only has the energy trigger, and the beginning of combat ability is gone for good.
+BecomeCopyOfTargetCreaturePermanentlyEffectHandler.findRetainedAbility looks for a triggered ability with the retained
+trigger that contains the copy effect. Its containsEffect method looks inside SequenceEffect, ConditionalEffect,
+ConditionalReplacementEffect and MayEffect, but not inside QueueReflexiveAbilityEffect, where Aurora Shifter's copy
+effect sits. It therefore returns null and nothing is added to the copy.
+
+The likely fix is for containsEffect to also check the effect wrapped by a QueueReflexiveAbilityEffect. The kept ability
+must keep its target restriction, "another creature you control", on the copy.
+
+The failing test is in AuroraShifterTest: "The copy keeps the beginning of combat ability and can become another
+creature on a later turn".
+
+---
+
+## 540. Aurora Shifter keeps combat damage triggers it only had from an earlier copied creature when it becomes a copy of another creature
+
+**Found:** 2026-12-22, card review of M3C 45 (Aurora Shifter).
+
+Aurora Shifter's copy effect makes exactly two exceptions: the copy has the beginning of combat ability and "Whenever
+this creature deals combat damage to a player, you get that many {E}." Everything else comes from the creature it copies
+now (CR 707.2). An Aurora Shifter that is a copy of Stealer of Secrets ("Whenever this creature deals combat damage to a
+player, draw a card") and then becomes a copy of Air Elemental must no longer draw cards.
+
+The engine keeps the draw trigger. BecomeCopyOfTargetCreaturePermanentlyEffectHandler.resolve builds
+additionalRetainedAbilities from every triggered ability of the permanent's current card that has one of the triggers in
+additionalRetainedTriggers. Aurora Shifter names Triggers.dealsCombatDamageToPlayer(), so any copied ability with that
+trigger is kept too. If it was a copy of another Aurora Shifter, both energy triggers are kept instead of one.
+
+The likely fix is for the effect to name the additional ability itself, trigger and effect together, and for the handler
+to add exactly one instance of it. Selecting by trigger can't tell the abilities apart, even when the lookup uses the
+card of the resolving ability.
+
+The failing tests are in AuroraShifterTest: "The copy doesn't keep a combat damage trigger Aurora Shifter had only from
+another copy effect" and "Becoming another creature on a later turn drops the combat damage trigger of the creature
+copied before". The second one currently stops earlier, because the copy has lost its beginning of combat ability.
+
+---
+
+## 541. BecomeCopyOfTargetCreaturePermanentlyEffect doesn't give the copy its kept abilities if the source became a copy of something else before the ability resolved
+
+**Found:** 2026-12-22, card review of M3C 45 (Aurora Shifter).
+
+Aurora Shifter's reflexive ability gives the copy the beginning of combat ability and the energy trigger as part of the
+copying process (CR 707.9a). An ability on the stack exists independently of its source (CR 113.7a), so the copy gets
+both even if the permanent no longer has them when the ability resolves.
+
+Suppose the reflexive ability targeting Air Elemental is on the stack and Cytoshape makes Aurora Shifter a copy of
+Stealer of Secrets in response. The ability then resolves and the permanent becomes an Air Elemental that gives no
+energy for combat damage. BecomeCopyOfTargetCreaturePermanentlyEffectHandler.resolve reads both the retained ability and
+the additional retained abilities from source.getCard(), which is the Stealer of Secrets copy at that point, so it
+doesn't find them. The other cards that name a retained trigger for this effect use the same code: Irma, Part-Time
+Mutant, Kimahri, Valiant Guardian, Sunfrill Imitator and Court of Vantress.
+
+The entry about Artisan of Forms describes the same mistake in BecomeCopyOfSubjectEffectHandler. This handler has its
+own lookup and needs its own change. The likely fix is to take the kept abilities and their target groups from the
+resolving ability, either from the stack entry's card or from the effect itself, when the permanent's current card
+doesn't have them.
+
+The failing test is in AuroraShifterTest: "The copy gives energy even if Aurora Shifter became another creature before
+the ability resolved".
+
+---
+
+## 542. A permanent copy made by BecomeCopyOfTargetCreaturePermanentlyEffect is undone when an older until-end-of-turn copy effect ends
+
+**Found:** 2026-12-22, card review of M3C 45 (Aurora Shifter).
+
+A continuous effect from a resolving ability with no stated duration lasts until the end of the game (CR 611.2a), and
+within a layer the effect with the later timestamp is applied after the earlier one (CR 613.7). If Cytoshape makes
+Aurora Shifter a copy of Stealer of Secrets until end of turn and Aurora Shifter's own ability then makes it a copy of
+Air Elemental, it must still be an Air Elemental after Cytoshape's effect ends.
+
+Instead it turns back into the original Aurora Shifter at the end of the turn.
+BecomeCopyOfTargetCreaturePermanentlyEffectHandler.resolve replaces the permanent's card through
+PermanentCopierService.applyCloneCopy but never records the copy as a floating effect. When Cytoshape's effect ends,
+PermanentCopierService.endCopies finds no other recorded copy effect and restores the card from before Cytoshape. Every
+card that uses this effect is affected, including Irma, Part-Time Mutant, Kimahri, Valiant Guardian, Sunfrill Imitator,
+Silent Hallcreeper and Court of Vantress.
+
+BecomeCopyOfSubjectEffectHandler.becomeCopy already handles this case: when the permanent has active copy effects, it
+also records a permanent copy with PermanentCopierService.beginCopy. The likely fix is to do the same here, after the
+name, keywords and kept abilities have been put on the copy.
+
+The failing test is in AuroraShifterTest: "The copy lasts after an older until-end-of-turn copy effect ends".
