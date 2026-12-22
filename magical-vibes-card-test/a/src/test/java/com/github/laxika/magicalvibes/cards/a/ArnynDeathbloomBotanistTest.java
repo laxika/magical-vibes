@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -19,7 +21,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArnynDeathbloomBotanist.class, GrizzlyBears.class, LlanowarElves.class, Shock.class})
+@CardUsed({ArnynDeathbloomBotanist.class, GrizzlyBears.class, LeylineOfSanctity.class, LlanowarElves.class,
+        Shock.class, WrathOfGod.class})
 class ArnynDeathbloomBotanistTest extends BaseCardTest {
 
     @Test
@@ -87,6 +90,54 @@ class ArnynDeathbloomBotanistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for a small creature that dies at the same time as Arnyn, but not for Arnyn or an opponent's creature")
+    void simultaneousDeathWithArnynTriggersOnce() {
+        harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
+        harness.addToBattlefield(player1, new LlanowarElves());
+        harness.addToBattlefield(player2, new LlanowarElves());
+        castWrathOfGod();
+
+        chooseOpponentAndResolveDrain();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each small creature you control that dies at the same time triggers separately")
+    void eachSimultaneousSmallDeathTriggers() {
+        harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
+        harness.addToBattlefield(player1, new LlanowarElves());
+        harness.addToBattlefield(player1, new LlanowarElves());
+        castWrathOfGod();
+
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 24);
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("You gain no life when the only opponent has hexproof and can't be targeted")
+    void hexproofOpponentMeansNoDrain() {
+        harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        harness.addToBattlefield(player2, new LeylineOfSanctity());
+
+        killWithShock(elves.getId());
+
+        harness.assertInGraveyard(player1, "Llanowar Elves");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Triggers for a creature with power 1 and toughness 2")
     void allyWithOnlyLowPowerTriggers() {
         harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -97,6 +148,7 @@ class ArnynDeathbloomBotanistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for a creature with power 2 and toughness 1")
     void allyWithOnlyLowToughnessTriggers() {
         harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -107,6 +159,7 @@ class ArnynDeathbloomBotanistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Arnyn's own death with power 1 triggers exactly once")
     void ownDeathWithReducedPowerTriggersExactlyOnce() {
         Permanent arnyn = harness.addToBattlefieldAndReturn(player1, new ArnynDeathbloomBotanist());
         PermanentGrants.setPowerBoost(gd, arnyn, -1);
@@ -118,6 +171,7 @@ class ArnynDeathbloomBotanistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger for a printed 1/1 that was 2/2 as it died")
     void boostedSmallCreatureDoesNotQualifyByPrintedStats() {
         harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
         Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
@@ -133,6 +187,7 @@ class ArnynDeathbloomBotanistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for a creature that dies from having 0 toughness")
     void zeroToughnessDeathTriggersWithoutDamage() {
         harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -147,6 +202,7 @@ class ArnynDeathbloomBotanistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when an opponent's small creature dies")
     void opponentSmallCreatureDeathDoesNotTrigger() {
         harness.addToBattlefield(player1, new ArnynDeathbloomBotanist());
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
@@ -157,6 +213,14 @@ class ArnynDeathbloomBotanistTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+    }
+
+    private void castWrathOfGod() {
+        setupPlayer2Active();
+        harness.setHand(player2, List.of(new WrathOfGod()));
+        harness.addMana(player2, ManaColor.WHITE, 4);
+        harness.castSorcery(player2, 0);
+        harness.passBothPriorities();
     }
 
     private void killWithShock(UUID targetId) {
