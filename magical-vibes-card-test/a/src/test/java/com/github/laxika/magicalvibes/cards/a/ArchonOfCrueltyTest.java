@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GeyadroneDihada;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
+import com.github.laxika.magicalvibes.cards.p.Persist;
+import com.github.laxika.magicalvibes.cards.s.SigardaHostOfHerons;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArchonOfCruelty.class, GrizzlyBears.class, GeyadroneDihada.class, OrnithopterOfParadise.class})
+@CardUsed({ArchonOfCruelty.class, GrizzlyBears.class, GeyadroneDihada.class, OrnithopterOfParadise.class,
+        Persist.class, AegisOfTheGods.class, SigardaHostOfHerons.class})
 class ArchonOfCrueltyTest extends BaseCardTest {
 
     @Test
@@ -138,6 +141,95 @@ class ArchonOfCrueltyTest extends BaseCardTest {
         harness.assertLife(player1, 23);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed({ArchonOfCruelty.class, Persist.class, OrnithopterOfParadise.class})
+    @DisplayName("The ability triggers when Archon enters from the graveyard without being cast")
+    void triggersWhenReturnedFromGraveyard() {
+        ArchonOfCruelty archon = new ArchonOfCruelty();
+        harness.setGraveyard(player1, List.of(archon));
+        harness.setHand(player1, List.of(new Persist()));
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new OrnithopterOfParadise()));
+        harness.addToBattlefield(player2, new OrnithopterOfParadise());
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, archon.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Archon of Cruelty");
+        harness.assertInGraveyard(player2, "Ornithopter of Paradise");
+        harness.assertLife(player2, 17);
+        harness.assertLife(player1, 23);
+        harness.assertInHand(player1, "Ornithopter of Paradise");
+    }
+
+    @Test
+    @CardUsed({ArchonOfCruelty.class, AegisOfTheGods.class, OrnithopterOfParadise.class})
+    @DisplayName("Archon can be cast, but its ability does nothing, when the only opponent has hexproof")
+    void abilityIsRemovedWithoutLegalTarget() {
+        harness.addToBattlefield(player2, new AegisOfTheGods());
+        harness.setHand(player2, List.of(new OrnithopterOfParadise()));
+        harness.setLibrary(player1, List.of(new OrnithopterOfParadise()));
+
+        harness.castFromHand(player1, new ArchonOfCruelty(), "{6}{B}{B}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Archon of Cruelty");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertCrueltyDidNothing();
+    }
+
+    @Test
+    @CardUsed({ArchonOfCruelty.class, AegisOfTheGods.class, OrnithopterOfParadise.class})
+    @DisplayName("Its controller neither draws nor gains life when the opponent gains hexproof before the ability resolves")
+    void abilityDoesNotResolveWhenTargetBecomesIllegal() {
+        harness.setHand(player1, List.of(new ArchonOfCruelty()));
+        harness.setHand(player2, List.of(new OrnithopterOfParadise()));
+        harness.setLibrary(player1, List.of(new OrnithopterOfParadise()));
+        addArchonMana();
+        harness.castCreature(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addToBattlefield(player2, new AegisOfTheGods());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertCrueltyDidNothing();
+    }
+
+    @Test
+    @CardUsed({ArchonOfCruelty.class, SigardaHostOfHerons.class, OrnithopterOfParadise.class})
+    @DisplayName("An opponent who can't be made to sacrifice still discards and loses life")
+    void continuesWhenOpponentCannotBeMadeToSacrifice() {
+        harness.addToBattlefield(player2, new SigardaHostOfHerons());
+        harness.setHand(player1, List.of(new ArchonOfCruelty()));
+        harness.setHand(player2, List.of(new OrnithopterOfParadise()));
+        harness.setLibrary(player1, List.of(new OrnithopterOfParadise()));
+        addArchonMana();
+
+        harness.castCreature(player1, 0, player2.getId());
+        resolveAllTriggers();
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Sigarda, Host of Herons");
+        harness.assertInGraveyard(player2, "Ornithopter of Paradise");
+        harness.assertLife(player2, 17);
+        harness.assertLife(player1, 23);
+        harness.assertInHand(player1, "Ornithopter of Paradise");
+    }
+
+    private void assertCrueltyDidNothing() {
+        harness.assertOnBattlefield(player2, "Aegis of the Gods");
+        harness.assertInHand(player2, "Ornithopter of Paradise");
+        harness.assertNotInHand(player1, "Ornithopter of Paradise");
+        harness.assertLife(player2, 20);
+        harness.assertLife(player1, 20);
     }
 
     private void addArchonMana() {
