@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,8 +15,51 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ApexHawks.class})
+@CardUsed({ApexHawks.class, Clone.class, DoubleMajor.class})
 class ApexHawksTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A copy of a twice-kicked Apex Hawks spell is also kicked twice, so its token enters with two +1/+1 counters")
+    void copyOfMultikickedSpellEntersWithCounters() {
+        ApexHawks hawks = new ApexHawks();
+        harness.setHand(player1, List.of(hawks, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.WHITE, 7);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{1}{W}", "{1}{W}"));
+        harness.castAndResolveInstant(player1, 0, hawks.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        List<Permanent> allHawks = findPermanents(player1, "Apex Hawks");
+        assertThat(allHawks).hasSize(2);
+        assertThat(allHawks).filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+        assertThat(allHawks).allSatisfy(permanent ->
+                assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2));
+    }
+
+    @Test
+    @DisplayName("Clone entering as a copy of a kicked Apex Hawks isn't kicked and enters with no counters")
+    void cloneOfMultikickedHawksHasNoCounters() {
+        harness.setHand(player1, List.of(new ApexHawks()));
+        harness.addMana(player1, ManaColor.WHITE, 7);
+        harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{1}{W}", "{1}{W}"));
+        harness.passBothPriorities();
+        Permanent hawks = findPermanent(player1, "Apex Hawks");
+
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, hawks.getId());
+
+        assertThat(findPermanents(player1, "Apex Hawks"))
+                .filteredOn(permanent -> permanent.getOriginalCard() instanceof Clone)
+                .singleElement()
+                .satisfies(clone ->
+                        assertThat(clone.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero());
+        assertThat(hawks.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
 
     @Test
     @DisplayName("Enters without +1/+1 counters when not multikicked")
