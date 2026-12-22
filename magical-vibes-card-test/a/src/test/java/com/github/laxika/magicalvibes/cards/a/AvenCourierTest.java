@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvenCourier.class, GrizzlyBears.class})
+@CardUsed({AvenCourier.class, GrizzlyBears.class, Island.class, SwordsToPlowshares.class})
 class AvenCourierTest extends BaseCardTest {
 
     @Test
@@ -117,6 +120,84 @@ class AvenCourierTest extends BaseCardTest {
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(target.getCounterCount(CounterType.CHARGE)).isZero();
+    }
+
+    @Test
+    @DisplayName("The kind is chosen as the ability resolves: a counter that left in response can't be chosen")
+    void kindIsChosenAmongCountersPresentOnResolution() {
+        addCreatureReady(player1, new AvenCourier());
+        Permanent chargeReference = addCreatureReady(player1, new GrizzlyBears());
+        Permanent plusOneReference = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        chargeReference.setCounterCount(CounterType.CHARGE, 1);
+        plusOneReference.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        attackAndExileInResponse(target, chargeReference);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(target.getCounterCount(CounterType.CHARGE)).isZero();
+    }
+
+    @Test
+    @DisplayName("The ability still puts the counter after Aven Courier has left the battlefield")
+    void resolvesAfterCourierLeft() {
+        Permanent courier = addCreatureReady(player1, new AvenCourier());
+        Permanent reference = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        reference.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        attackAndExileInResponse(target, courier);
+
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("With its target gone the ability doesn't resolve: no kind is chosen and no counter is put")
+    void doesNothingWhenTargetLeft() {
+        Permanent courier = addCreatureReady(player1, new AvenCourier());
+        Permanent reference = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        reference.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        reference.setCounterCount(CounterType.CHARGE, 1);
+
+        attackAndExileInResponse(target, target);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(courier.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(courier.getCounterCount(CounterType.CHARGE)).isZero();
+        assertThat(reference.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(reference.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Can put the counter on a noncreature permanent you control")
+    void putsCounterOnLand() {
+        addCreatureReady(player1, new AvenCourier());
+        Permanent reference = addCreatureReady(player1, new GrizzlyBears());
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Island());
+        reference.setCounterCount(CounterType.SHIELD, 1);
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, land.getId());
+        resolveAllTriggers();
+
+        assertThat(land.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
+        assertThat(reference.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
+    }
+
+    /** Attacks with the first creature, targets {@code target} and exiles {@code exiled} before the trigger resolves. */
+    private void attackAndExileInResponse(Permanent target, Permanent exiled) {
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.castAndResolveInstant(player1, 0, exiled.getId());
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(exiled);
+            assertThat(gd.stack).hasSize(1);
+            resolveAllTriggers();
+        });
     }
 
     @Test
