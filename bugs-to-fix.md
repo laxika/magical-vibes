@@ -3563,3 +3563,32 @@ effects from the card. Entries 86 and 128 cover a wrong X in other retarget path
 
 The failing test is AgadeemsAwakeningTest, "A copy can be given a different creature card in the graveyard as its new
 target". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 139. An activated ability's cost reduction that can't go below one mana is applied after Boom Scholar's unlimited reduction, so the player pays one mana too much
+
+**Found:** 2026-12-22, card review of WOE 199 (Agatha of the Vile Cauldron).
+
+Agatha of the Vile Cauldron makes activated abilities of creatures you control cost {X} less, where X is Agatha's power,
+and that effect can't reduce the mana in the cost to less than one mana. Boom Scholar makes exhaust abilities of other
+permanents you control cost {2} less with no such limit. If multiple cost reductions apply, the player may apply them in
+any order (CR 601.2f, applied to abilities by CR 602.2b). With a 1-power Agatha and Boom Scholar, Camera Launcher's
+exhaust ability, which costs {3}, can be reduced to {2} by Agatha and then to {0} by Boom Scholar.
+
+The engine charges {1}. AbilityActivationService.getActivatedAbilityAdditionalGenericCost first subtracts the
+controller-scoped reductions from CastingCostService.getActivatedAbilityCostReduction, which include Boom Scholar's,
+then the targeting reductions. Only afterwards does it ask CastingCostService.getActivatedAbilityActivationCostReduction
+for the symmetric reductions, which include Agatha's, and it caps the limited ones at the mana that remains minus one.
+Boom Scholar has already brought the cost to {1}, so Agatha's reduction is capped at 0. Each of the two
+CastingCostService methods handles the order correctly among its own reductions, but not across the two calls. Training
+Grounds is registered the same way as Agatha, so it is affected too, as is any other limited symmetric reduction
+combined with an unlimited controller-scoped or targeting reduction.
+
+The likely fix is to collect the limited and unlimited reductions from all sources separately, apply the limited ones
+first, capped so that one mana remains, and then apply the unlimited ones down to no generic mana. That order is always
+the cheapest for the player. The branch for abilities with no mana cost, or with {0} paid instead, already computes both
+limits from the same starting total.
+
+The failing test is AgathaOfTheVileCauldronTest, "Agatha's reduction can be applied before Boom Scholar's to make an
+exhaust ability free".
