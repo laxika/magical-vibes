@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DomriRade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -15,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlleyGrifters.class, GrizzlyBears.class, Forest.class})
+@CardUsed({AlleyGrifters.class, GrizzlyBears.class, Forest.class, DomriRade.class, Shock.class})
 class AlleyGriftersTest extends BaseCardTest {
 
     @Test
@@ -150,9 +154,56 @@ class AlleyGriftersTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
-    private void addAttackingGrifters() {
+
+    @Test
+    @CardUsed({AlleyGrifters.class, Forest.class, Shock.class})
+    @DisplayName("The defending player still discards if Alley Grifters dies in response to its trigger")
+    void discardsAfterGriftersDiesInResponse() {
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Forest()));
+        Permanent grifters = addAttackingGrifters();
+        addCreatureReady(player2, new AlleyGrifters());
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        assertThat(gd.stack).hasSize(1);
+
+        harness.castAndResolveInstant(player1, 0, grifters.getId());
+        harness.assertInGraveyard(player1, "Alley Grifters");
+        harness.assertInHand(player2, "Forest");
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player2, 0);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        harness.assertInGraveyard(player2, "Forest");
+    }
+
+    @Test
+    @CardUsed({AlleyGrifters.class, Forest.class, DomriRade.class})
+    @DisplayName("Blocking Alley Grifters attacking a planeswalker makes the planeswalker's controller discard")
+    void attackingPlaneswalkerMakesItsControllerDiscard() {
+        Permanent domri = harness.addToBattlefieldAndReturn(player2, new DomriRade());
+        domri.setCounterCount(CounterType.LOYALTY, 3);
+        addAttackingGrifters().setAttackTarget(domri.getId());
+        addCreatureReady(player2, new AlleyGrifters());
+        harness.setHand(player2, List.of(new Forest()));
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(1, 0)));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player2, 0);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        harness.assertInGraveyard(player2, "Forest");
+    }
+
+    private Permanent addAttackingGrifters() {
         Permanent perm = addCreatureReady(player1, new AlleyGrifters());
         perm.setAttacking(true);
         perm.setAttackTarget(player2.getId());
+        return perm;
     }
 }
