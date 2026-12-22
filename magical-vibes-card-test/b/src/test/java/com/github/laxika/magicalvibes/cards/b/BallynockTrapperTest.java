@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CascadeBluffs;
 import com.github.laxika.magicalvibes.cards.d.DuergarAssailant;
 import com.github.laxika.magicalvibes.cards.d.DuskdaleWurm;
+import com.github.laxika.magicalvibes.cards.g.Glamerdye;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BallynockTrapper.class, DuergarAssailant.class, DuskdaleWurm.class})
+@CardUsed({BallynockTrapper.class, CascadeBluffs.class, DuergarAssailant.class, DuskdaleWurm.class, Glamerdye.class})
 class BallynockTrapperTest extends BaseCardTest {
 
     @BeforeEach
@@ -97,6 +99,8 @@ class BallynockTrapperTest extends BaseCardTest {
 
         harness.castFromHand(player1, new DuskdaleWurm(), "{5}{G}{G}");
 
+        // Only the Wurm spell: the "you may" would be asked only as a trigger above it resolved.
+        assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
     }
 
@@ -138,6 +142,7 @@ class BallynockTrapperTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castFromHand(player2, new BallynockTrapper(), "{3}{W}");
 
+        assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         harness.passBothPriorities();
 
@@ -145,7 +150,7 @@ class BallynockTrapperTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Tap ability rejects a non-creature target")
+    @DisplayName("Tap ability rejects a player as its target")
     void tapAbilityRejectsNonCreatureTarget() {
         addCreatureReady(player1, new BallynockTrapper());
 
@@ -154,6 +159,67 @@ class BallynockTrapperTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({BallynockTrapper.class, CascadeBluffs.class})
+    @DisplayName("Tap ability rejects a noncreature permanent and leaves the Trapper untapped")
+    void tapAbilityRejectsNoncreaturePermanent() {
+        Permanent trapper = addCreatureReady(player1, new BallynockTrapper());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new CascadeBluffs());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, land.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(land.isTapped()).isFalse();
+        assertThat(trapper.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Activating in response to the white-spell trigger lets the trigger untap the Trapper")
+    void activatingInResponseToTriggerStillUntaps() {
+        Permanent trapper = addCreatureReady(player1, new BallynockTrapper());
+        Permanent target = addCreatureReady(player2, new DuskdaleWurm());
+
+        harness.castFromHand(player1, new BallynockTrapper(), "{3}{W}");
+        assertThat(gd.stack).hasSize(2);
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        assertThat(target.isTapped()).isTrue();
+        assertThat(trapper.isTapped()).isTrue();
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(trapper.isTapped()).isFalse();
+        assertThat(target.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({BallynockTrapper.class, DuskdaleWurm.class, Glamerdye.class})
+    @DisplayName("Changing white to green in the Trapper's text makes green spells trigger it instead of white ones")
+    void changedColorWordChangesTriggeringSpells() {
+        Permanent trapper = addCreatureReady(player1, new BallynockTrapper());
+        harness.setHand(player1, List.of(new Glamerdye()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, trapper.getId());
+        harness.handleListChoice(player1, "WHITE");
+        harness.handleListChoice(player1, "GREEN");
+        trapper.tap();
+
+        harness.castFromHand(player1, new BallynockTrapper(), "{3}{W}");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(trapper.isTapped()).isTrue();
+
+        // The second Trapper keeps its printed text, so only the changed one triggers.
+        harness.castFromHand(player1, new DuskdaleWurm(), "{5}{G}{G}");
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(trapper.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Tap ability can target a creature you control")
     void tapAbilityCanTargetYourOwnCreature() {
         Permanent trapper = addCreatureReady(player1, new BallynockTrapper());
         Permanent target = addCreatureReady(player1, new DuskdaleWurm());
@@ -166,6 +232,7 @@ class BallynockTrapperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick Trapper can't activate its tap ability")
     void summoningSickTrapperCannotActivateTapAbility() {
         harness.addToBattlefield(player1, new BallynockTrapper());
         Permanent target = addCreatureReady(player2, new DuskdaleWurm());
@@ -176,6 +243,7 @@ class BallynockTrapperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Untapping the Trapper lets it tap a second creature in the same turn")
     void untappingAllowsAnotherActivationInTheSameTurn() {
         Permanent trapper = addCreatureReady(player1, new BallynockTrapper());
         Permanent firstTarget = addCreatureReady(player2, new DuskdaleWurm());
