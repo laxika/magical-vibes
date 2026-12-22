@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SecureTheWastes;
+import com.github.laxika.magicalvibes.cards.z.ZidaneTantalusThief;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -23,7 +24,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AminatouTheFateshifter.class, Forest.class, LlanowarElves.class, Island.class, SecureTheWastes.class})
+@CardUsed({AminatouTheFateshifter.class, Forest.class, LlanowarElves.class, Island.class, SecureTheWastes.class,
+        ZidaneTantalusThief.class})
 class AminatouTheFateshifterTest extends BaseCardTest {
 
     @Test
@@ -92,6 +94,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-1 exiles a token without returning it")
     void minusOneDoesNotReturnExiledToken() {
         addReadyAminatou(player1, 3);
         harness.setHand(player1, List.of(new SecureTheWastes()));
@@ -112,6 +115,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-1 returns a permanent you own but an opponent controls under your control")
     void minusOneReturnsOwnedPermanentControlledByOpponent() {
         addReadyAminatou(player1, 3);
         LlanowarElves ownedElves = new LlanowarElves();
@@ -128,6 +132,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-1 cannot target a permanent you control but an opponent owns")
     void minusOneCannotTargetOpponentOwnedPermanentUnderYourControl() {
         addReadyAminatou(player1, 3);
         LlanowarElves ownedElves = new LlanowarElves();
@@ -140,6 +145,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 can put the card just drawn back on top of the library")
     void plusOneCanPutTheJustDrawnCardBack() {
         addReadyAminatou(player1, 3);
         Card drawn = new Forest();
@@ -156,6 +162,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-1 leaves a manifested instant card in exile")
     void minusOneLeavesManifestedInstantInExile() {
         addReadyAminatou(player1, 3);
         Card instant = new SecureTheWastes();
@@ -171,6 +178,39 @@ class AminatouTheFateshifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-6 changes control of all the permanents simultaneously, so a departing Zidane sees the other creature leave")
+    void minusSixChangesControlSimultaneously() {
+        addReadyAminatou(player1, 7);
+        Permanent zidane = harness.addToBattlefieldAndReturn(player1, new ZidaneTantalusThief());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Left");
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(zidane, elves);
+        assertThat(findPermanents(player1, "Treasure")).hasSize(2);
+        assertThat(findPermanents(player2, "Treasure")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("-6 leaves an opponent's lands under that opponent's control")
+    void minusSixLeavesOpponentLandsAlone() {
+        addReadyAminatou(player1, 7);
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Left");
+
+        assertThat(controls(player2.getId(), forest.getId())).isTrue();
+        assertThat(controls(player1.getId(), elves.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("-6 still changes control when Aminatou is put into the graveyard for having no loyalty")
     void minusSixLeftResolvesAfterSourceDiesPayingLoyalty() {
         addReadyAminatou(player1, 6);
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
