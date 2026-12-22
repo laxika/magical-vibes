@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.Colossapede;
+import com.github.laxika.magicalvibes.cards.d.DuneBeetle;
+import com.github.laxika.magicalvibes.cards.e.Electrify;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -9,12 +12,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnglerDrake.class, Colossapede.class})
-class AnglerDrakeTest extends BaseCardTest {
+@CardUsed({AnglerDrake.class, Colossapede.class, DuneBeetle.class, Electrify.class})
+class AnglerDrakeTestextends BaseCardTest {
 
     private void castAnglerDrake() {
         harness.forceActivePlayer(player1);
@@ -86,6 +90,66 @@ class AnglerDrakeTest extends BaseCardTest {
 
             harness.assertOnBattlefield(player1, "Angler Drake");
         }
+    }
+
+    @Test
+    @DisplayName("A creature controlled by another player returns to its owner's hand")
+    void stolenCreatureReturnsToOwner() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new Colossapede()).getId();
+        gd.stolenCreatures.put(targetId, player1.getId());
+        castAnglerDrake();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, targetId);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player2, "Colossapede");
+        harness.assertInHand(player1, "Colossapede");
+        harness.assertNotInHand(player2, "Colossapede");
+    }
+
+    @Test
+    @DisplayName("The ability still returns its target after Angler Drake dies in response")
+    @CardUsed({AnglerDrake.class, Colossapede.class, Electrify.class})
+    void resolvesAfterSourceDies() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new Colossapede()).getId();
+        castAnglerDrake();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, targetId);
+
+        harness.setHand(player2, List.of(new Electrify()));
+        harness.addMana(player2, ManaColor.RED, 4);
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Angler Drake"));
+        harness.assertInGraveyard(player1, "Angler Drake");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player2, "Colossapede");
+        harness.assertInHand(player2, "Colossapede");
+    }
+
+    @Test
+    @DisplayName("The ability doesn't resolve or offer a choice when its target dies in response")
+    @CardUsed({AnglerDrake.class, DuneBeetle.class, Electrify.class})
+    void targetDiesInResponse() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new DuneBeetle()).getId();
+        castAnglerDrake();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, targetId);
+
+        harness.setHand(player2, List.of(new Electrify()));
+        harness.addMana(player2, ManaColor.RED, 4);
+        harness.castAndResolveInstant(player2, 0, targetId);
+        harness.assertInGraveyard(player2, "Dune Beetle");
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player2, "Dune Beetle");
+        harness.assertNotInHand(player2, "Dune Beetle");
+        harness.assertOnBattlefield(player1, "Angler Drake");
     }
 
     @Nested
