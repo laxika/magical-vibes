@@ -94,6 +94,55 @@ class AmbassadorOfEvendoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("One landfall gives the ability to only one of the land cards in the library")
+    void landfallGrantsAbilityToOnlyOneLand() {
+        Card firstLand = new Forest();
+        Card secondLand = new Forest();
+        Card drawn = new GrizzlyBears();
+        Card remaining = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(firstLand, secondLand, drawn, remaining));
+        addCreatureReady(player1, new AmbassadorOfEvendo());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.enterBattlefieldAndReturn(player1, new Forest());
+        harness.passBothPriorities();
+        harness.setLibrary(player1, List.of(drawn, remaining));
+        harness.setHand(player1, List.of());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, firstLand);
+        Permanent second = harness.addToBattlefieldAndReturn(player1, secondLand);
+
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
+    }
+
+    @Test
+    @DisplayName("The landfall ability still resolves after the Ambassador leaves the battlefield")
+    void landfallResolvesAfterAmbassadorLeaves() {
+        Card targetLand = new Forest();
+        Card drawn = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(targetLand));
+        Permanent ambassador = addCreatureReady(player1, new AmbassadorOfEvendo());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.enterBattlefieldAndReturn(player1, new Forest());
+        assertThat(gd.stack).hasSize(1);
+        gd.playerBattlefields.get(player1.getId()).remove(ambassador);
+        harness.passBothPriorities();
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setHand(player1, List.of());
+        Permanent land = harness.addToBattlefieldAndReturn(player1, targetLand);
+
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(land));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
     @DisplayName("An opponent's land entering does not grant an ability")
     void opponentLandDoesNotTriggerLandfall() {
         Card targetLand = new Forest();
