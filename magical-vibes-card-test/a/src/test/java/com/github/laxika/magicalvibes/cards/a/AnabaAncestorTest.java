@@ -138,6 +138,24 @@ class AnabaAncestorTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("Boosts nothing when its target leaves the battlefield before it resolves")
+    void doesNothingWhenTargetLeavesBattlefield() {
+        setupAncestor();
+        Permanent target = findPermanent(player1, "Anaba Bodyguard");
+        Permanent otherMinotaur = harness.addToBattlefieldAndReturn(player2, new AnabaBodyguard());
+        harness.activateAbility(player1, 0, null, target.getId());
+
+        gd.playerBattlefields.get(player1.getId()).remove(target);
+        gd.playerGraveyards.get(player1.getId()).add(target.getCard());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(PermanentGrants.powerBoostOf(gd, otherMinotaur)).isZero();
+        assertThat(PermanentGrants.powerBoostOf(gd, findPermanent(player1, "Anaba Ancestor"))).isZero();
+        assertThat(findPermanent(player1, "Anaba Ancestor").isTapped()).isTrue();
+    }
+
     private void setupAncestor() {
         Permanent ancestor = harness.addToBattlefieldAndReturn(player1, new AnabaAncestor());
         harness.addToBattlefield(player1, new AnabaBodyguard());
