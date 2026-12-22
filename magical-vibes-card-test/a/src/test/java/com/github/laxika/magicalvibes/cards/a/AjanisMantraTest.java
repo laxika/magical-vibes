@@ -1,14 +1,18 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BackToNature;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AjanisMantra.class})
+@CardUsed({AjanisMantra.class, BackToNature.class})
 class AjanisMantraTest extends BaseCardTest {
 
     @Test
@@ -48,7 +52,33 @@ class AjanisMantraTest extends BaseCardTest {
         harness.forceStep(TurnStep.UNTAP);
         harness.passUntil(TurnStep.UPKEEP);
 
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @CardUsed({AjanisMantra.class, BackToNature.class})
+    @DisplayName("Life can still be gained after the Mantra is destroyed in response to its trigger")
+    void triggerResolvesAfterMantraIsDestroyed() {
+        harness.addToBattlefield(player1, new AjanisMantra());
+        harness.setHand(player1, List.of(new BackToNature()));
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UNTAP);
+        harness.passUntil(TurnStep.UPKEEP);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0);
+        harness.assertInGraveyard(player1, "Ajani's Mantra");
+        harness.assertLife(player1, 20);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 21);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
