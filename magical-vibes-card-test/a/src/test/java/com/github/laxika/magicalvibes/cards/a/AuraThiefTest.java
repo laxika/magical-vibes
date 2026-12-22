@@ -143,6 +143,31 @@ class AuraThiefTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(confiscate);
     }
 
+    @Test
+    @DisplayName("Gaining control of an opponent's Confiscate also gains control of the permanent it enchants")
+    void gainsControlOfPermanentEnchantedByStolenControlAura() {
+        Permanent auraThief = addCreatureReady(player1, new AuraThief());
+        Permanent creature = addCreatureReady(player1, new MetathranSoldier());
+
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new Confiscate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+        harness.castEnchantment(player2, 0, creature.getId());
+        resolveAllTriggers();
+
+        Permanent confiscate = findPermanent(player2, "Confiscate");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
+
+        harness.forceActivePlayer(player1);
+        destroyWithRecklessAbandon(player1, auraThief);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(confiscate, creature);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(confiscate, creature);
+        assertThat(confiscate.getAttachedTo()).isEqualTo(creature.getId());
+    }
+
     private void destroyWithRecklessAbandon(Player controller, Permanent target) {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(controller, new MetathranSoldier());
         harness.setHand(controller, List.of(new RecklessAbandon()));
