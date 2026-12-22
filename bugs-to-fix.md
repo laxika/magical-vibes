@@ -408,3 +408,48 @@ ability the reference point has to be its creation, not the time it is put on th
 
 Failing test: AangAtTheCrossroadsTest, "The delayed trigger does nothing if Aang transformed and transformed back since
 it was created".
+
+---
+
+## 23. Airbending a copy of a spell doesn't trigger "whenever you airbend" abilities
+
+**Found:** 2026-12-22, card review of TLA 204 (Aang, Swift Savior // Aang and La, Ocean's Fury).
+
+Aang, Swift Savior can airbend a target spell, and that spell can be a copy. CR 701.65a says that to airbend permanents
+or spells the player exiles those objects, and CR 701.65b says that an ability that triggers whenever a player airbends
+triggers when that player exiles one or more objects as a result of an instruction to airbend. A copy of a spell is such
+an object. It is exiled, and only afterwards does it cease to exist as a state-based action (CR 704.5e, 707.10a). Avatar
+Aang's "Whenever you waterbend, earthbend, firebend, or airbend" must therefore trigger, and the airbend must count
+towards doing all four in a turn.
+
+AirbendTargetPermanentEffectHandler.airbendSpell removes the copy from the stack and returns false for it, as its
+Javadoc says on purpose. When the copy was the only target, resolve then never calls ActionEvents.bent, so no airbend
+event occurs. A token permanent exiled by the same handler does count.
+
+The likely fix is to return true from the copy branch of airbendSpell, still without exiling a card or granting a cast
+permission, and to correct the Javadoc.
+
+The failing test is AangSwiftSaviorTest, "Airbending a copy of a spell counts as airbending".
+
+---
+
+## 24. Airbending a spell cast with flashforward exiles it instead of putting it on the bottom of its owner's library
+
+**Found:** 2026-12-22, card review of TLA 204 (Aang, Swift Savior // Aang and La, Ocean's Fury).
+
+Boltfire's flashforward lets its owner cast it from exile for the flashforward cost, "Then put it on the bottom of your
+library." Flashforward isn't in the Comprehensive Rules. The engine treats it like flashback, with the library's bottom
+as the destination however the spell leaves the stack: CounterSupport.replaceFlashforwardDestination does this for
+counter effects and ExileTargetSpellEffectHandler does it for spell exile, and BoltfireTest covers both, including Aven
+Interrupter and Mindbreak Trap.
+
+AirbendTargetPermanentEffectHandler.airbendSpell doesn't call that replacement. When Aang, Swift Savior airbends a
+flashforward spell, the card goes to exile and its owner may cast it for {2}, instead of going to the bottom of the
+library.
+
+The likely fix is to call CounterSupport.replaceFlashforwardDestination in airbendSpell after the copy check, as
+ExileTargetSpellEffectHandler does, and to return without exiling the card, granting the cast permission or raising an
+airbend event for it, because a replaced event never happens (CR 614.6).
+
+The failing test is AangSwiftSaviorTest, "An airbent flashforward spell goes to the bottom of its owner's library
+instead of exile".
