@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
+import com.github.laxika.magicalvibes.cards.d.Disfigure;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AirliftChaplain.class, AmbushParatrooper.class, AeronautCavalry.class,
-        Disenchant.class, Forest.class, Plains.class})
+        Disenchant.class, Disfigure.class, Forest.class, Plains.class, RestInPeace.class})
 class AirliftChaplainTest extends BaseCardTest {
 
     @Test
@@ -164,6 +167,70 @@ class AirliftChaplainTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(oldPlains).hasSize(4);
         assertThat(chaplain.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed(RestInPeace.class)
+    @DisplayName("A milled card exiled by a replacement effect can still be put into the hand")
+    void returnsMilledCardExiledInstead() {
+        harness.addToBattlefield(player1, new RestInPeace());
+        Plains plains = new Plains();
+        setLibrary(plains, new Forest(), new Disenchant());
+
+        Permanent chaplain = castAndResolveEtb();
+        assertThat(gd.findExiledCard(plains.getId())).isNotNull();
+        chooseOfferedCards(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(plains);
+        assertThat(gd.findExiledCard(plains.getId())).isNull();
+        assertThat(chaplain.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed(Disfigure.class)
+    @DisplayName("If Airlift Chaplain dies in response, its ability still mills and offers only the milled cards")
+    void stillMillsAndReturnsCardAfterSourceDies() {
+        Plains plains = new Plains();
+        setLibrary(plains, new Forest(), new Disenchant());
+        killChaplainInResponse();
+
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(plains);
+        chooseOfferedCards(player1, 0);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(plains);
+        harness.assertInGraveyard(player1, "Airlift Chaplain");
+    }
+
+    @Test
+    @CardUsed(Disfigure.class)
+    @DisplayName("Declining after Airlift Chaplain died in response finishes the ability without a counter")
+    void decliningAfterSourceDiesDoesNothing() {
+        Plains plains = new Plains();
+        setLibrary(plains, new Forest(), new Disenchant());
+        killChaplainInResponse();
+
+        resolveAllTriggers();
+        chooseOfferedCards(player1);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(plains);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void killChaplainInResponse() {
+        harness.castFromHand(player1, new AirliftChaplain(), "{2}{W}");
+        harness.passBothPriorities();
+        Permanent chaplain = findPermanent(player1, "Airlift Chaplain");
+        assertThat(gd.stack).hasSize(1);
+        harness.setHand(player1, List.of(new Disfigure()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castAndResolveInstant(player1, 0, chaplain.getId());
+        harness.assertNotOnBattlefield(player1, "Airlift Chaplain");
+        assertThat(gd.stack).hasSize(1);
     }
 
     private Permanent castAndResolveEtb() {
