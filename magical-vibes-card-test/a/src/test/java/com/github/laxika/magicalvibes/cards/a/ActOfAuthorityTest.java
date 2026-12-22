@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HeliodGodOfTheSun;
+import com.github.laxika.magicalvibes.cards.n.NinthBridgePatrol;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ActOfAuthority.class, GrizzlyBears.class, Ornithopter.class, AuraOfSilence.class})
+@CardUsed({ActOfAuthority.class, GrizzlyBears.class, Ornithopter.class, AuraOfSilence.class,
+        HeliodGodOfTheSun.class, NinthBridgePatrol.class})
 class ActOfAuthorityTest extends BaseCardTest {
 
     @Test
@@ -133,6 +137,63 @@ class ActOfAuthorityTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(act);
         harness.assertNotOnBattlefield(player2, "Act of Authority");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Exiling your own artifact at upkeep keeps Act of Authority under your control")
+    void upkeepExilingOwnArtifactKeepsControl() {
+        Permanent act = harness.addToBattlefieldAndReturn(player1, new ActOfAuthority());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+
+        advanceToUpkeep(player1);
+        chooseTargetAndResolve(artifact.getId(), true);
+
+        harness.assertNotOnBattlefield(player1, "Ornithopter");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .extracting(Card::getName).contains("Ornithopter");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(act);
+        harness.assertNotOnBattlefield(player2, "Act of Authority");
+    }
+
+    @Test
+    @DisplayName("The new controller can use the upkeep ability on their own upkeep to hand Act of Authority back")
+    void newControllerCanHandItBack() {
+        Permanent act = harness.addToBattlefieldAndReturn(player1, new ActOfAuthority());
+        Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new AuraOfSilence());
+
+        advanceToUpkeep(player1);
+        chooseTargetAndResolve(enchantment.getId(), true);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(act);
+
+        advanceToUpkeep(player2);
+        harness.handlePermanentChosen(player2, ownArtifact.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertNotOnBattlefield(player1, "Ornithopter");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(act);
+        harness.assertNotOnBattlefield(player2, "Act of Authority");
+    }
+
+    @Test
+    @CardUsed({ActOfAuthority.class, AuraOfSilence.class, HeliodGodOfTheSun.class, NinthBridgePatrol.class})
+    @DisplayName("The upkeep target is exiled before control changes, so Act of Authority's devotion doesn't make Heliod leave as a creature")
+    void upkeepExilePrecedesControlChange() {
+        Permanent act = harness.addToBattlefieldAndReturn(player1, new ActOfAuthority());
+        // Devotion to white: Heliod 1 + Patrol 1 + Aura of Silence 2 = 4. Act of Authority would make it 6.
+        Permanent heliod = harness.addToBattlefieldAndReturn(player2, new HeliodGodOfTheSun());
+        Permanent patrol = harness.addToBattlefieldAndReturn(player2, new NinthBridgePatrol());
+        harness.addToBattlefield(player2, new AuraOfSilence());
+
+        advanceToUpkeep(player1);
+        chooseTargetAndResolve(heliod.getId(), true);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .extracting(Card::getName).contains("Heliod, God of the Sun");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(act);
+        assertThat(gd.stack).isEmpty();
+        assertThat(patrol.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void castActOfAuthority() {
