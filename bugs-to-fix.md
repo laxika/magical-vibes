@@ -1493,3 +1493,30 @@ RulesEventPipeline do. sourceObjectCard then already returns nothing once that s
 
 The failing test is in AccidentProneApprenticeTest: "The exile trigger doesn't boost the card if it left exile before
 the ability resolved". It has not been run yet.
+
+---
+
+## 64. A dies trigger that returns its source transformed and attached to a target still returns the card after it left the graveyard and came back
+
+**Found:** 2026-12-22, card review of SOI 97 (Accursed Witch // Infectious Curse).
+
+Accursed Witch (SOI 97) says "When this creature dies, return it to the battlefield transformed under your control
+attached to target opponent." An ability that attempts to do something to the card that left the battlefield checks for
+it only in the first zone it went to (CR 603.6c), and an object that changes zones becomes a new object (CR 400.7). So
+if the card is put on top of its owner's library with Reclaim in response and then milled back into the graveyard, the
+trigger can no longer find it and it must stay in the graveyard.
+
+By reading the code, the engine returns it anyway.
+ReturnSourceTransformedFromGraveyardAttachedToTargetEffectHandler.resolve looks the card up by id alone with
+GameQueryService.findGraveyardOwnerById and passes it to GraveyardTransformedReturnService.returnTransformed, which also
+searches by id only. Neither compares StackEntry.sourceCardGraveyardEntryVersion with the card's current graveyard stay.
+Radiant Grace and Vengeful Strangler use the same handler and are affected too. The haunt handlers have a similar gap,
+recorded separately as entry 45, but they are different code and fixing them doesn't fix this.
+
+The likely fix is for the handler's resolve method to treat the card as gone when
+entry.sourceCardGraveyardEntryVersion() is recorded (0 or more) and differs from
+gameData.graveyardEntryVersion(card.getId()), exactly as the sibling ReturnSourceTransformedFromGraveyardEffectHandler
+already does.
+
+The failing test is in AccursedWitchTest: "Doesn't return if it left the graveyard and came back before the trigger
+resolved". It has not been run yet.
