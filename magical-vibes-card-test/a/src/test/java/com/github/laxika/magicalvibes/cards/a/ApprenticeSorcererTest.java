@@ -171,6 +171,31 @@ class ApprenticeSorcererTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("Cannot activate at the beginning of a later combat phase in the same turn")
+    void cannotActivateInSecondCombatPhase() {
+        setupSorcererOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
+        gd.combatPhasesThisTurn = 2;
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("before attackers are declared");
+        assertThat(findPermanent(player1, "Apprentice Sorcerer").isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can target its own controller")
+    void canTargetItsController() {
+        harness.setLife(player1, 20);
+        setupSorcererOnMyTurn(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+    }
+
     private void setupSorcererOnMyTurn(TurnStep step) {
         addCreatureReady(player1, new ApprenticeSorcerer());
         harness.forceActivePlayer(player1);
