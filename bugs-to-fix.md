@@ -17648,3 +17648,28 @@ global version of the effect used by Staff of the Ages must keep ignoring every 
 
 The failing test is BarbarianGuidesTest, "Gaining snow swampwalk doesn't give back the snow forestwalk that Hammerheim
 removed". It was not run during the review.
+
+---
+
+## 646. A face-down permanent whose hidden card says to roll an extra die and ignore the lowest roll still adds that die to rolls other than d20s
+
+**Found:** 2026-12-23, card review of AFR 131 (Barbarian Class).
+
+Barbarian Class says "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest
+roll." When it is manifested or cloaked, it is a 2/2 face-down creature with no text (CR 701.40a for manifest, CR
+708.2a), and a face-down permanent has no characteristics other than those listed by the effect that let it be face down
+(CR 708.2). It therefore has no such ability, and its controller should roll only the instructed number of dice.
+
+The engine still adds the extra die for d4, d6, d8, d10 and d12 rolls. DiceRollService.countAdvantageEffects scans the
+rolling player's battlefield and counts each RollWithAdvantageEffect among the static effects of permanent.getCard(),
+which is still the hidden card. Its only guard is GameQueryService.hasLostAllAbilities, which reports effects that
+removed abilities and is false for a permanent that is merely face down. D12RollService.countAdvantageEffects and
+D4RollService.roll contain the same loop. The d20 path is correct, because D20RollService uses
+GameQueryService.countPlayerControlledStaticEffects, which skips face-down permanents. Pixie Guide uses the same effect
+and is affected too. Besides improving the roll, the extra die can reveal what the hidden card is.
+
+The likely fix is to replace the three loops with GameQueryService.countPlayerControlledStaticEffects(gameData,
+rollingPlayerId, RollWithAdvantageEffect.class), as D20RollService does.
+
+The failing test is BarbarianClassTest, "A face-down Barbarian Class has no abilities, so it adds no die to a d6 roll".
+It has not been run.
