@@ -181,6 +181,25 @@ class AlluringScentTest extends BaseCardTest {
         assertThat(blocker1.isBlocking()).isTrue();
         assertThat(blocker2.isBlocking()).isTrue();
     }
+
+    @Test
+    @DisplayName("A creature able to block the target can't block another attacker instead")
+    void cannotBlockAnotherAttackerInstead() {
+        Permanent affected = addCreatureReady(player2, new GoldenBear());
+        Permanent other = addCreatureReady(player2, new GoldenBear());
+        Permanent blocker = addCreatureReady(player1, new GoldenBear());
+        castAlluringScent(affected.getId());
+        affected.setAttacking(true);
+        other.setAttacking(true);
+
+        prepareDeclareBlockers(player2);
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 1))))
+                .isInstanceOf(IllegalStateException.class);
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
     private void castAlluringScent(UUID targetId) {
         prepareAlluringScent();
         harness.castAndResolveSorcery(player1, 0, targetId);
