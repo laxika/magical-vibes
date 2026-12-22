@@ -140,6 +140,23 @@ class AlarumTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("Does nothing if the target is attacking when the spell resolves")
+    void doesNothingIfTargetIsAttackingOnResolution() {
+        Permanent target = addTappedCreature(player1);
+        prepareAlarum();
+        harness.castInstant(player1, 0, target.getId());
+        target.setAttacking(true);
+        target.setAttackTarget(player2.getId());
+
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isTrue();
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isZero();
+        harness.assertInGraveyard(player1, "Alarum");
+    }
+
     private void castAlarum(Permanent target) {
         prepareAlarum();
         harness.castAndResolveInstant(player1, 0, target.getId());
