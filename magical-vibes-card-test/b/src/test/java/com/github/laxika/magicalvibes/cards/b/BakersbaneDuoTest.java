@@ -146,6 +146,55 @@ class BakersbaneDuoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The expend boost resolves before the Shock that spent the fourth mana, so Bakersbane Duo survives it")
+    void boostResolvesBeforeSpellThatCrossesThreshold() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        var duo = harness.addToBattlefieldAndReturn(player1, new BakersbaneDuo());
+        harness.setHand(player1, List.of(new Shock(), new Shock(), new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        for (int i = 0; i < 3; i++) {
+            harness.castAndResolveInstant(player1, 0, player2.getId());
+        }
+        harness.castInstant(player1, 0, duo.getId());
+        assertThat(PermanentGrants.powerBoostOf(gd, duo)).isZero();
+
+        harness.passBothPriorities();
+        assertThat(PermanentGrants.powerBoostOf(gd, duo)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, duo)).isEqualTo(1);
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Bakersbane Duo");
+    }
+
+    @Test
+    @DisplayName("Mana spent in an earlier turn does not count, and expend can trigger on an opponent's turn")
+    void manaSpentIsCountedPerTurn() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        var duo = harness.addToBattlefieldAndReturn(player1, new BakersbaneDuo());
+        harness.setHand(player1, List.of(new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        for (int i = 0; i < 2; i++) {
+            harness.castAndResolveInstant(player1, 0, player2.getId());
+        }
+
+        harness.passUntil(player2, TurnStep.UPKEEP);
+        harness.addMana(player1, ManaColor.RED, 4);
+        for (int i = 0; i < 3; i++) {
+            harness.castAndResolveInstant(player1, 0, player2.getId());
+        }
+        assertThat(PermanentGrants.powerBoostOf(gd, duo)).isZero();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, duo)).isZero();
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        assertThat(PermanentGrants.powerBoostOf(gd, duo)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, duo)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Bakersbane Duo does not trigger for mana spent casting itself")
     void doesNotTriggerForItsOwnCastingCost() {
         harness.forceActivePlayer(player1);
