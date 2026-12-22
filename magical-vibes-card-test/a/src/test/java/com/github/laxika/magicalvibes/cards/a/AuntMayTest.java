@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuntMay.class, GiantSpider.class, GrizzlyBears.class, AmoeboidChangeling.class})
+@CardUsed({AuntMay.class, GiantSpider.class, GrizzlyBears.class, AmoeboidChangeling.class, Shock.class})
 class AuntMayTest extends BaseCardTest {
 
     @Test
@@ -139,6 +140,46 @@ class AuntMayTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
         assertThat(spider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Life is still gained when the entering creature dies before the ability resolves")
+    void enteringCreatureDyingBeforeResolutionStillGainsLife() {
+        harness.addToBattlefield(player1, new AuntMay());
+        int lifeBefore = gd.getLife(player1.getId());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new Shock()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Grizzly Bears").getId());
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The ability still gains life and puts the counter after Aunt May dies")
+    void abilityResolvesAfterAuntMayDies() {
+        harness.addToBattlefield(player1, new AuntMay());
+        int lifeBefore = gd.getLife(player1.getId());
+        harness.setHand(player1, List.of(new GiantSpider(), new Shock()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Aunt May").getId());
+        harness.assertInGraveyard(player1, "Aunt May");
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
+        assertThat(findPermanent(player1, "Giant Spider").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
     }
 
     private void resolveCreatureAndTriggers() {
