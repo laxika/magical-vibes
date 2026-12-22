@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
+import com.github.laxika.magicalvibes.cards.b.BloodfireDwarf;
 import com.github.laxika.magicalvibes.cards.c.Caltrops;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
+import com.github.laxika.magicalvibes.cards.m.MeteorGolem;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.s.SoldeviGolem;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -178,6 +181,42 @@ class ArtifactWardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({MeteorGolem.class})
+    @DisplayName("A triggered ability of an artifact can't choose the enchanted creature as its target")
+    void artifactTriggeredAbilityCannotTargetEnchantedCreature() {
+        Permanent warded = addWardedCreature(player2);
+        Permanent firstOther = addCreatureReady(player2, new GrizzlyBears());
+        Permanent secondOther = addCreatureReady(player2, new GrizzlyBears());
+
+        harness.castFromHand(player1, new MeteorGolem(), "{7}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(firstOther.getId(), secondOther.getId())
+                .doesNotContain(warded.getId());
+    }
+
+    @Test
+    @CardUsed({AshnodsTransmogrant.class, BloodfireDwarf.class})
+    @DisplayName("Prevents damage from a sacrificed source that was an artifact as it last existed")
+    void preventsDamageFromSourceThatWasAnArtifactWhenSacrificed() {
+        Permanent warded = addWardedCreature(player2);
+        Permanent unwarded = addCreatureReady(player2, new GrizzlyBears());
+        Permanent dwarf = harness.addToBattlefieldAndReturn(player1, new BloodfireDwarf());
+        harness.addToBattlefield(player1, new AshnodsTransmogrant());
+        harness.activateAbility(player1, 1, null, dwarf.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isArtifact(gd, dwarf)).isTrue();
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(unwarded.getMarkedDamage()).isEqualTo(1);
+        assertThat(warded.getMarkedDamage()).isZero();
     }
 
     private Permanent addWardedCreature(Player owner) {
