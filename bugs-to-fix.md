@@ -3202,3 +3202,56 @@ Zone.EXILE.
 
 The failing test is AethermagesTouchTest, "With Grafdigger's Cage on the battlefield, no creature can be chosen and all
 revealed cards go to the bottom".
+
+---
+
+## 126. Flanking doesn't trigger for a creature that is put onto the battlefield blocking
+
+**Found:** 2026-12-22, card review of GPT 22 (Aetherplasm).
+
+Flanking means "Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1
+until end of turn" (CR 702.25a). An ability that triggers whenever a creature becomes blocked by a creature also
+triggers if a creature is put onto the battlefield blocking that creature (CR 509.3d). So when Aetherplasm blocks a
+creature with flanking, returns to hand and puts a creature without flanking onto the battlefield blocking that
+attacker, flanking must trigger again and give the new blocker -1/-1.
+
+Instead the new blocker is unaffected. Flanking abilities are put on the stack only by
+CombatBlockService.putFlankingAbilities, which is called for declared blocks and by applyBlockFromEffect.
+CombatBlockService.markTokenAsBlocking, which handles every creature that enters the battlefield blocking, emits its
+ENTERED_BLOCKING event without calling it. Brimaz, King of Oreskos, Flash Foliage and Mirror Match use the same method
+for their tokens and are affected too.
+
+The likely fix is for markTokenAsBlocking to make the same check as applyBlockFromEffect after it emits the event: if
+the attacker has flanking and the entering creature doesn't, call putFlankingAbilities, then order the new triggers in
+APNAP order.
+
+The failing test is AetherplasmTest, "Flanking of the attacker triggers for the creature put onto the battlefield
+blocking it".
+
+---
+
+## 127. "Becomes blocked by a creature" abilities of attachments and of permanents watching any creature don't trigger for a creature put onto the battlefield blocking
+
+**Found:** 2026-12-22, card review of GPT 22 (Aetherplasm).
+
+Infiltration Lens says "Whenever equipped creature becomes blocked by a creature, you may draw two cards." Such an
+ability triggers once for each creature that blocks, and also if a creature is put onto the battlefield blocking that
+creature (CR 509.3d). If Aetherplasm blocks the equipped creature and is replaced by another creature that enters
+blocking it, the Lens must trigger once for Aetherplasm and once more for the replacement.
+
+Instead it triggers only for Aetherplasm. In BlockTriggers.trigger, the ENTERED_BLOCKING case calls becomesBlocked,
+attachedCombat (only for a newly blocked attacker) and creatureYouControlBecomesBlocked, but never attachedPerBlocker,
+which handles the EACH_BLOCKER abilities of Auras and Equipment. The EFFECT case does call it.
+
+The ENTERED_BLOCKING case also omits creatureBecomesBlocked. Abilities of permanents that watch any creature becoming
+blocked by a creature, such as No Quarter and Righteous Indignation, are therefore missed for an entering blocker.
+Abilities that watch any creature becoming blocked, such as Spined Sliver and Berserk Murlodont, are missed when the
+entering creature blocks a previously unblocked attacker, for which CR 509.3c requires a trigger.
+
+The likely fix is to add both calls to the ENTERED_BLOCKING case as the EFFECT case has them: attachedPerBlocker for the
+attacker and the entering blocker, and creatureBecomesBlocked with the attacker in its blocked list only when the event
+is newly blocked. The "blocks" abilities must stay out of that case, because they don't trigger for a creature put onto
+the battlefield blocking (CR 509.3a, CR 509.3b).
+
+The failing test is AetherplasmTest, "Infiltration Lens triggers again for the creature put onto the battlefield
+blocking the equipped creature".
