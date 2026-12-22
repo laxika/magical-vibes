@@ -108,6 +108,53 @@ class AstrolabeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Activating on an opponent's turn draws at the controller's own next upkeep")
+    void activationOnOpponentsTurnDrawsAtOwnUpkeep() {
+        harness.forceActivePlayer(player2);
+        harness.addToBattlefield(player1, new Astrolabe());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new Astrolabe()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Astrolabe");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Activating during an upkeep doesn't draw until the next turn's upkeep")
+    void activationDuringUpkeepWaitsForNextTurn() {
+        advanceToUpkeep(player1);
+        harness.addToBattlefield(player1, new Astrolabe());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Astrolabe()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        advanceToUpkeep(player2);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Astrolabe");
+    }
+
+    @Test
     @DisplayName("Draw waits for the next turn and happens only once")
     void delayedDrawWaitsForNextTurnAndDoesNotRepeat() {
         harness.forceActivePlayer(player1);
