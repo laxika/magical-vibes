@@ -119,6 +119,42 @@ class AvenAugurTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability cannot choose three target creatures")
+    void abilityCannotChooseThreeTargets() {
+        addCreatureReady(player1, new AvenAugur());
+        Permanent first = addCreatureReady(player2, new BlindPhantasm());
+        Permanent second = addCreatureReady(player2, new BlindPhantasm());
+        Permanent third = addCreatureReady(player2, new BlindPhantasm());
+        advanceToUpkeep(player1);
+
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
+                player1, 0, 0, List.of(first.getId(), second.getId(), third.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Aven Augur");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(first, second, third);
+    }
+
+    @Test
+    @DisplayName("Targets controlled by different players each return to their own owner's hand")
+    void abilityReturnsCreaturesOfBothPlayers() {
+        addCreatureReady(player1, new AvenAugur());
+        BlindPhantasm ownCard = new BlindPhantasm();
+        BlindPhantasm opposingCard = new BlindPhantasm();
+        Permanent own = addCreatureReady(player1, ownCard);
+        Permanent opposing = addCreatureReady(player2, opposingCard);
+        advanceToUpkeep(player1);
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(own.getId(), opposing.getId()));
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Blind Phantasm");
+        harness.assertNotOnBattlefield(player2, "Blind Phantasm");
+        assertThat(gd.playerHands.get(player1.getId())).contains(ownCard).doesNotContain(opposingCard);
+        assertThat(gd.playerHands.get(player2.getId())).contains(opposingCard).doesNotContain(ownCard);
+    }
+
+    @Test
     @DisplayName("The ability cannot target a noncreature permanent")
     void abilityCannotTargetNoncreature() {
         addCreatureReady(player1, new AvenAugur());
