@@ -1,7 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BishopsSoldier;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.c.ChandrasPyrohelix;
+import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JaceCunningCastaway;
+import com.github.laxika.magicalvibes.cards.s.SavageStomp;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
@@ -15,9 +20,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-@CardUsed({AngrathsMarauders.class, Blaze.class, GrizzlyBears.class, SerraAngel.class, Shock.class, TurnToFrog.class})
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@CardUsed({AngrathsMarauders.class, BishopsSoldier.class, Blaze.class, ChandrasPyrohelix.class, ColossalDreadmaw.class,
+        GrizzlyBears.class, JaceCunningCastaway.class, SavageStomp.class, SerraAngel.class, Shock.class,
+        TurnToFrog.class})
 class AngrathsMaraudersTest extends BaseCardTest {
 
     @Test
@@ -261,6 +272,94 @@ class AngrathsMaraudersTest extends BaseCardTest {
         gs.declareAttackers(gd, player1, List.of(0));
 
         harness.assertLife(player2, 12);
+    }
+
+    @Test
+    @DisplayName("Doubles damage to a planeswalker")
+    void doublesDamageToPlaneswalker() {
+        harness.addToBattlefield(player1, new AngrathsMarauders());
+        Permanent jace = harness.enterBattlefieldAndReturn(player2, new JaceCunningCastaway()); // loyalty 3
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, jace.getId());
+
+        harness.assertInGraveyard(player2, "Jace, Cunning Castaway");
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Divided damage is divided before it is doubled")
+    void dividesDamageBeforeDoubling() {
+        harness.forceActivePlayer(player1);
+        harness.addToBattlefield(player1, new AngrathsMarauders());
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new ChandrasPyrohelix()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castInstant(player1, 0, Map.of(angel.getId(), 1, player2.getId(), 1));
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(angel.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A trampling creature assigns its undoubled damage, then all of it is doubled")
+    void trampleAssignsUnmodifiedDamage() {
+        harness.setLife(player2, 20);
+        addCreatureReady(player1, new AngrathsMarauders());
+        addCreatureReady(player1, new ColossalDreadmaw());
+        Permanent blocker = addCreatureReady(player2, new BishopsSoldier());
+        declareAttackersAndPrepareBlockers(List.of(1));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
+        resolveCombat();
+
+        // The 2/2 blocker must be assigned 2 even though 1 would be doubled to lethal damage
+        assertThatThrownBy(() -> harness.handleCombatDamageAssigned(player1, 1, Map.of(
+                blocker.getId(), 1, player2.getId(), 5)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Trample");
+
+        harness.handleCombatDamageAssigned(player1, 1, Map.of(
+                blocker.getId(), 2, player2.getId(), 4));
+
+        harness.assertInGraveyard(player2, "Bishop's Soldier");
+        harness.assertLife(player2, 12);
+    }
+
+    @Test
+    @DisplayName("Doubles the damage your creature deals in a fight")
+    void doublesFightDamageDealtByYourCreature() {
+        harness.addToBattlefield(player1, new AngrathsMarauders());
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent dreadmaw = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        harness.setHand(player1, List.of(new SavageStomp()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castSorcery(player1, 0, List.of(bear.getId(), dreadmaw.getId()));
+        harness.passBothPriorities();
+
+        // The bear is 3/3 as it fights: 3 damage doubled to 6 is lethal for the 6/6
+        harness.assertInGraveyard(player2, "Colossal Dreadmaw");
+    }
+
+    @Test
+    @DisplayName("Does not double the damage an opponent's creature deals in a fight you caused")
+    void doesNotDoubleFightDamageDealtByOpponentsCreature() {
+        harness.addToBattlefield(player1, new AngrathsMarauders());
+        Permanent dreadmaw = harness.addToBattlefieldAndReturn(player1, new ColossalDreadmaw());
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        harness.setHand(player1, List.of(new SavageStomp()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castSorcery(player1, 0, List.of(dreadmaw.getId(), angel.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Serra Angel");
+        harness.assertOnBattlefield(player1, "Colossal Dreadmaw");
+        assertThat(dreadmaw.getMarkedDamage()).isEqualTo(4);
     }
 
     @Test
