@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.c.ChromaticStar;
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -15,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AprilONeilHacktivist.class, ChromaticStar.class, GrizzlyBears.class, Shock.class, Ornithopter.class})
+@CardUsed({AprilONeilHacktivist.class, Cancel.class, ChromaticStar.class, EncroachingMycosynth.class,
+        GrizzlyBears.class, Ornithopter.class, Shock.class})
 class AprilONeilHacktivistTest extends BaseCardTest {
 
     @Test
@@ -143,6 +146,39 @@ class AprilONeilHacktivistTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A countered spell still counts because it was cast")
+    void countsCounteredSpell() {
+        harness.addToBattlefield(player1, new AprilONeilHacktivist());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.setLibrary(player1, List.of(new Shock(), new Shock()));
+
+        harness.castFromHand(player1, bears, "{1}{G}");
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, bears.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        advanceToEndStep();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A creature spell that Encroaching Mycosynth makes an artifact contributes both card types")
+    void countsCardTypeGrantedToSpell() {
+        harness.addToBattlefield(player1, new AprilONeilHacktivist());
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+        harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock()));
+
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        advanceToEndStep();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 
     private void advanceToEndStep() {
