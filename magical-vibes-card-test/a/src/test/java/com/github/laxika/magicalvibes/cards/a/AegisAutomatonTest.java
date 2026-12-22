@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FatalPush;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.r.RenegadeMap;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -13,10 +14,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AegisAutomaton.class, Ornithopter.class, RenegadeMap.class})
+@CardUsed({AegisAutomaton.class, FatalPush.class, Ornithopter.class, RenegadeMap.class})
 class AegisAutomatonTest extends BaseCardTest {
 
     @Test
@@ -144,6 +147,28 @@ class AegisAutomatonTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Ornithopter");
         harness.assertNotInHand(player1, "Ornithopter");
         harness.assertNotInHand(player2, "Ornithopter");
+    }
+
+    @Test
+    @DisplayName("The ability still returns its target after Aegis Automaton is destroyed in response")
+    void resolvesAfterSourceIsDestroyed() {
+        Permanent automaton = harness.addToBattlefieldAndReturn(player1, new AegisAutomaton());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        harness.setHand(player2, List.of(new FatalPush()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        addAbilityMana();
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.castInstant(player2, 0, automaton.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Aegis Automaton");
+        harness.assertOnBattlefield(player1, "Ornithopter");
+
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Ornithopter");
+        harness.assertInHand(player1, "Ornithopter");
     }
 
     @Test
