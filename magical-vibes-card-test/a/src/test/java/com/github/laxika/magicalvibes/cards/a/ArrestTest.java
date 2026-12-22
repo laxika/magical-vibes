@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BargainingTable;
 import com.github.laxika.magicalvibes.cards.c.CrossbowInfantry;
 import com.github.laxika.magicalvibes.cards.f.FreshVolunteers;
+import com.github.laxika.magicalvibes.cards.p.PerilousMyr;
 import com.github.laxika.magicalvibes.cards.v.VineTrellis;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Arrest.class, ArmsDealer.class, BargainingTable.class, CrossbowInfantry.class,
-        FreshVolunteers.class, VineTrellis.class})
+        FreshVolunteers.class, PerilousMyr.class, VineTrellis.class})
 class ArrestTest extends BaseCardTest {
 
     // ===== Casting and resolving =====
@@ -256,6 +257,39 @@ class ArrestTest extends BaseCardTest {
         assertThat(free.isTapped()).isTrue();
         assertThat(arrested.isTapped()).isFalse();
         assertThat(target.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A creature that is already attacking stays in combat and deals damage when Arrest becomes attached")
+    void alreadyAttackingCreatureStillDealsDamage() {
+        Permanent attacker = addCreatureReady(player1, new FreshVolunteers());
+        attacker.setAttacking(true);
+        Permanent arrest = harness.addToBattlefieldAndReturn(player2, new Arrest());
+        arrest.setAttachedTo(attacker.getId());
+
+        resolveCombat();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Arrest does not stop the enchanted creature's triggered abilities")
+    void triggeredAbilityStillWorks() {
+        Permanent myr = addCreatureReady(player1, new PerilousMyr());
+        myr.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new FreshVolunteers());
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(0);
+        Permanent arrest = harness.addToBattlefieldAndReturn(player2, new Arrest());
+        arrest.setAttachedTo(myr.getId());
+
+        resolveCombat();
+        harness.assertInGraveyard(player1, "Perilous Myr");
+        harness.assertInGraveyard(player2, "Arrest");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
     }
 
     @Test
