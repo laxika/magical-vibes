@@ -1,21 +1,94 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.g.GideonJura;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArtisanOfKozilek.class, GrizzlyBears.class, Mountain.class, Spellbook.class})
+@CardUsed({ArtisanOfKozilek.class, Cancel.class, GideonJura.class, GrizzlyBears.class, Mountain.class,
+        Spellbook.class})
 class ArtisanOfKozilekTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The cast trigger still returns the creature card when Artisan is countered in response")
+    void castTriggerResolvesAfterArtisanIsCountered() {
+        GrizzlyBears bears = new GrizzlyBears();
+        ArtisanOfKozilek artisan = new ArtisanOfKozilek();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.castFromHand(player1, artisan, "{9}");
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, artisan.getId());
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(artisan, bears);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getCard().getId()).isEqualTo(bears.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(artisan);
+    }
+
+    @Test
+    @DisplayName("The defending player can't sacrifice fewer than two permanents while controlling more")
+    void annihilatorRequiresExactlyTwoPermanents() {
+        addCreatureReady(player1, new ArtisanOfKozilek());
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        harness.addToBattlefield(player2, new Mountain());
+        harness.addToBattlefield(player2, new Mountain());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of(first.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Sacrificing the attacked planeswalker to annihilator means Artisan deals no combat damage")
+    void sacrificingAttackedPlaneswalkerLeavesNothingToDamage() {
+        Permanent artisan = addCreatureReady(player1, new ArtisanOfKozilek());
+        Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+        gideon.setCounterCount(CounterType.LOYALTY, 6);
+        Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        Permanent survivor = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        int lifeBefore = gd.getLife(player2.getId());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player1, List.of(0), Map.of(0, gideon.getId()));
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player2, List.of(gideon.getId(), mountain.getId()));
+        resolveCombat();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(survivor);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(artisan);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore);
+    }
 
     @Test
     @DisplayName("Casting Artisan returns a targeted creature card from the graveyard")
