@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.Biotransference;
 import com.github.laxika.magicalvibes.cards.c.CanoptekWraith;
+import com.github.laxika.magicalvibes.cards.c.ChaliceOfTheVoid;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
+import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -273,6 +277,99 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
         harness.assertLife(player1, 10);
         harness.assertOnBattlefield(player1, "Everflowing Chalice");
         assertThat(findPermanent(player1, "Everflowing Chalice").getCounterCount(CounterType.CHARGE)).isZero();
+    }
+
+    @Test
+    @DisplayName("An artifact with mana value 0 can be cast by a player who can't pay life")
+    @CardUsed({PlatinumEmperion.class})
+    void canCastZeroManaValueArtifactWhileLifeCannotBePaid() {
+        harness.setLife(player1, 10);
+        harness.setHand(player1, List.of(new EverflowingChalice()));
+        addReadyAnrakyr();
+        harness.addToBattlefield(player1, new PlatinumEmperion());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 10);
+        harness.assertOnBattlefield(player1, "Everflowing Chalice");
+    }
+
+    @Test
+    @DisplayName("An artifact with mana value above 0 isn't cast by a player whose life total can't change")
+    @CardUsed({PlatinumEmperion.class})
+    void cannotPayLifeWhileLifeTotalCannotChange() {
+        harness.setLife(player1, 10);
+        MindStone mindStone = new MindStone();
+        harness.setHand(player1, List.of(mindStone));
+        addReadyAnrakyr();
+        harness.addToBattlefield(player1, new PlatinumEmperion());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        harness.assertLife(player1, 10);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(mindStone);
+    }
+
+    @Test
+    @DisplayName("A modal double-faced card's artifact back face can be cast for life equal to that face's mana value")
+    @CardUsed({HalvarGodOfBattle.class})
+    void canCastArtifactBackFaceOfModalDoubleFacedCard() {
+        harness.setLife(player1, 10);
+        harness.setHand(player1, List.of(new HalvarGodOfBattle()));
+        addReadyAnrakyr();
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 8);
+        harness.assertOnBattlefield(player1, "Sword of the Realms");
+    }
+
+    @Test
+    @DisplayName("A kicker cost can be paid in mana beside the life")
+    void canPayKickerForTheArtifact() {
+        harness.setLife(player1, 10);
+        harness.setHand(player1, List.of(new EverflowingChalice()));
+        addReadyAnrakyr();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleXValueChosen(player1, 1);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 10);
+        assertThat(findPermanent(player1, "Everflowing Chalice").getCounterCount(CounterType.CHARGE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("An artifact with X in its mana cost is cast with X as 0 even with mana available")
+    @CardUsed({ChaliceOfTheVoid.class})
+    void artifactWithXIsCastWithXZero() {
+        harness.setLife(player1, 10);
+        harness.setHand(player1, List.of(new ChaliceOfTheVoid()));
+        addReadyAnrakyr();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 10);
+        assertThat(findPermanent(player1, "Chalice of the Void").getCounterCount(CounterType.CHARGE)).isZero();
     }
 
     @Test
