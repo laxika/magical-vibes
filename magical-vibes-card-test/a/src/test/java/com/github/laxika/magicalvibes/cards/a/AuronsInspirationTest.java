@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.d.DwarvenCastleGuard;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuronsInspiration.class, DwarvenCastleGuard.class})
+@CardUsed({AuronsInspiration.class, DwarvenCastleGuard.class, Cancel.class})
 class AuronsInspirationTest extends BaseCardTest {
 
     @Test
@@ -109,6 +110,51 @@ class AuronsInspirationTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Auron's Inspiration");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Auron's Inspiration"));
+    }
+
+    @Test
+    @DisplayName("Casting it from hand and then with flashback in the same combat boosts attackers twice")
+    void handCastAndFlashbackStack() {
+        Permanent attacker = addCreatureReady(player1, new DwarvenCastleGuard());
+        attacker.setAttacking(true);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        AuronsInspiration inspiration = new AuronsInspiration();
+        harness.setHand(player1, List.of(inspiration));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.assertInGraveyard(player1, "Auron's Inspiration");
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castAndResolveFlashback(player1, 0, null);
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(1);
+        harness.assertNotInGraveyard(player1, "Auron's Inspiration");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(inspiration);
+    }
+
+    @Test
+    @DisplayName("A countered flashback cast boosts nothing and is still exiled")
+    void counteredFlashbackIsExiled() {
+        Permanent attacker = addCreatureReady(player1, new DwarvenCastleGuard());
+        attacker.setAttacking(true);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        AuronsInspiration inspiration = new AuronsInspiration();
+        harness.setGraveyard(player1, List.of(inspiration));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castFlashback(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, inspiration.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);
+        harness.assertNotInGraveyard(player1, "Auron's Inspiration");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(inspiration);
     }
 
     @Test
