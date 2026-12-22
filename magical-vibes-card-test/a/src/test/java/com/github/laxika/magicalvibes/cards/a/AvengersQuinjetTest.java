@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +23,7 @@ class AvengersQuinjetTest extends BaseCardTest {
     private static final String RECOVER = "Return target Hero creature card from your graveyard to your hand";
 
     @Test
+    @DisplayName("Entering can put a Hero creature card, but not another creature card, from hand onto the battlefield")
     void entersAndPutsAValidHeroFromHandOntoTheBattlefield() {
         Card hero = new BraveBrawler();
         Card nonHero = new GrizzlyBears();
@@ -44,6 +45,7 @@ class AvengersQuinjetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering can return a target Hero creature card from your graveyard to your hand")
     void entersAndReturnsAValidHeroFromTheGraveyard() {
         Card hero = new BraveBrawler();
         Card nonHero = new GrizzlyBears();
@@ -63,6 +65,7 @@ class AvengersQuinjetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking can put a Hero creature card from hand onto the battlefield, untapped and not attacking")
     void attacksAndOffersTheSameModes() {
         Permanent quinjet = harness.addToBattlefieldAndReturn(player1, new AvengersQuinjet());
         quinjet.setSummoningSick(false);
@@ -70,21 +73,20 @@ class AvengersQuinjetTest extends BaseCardTest {
         Card hero = new BraveBrawler();
         harness.setHand(player1, List.of(hero));
 
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleListChoice(player1, DEPLOY);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
-        harness.assertOnBattlefield(player1, "Brave Brawler");
+        Permanent deployed = findPermanent(player1, "Brave Brawler");
+        assertThat(deployed.isTapped()).isFalse();
+        assertThat(deployed.isAttacking()).isFalse();
     }
 
     @Test
+    @DisplayName("You may decline to put a Hero onto the battlefield after choosing that mode")
     void mayDeclinePuttingAHeroOntoTheBattlefield() {
         harness.setHand(player1, List.of(new AvengersQuinjet(), new BraveBrawler()));
         addManaForQuinjet();
@@ -101,6 +103,7 @@ class AvengersQuinjetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The return mode can't be chosen without a Hero creature card in your own graveyard")
     void cannotChooseRecoveryWithoutAHeroInOwnGraveyard() {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player2, List.of(new BraveBrawler()));
@@ -120,6 +123,7 @@ class AvengersQuinjetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The hand mode can be chosen without a Hero creature card in hand and does nothing")
     void deploymentWithNoHeroInHandDoesNothing() {
         harness.setHand(player1, List.of(new AvengersQuinjet(), new GrizzlyBears()));
         addManaForQuinjet();
@@ -138,6 +142,7 @@ class AvengersQuinjetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The return mode does nothing if its target leaves the graveyard, even with another Hero there")
     void recoveryDoesNotChooseAnotherHeroWhenItsTargetLeavesTheGraveyard() {
         Card target = new BraveBrawler();
         Card otherHero = new BraveBrawler();
@@ -158,6 +163,24 @@ class AvengersQuinjetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures with summoning sickness can crew the Quinjet")
+    void summoningSickCreaturesCanCrew() {
+        Permanent quinjet = harness.addToBattlefieldAndReturn(player1, new AvengersQuinjet());
+        Permanent firstCrew = addCreatureReady(player1, new BraveBrawler());
+        Permanent secondCrew = addCreatureReady(player1, new BraveBrawler());
+        firstCrew.setSummoningSick(true);
+        secondCrew.setSummoningSick(true);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, quinjet)).isTrue();
+        assertThat(firstCrew.isTapped()).isTrue();
+        assertThat(secondCrew.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Crew 3 taps creatures with total power 3 or greater, and the crewed Quinjet's attack can return a Hero")
     void crewThreeTapsCreaturesAndAllowsTheAttackRecoveryTrigger() {
         Permanent quinjet = harness.addToBattlefieldAndReturn(player1, new AvengersQuinjet());
         quinjet.setSummoningSick(false);
@@ -172,11 +195,7 @@ class AvengersQuinjetTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, quinjet)).isTrue();
         assertThat(firstCrew.isTapped()).isTrue();
         assertThat(secondCrew.isTapped()).isTrue();
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, List.of(0));
+        declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleListChoice(player1, RECOVER);
         harness.handleMultipleCardsChosen(player1, List.of(hero.getId()));
@@ -187,6 +206,7 @@ class AvengersQuinjetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Crew 3 can't be activated with only 2 total power")
     void cannotCrewWithOnlyTwoPower() {
         harness.addToBattlefield(player1, new AvengersQuinjet());
         addCreatureReady(player1, new BraveBrawler());
