@@ -2690,3 +2690,52 @@ already does for "Whenever a Beast enters". Other cards that combine Triggers.CR
 Triggers.enters should be checked against their Oracle text for the same mistake.
 
 The failing test is in AetherChargeTest: "A noncreature Beast entering under your control triggers Aether Charge".
+
+---
+
+## 108. A spell whose text defines X has its targets asked with X as 0 when it is cast through the cast session, so Aether Burst can take only one target
+
+**Found:** 2026-12-22, card review of ODY 60 (Aether Burst).
+
+Aether Burst returns up to X target creatures, where X is one plus the number of cards named Aether Burst in all
+graveyards as it is cast. X is defined by the spell's text, so that is its value (CR 107.3c), and a spell cast while
+another resolves follows the same casting steps, choosing targets included (CR 608.2g, 601.2c). Cast with Memory Plunder
+while another Aether Burst is in a graveyard, it should be able to target two creatures.
+
+The TARGETS step of CastAnnouncer.announceFace takes xValue from request.xValue(), which is 0 because the mana cost has
+no {X}, and passes it to CastTargetSupport.begin. There takesSeveralTargets reads
+TargetLegalityService.spellTargetGroupBounds, which limits the X-scaled target group to min(0, 100), so the spell counts
+as one that takes at most one target and a single-permanent choice is opened. The real X is only worked out later, by
+SpellCastingService.resolveCastTimeXValue, when the cast is completed with the targets already chosen. A normal cast
+that submits its whole target list at once is not affected.
+
+The likely fix is to resolve the cast-time X value (CastTimeXValueEffect, with the modifiers
+SpellCastingService.resolveCastTimeXValue applies) in the TARGETS step before the candidates, the bounds and the target
+choice are computed, sharing that method instead of using the announced X.
+
+Failing test: AetherBurstTest, "Cast from a graveyard by another spell, it may target one creature plus one for each
+other Aether Burst".
+
+---
+
+## 109. A spell with at most one optional target can't be cast with no targets through the cast session when a legal target exists
+
+**Found:** 2026-12-22, card review of ODY 60 (Aether Burst).
+
+A spell that says "up to" lets its caster announce how many targets they choose, zero included (CR 601.2c), and this
+also holds when it is cast while another spell or ability resolves (CR 608.2g). Aether Burst cast with Memory Plunder
+while no other Aether Burst is in a graveyard has X equal to one, so its caster may choose no creature.
+
+CastTargetSupport.begin sends every spell that doesn't take several targets to PlayerInputService.beginPermanentChoice,
+a choice of exactly one of the candidates, without looking at the target group's minimum. CastAnnouncer.announceFace
+casts such a spell with no targets only when there are no candidates at all. When the only creature on the battlefield
+is the caster's own, they have to return it. Only the several-target path, CastTargetSupport.askNext, offers a choice
+that may be left empty for a group with a minimum of zero.
+
+The likely fix is to have CastTargetSupport.begin use the group-by-group path, or another choice that can be declined,
+whenever the spell's single target group has a minimum of zero. This is separate from the X value being read as 0 in the
+same step: with X correctly resolved to one, the spell still takes at most one target and still reaches the mandatory
+choice.
+
+Failing test: AetherBurstTest, "Cast from a graveyard by another spell with X equal to one, it may be cast with no
+targets".
