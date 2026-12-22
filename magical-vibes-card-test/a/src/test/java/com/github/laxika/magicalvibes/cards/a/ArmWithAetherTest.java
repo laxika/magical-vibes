@@ -279,6 +279,50 @@ class ArmWithAetherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that changes controllers keeps the ability, which its new controller uses against the caster")
+    void stolenCreatureKeepsAbility() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player2, new GrizzlyBears());
+        castAndResolveArmWithAether();
+        setOwnerAndController(attacker, player1, player2);
+        attacker.setAttacking(true);
+
+        resolveCombat(player2);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.validPermanentIds()).containsExactly(target.getId());
+
+        harness.handlePermanentChosen(player2, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertInHand(player1, "Llanowar Elves");
+    }
+
+    @Test
+    @DisplayName("The bounce does nothing if the damaged player no longer controls the target on resolution")
+    void targetIllegalAfterControlChange() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new LlanowarElves());
+        castAndResolveArmWithAether();
+        attacker.setAttacking(true);
+
+        resolveCombat();
+        harness.handlePermanentChosen(player1, target.getId());
+        setOwnerAndController(target, player2, player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        harness.assertNotInHand(player2, "Llanowar Elves");
+    }
+
+    @Test
     @DisplayName("The bounce cannot choose a replacement when its target leaves in response")
     void cannotRetargetWhenTargetLeaves() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
