@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,10 +21,12 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnUnearthlyChild.class, Island.class, RoseTyler.class, Tardis.class, TheFirstDoctor.class})
+@CardUsed({AnUnearthlyChild.class, AvianChangeling.class, Island.class, RoseTyler.class, Tardis.class,
+        TheFirstDoctor.class})
 class AnUnearthlyChildTest extends BaseCardTest {
 
     @Test
+    @DisplayName("A Doctor on top of the library is put into hand without revealing further cards")
     void chapterPutsTheFirstDoctorIntoHandAndBottomsTheRest() {
         Card nonmatch = card(CardType.CREATURE);
         Card doctor = card(CardType.CREATURE);
@@ -39,6 +42,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapters find a card with doctor's companion and a Vehicle card")
     void chaptersFindCardsWithDoctorsCompanionAndVehicles() {
         Card companion = card(CardType.CREATURE);
         companion.setKeywords(Set.of(Keyword.DOCTORS_COMPANION));
@@ -58,6 +62,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering triggers chapter I, which stops at the first match and bottoms the other revealed cards")
     void enteringTriggersChapterOneAndStopsAtTheFirstMatch() {
         Island first = new Island();
         Island second = new Island();
@@ -81,6 +86,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III finds a Vehicle, and the Saga is sacrificed only after it resolves")
     void finalChapterFindsVehicleBeforeSagaIsSacrificed() {
         Tardis vehicle = new Tardis();
         harness.setHand(player1, List.of());
@@ -102,6 +108,23 @@ class AnUnearthlyChildTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature card with changeling is a Doctor card")
+    void changelingCardIsADoctorCard() {
+        AvianChangeling changeling = new AvianChangeling();
+        TheFirstDoctor doctor = new TheFirstDoctor();
+        Island nonmatch = new Island();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(nonmatch, changeling, doctor));
+        addSagaWithLore(0);
+
+        resolveNextChapter();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(changeling);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(doctor, nonmatch);
+    }
+
+    @Test
+    @DisplayName("Chapter II finds a card with doctor's companion below a nonmatching card")
     void secondChapterFindsRealDoctorsCompanion() {
         RoseTyler companion = new RoseTyler();
         Island nonmatch = new Island();
@@ -116,6 +139,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no matching card, the whole library is revealed and returned and nothing goes to hand")
     void noMatchReturnsEntireLibraryWithoutPuttingAnythingIntoHand() {
         Island first = new Island();
         Island second = new Island();
@@ -130,6 +154,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A chapter resolving with an empty library does nothing")
     void emptyLibraryDoesNotDrawOrLoseTheGame() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
