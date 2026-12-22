@@ -1566,3 +1566,28 @@ The likely fix is to use new DestroyTargetPermanentEffect(Subjects.triggering())
 in agent-docs/ORACLE_TEXT_EFFECT_MAP.md shows the same wrong argument and should be corrected too.
 
 The failing test is in AcidicDaggerTest: "A non-Wall creature the Dagger's ability would destroy can be regenerated".
+
+---
+
+## 67. Acidic Sliver and Victual Sliver don't grant their sacrifice ability to noncreature Slivers
+
+**Found:** 2026-12-22, card review of STH 126 (Acidic Sliver).
+
+Acidic Sliver (STH 126) says "All Slivers have '{2}, Sacrifice this permanent: This permanent deals 2 damage to any
+target.'" It doesn't say "Sliver creatures". CR 109.2 says that a description using a subtype without the word "card"
+means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
+Firdoch Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it should have
+the ability even while it isn't a creature.
+
+The AcidicSliver constructor grants the ability with a GrantActivatedAbilityEffect whose subject is
+Subjects.otherCreatures(), filtered by PermanentHasSubtypePredicate(SLIVER), plus a second grant for the source itself.
+Subjects.otherCreatures() requires the permanent to be a creature, so the static GrantActivatedAbilityEffectHandler
+skips a noncreature Sliver. The VictualSliver constructor (STH 131, "All Slivers have '{2}, Sacrifice this permanent:
+You gain 4 life.'") uses the same subject and has the same defect.
+
+The likely fix is to use Subjects.otherPermanents() in place of Subjects.otherCreatures() in both cards, as
+NecroticSliver and HibernationSliver already do. Other Slivers that use Subjects.otherCreatures() or
+Subjects.allCreatures() should be checked against their Oracle text, because some say "Slivers" and others "Sliver
+creatures".
+
+The failing test is in AcidicSliverTest: "A noncreature Sliver permanent also has the damage ability".
