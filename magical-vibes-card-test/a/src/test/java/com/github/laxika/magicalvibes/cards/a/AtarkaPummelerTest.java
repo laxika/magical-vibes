@@ -6,10 +6,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -124,6 +127,46 @@ class AtarkaPummelerTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, pummeler, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, yearling, Keyword.MENACE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature with negative power lowers the total power for formidable")
+    void negativePowerLowersTotalPower() {
+        addCreatureReady(player1, new AtarkaPummeler());
+        addCreatureReady(player1, new AtarkaPummeler());
+        Permanent yearling = addCreatureReady(player1, new ColossodonYearling());
+        yearling.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 3);
+        addManaForAbility();
+
+        assertThat(gqs.getEffectivePower(gd, yearling)).isEqualTo(-1);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("total power");
+    }
+
+    @Test
+    @DisplayName("A creature given menace can be blocked by two creatures but not by one")
+    void grantedMenaceRequiresTwoBlockers() {
+        addCreatureReady(player1, new AtarkaPummeler());
+        addCreatureReady(player1, new AtarkaPummeler());
+        Permanent firstBlocker = addCreatureReady(player2, new ColossodonYearling());
+        Permanent secondBlocker = addCreatureReady(player2, new ColossodonYearling());
+        addManaForAbility();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        declareAttackersAndPrepareBlockers(player1, List.of(1));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("two or more creatures");
+
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 1),
+                new BlockerAssignment(1, 1)));
+
+        assertThat(firstBlocker.isBlocking()).isTrue();
+        assertThat(secondBlocker.isBlocking()).isTrue();
     }
 
     private void addManaForAbility() {
