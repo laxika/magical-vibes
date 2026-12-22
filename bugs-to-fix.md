@@ -11581,3 +11581,30 @@ as SoldierOfThePantheon, StonecoilSerpent and SpectrumSentinel do.
 
 The failing test is ArgentumMasticoreTest, "Protection from multicolored stops a multicolored creature from blocking
 it". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 429. A double-faced or meld card that is a copy of a melding creature melds with that creature's partner into its own unrelated back face
+
+**Found:** 2026-12-22, card review of BRO 256 (Argoth, Sanctum of Nature).
+
+Titania, Voice of Gaea exiles itself and a land named Argoth, Sanctum of Nature, then melds them into Titania, Gaea
+Incarnate. Only two cards belonging to the same meld pair can be melded (CR 701.42b), and objects that can't be melded
+stay in their current zone (CR 701.42c). If the permanent with Titania's ability is really another card that is a copy
+of Titania, that card and Argoth must both be exiled and remain in exile.
+
+MeldWithNamedCreatureEffectHandler.meld checks that neither permanent is a token, that the source's original card has
+some back face, and that the partner's original card has the expected name. It never checks that the source's original
+card is the meld card whose ability is resolving. A single-faced card copying Titania is handled correctly only because
+it has no back face. A nontoken card with a back face passes the check, and the handler puts that back face onto the
+battlefield as the meld result. For example, Mishra, Claimed by Gix as a copy of Titania melds with Argoth into Mishra,
+Lost to Phyrexia, and Mirrorhall Mimic as a copy of Titania puts Ghastly Mimicry onto the battlefield as a melded
+permanent. Every card using MeldWithNamedCreatureEffect shares the defect.
+
+The likely fix is to verify the source's physical card as well as the partner's before melding, for example by giving
+MeldWithNamedCreatureEffect the name of the source meld card or of the expected meld result and comparing it with the
+source's original card or its back face. On a mismatch the existing branch that exiles both permanents without melding
+should be used.
+
+The failing test is ArgothSanctumOfNatureTest, "Argoth and a Mishra that is a copy of Titania stay exiled because they
+aren't a meld pair". It has not been run yet.
