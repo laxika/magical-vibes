@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.StitchersSupplier;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
+import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BanonTheReturnersLeader.class, Forest.class, GrizzlyBears.class, Shock.class, TormentingVoice.class})
+@CardUsed({BanonTheReturnersLeader.class, Counterspell.class, Forest.class, GrizzlyBears.class, Shock.class,
+        StitchersSupplier.class, TormentingVoice.class, WalkingBallista.class})
 class BanonTheReturnersLeaderTest extends BaseCardTest {
 
     @Test
@@ -93,6 +98,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty hand no mana is spent and no card is drawn")
     void cannotPayAttackCostWithAnEmptyHand() {
         addCreatureReady(player1, new BanonTheReturnersLeader());
         harness.setHand(player1, List.of());
@@ -113,6 +119,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the attack payment keeps the mana and the hand and draws nothing")
     void mayDeclineAttackCost() {
         giveManaSource(player1);
         addCreatureReady(player1, new BanonTheReturnersLeader());
@@ -132,6 +139,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Accepting without the mana discards nothing and draws nothing")
     void cannotDiscardOrDrawWithoutPayingMana() {
         giveManaSource(player1);
         addCreatureReady(player1, new BanonTheReturnersLeader());
@@ -150,6 +158,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers once when several other creatures attack without Banon")
     void triggersOnceForMultipleAttackersWithoutBanonAttacking() {
         giveManaSource(player1);
         harness.addToBattlefield(player1, new BanonTheReturnersLeader());
@@ -174,6 +183,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pray allows only one creature spell each turn")
     void prayIsLimitedToOneCreatureSpellEachTurn() {
         harness.addToBattlefield(player1, new BanonTheReturnersLeader());
         Card first = discardCreatureWithVoice();
@@ -190,6 +200,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pray requires the mana cost, sorcery timing and your own turn")
     void prayRequiresNormalCreatureTimingAndMana() {
         harness.addToBattlefield(player1, new BanonTheReturnersLeader());
         Card creature = discardCreatureWithVoice();
@@ -211,6 +222,7 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pray rejects creature cards not put there this turn and noncreature cards")
     void rejectsOldGraveyardCardsAndNoncreatureSpells() {
         harness.addToBattlefield(player1, new BanonTheReturnersLeader());
         Card oldCreature = new GrizzlyBears();
@@ -244,6 +256,78 @@ class BanonTheReturnersLeaderTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("A creature card with X in its cost milled this turn can be cast for the chosen X")
+    void castsMilledCreatureWithChosenX() {
+        harness.addToBattlefield(player1, new BanonTheReturnersLeader());
+        Card ballista = new WalkingBallista();
+        harness.setHand(player1, List.of(new StitchersSupplier()));
+        harness.setLibrary(player1, List.of(ballista, new Forest(), new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.castCreature(player1, 0);
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+            int ballistaIndex = gd.playerGraveyards.get(player1.getId()).indexOf(ballista);
+            assertThat(ballistaIndex).isGreaterThanOrEqualTo(0);
+
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.ensurePriority(player1);
+            gs.playFlashbackSpell(gd, player1, ballistaIndex, 1, null);
+            harness.passBothPriorities();
+        });
+
+        assertThat(findPermanent(player1, "Walking Ballista").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A creature spell countered this turn can be cast from the graveyard")
+    void castsCreatureCounteredThisTurn() {
+        harness.addToBattlefield(player1, new BanonTheReturnersLeader());
+        Card creature = new GrizzlyBears();
+        harness.setHand(player1, List.of(creature));
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.castCreature(player1, 0);
+            harness.passPriority(player1);
+            harness.castInstant(player2, 0, creature.getId());
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Grizzly Bears");
+
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.castFromGraveyard(player1, creature.getId());
+            harness.passBothPriorities();
+        });
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Does not trigger when an opponent attacks")
+    void opponentAttackDoesNotTrigger() {
+        giveManaSource(player1);
+        harness.addToBattlefield(player1, new BanonTheReturnersLeader());
+        addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Forest()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player2, List.of(0));
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        });
     }
 
     private Card discardCreatureWithVoice() {
