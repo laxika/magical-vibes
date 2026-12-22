@@ -12055,3 +12055,32 @@ as well.
 
 The failing test is ArmingGalaTest, "A Clone boosted while it is a copy keeps the boost after it is returned to hand and
 cast again". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 446. "You may draw" several cards is still offered to a player whose one-card-per-turn limit allows only some of those draws
+
+**Found:** 2026-12-22, card review of MSH 203 (Armor Wars).
+
+Armor Wars (MSH 203) has the chapter ability "You may draw a card for each artifact you control. If you do, each
+opponent draws a card." CR 121.2b says that when an effect says a player can't draw more than one card each turn, and
+another effect offers that player a choice to draw multiple cards, the player can't choose to do so. With Spirit of the
+Labyrinth on the battlefield, no card drawn yet this turn and two artifacts under the Saga's controller, the draw can't
+be chosen, so nobody draws.
+
+The engine offers the choice anyway. MayEffectHandler.resolve checks an optional draw by the controller with
+DrawService.isDrawPrevented(gameData, playerId), which only asks whether the very next draw is prevented. It never looks
+at the DrawCardEffect's amount. With one draw still allowed the check passes, the player accepts, draws one card, and
+the rest of the sequence makes each opponent draw. Any other optional draw of two or more cards by "you" that is built
+as a MayEffect around a DrawCardEffect goes through the same check.
+
+This is a different cause from the documented defects about optional draws. In those the next draw is already
+impossible, and the check is skipped because a discard follows or because the draw names another player. Here the check
+runs but ignores how many cards would be drawn.
+
+The likely fix is to evaluate the DrawCardEffect's amount in both draw checks of MayEffectHandler and, when it is more
+than one, call the existing DrawService.isDrawPrevented overload with committedDraws set to the amount minus one, as
+ResolutionCostPaymentService already does for a draw of several cards.
+
+The failing test is ArmorWarsTest, "Chapter I isn't offered when it would draw two cards and its controller can draw
+only one this turn". It was not run during the review; the defect was confirmed by reading the code.
