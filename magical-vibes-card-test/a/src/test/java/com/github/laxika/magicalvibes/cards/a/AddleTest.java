@@ -21,10 +21,48 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Addle.class, WorldlyCounsel.class, Opt.class, NomadicElf.class, Forest.class, Undermine.class})
+@CardUsed({Addle.class, AssaultBattery.class, WorldlyCounsel.class, Opt.class, NomadicElf.class, Forest.class,
+        Undermine.class})
 class AddleTest extends BaseCardTest {
 
+    @ParameterizedTest
+    @ValueSource(strings = {"RED", "GREEN"})
+    @DisplayName("A split card in hand is a card of each of its halves' colors")
+    void splitCardMatchesTheColorOfEitherHalf(String color) {
+        AssaultBattery split = new AssaultBattery();
+        harness.setHand(player2, List.of(split, new Opt()));
+        harness.setHand(player1, List.of(new Addle()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleListChoice(player1, color);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(split.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(split.getId()));
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).extracting(c -> c.getId())
+                .containsExactly(split.getId());
+        harness.assertInHand(player2, "Opt");
+    }
+
     @Test
+    @DisplayName("The color is chosen before the target player's hand is revealed")
+    void handIsNotRevealedUntilTheColorIsChosen() {
+        harness.setHand(player2, List.of(new Opt()));
+        harness.setHand(player1, List.of(new Addle()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        assertThat(gameLogContains("reveals their hand")).isFalse();
+
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gameLogContains("reveals their hand")).isTrue();
+    }
+
+    @Test
+    @DisplayName("With an empty target hand the caster still chooses a color and nothing is discarded")
     void emptyHandStillAllowsColorChoiceAndFinishesWithoutDiscard() {
         harness.setHand(player2, List.of());
         harness.setHand(player1, List.of(new Addle()));
@@ -41,6 +79,7 @@ class AddleTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"BLUE", "BLACK"})
+    @DisplayName("A multicolored card can be discarded for either of its colors")
     void multicoloredCardCanBeDiscardedForEitherOfItsColors(String color) {
         harness.setHand(player2, List.of(new Undermine(), new Forest()));
         harness.setHand(player1, List.of(new Addle()));
@@ -58,6 +97,7 @@ class AddleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The caster, not the target player, must choose a card of the chosen color")
     void casterMustChooseMatchingCardAndTargetCannotChooseInstead() {
         harness.setHand(player2, List.of(new Opt(), new NomadicElf()));
         harness.setHand(player1, List.of(new Addle()));
