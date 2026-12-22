@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
+import com.github.laxika.magicalvibes.cards.w.WaywardServant;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -13,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,10 +23,12 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AfterlifeFromTheLoam.class, GrizzlyBears.class, HillGiant.class, HolyDay.class})
+@CardUsed({AfterlifeFromTheLoam.class, GrizzlyBears.class, GroundSeal.class, HillGiant.class, HolyDay.class,
+        WaywardServant.class})
 class AfterlifeFromTheLoamTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Returns one creature card from each graveyard under your control as a Zombie in addition to its types")
     void returnsUpToOneCreatureFromEachGraveyardAsZombiesUnderYourControl() {
         Card ownCreature = new GrizzlyBears();
         Card opponentCreature = new HillGiant();
@@ -53,6 +58,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast choosing no targets")
     void mayChooseNoTargets() {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.setHand(player1, List.of(new AfterlifeFromTheLoam()));
@@ -69,6 +75,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target two creature cards in the same graveyard")
     void cannotTargetMoreThanOneCardFromTheSameGraveyard() {
         Card firstCreature = new GrizzlyBears();
         Card secondCreature = new HillGiant();
@@ -85,9 +92,10 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature card")
     void cannotTargetNonCreatureCards() {
         Card instant = new HolyDay();
-        harness.setGraveyard(player1, List.of(instant));
+        harness.setGraveyard(player1, List.of(instant, new GrizzlyBears()));
         harness.setHand(player1, List.of(new AfterlifeFromTheLoam()));
         addMana();
 
@@ -98,6 +106,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can return only the opponent's creature card, untapped and as a Zombie")
     void mayReturnOnlyTheOpponentsCreature() {
         Card ownCreature = new GrizzlyBears();
         Card opponentCreature = new HillGiant();
@@ -118,6 +127,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still returns the remaining target when the other one has left its graveyard")
     void resolvesForTheRemainingTargetWhenOneLeavesTheGraveyard() {
         Card ownCreature = new GrizzlyBears();
         Card opponentCreature = new HillGiant();
@@ -138,6 +148,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Delving five cards pays the whole generic cost and the targeted creatures still return")
     void delvePaysTheGenericCostWhileLeavingChosenCreaturesInTheGraveyards() {
         Card ownCreature = new GrizzlyBears();
         Card opponentCreature = new HillGiant();
@@ -160,6 +171,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted creature card exiled for delve stays exiled while the other target returns")
     void mayTargetACreatureThatIsExiledToPayForDelve() {
         Card ownCreature = new GrizzlyBears();
         Card opponentCreature = new HillGiant();
@@ -178,6 +190,49 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(ownCreature);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Hill Giant");
+    }
+
+    @Test
+    @DisplayName("Returned creatures are already Zombies as they enter, so a Zombie-enters trigger sees each of them")
+    void returnedCreaturesEnterAsZombies() {
+        Card ownCreature = new GrizzlyBears();
+        Card opponentCreature = new HillGiant();
+        harness.addToBattlefield(player1, new WaywardServant());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setGraveyard(player1, List.of(ownCreature));
+        harness.setGraveyard(player2, List.of(opponentCreature));
+        harness.setHand(player1, List.of(new AfterlifeFromTheLoam()));
+        addMana();
+
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(ownCreature.getId(), opponentCreature.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Can be cast with no targets while cards in graveyards can't be targeted")
+    void canBeCastWithNoTargetsUnderGroundSeal() {
+        Card creature = new GrizzlyBears();
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new AfterlifeFromTheLoam()));
+        addMana();
+
+        harness.castSorcery(player1, 0);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Afterlife from the Loam");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
     }
 
     private void addMana() {
