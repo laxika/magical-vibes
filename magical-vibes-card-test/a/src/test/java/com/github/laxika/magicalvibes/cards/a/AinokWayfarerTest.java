@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AinokWayfarer.class, Forest.class, Plains.class})
+@CardUsed({AinokWayfarer.class, Forest.class, Plains.class, RestInPeace.class, Shock.class})
 class AinokWayfarerTest extends BaseCardTest {
 
     @Test
@@ -119,6 +122,69 @@ class AinokWayfarerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(wayfarer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A land milled into exile can still be put into hand")
+    void returnsLandMilledIntoExile() {
+        Forest forest = new Forest();
+        harness.addToBattlefield(player2, new RestInPeace());
+        setLibrary(new AinokWayfarer(), forest, new AinokWayfarer());
+
+        Permanent wayfarer = castAndResolveEtb();
+        assertThat(gd.findExiledCard(forest.getId())).isNotNull();
+        chooseOfferedCards(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
+        assertThat(gd.findExiledCard(forest.getId())).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(wayfarer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A milled land can be put into hand after Ainok Wayfarer dies in response")
+    void returnsLandAfterSourceDies() {
+        Forest forest = new Forest();
+        setLibrary(forest, new Plains(), new AinokWayfarer());
+        castAndKillInResponse();
+
+        harness.passBothPriorities();
+        chooseOfferedCards(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Declining the land after Ainok Wayfarer dies in response puts no counter anywhere")
+    void declinesLandAfterSourceDies() {
+        Forest forest = new Forest();
+        Permanent other = addCreatureReady(player1, new AinokWayfarer());
+        setLibrary(forest, new Plains(), new AinokWayfarer());
+        castAndKillInResponse();
+
+        harness.passBothPriorities();
+        chooseOfferedCards(player1);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(forest);
+        assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void castAndKillInResponse() {
+        AinokWayfarer card = new AinokWayfarer();
+        harness.castFromHand(player1, card, "{1}{G}");
+        harness.passBothPriorities();
+        Permanent wayfarer = gd.playerBattlefields.get(player1.getId()).getLast();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, wayfarer.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(wayfarer);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
+        assertThat(gd.stack).hasSize(1);
     }
 
     private Permanent castAndResolveEtb() {
