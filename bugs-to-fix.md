@@ -1961,3 +1961,34 @@ creature dies" ability such as False Demise's.
 
 The failing test is AdarkarValkyrieTest, "When a targeted melded creature dies, both cards that represented it return".
 It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 81. Adeliz, the Cinder Wind doesn't give +1/+1 to a noncreature Wizard that becomes a creature later in the turn
+
+**Found:** 2026-12-22, card review of DOM 190 (Adeliz, the Cinder Wind).
+
+Adeliz, the Cinder Wind (DOM 190) says "Whenever you cast an instant or sorcery spell, Wizards you control get +1/+1
+until end of turn." It doesn't say "Wizard creatures". CR 109.2 says that a description using a subtype without the word
+"card" means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
+Firdoch Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a Wizard
+even while it isn't a creature. CR 208.3a says that an effect that modifies the power or toughness of a noncreature
+permanent is still created, and does something once that permanent becomes a creature. If Adeliz's ability resolves and
+Firdoch Core then becomes a 4/4 creature that turn, it should be 5/5.
+
+The AdelizTheCinderWind constructor uses BoostEffect.creaturesYouControl(1, 1, PermanentHasSubtypePredicate(WIZARD)),
+whose subject is Subjects.creaturesYouControl() narrowed by the subtype, so a noncreature Wizard is not in the set.
+BoostEffectHandler.resolve also checks gameQueryService.isCreature for every permanent of a subject that isn't a target
+and skips the ones that aren't creatures, so changing the subject alone would not be enough. No boost is created for
+Firdoch Core, and it is only 4/4 after it is animated.
+
+The likely fix is a BoostEffect factory for permanents you control, built on Subjects.permanentsYouControl() narrowed by
+the filter, used by Adeliz, together with removing the isCreature check in BoostEffectHandler.resolve for subjects that
+aren't limited to creatures. The subject's own filter already limits the "creatures you control" boosts. Other cards
+that combine BoostEffect.creaturesYouControl or BoostEffect.allCreatures with a creature subtype, such as Goblin
+Pyromancer, Bladewing the Risen, Ezuri, Renegade Leader, Strength of Night, Summon: Esper Ramuh and Huatli, Dinosaur
+Knight, should be checked against their Oracle text, because some may name only the subtype and others may say
+"creatures".
+
+The failing test is in AdelizTheCinderWindTest: "A noncreature Wizard you control gets the boost, which applies once it
+becomes a creature".
