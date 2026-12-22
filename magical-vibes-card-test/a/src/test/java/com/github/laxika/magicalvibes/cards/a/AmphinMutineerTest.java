@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmphinMutineer.class, GrizzlyBears.class, SolemnSimulacrum.class})
+@CardUsed({AmphinMutineer.class, GrizzlyBears.class, SolemnSimulacrum.class, SwordsToPlowshares.class})
 class AmphinMutineerTest extends BaseCardTest {
 
     @Test
@@ -198,6 +199,45 @@ class AmphinMutineerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Amphin Mutineer")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("No Salamander Warrior is created when the target leaves before the enters ability resolves")
+    void illegalTargetCreatesNoToken() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new SolemnSimulacrum());
+        harness.setHand(player1, List.of(new AmphinMutineer()));
+        addManaForCast();
+        harness.castCreature(player1, 0, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, target.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Amphin Mutineer");
+        harness.assertNotOnBattlefield(player2, "Solemn Simulacrum");
+        assertThat(findPermanents(player1, "Salamander Warrior")).isEmpty();
+        assertThat(findPermanents(player2, "Salamander Warrior")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The Encore token must attack the opponent this turn if able")
+    void encoreTokenMustAttack() {
+        harness.setGraveyard(player1, List.of(new AmphinMutineer()));
+        addManaForEncore();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateGraveyardAbility(player1, 0);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.passBothPriorities();
+            resolveAllTriggers();
+        });
+        assertThat(findPermanents(player1, "Amphin Mutineer")).hasSize(1);
+
+        assertThatThrownBy(() -> declareAttackers(List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     private void addManaForCast() {
