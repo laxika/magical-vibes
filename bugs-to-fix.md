@@ -12821,3 +12821,85 @@ word as well.
 
 The failing test is in ArtificialEvolutionTest: "Goblin Sledder changed from Goblin to Elf has an Elf sacrificed for its
 cost". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 474. Arvinox, the Mind Flail and many Theros Gods lose every card type except enchantment, not just creature, while their "isn't a creature" ability applies
+
+**Found:** 2026-12-22, card review of SLD 340 (Arvinox, the Mind Flail).
+
+Arvinox, the Mind Flail (SLD 340) says "Arvinox isn't a creature unless you control three or more permanents you don't
+own." The effect removes only the creature card type. Under CR 205.1a only the subtypes correlated with the removed card
+type go with it, and every other card type stays. With Mycosynth Lattice ("All permanents are artifacts in addition to
+their other types") already on the battlefield, Arvinox must be an artifact enchantment that isn't a creature.
+
+The ArvinoxTheMindFlail constructor instead uses SetCardTypesEffect(Set.of(CardType.ENCHANTMENT), Subjects.source()).
+The SetCardTypesEffect case in LayerSystemService calls overrideCardTypes with that set, which replaces all of the
+permanent's card types. When the effect that added the other type has an earlier timestamp, it is applied first (CR
+613.7) and its type is then wiped.
+
+The same SetCardTypesEffect call on the source appears in KruphixGodOfHorizons, KeranosGodOfStorms, KlothysGodOfDestiny,
+ThassaDeepDwelling, NyleaGodOfTheHunt, AthreosShroudVeiled, AthreosGodOfPassage, XenagosGodOfRevels,
+EpharaGodOfThePolis, ErebosBleakHearted, IroasGodOfVictory, PhenaxGodOfDeception, PurphorosBronzeBlooded and
+PharikaGodOfAffliction. These classes were found by searching for the call and were not reviewed one by one. The Aplan
+Mortarium entry describes a similar mistake made with a different effect.
+
+The likely fix is to use RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source()) inside the same
+ConditionalEffect, as HeliodSunCrowned and HeliodGodOfTheSun already do. That effect removes only the creature type and
+its creature subtypes.
+
+The failing test is ArvinoxTheMindFlailTest, "Keeps the artifact type it has gained while it isn't a creature (CR
+205.1a)". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 475. Arvinox, the Mind Flail lets colored mana pay the {C} in the cost of a card it exiled
+
+**Found:** 2026-12-22, card review of SLD 340 (Arvinox, the Mind Flail).
+
+Arvinox, the Mind Flail (SLD 340) says "you may spend mana as though it were mana of any color to cast those spells."
+Colorless isn't a color, and the {C} symbol represents a cost that can be paid only with one colorless mana (CR 107.4c).
+Matter Reshaper, which costs {2}{C}, therefore still needs one colorless mana when it is cast this way. Only the "mana
+of any type can be spent" wording lets mana be spent as though it were colorless (CR 118.14).
+
+The ArvinoxTheMindFlail constructor creates its AllowCastFromCardsExiledWithSourceEffect with anyManaType set to true
+but never calls withManaAsThoughAnyColor(), so manaSpending() returns AnyManaSpending.ANY_TYPE.
+ExileBottomCardsToSourceEffectHandler.exileBottomCards copies that value to the exile play permission, and
+CastingPermissionService.anyManaSpending also reads it from the static ability while Arvinox is on the battlefield. Both
+routes let three blue mana pay for Matter Reshaper.
+
+The likely fix is to add .withManaAsThoughAnyColor() to the effect in the card's constructor, as StolenStrategy and
+RobberOfTheRich do. Both routes then use AS_THOUGH_ANY_COLOR.
+
+The failing test is ArvinoxTheMindFlailTest, "Colored mana can't pay the {C} in an exiled spell's cost (CR 107.4c)". It
+was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 476. A permission to cast only permanent spells from among cards exiled with Arvinox, the Mind Flail also lets an exiled creature card be cast as its instant or sorcery Adventure
+
+**Found:** 2026-12-22, card review of SLD 340 (Arvinox, the Mind Flail).
+
+Arvinox, the Mind Flail (SLD 340) says "you may cast permanent spells from among them." A permanent spell is an
+artifact, battle, creature, enchantment or planeswalker spell (CR 110.4b). When an adventurer card is cast as an
+Adventure, only the alternative characteristics are evaluated to see if it can be cast (CR 716.3a), and the Garruk's
+Horde example in CR 601.3e says that a permission to cast creature spells covers Giant Killer but not its instant Chop
+Down. An exiled Bonecrusher Giant may therefore be cast as the creature but not as the instant Stomp.
+
+The engine allows Stomp. ExileBottomCardsToSourceEffectHandler.exileBottomCards tests the permission's filter once
+against the card's normal characteristics and then grants an exile play permission without a spell filter, so
+CastingPermissionService.exilePlayPermissionAdmits accepts the Adventure face. While Arvinox is on the battlefield there
+is a second route: CastingPermissionService.applies matches the filter against entry.card(), again the normal
+characteristics, and SpellCastingService.checkExileCast accepts the result of hasCastFromExiledWithSourcePermission and
+findAdditionalCounterCostFromSource without passing on the face being cast. CastLegality.exileSpellAvailable has the
+same gap, because it skips the face check when the card is castable with its source. An instant or sorcery back face of
+a modal double-faced permanent card goes through the same checks and should be tested with the fix.
+
+The likely fix has two parts. The handler should put the permission's filter on the granted permission with
+withSpellFilter, as ExileTopCardMayPlayThisTurnEffectHandler does. The source-linked permission checks should take the
+face being cast and match the filter against it, both in checkExileCast and in the availability check. Fixing only the
+handler isn't enough while Arvinox is on the battlefield. Other cards that use AllowCastFromCardsExiledWithSourceEffect
+with a card type filter share the second route.
+
+The failing test is ArvinoxTheMindFlailTest, "An exiled creature card can't be cast as its instant Adventure (CR
+716.3a)". It was not run during the review; the defect was confirmed by reading the code.
