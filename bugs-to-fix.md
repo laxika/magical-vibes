@@ -12282,3 +12282,29 @@ reconfigure. ManaPaidFor makes the same unguarded EquipEffect check when it clas
 for mana that can be spent only on equip abilities, and should use isEquipAbility() too.
 
 Failing test: ArmsScavengerTest, "Reconfigure is not an equip ability, so it does not cost one less".
+
+---
+
+## 454. An Aura put onto the battlefield from hand by Arms Race doesn't gain haste and isn't sacrificed at the next end step
+
+**Found:** 2026-12-22, card review of BRO 126 (Arms Race).
+
+Arms Race (BRO 126) says "You may put an artifact card from your hand onto the battlefield. That artifact gains haste.
+Sacrifice it at the beginning of the next end step." Encroaching Mycosynth (ONE 47) makes nonland permanent cards its
+controller owns that aren't on the battlefield artifacts, so an Aura card in hand such as Planar Disruption is a legal
+choice. Its controller chooses what it enchants as it enters (CR 303.4f), and the remaining instructions of the ability
+still apply to it (CR 608.2c): it gains haste and is sacrificed at the beginning of the next end step.
+
+The engine offers the Aura, asks what it enchants and puts it onto the battlefield, but the Aura has no haste and stays
+on the battlefield after the end step. CardChoiceHandlerService.handleHandCardChosen has a separate branch for an
+untargeted Aura that calls BattlefieldEntryBatchSupport.begin with a BattlefieldEntryCard carrying only the tapped flag,
+and then returns. The haste grant and the delayed sacrifice are made only in resolveUntargetedCardChoice, which this
+branch never reaches. The other riders of the choice that are applied after that point, such as the return to hand at
+the next end step, are skipped for an Aura in the same way.
+
+The likely fix is to carry the riders of the HandCardChoice through the Aura's host choice and apply them to the
+permanent once it has entered, for example as a continuation of the entry batch or as a following step of the parked
+resolution that names the entered permanent.
+
+The failing test is ArmsRaceTest, "An Aura that is an artifact card gains haste and is sacrificed at the next end step".
+It has not been run; the defect was confirmed by reading the code.
