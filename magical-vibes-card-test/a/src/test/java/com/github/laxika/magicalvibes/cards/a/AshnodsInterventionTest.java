@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.t.TheForetoldSoldier;
 import com.github.laxika.magicalvibes.cards.g.GoForTheThroat;
 import com.github.laxika.magicalvibes.cards.m.MakeshiftMannequin;
@@ -17,7 +19,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Ashnod's Intervention")
-@CardUsed({AshnodsIntervention.class, ArgothianSprite.class, GoForTheThroat.class, MakeshiftMannequin.class, TheForetoldSoldier.class})
+@CardUsed({AshnodsIntervention.class, ArgothianSprite.class, Clone.class, GoForTheThroat.class, MakeshiftMannequin.class,
+        RestInPeace.class, TheForetoldSoldier.class})
 class AshnodsInterventionTest extends BaseCardTest {
 
     @Test
@@ -215,6 +218,77 @@ class AshnodsInterventionTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).doesNotContain(creatureCard.getId());
         assertThat(gd.findExiledCard(creatureCard.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A creature that would die but is exiled instead returns from exile to its owner's hand")
+    void returnsWhenDeathIsReplacedWithExile() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        Permanent creature = addCreature();
+        Card creatureCard = creature.getCard();
+        castOn(creature);
+
+        destroy(creature);
+
+        assertThat(gd.findExiledCard(creatureCard.getId())).isNotNull();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(creatureCard.getId());
+        assertThat(gd.findExiledCard(creatureCard.getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("A creature controlled by another player returns to its owner's hand when it dies")
+    void stolenCreatureReturnsToItsOwnersHand() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new ArgothianSprite());
+        Card creatureCard = creature.getCard();
+        setOwnerAndController(creature, player2, player1);
+        castOn(creature);
+
+        destroy(creature);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getId).contains(creatureCard.getId());
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).doesNotContain(creatureCard.getId());
+    }
+
+    @Test
+    @DisplayName("A Clone that dies as a copy of another creature returns to its owner's hand")
+    void cloneReturnsToHandOnDeath() {
+        Clone cloneCard = new Clone();
+        Permanent clone = castCloneOfSprite(cloneCard);
+        castOn(clone);
+
+        destroy(clone);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(cloneCard.getId());
+        harness.assertNotInGraveyard(player1, "Clone");
+    }
+
+    @Test
+    @DisplayName("A Clone exiled as a copy of another creature returns to its owner's hand")
+    void cloneReturnsToHandOnExile() {
+        Clone cloneCard = new Clone();
+        Permanent clone = castCloneOfSprite(cloneCard);
+        castOn(clone);
+
+        harness.inMutationScope(() ->
+                harness.getPermanentRemovalService().removePermanentToExile(gd, clone));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(cloneCard.getId());
+        assertThat(gd.findExiledCard(cloneCard.getId())).isNull();
+    }
+
+    private Permanent castCloneOfSprite(Clone cloneCard) {
+        Permanent sprite = harness.addToBattlefieldAndReturn(player2, new ArgothianSprite());
+        harness.castFromHand(player1, cloneCard, "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sprite.getId());
+        return findPermanent(player1, "Argothian Sprite");
     }
 
     @Test
