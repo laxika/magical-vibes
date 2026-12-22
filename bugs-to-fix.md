@@ -16816,3 +16816,31 @@ Containment Construct and Currency Converter, have the same problem.
 The failing test is BagOfHoldingTest, "A discarded madness card its owner declines to cast is exiled with the Bag from
 the graveyard". It discards Kitchen Imp to the Bag's own ability, puts the Bag's trigger on the stack first, declines
 the madness cast and expects the Bag to exile the Imp.
+
+---
+
+## 617. An attack tax on the defending player waives "this creature also attacks if able" requirements even when the creature could attack a battle without paying
+
+**Found:** 2026-12-23, card review of DOM 4 (Baird, Steward of Argive).
+
+Ekundu Cyclops (MIR 171) reads "If a creature you control attacks, this creature also attacks if able." CR 508.1d says a
+player is not required to pay a cost to obey an attack requirement, but the requirement still counts when the creature
+can attack something at no cost. Baird, Steward of Argive (DOM 4) taxes only attacks on their controller and
+planeswalkers that player controls. If the attacking player also controls a Siege protected by Baird's controller,
+Ekundu Cyclops can attack that battle for free. When another creature attacks, the Cyclops must therefore attack too.
+
+CombatAttackService.validateAttackTogetherRequirements returns at once when
+CastingCostService.hasAttackPaymentForAnyCreature is true or any Phyrexian attack payment exists, without looking at the
+individual attack targets. CombatAttackService.getMustAttackAlongsideIndices has the same early return, so the reported
+requirements are wrong in the same way. The attacking player can pay {1} to attack with one creature and leave the
+Cyclops at home. Plain "attacks each combat if able" requirements don't have this problem under Baird, because
+searchAttackRequirements checks the payment for each attack target. Viashino Bey, War's Toll and Magnetic Web use the
+same effect and are affected too, as are the other attack taxes that don't cover battles.
+
+A likely fix is to remove the global early return from both methods and require a creature to join only when it has at
+least one legal attack target with no generic, life or Phyrexian payment, as canAttackForFree and
+searchAttackRequirements already judge generic and life payments. CombatAttackService.canAttackAlongside should then try
+those free targets for the added creature, because it currently assumes the creature attacks the defending player.
+
+The failing test is BairdStewardOfArgiveTest, "Ekundu Cyclops must join an attack when it can attack a battle without
+paying for Baird". It has not been run; the failure is expected from reading the code.
