@@ -44,6 +44,34 @@ class ArtifistAcumenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the caster draws, and draws the top card of their own library with no creatures in play")
+    void onlyCasterDrawsFromOwnLibrary() {
+        GrizzlyBears top = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(top));
+        harness.setHand(player2, List.of());
+
+        cast();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(top);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Every creature you control gains first strike, but one that enters later doesn't")
+    void creatureEnteringLaterDoesNotGainFirstStrike() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        cast();
+        Permanent late = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        assertThat(gqs.hasKeyword(gd, first, Keyword.FIRST_STRIKE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, second, Keyword.FIRST_STRIKE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, late, Keyword.FIRST_STRIKE)).isFalse();
+    }
+
+    @Test
     @DisplayName("First strike wears off at end of turn")
     void firstStrikeWearsOff() {
         Permanent mine = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
