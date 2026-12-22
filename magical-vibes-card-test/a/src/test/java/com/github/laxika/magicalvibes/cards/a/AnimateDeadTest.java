@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.c.CrownOfTheAges;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.Replenish;
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
+import com.github.laxika.magicalvibes.cards.s.StoneRain;
 import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,9 +25,113 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ActOfAggression.class, AnimateDead.class, CrownOfTheAges.class, Disenchant.class, GrafdiggersCage.class,
-        GrizzlyBears.class, WhiteKnight.class})
+@CardUsed({ActOfAggression.class, AnimateDead.class, Clone.class, CrownOfTheAges.class, Disenchant.class,
+        GrafdiggersCage.class, GrizzlyBears.class, Replenish.class, SongOfTheDryads.class, StoneRain.class,
+        WhiteKnight.class})
 class AnimateDeadTest extends BaseCardTest {
+
+    private void reanimateGrizzlyBears() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setHand(player1, List.of(new AnimateDead()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castEnchantment(player1, 0, bears.getId());
+        resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("Animate Dead is put into the graveyard and the permanent is sacrificed when it stops being a creature")
+    void fallsOffWhenEnchantedPermanentStopsBeingACreature() {
+        reanimateGrizzlyBears();
+        Permanent bears = findPermanent(player1, "Grizzly Bears");
+
+        harness.setHand(player1, List.of(new SongOfTheDryads()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Animate Dead");
+
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Replenish leaves Animate Dead in the graveyard when no graveyard has a creature card (CR 303.4g)")
+    void cannotEnterEnchantingACreatureOnTheBattlefield() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new AnimateDead()));
+
+        harness.castFromHand(player1, new Replenish(), "{3}{W}");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Animate Dead");
+        harness.assertInGraveyard(player1, "Animate Dead");
+    }
+
+    @Test
+    @DisplayName("The creature is sacrificed when Animate Dead leaves after having lost its abilities")
+    void delayedSacrificeSurvivesAuraLosingItsAbilities() {
+        reanimateGrizzlyBears();
+        Permanent aura = findPermanent(player1, "Animate Dead");
+
+        harness.setHand(player1, List.of(new SongOfTheDryads()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castEnchantment(player1, 0, aura.getId());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Animate Dead");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+
+        harness.setHand(player1, List.of(new StoneRain()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, aura.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Animate Dead");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("No sacrifice ability triggers when Animate Dead leaves before its enters ability resolves (CR 603.7a)")
+    void noDelayedTriggerBeforeEntersAbilityResolves() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setHand(player1, List.of(new AnimateDead(), new Disenchant()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Animate Dead").getId());
+
+        harness.assertInGraveyard(player1, "Animate Dead");
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A reanimated Clone may enter as a copy and stays enchanted by Animate Dead")
+    void reanimatedCloneEntersAsEnchantedCopy() {
+        Permanent original = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Clone clone = new Clone();
+        harness.setGraveyard(player1, List.of(clone));
+        harness.setHand(player1, List.of(new AnimateDead()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castEnchantment(player1, 0, clone.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+        resolveAllTriggers();
+
+        Permanent copy = findPermanent(player1, "Grizzly Bears");
+        assertThat(findPermanent(player1, "Animate Dead").getAttachedTo()).isEqualTo(copy.getId());
+        assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(2);
+    }
 
     @Test
     @DisplayName("Casting Animate Dead targeting a creature card in a graveyard puts it on the stack")
