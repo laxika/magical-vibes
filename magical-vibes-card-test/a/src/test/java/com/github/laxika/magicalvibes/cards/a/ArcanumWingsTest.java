@@ -143,6 +143,47 @@ class ArcanumWingsTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
+    @Test
+    @DisplayName("Aura swap on an opponent's creature attaches the new Aura to it under the swapping player's control")
+    void swapsOnOpponentsCreature() {
+        Permanent creature = addCreatureReady(player2, new FomoriNomad());
+        addAura(creature, new ArcanumWings());
+        harness.setHand(player1, List.of(new FertileGround(), new GiftOfGranite()));
+        addAuraSwapMana();
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 1);
+
+        harness.assertInHand(player1, "Arcanum Wings");
+        harness.assertInHand(player1, "Fertile Ground");
+        assertThat(findPermanent(player1, "Gift of Granite").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A second Aura swap activation does nothing after the first one exchanged the source")
+    void secondActivationDoesNothingAfterSwap() {
+        Permanent creature = addCreatureReady(player1, new FomoriNomad());
+        addAura(creature, new ArcanumWings());
+        harness.setHand(player1, List.of(new GiftOfGranite(), new GiftOfGranite()));
+        addAuraSwapMana();
+        addAuraSwapMana();
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Arcanum Wings");
+        harness.assertInHand(player1, "Gift of Granite");
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
     private Permanent addAura(Permanent creature, Card card) {
         return addAura(player1, creature, card);
     }
