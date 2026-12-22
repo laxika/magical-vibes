@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.e.EleshNornGrandCenobite;
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.s.ShimmeringGrotto;
@@ -19,11 +22,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AjanisChosen.class, GloriousAnthem.class, GrizzlyBears.class, Pacifism.class,
-        Naturalize.class, ShimmeringGrotto.class, VerdantHaven.class})
+@CardUsed({AjanisChosen.class, EleshNornGrandCenobite.class, EnchantedEvening.class, GloriousAnthem.class,
+        GrizzlyBears.class, HolyStrength.class, Naturalize.class, Pacifism.class, ParallelLives.class,
+        QueenAllenalOfRuadach.class, ShimmeringGrotto.class, VerdantHaven.class})
 class AjanisChosenTest extends BaseCardTest {
 
     private void putAjanisChosen() {
@@ -118,6 +123,7 @@ class AjanisChosenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura that can't enchant the Cat token stays where it is and no move is offered")
     void landAuraCreatesTokenWithoutOfferingIllegalAttachment() {
         putAjanisChosen();
         Permanent land = harness.addToBattlefieldAndReturn(player1, new ShimmeringGrotto());
@@ -137,6 +143,7 @@ class AjanisChosenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura destroyed in response still makes a Cat token, but no move is offered")
     void destroyedAuraStillCreatesTokenWithoutAttachmentPrompt() {
         putAjanisChosen();
         Permanent host = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -158,6 +165,7 @@ class AjanisChosenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura that left and returned is a new object the old trigger can't move")
     void auraReturningAsNewPermanentCannotBeMovedByItsOldTrigger() {
         putAjanisChosen();
         Permanent host = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -205,6 +213,58 @@ class AjanisChosenTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(pacifism.getAttachedTo()).isEqualTo(catToken().getId());
+    }
+
+    @Test
+    @DisplayName("Triggers for its own entry when it enters as an enchantment")
+    void triggersForItsOwnEntryAsAnEnchantment() {
+        harness.addToBattlefield(player1, new EnchantedEvening());
+        harness.setHand(player1, List.of(new AjanisChosen()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        // Every Cat is an enchantment too and triggers again, so only the first trigger is checked.
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isInstanceOf(AjanisChosen.class);
+    }
+
+    @Test
+    @DisplayName("A Cat with 0 toughness survives when the Aura attached during the resolution raises it")
+    void attachedAuraSavesZeroToughnessToken() {
+        Permanent holyStrength = resolveHolyStrengthTriggerUnderEleshNorn();
+        harness.handleMayAbilityChosen(player1, true);
+
+        Permanent token = catToken();
+        assertThat(token).isNotNull();
+        assertThat(holyStrength.getAttachedTo()).isEqualTo(token.getId());
+        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A Cat with 0 toughness dies once its controller declines to move the Aura")
+    void zeroToughnessTokenDiesWhenMoveIsDeclined() {
+        Permanent holyStrength = resolveHolyStrengthTriggerUnderEleshNorn();
+        UUID originalHost = holyStrength.getAttachedTo();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(catToken()).isNull();
+        assertThat(holyStrength.getAttachedTo()).isEqualTo(originalHost);
+    }
+
+    /** Stops at the offer to move Holy Strength from Ajani's Chosen onto a Cat that Elesh Norn makes 0/0. */
+    private Permanent resolveHolyStrengthTriggerUnderEleshNorn() {
+        harness.addToBattlefield(player2, new EleshNornGrandCenobite());
+        Permanent chosen = harness.addToBattlefieldAndReturn(player1, new AjanisChosen());
+        harness.setHand(player1, List.of(new HolyStrength()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castEnchantment(player1, 0, chosen.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        return findPermanent(player1, "Holy Strength");
     }
 
     private void chooseReplacement(Player player, String optionPrefix) {
