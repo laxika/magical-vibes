@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.Exploration;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -116,6 +119,43 @@ class AesiTyrantOfGyreStraitTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @CardUsed({Exploration.class})
+    @DisplayName("The additional land play is cumulative with Exploration's")
+    void additionalLandPlayIsCumulativeWithExploration() {
+        harness.addToBattlefield(player1, new AesiTyrantOfGyreStrait());
+        harness.addToBattlefield(player1, new Exploration());
+        harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        for (int landPlay = 0; landPlay < 3; landPlay++) {
+            harness.playLand(player1, 0);
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, false);
+        }
+
+        assertThatThrownBy(() -> harness.playLand(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({TurnToFrog.class})
+    @DisplayName("Without its abilities Aesi neither triggers on a land nor allows a second land play")
+    void losingAbilitiesStopsLandfallAndAdditionalLandPlay() {
+        var aesi = harness.addToBattlefieldAndReturn(player1, new AesiTyrantOfGyreStrait());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, aesi.getId());
+        harness.setHand(player1, List.of(new Forest(), new Forest()));
+
+        harness.playLand(player1, 0);
+
+        assertThat(gd.stack).isEmpty();
+        assertThatThrownBy(() -> harness.playLand(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
     @Test
