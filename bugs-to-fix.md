@@ -7113,3 +7113,38 @@ with it.
 
 The failing test is AmonkhetRacewayTest, "Speed that already increased this turn does not increase again when an
 opponent loses life in the cleanup step". It has not been run yet; the expected failure comes from reading the code.
+
+---
+
+## 269. Changing the text of a creature that can be blocked only by creatures of a named color, such as Amrou Seekers, doesn't change which creatures can block it
+
+**Found:** 2026-12-22, card review of TSP 2 (Amrou Seekers).
+
+Amrou Seekers (TSP 2) says "This creature can't be blocked except by artifact creatures and/or white creatures." Alter
+Reality (TOR 22) says "Change the text of target spell or permanent by replacing all instances of one color word with
+another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a color
+word used as a color word (CR 612.2). A static ability's continuous effect applies at any given moment to whatever its
+text indicates (CR 611.3a), and an evasion ability restricts what can be declared as a blocker (CR 509.1b). If white
+becomes green on Amrou Seekers, green creatures can block it and nonartifact white creatures can't.
+
+The engine keeps the printed restriction. BlockLegalityService.buildAttackerFacts collects the attacker's
+BlockabilityRestrictionEffects from GameQueryService.getActiveStaticEffects, which ends in
+staticEffectsIncludingTemporary and collectActiveStaticEffects. Those return the declared effects without applying the
+permanent's text replacements or a global color-word change such as Swirl the Mists. findPairRestrictionDenial then
+tests the blocker against the unchanged predicate. Transforming the effect there would not be enough either, because the
+private TextChangeTransformer.apply(CardEffect, Substitution) has no case for CanBeBlockedOnlyByFilterEffect and returns
+it unchanged from the default branch. CantBeBlockedByCreaturesMatchingPredicateEffect has no case there either, so
+"can't be blocked by [color or creature type] creatures" has the same defect, as do restrictions of these kinds read
+from an attached Aura or Equipment, which buildAttackerFacts takes directly from the attachment's card.
+
+The likely fix has two parts. Add cases for CanBeBlockedOnlyByFilterEffect and
+CantBeBlockedByCreaturesMatchingPredicateEffect to TextChangeTransformer.apply that rewrite their predicates with the
+existing apply(PermanentPredicate, Substitution), which already handles PermanentAnyOfPredicate and
+PermanentColorInPredicate. Then have buildAttackerFacts apply the text changes of the permanent that has the ability,
+and the global ones, to each restriction it collects. This is related to the entry about Allosaurus Shepherd, which
+describes the same kind of gap for ControllerSpellsCantBeCounteredEffect, but the effect classes and the code that reads
+them are different.
+
+The failing tests are in AmrouSeekersTest: "Changing white to green in Amrou Seekers's text lets a green creature block
+it" and "Changing white to green in Amrou Seekers's text stops a white creature from blocking it". They were not run
+during the review; the defect was confirmed by reading the code.
