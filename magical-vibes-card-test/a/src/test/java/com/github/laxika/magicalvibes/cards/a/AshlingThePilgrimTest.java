@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.i.InnerFlameIgniter;
 import com.github.laxika.magicalvibes.cards.n.NamelessInversion;
+import com.github.laxika.magicalvibes.cards.n.NecroticOoze;
+import com.github.laxika.magicalvibes.cards.r.RingsOfBrighthearth;
+import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AshlingThePilgrim.class, WoodlandChangeling.class, NamelessInversion.class})
+@CardUsed({AshlingThePilgrim.class, WoodlandChangeling.class, NamelessInversion.class, InnerFlameIgniter.class,
+        NecroticOoze.class, RingsOfBrighthearth.class, Threaten.class})
 class AshlingThePilgrimTest extends BaseCardTest {
 
     @Test
@@ -178,6 +183,79 @@ class AshlingThePilgrimTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
         harness.assertOnBattlefield(player2, "Woodland Changeling");
+    }
+
+    @Test
+    @DisplayName("A copy of the ability counts as one of its resolutions")
+    void copiedAbilityCountsTowardThirdResolution() {
+        Permanent ashling = addAshling(player1);
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(ashling.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 17);
+        harness.assertInGraveyard(player1, "Ashling the Pilgrim");
+    }
+
+    @Test
+    @DisplayName("Resolutions under a previous controller count toward the third resolution")
+    void resolutionsUnderAnotherControllerCount() {
+        Permanent ashling = addAshling(player2);
+        harness.addMana(player2, ManaColor.RED, 4);
+        for (int i = 0; i < 2; i++) {
+            harness.withAutoStop(gd.currentStep, () -> {
+                harness.activateAbility(player2, 0, null, null);
+                harness.passBothPriorities();
+            });
+        }
+        harness.setHand(player1, List.of(new Threaten()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.withAutoStop(gd.currentStep,
+                () -> harness.castAndResolveSorcery(player1, 0, ashling.getId()));
+
+        activateAndResolve();
+
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 17);
+        harness.assertInGraveyard(player2, "Ashling the Pilgrim");
+    }
+
+    @Test
+    @DisplayName("Resolutions of a different ability of the same creature don't count toward the third resolution")
+    void otherResolutionCountingAbilityOfSamePermanentDoesNotCount() {
+        Permanent ooze = harness.addToBattlefieldAndReturn(player1, new NecroticOoze());
+        harness.setGraveyard(player1, List.of(new AshlingThePilgrim(), new InnerFlameIgniter()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        // Ability 0 is Ashling's, ability 1 is Inner-Flame Igniter's.
+        for (int i = 0; i < 2; i++) {
+            harness.withAutoStop(gd.currentStep, () -> {
+                harness.activateAbility(player1, 0, 1, null, null);
+                harness.passBothPriorities();
+            });
+        }
+        assertThat(ooze.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        activateAndResolve();
+
+        assertThat(ooze.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
     }
 
     private void activateAndResolve() {
