@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.c.CentaurCourser;
 import com.github.laxika.magicalvibes.cards.f.FireElemental;
+import com.github.laxika.magicalvibes.cards.g.Geistflame;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -13,11 +15,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AetherGust.class, CentaurCourser.class, FireElemental.class, Shock.class, AirElemental.class})
+@CardUsed({AetherGust.class, CentaurCourser.class, FireElemental.class, Shock.class, AirElemental.class,
+        BonecrusherGiant.class, Geistflame.class})
 class AetherGustTest extends BaseCardTest {
 
     @Test
@@ -93,6 +97,58 @@ class AetherGustTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Aether Gust rejects a blue spell")
+    void rejectsBlueSpell() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new FireElemental());
+        AetherGust blueSpell = new AetherGust();
+        harness.setHand(player2, List.of(blueSpell));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castInstant(player2, 0, elemental.getId());
+        harness.setHand(player1, List.of(new AetherGust()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, blueSpell.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A red spell cast with flashback is exiled when its owner chooses the top")
+    void flashbackSpellIsExiledInsteadOfPutOnTop() {
+        assertFlashbackSpellIsExiled("Put it on top");
+    }
+
+    @Test
+    @DisplayName("A red spell cast with flashback is exiled when its owner chooses the bottom")
+    void flashbackSpellIsExiledInsteadOfPutOnBottom() {
+        assertFlashbackSpellIsExiled("Put it on the bottom");
+    }
+
+    @Test
+    @DisplayName("A red Adventure spell put on top is the whole adventurer card in the library")
+    void adventureSpellPutOnTopIsWholeCard() {
+        castAtStomp();
+        harness.handleListChoice(player2, "Put it on top");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Bonecrusher Giant", "Shock");
+    }
+
+    @Test
+    @DisplayName("A red Adventure spell put on the bottom is the whole adventurer card in the library")
+    void adventureSpellPutOnBottomIsWholeCard() {
+        castAtStomp();
+        harness.handleListChoice(player2, "Put it on the bottom");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Shock", "Bonecrusher Giant");
+    }
+
+    @Test
+    @DisplayName("A green creature spell put on top leaves the stack without resolving")
     void putsGreenCreatureSpellOnTopWithoutResolvingIt() {
         CentaurCourser courser = new CentaurCourser();
         harness.setHand(player1, List.of(courser, new AetherGust()));
@@ -115,6 +171,7 @@ class AetherGustTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The owner, not the controller, chooses where the permanent goes")
     void ownerChoosesForPermanentControlledByOpponent() {
         FireElemental elemental = new FireElemental();
         elemental.setOwnerId(player2.getId());
@@ -133,6 +190,7 @@ class AetherGustTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Aether Gust does nothing when its target left the battlefield before it resolves")
     void doesNothingWhenTargetLeavesBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CentaurCourser());
         harness.setLibrary(player2, List.of(new Shock()));
@@ -147,11 +205,42 @@ class AetherGustTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Aether Gust");
     }
 
+    private void assertFlashbackSpellIsExiled(String choice) {
+        harness.setGraveyard(player2, List.of(new Geistflame()));
+        harness.setLibrary(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castFlashback(player2, 0, player1.getId());
+        castAt(gd.stack.getLast().getTargetableId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, choice);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getName)
+                .containsExactly("Geistflame");
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Shock");
+    }
+
+    private void castAtStomp() {
+        harness.setHand(player2, List.of(new BonecrusherGiant()));
+        harness.setLibrary(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castAdventure(player2, 0, player1.getId());
+        castAt(gd.stack.getLast().getTargetableId());
+        harness.passBothPriorities();
+    }
+
     private void castAt(Permanent target) {
+        castAt(target.getId());
+    }
+
+    private void castAt(UUID targetId) {
         harness.setHand(player1, List.of(new AetherGust()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castInstant(player1, 0, target.getId());
+        harness.castInstant(player1, 0, targetId);
     }
 
 }
