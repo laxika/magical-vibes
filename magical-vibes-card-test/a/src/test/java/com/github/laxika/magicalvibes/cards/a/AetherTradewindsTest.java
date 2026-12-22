@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Malfunction;
 import com.github.laxika.magicalvibes.cards.s.SageOfShailasClaim;
+import com.github.laxika.magicalvibes.cards.w.WarpedDevotion;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AetherTradewinds.class, GrizzlyBears.class, LlanowarElves.class,
-        Malfunction.class, SageOfShailasClaim.class})
+        Malfunction.class, SageOfShailasClaim.class, WarpedDevotion.class})
 class AetherTradewindsTest extends BaseCardTest {
 
     @Test
@@ -170,6 +171,24 @@ class AetherTradewindsTest extends BaseCardTest {
                 .contains(stolen.getCard(), opposing.getCard());
         harness.assertNotOnBattlefield(player1, "Sage of Shaila's Claim");
         harness.assertNotOnBattlefield(player2, "Sage of Shaila's Claim");
+    }
+
+    @Test
+    @DisplayName("Warped Devotion returned together with an opponent's permanent triggers for both")
+    void returnedWatcherSeesBothPermanentsReturn() {
+        Permanent devotion = harness.addToBattlefieldAndReturn(player1, new WarpedDevotion());
+        Permanent opposing = harness.addToBattlefieldAndReturn(player2, new SageOfShailasClaim());
+        harness.setHand(player1, List.of(new AetherTradewinds()));
+        harness.setHand(player2, List.of());
+        addCastMana();
+
+        harness.castAndResolveInstant(player1, 0, List.of(devotion.getId(), opposing.getId()));
+
+        harness.assertInHand(player1, "Warped Devotion");
+        harness.assertInHand(player2, "Sage of Shaila's Claim");
+        assertThat(gd.stack)
+                .hasSize(2)
+                .allSatisfy(entry -> assertThat(entry.getCard().getName()).isEqualTo("Warped Devotion"));
     }
 
     private void addCastMana() {
