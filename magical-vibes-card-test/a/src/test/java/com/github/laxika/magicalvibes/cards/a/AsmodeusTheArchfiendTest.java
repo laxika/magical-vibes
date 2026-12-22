@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.h.HillGiantHerdgorger;
 import com.github.laxika.magicalvibes.cards.m.MinimusContainment;
+import com.github.laxika.magicalvibes.cards.t.TruePolymorph;
 import com.github.laxika.magicalvibes.cards.y.YouComeToARiver;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AsmodeusTheArchfiend.class, HillGiantHerdgorger.class, MinimusContainment.class,
-        YouComeToARiver.class})
+        TruePolymorph.class, YouComeToARiver.class})
 class AsmodeusTheArchfiendTest extends BaseCardTest {
 
     @Test
@@ -134,6 +136,53 @@ class AsmodeusTheArchfiendTest extends BaseCardTest {
         assertThat(opponentMessages).isNotEmpty();
         assertThat(controllerMessages.getLast()).doesNotContain(top.getId().toString());
         assertThat(opponentMessages.getLast()).doesNotContain(top.getId().toString());
+    }
+
+    @Test
+    @DisplayName("Cards exiled by Binding Contract stay hidden after Asmodeus becomes a copy of another creature")
+    void exiledCardsStayHiddenAfterAsmodeusBecomesACopy() {
+        Permanent asmodeus = harness.addToBattlefieldAndReturn(player1, new AsmodeusTheArchfiend());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiantHerdgorger());
+        Card top = new HillGiantHerdgorger();
+        harness.setLibrary(player1, List.of(top));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.setHand(player1, List.of(new TruePolymorph()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castAndResolveInstant(player1, 0, List.of(asmodeus.getId(), giant.getId()));
+
+        assertThat(asmodeus.getCard().getName()).isEqualTo(giant.getCard().getName());
+        assertThat(gd.findExiledCard(top.getId()).faceDown()).isTrue();
+        assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, top.getId(), player1.getId())).isFalse();
+        assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, top.getId(), player2.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("Asmodeus can't return cards exiled before it left and returned to the battlefield")
+    void returnedAsmodeusHasNoConnectionToEarlierExiledCards() {
+        AsmodeusTheArchfiend card = new AsmodeusTheArchfiend();
+        Permanent asmodeus = harness.addToBattlefieldAndReturn(player1, card);
+        Card top = new HillGiantHerdgorger();
+        harness.setLibrary(player1, List.of(top));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.setHand(player1, List.of(new YouComeToARiver()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castModalInstant(player1, 0, 0, List.of(asmodeus.getId()));
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Asmodeus the Archfiend");
+        harness.setHand(player1, List.of());
+        harness.addToBattlefield(player1, card);
+        int lifeBefore = gd.getLife(player1.getId());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(top);
+        assertThat(gd.findExiledCard(top.getId()).faceDown()).isTrue();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
     }
 
     @Test
