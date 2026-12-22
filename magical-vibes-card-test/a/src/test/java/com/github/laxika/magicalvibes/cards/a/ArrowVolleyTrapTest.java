@@ -87,6 +87,7 @@ class ArrowVolleyTrapTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The damage assigned must total 5")
     void rejectsDivisionThatDoesNotTotalFive() {
         Permanent attacker = addAttacker();
         harness.setHand(player1, List.of(new ArrowVolleyTrap()));
@@ -97,6 +98,7 @@ class ArrowVolleyTrapTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each target must be assigned at least 1 damage")
     void rejectsZeroDamageAssignedToATarget() {
         Permanent first = addAttacker();
         Permanent second = addAttacker();
@@ -109,6 +111,7 @@ class ArrowVolleyTrapTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player can't be a target")
     void rejectsPlayerAsTarget() {
         harness.setHand(player1, List.of(new ArrowVolleyTrap()));
         addNormalMana();
@@ -118,6 +121,7 @@ class ArrowVolleyTrapTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage assigned to a target that stops attacking is lost, not redistributed")
     void doesNotRedistributeDamageWhenOneTargetStopsAttacking() {
         Permanent first = addAttacker();
         Permanent second = addAttacker();
@@ -134,6 +138,7 @@ class ArrowVolleyTrapTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast for {1}{W}, it may target one attacker and still resolves once fewer than four are attacking")
     void alternateCostDoesNotRequireTargetingAllAttackersOrRecheckTheirCount() {
         Permanent first = addAttacker();
         Permanent second = addAttacker();
@@ -152,6 +157,54 @@ class ArrowVolleyTrapTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(second, third, fourth);
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("May be cast for its mana cost while four creatures are attacking")
+    void mayPayManaCostWhenAlternateCostIsAvailable() {
+        Permanent first = addAttacker();
+        Permanent second = addAttacker();
+        Permanent third = addAttacker();
+        Permanent fourth = addAttacker();
+        harness.setHand(player1, List.of(new ArrowVolleyTrap()));
+        addNormalMana();
+
+        harness.castInstant(player1, 0, Map.of(first.getId(), 5));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(second, third, fourth);
+    }
+
+    @Test
+    @DisplayName("Deals no damage when its only target stops attacking")
+    void dealsNoDamageWhenOnlyTargetStopsAttacking() {
+        Permanent attacker = addAttacker();
+        harness.setHand(player1, List.of(new ArrowVolleyTrap()));
+        addNormalMana();
+
+        harness.castInstant(player1, 0, Map.of(attacker.getId(), 5));
+        attacker.setAttacking(false);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(attacker);
+        assertThat(attacker.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Arrow Volley Trap");
+    }
+
+    @Test
+    @DisplayName("Can be cast with zero targets, dealing no damage")
+    void canBeCastWithZeroTargets() {
+        Permanent attacker = addAttacker();
+        harness.setHand(player1, List.of(new ArrowVolleyTrap()));
+        addNormalMana();
+
+        harness.castInstant(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Arrow Volley Trap");
+        assertThat(attacker.getMarkedDamage()).isZero();
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(attacker);
     }
 
     private Permanent addAttacker() {
