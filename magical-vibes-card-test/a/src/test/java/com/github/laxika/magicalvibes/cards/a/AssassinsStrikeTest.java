@@ -3,8 +3,12 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.l.LoxodonSmiter;
+import com.github.laxika.magicalvibes.cards.r.RootbornDefenses;
+import com.github.laxika.magicalvibes.cards.t.TraitorousInstinct;
+import com.github.laxika.magicalvibes.cards.t.TrestleTroll;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AssassinsStrike.class, AxebaneStag.class, Cancel.class, Forest.class, LoxodonSmiter.class})
+@CardUsed({AssassinsStrike.class, AxebaneStag.class, Cancel.class, Forest.class, LoxodonSmiter.class,
+        RootbornDefenses.class, TraitorousInstinct.class, TrestleTroll.class})
 class AssassinsStrikeTest extends BaseCardTest {
 
     @Test
@@ -126,6 +131,64 @@ class AssassinsStrikeTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Loxodon Smiter");
         harness.assertNotInGraveyard(player2, "Loxodon Smiter");
         harness.assertInGraveyard(player2, "Axebane Stag");
+    }
+
+    @Test
+    @DisplayName("The controller of a creature that regenerates still discards a card")
+    void regeneratedCreaturesControllerStillDiscards() {
+        Permanent troll = addCreatureReady(player2, new TrestleTroll());
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.activateAbility(player2, 0, null, null);
+        harness.passBothPriorities();
+        harness.setHand(player2, List.of(new Cancel(), new Forest()));
+
+        cast(troll.getId());
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Trestle Troll");
+        assertThat(troll.isTapped()).isTrue();
+        harness.assertInGraveyard(player2, "Cancel");
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The controller of an indestructible creature still discards a card")
+    void indestructibleCreaturesControllerStillDiscards() {
+        harness.addToBattlefield(player2, new AxebaneStag());
+        harness.setHand(player2, List.of(new RootbornDefenses()));
+        harness.addMana(player2, ManaColor.WHITE, 3);
+        harness.castAndResolveInstant(player2, 0);
+        harness.setHand(player2, List.of(new Cancel(), new Forest()));
+
+        cast(harness.getPermanentId(player2, "Axebane Stag"));
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Axebane Stag");
+        harness.assertInGraveyard(player2, "Cancel");
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A stolen creature's controller discards, not its owner")
+    void stolenCreaturesControllerDiscards() {
+        Permanent stag = addCreatureReady(player2, new AxebaneStag());
+        harness.setHand(player1, List.of(new TraitorousInstinct()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castAndResolveSorcery(player1, 0, stag.getId());
+        harness.assertOnBattlefield(player1, "Axebane Stag");
+        harness.setHand(player2, List.of(new Forest()));
+        harness.setHand(player1, List.of(new AssassinsStrike(), new Cancel()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(stag.getId()));
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInGraveyard(player2, "Axebane Stag");
+        harness.assertInGraveyard(player1, "Cancel");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 
     private void cast(UUID targetId) {
