@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlackKnight;
 import com.github.laxika.magicalvibes.cards.c.CloudsteelKirin;
 import com.github.laxika.magicalvibes.cards.c.CitizensCrowbar;
 import com.github.laxika.magicalvibes.cards.c.ConquerorsFlail;
+import com.github.laxika.magicalvibes.cards.d.DoorkeeperThrull;
 import com.github.laxika.magicalvibes.cards.f.Fireshrieker;
 import com.github.laxika.magicalvibes.cards.f.FishingPole;
 import com.github.laxika.magicalvibes.cards.k.KrovodHaunch;
@@ -16,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.s.SigiledSwordOfValeron;
 import com.github.laxika.magicalvibes.cards.t.ThranPowerSuit;
 import com.github.laxika.magicalvibes.cards.t.ThunderLasso;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,8 +30,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdaptiveArmorer.class, AmorphousAxe.class, CitizensCrowbar.class, CloudsteelKirin.class,
-        ConquerorsFlail.class, Fireshrieker.class, FishingPole.class, KrovodHaunch.class,
+@CardUsed({AdaptiveArmorer.class, AmorphousAxe.class, BlackKnight.class, CitizensCrowbar.class, CloudsteelKirin.class,
+        ConquerorsFlail.class, DoorkeeperThrull.class, Fireshrieker.class, FishingPole.class, KrovodHaunch.class,
         LeechGauntlet.class, LionSash.class, MaceOfTheValiant.class, MarchOfTheMachines.class, MaulOfTheSkyclaves.class,
         ShieldOfTheRealm.class, SigiledSwordOfValeron.class, ThranPowerSuit.class,
         ThunderLasso.class})
@@ -165,6 +168,49 @@ class AdaptiveArmorerTest extends BaseCardTest {
         assertThat(drafted.getAttachedTo()).isNull();
         assertThat(gameLogContains(selected.getName() + " is now attached to " + selected.getName()))
                 .isFalse();
+    }
+
+    @Test
+    @DisplayName("The attachment ability is the white Armorer's, so it can't target a creature with protection from white")
+    void attachmentCannotTargetCreatureWithProtectionFromWhite() {
+        Permanent legalTarget = addCreatureReady(player1, new AdaptiveArmorer());
+        Permanent knight = addCreatureReady(player1, new BlackKnight());
+        castAndResolveArmorer();
+        PendingInteraction.SpellbookDraftChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(selectEquipment(choice).getId()));
+
+        PendingInteraction.PermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(targetChoice.validPermanentIds())
+                .contains(legalTarget.getId())
+                .doesNotContain(knight.getId());
+    }
+
+    @Test
+    @DisplayName("Doorkeeper Thrull flashed in response to the draft trigger stops the attachment ability from triggering")
+    void doorkeeperThrullStopsAttachmentAbility() {
+        addCreatureReady(player1, new AdaptiveArmorer());
+        harness.setHand(player2, List.of(new DoorkeeperThrull()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+
+        harness.withAutoStop(gd.currentStep, () -> {
+            harness.castFromHand(player1, new AdaptiveArmorer(), "{2}{W}{W}");
+            harness.passBothPriorities();
+            assertThat(gd.stack).hasSize(1);
+            harness.castCreature(player2, 0);
+            resolveAllTriggers();
+            harness.assertOnBattlefield(player2, "Doorkeeper Thrull");
+
+            PendingInteraction.SpellbookDraftChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+            Card selected = selectEquipment(choice);
+            harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+
+            harness.assertOnBattlefield(player1, selected.getName());
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+            assertThat(gd.stack).isEmpty();
+        });
     }
 
     private void resolveAttachments(Permanent target) {
