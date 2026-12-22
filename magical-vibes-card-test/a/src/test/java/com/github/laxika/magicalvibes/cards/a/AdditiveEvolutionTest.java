@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GarruksPackleader;
+import com.github.laxika.magicalvibes.cards.l.LastGasp;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,8 +23,48 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdditiveEvolution.class, GrizzlyBears.class, GarruksPackleader.class})
+@CardUsed({AdditiveEvolution.class, AnointedProcession.class, GrizzlyBears.class, GarruksPackleader.class,
+        LastGasp.class})
 class AdditiveEvolutionTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("When token creation is doubled, each green and blue Fractal gets three +1/+1 counters")
+    void doubledFractalsEachGetThreeCounters() {
+        harness.addToBattlefield(player1, new AnointedProcession());
+        harness.setHand(player1, List.of(new AdditiveEvolution()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Fractal")).hasSize(2).allSatisfy(fractal -> {
+            assertThat(fractal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+            assertThat(fractal.getCard().getColors())
+                    .containsExactlyInAnyOrder(CardColor.GREEN, CardColor.BLUE);
+        });
+    }
+
+    @Test
+    @DisplayName("Combat ability does nothing to other creatures when its target dies in response")
+    void combatAbilityDoesNothingWhenTargetDies() {
+        harness.addToBattlefield(player1, new AdditiveEvolution());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new LastGasp()));
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gqs.hasKeyword(gd, other, Keyword.VIGILANCE)).isFalse();
+    }
 
     private void advanceToCombat(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
@@ -98,7 +140,7 @@ class AdditiveEvolutionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Vigilance wears off at end of turn")
+    @DisplayName("Vigilance wears off at end of turn but the +1/+1 counter stays")
     void vigilanceWearsOffAtEndOfTurn() {
         harness.addToBattlefield(player1, new AdditiveEvolution());
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -120,6 +162,7 @@ class AdditiveEvolutionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isFalse();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
