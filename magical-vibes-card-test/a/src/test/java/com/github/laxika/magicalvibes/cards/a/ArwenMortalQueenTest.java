@@ -125,6 +125,29 @@ class ArwenMortalQueenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Arwen with lethal damage dies when the counter is paid, before she would get a +1/+1 counter")
+    void lethallyDamagedArwenDiesOnceCounterIsPaid() {
+        Permanent target = addCreatureReady(player1, new ElvishMystic());
+        Permanent arwen = castArwen();
+        arwen.setMarkedDamage(2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, battlefieldIndex(arwen), null, target.getId());
+
+        harness.assertNotOnBattlefield(player1, "Arwen, Mortal Queen");
+        harness.assertInGraveyard(player1, "Arwen, Mortal Queen");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Arwen, Mortal Queen");
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(target.getCounterCount(CounterType.LIFELINK)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
     @DisplayName("Arwen can activate while tapped and summoning sick targeting an allied creature")
     void activatesWhileTappedAndSummoningSick() {
         Permanent target = addCreatureReady(player1, new ElvishMystic());
