@@ -70,6 +70,25 @@ class AysenAbbeyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("{2}, {T} rejects a color other than green or blue and still lets a legal color be chosen")
+    void greenOrBlueAbilityRejectsOtherColors() {
+        harness.addToBattlefield(player1, new AysenAbbey());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        GameData gd = harness.getGameData();
+
+        harness.activateAbility(player1, 0, 2, null, null);
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "WHITE"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Mana abilities require Aysen Abbey to be untapped")
     void manaAbilitiesRequireUntappedAbbey() {
         var abbey = harness.addToBattlefieldAndReturn(player1, new AysenAbbey());
