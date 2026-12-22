@@ -43,6 +43,7 @@ case "$outcome" in
     ERROR) review='{"outcome":"ERROR","cardName":"First Card","findings":[],"executionError":"Oracle lookup was unavailable"}' ;;
     LIMIT) echo '{"type":"result","subtype":"success","is_error":true,"result":"Usage limit reached","total_cost_usd":0,"modelUsage":{}}'; exit 1 ;;
 esac
+review="${review%\}},\"newBugs\":${FAKE_BUGS:-[]}}"
 echo '{"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.25,"modelUsage":{"a":{"inputTokens":10,"outputTokens":5,"cacheReadInputTokens":800,"cacheCreationInputTokens":190},"b":{"inputTokens":1,"outputTokens":2,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}},"structured_output":'"$review"'}'
 [[ -z "${FAKE_HANG:-}" ]] || exec sleep 600
 FAKE
@@ -59,6 +60,7 @@ new_checkout() {
     echo 'class FirstCardTest {}' > "$checkout/$test_path"
     echo '**/build' > "$checkout/.gitignore"
     echo production > "$checkout/production.txt"
+    printf '# Bugs to fix\n\n---\n\n## 7. Known bug\n\nOld text.\n' > "$checkout/bugs-to-fix.md"
     echo snapshot > "$checkout/magical-vibes-review-server/review.sqlite"
     cp "$scripts/review-worker.sh" "$scripts/review_worker_json.py" "$checkout/scripts/"
     git -C "$checkout" add --all
@@ -186,6 +188,41 @@ review refused
 check 'a refused push is not retried' grep -q 'without a main race' "$directory/result.json"
 unset FAKE_EDIT
 echo 'PASS races are retried; conflicts and refused pushes preserve the commit'
+
+entries() { grep '^## ' "$checkout/bugs-to-fix.md" | paste -sd'|'; }
+export FAKE_BUGS='[{"title":"known  bug","description":"Again."},{"title":"New bug — one","description":"First paragraph.\n\nSecond paragraph."}]'
+new_checkout bugs
+FAKE_EDIT="$test_path" review bugs
+check 'bugs published' published bugs
+check 'known title skipped and new bug numbered' test "$(entries)" = '## 7. Known bug|## 8. New bug — one'
+check 'where the bug was found' grep -q "^\*\*Found:\*\* $(date +%F), card review of INR 14b (Æther Adept)\.$" "$checkout/bugs-to-fix.md"
+check 'tests and bugs committed' test "$(git -C "$checkout" rev-list --count "$baseline"..HEAD)" = 2
+check 'published commit' result_is publishedCommit "$(git -C "$checkout" rev-parse HEAD)"
+check 'the server gets no unknown field' bash -c '! grep -q newBugs "$1"' _ "$directory/result.json"
+before="$(git -C "$checkout" rev-parse HEAD)"
+review repeated
+check 'nothing new to document' head_is "$before"
+check 'nothing published' result_is publicationStatus NOT_REQUIRED
+
+new_checkout bug-race
+race_pushes 2
+sed -i 's/echo change >> other.txt/echo change >> other.txt; n=$(grep -c "^## " bugs-to-fix.md); printf "\\n---\\n\\n## $((n + 7)). Theirs $n\\n" >> bugs-to-fix.md; git add bugs-to-fix.md/' "$checkout/.git/hooks/pre-push"
+review bug-race-only
+check 'bugs without tests survive races' published bug-race
+check 'numbers follow the other entries' test "$(entries)" = '## 7. Known bug|## 8. Theirs 1|## 9. Theirs 2|## 10. New bug — one'
+check 'one commit of its own' test "$(git -C "$checkout" rev-list --count --author=Test --grep='Document bugs' "$baseline"..HEAD)" = 1
+
+new_checkout bug-undo
+echo local >> "$checkout/magical-vibes-review-server/review.sqlite"
+review bug-undo
+check 'bugs committed beside a changed database' published bug-undo
+bugs_committed=true
+check 'undo' undo_bug_commit "$checkout"
+check 'the bug commit is gone' head_is "$baseline"
+check 'no leftover changes' clean
+check 'local database change kept' grep -q local "$checkout/magical-vibes-review-server/review.sqlite"
+unset FAKE_BUGS
+echo 'PASS new bugs are numbered after a rebase, and documented ones are skipped'
 
 cat > "$work/server.py" <<'STUB'
 import http.server, json, os, sys

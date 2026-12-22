@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Claims review tasks from the dashboard's active run, reviews each card with Claude and
-# publishes card-test changes to main. Linux counterpart of review-worker.ps1, which uses Codex.
+# publishes card-test changes and new bugs-to-fix.md entries to main. Linux counterpart of review-worker.ps1, which uses Codex.
 #
 # Example:
 #   ./scripts/review-worker.sh --server-url http://localhost:8091
@@ -22,7 +22,7 @@ json_helper="$script_directory/review_worker_json.py"
 database_pattern='^magical-vibes-review-server/review\.sqlite(-journal)?$'
 card_test_pattern='^magical-vibes-card-test/[a-z]/src/test/java/.+/cards/[^/]+/[^/]+\.java$'
 maximum_push_attempts=30
-result_schema='{"type":"object","properties":{"outcome":{"type":"string","enum":["PASS","FINDINGS","ERROR"]},"cardName":{"type":"string"},"findings":{"type":"array","items":{"type":"string"}},"executionError":{"type":["string","null"]}},"required":["outcome","cardName","findings","executionError"],"additionalProperties":false}'
+result_schema='{"type":"object","properties":{"outcome":{"type":"string","enum":["PASS","FINDINGS","ERROR"]},"cardName":{"type":"string"},"findings":{"type":"array","items":{"type":"string"}},"newBugs":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string"}},"required":["title","description"],"additionalProperties":false}},"executionError":{"type":["string","null"]}},"required":["outcome","cardName","findings","newBugs","executionError"],"additionalProperties":false}'
 
 # Functions that can fail return non-zero and leave the reason here.
 failure=""
@@ -126,17 +126,23 @@ Card tests:
 - Edit only the test classes that belong to this card and its related faces, under magical-vibes-card-test/{letter}/src/test/java/.../cards/{letter}/. Everything else is read-only: card classes, effects, predicates, docs, the test harness and effect tests, even one named after this card (for Pacifism edit PacifismTest.java, never PacifismEffectTest.java). Any other edit makes the worker reject the review.
 - Check every existing test of this card against the rules. Change one only when it is wrong, or when an existing harness helper can replace several of its lines without changing its behavior or coverage.
 - Every test class of this card needs @CardUsed({...}) listing each concrete card class it constructs, support cards included. Add or correct class- and method-level annotations as needed.
-- Add focused harness tests when oracle coverage is incomplete or you find realistic edge cases. Leave a new test that should fail because of a real bug, and report the bug.
+- Add focused harness tests when oracle coverage is incomplete or you find realistic edge cases. For a real bug that is not documented yet, add a test that fails because of it, leave it failing and report the bug.
 - Use real cards, preferably from the tested card's set and otherwise from as few sets as possible. Look up their real mana costs and parameters with get_card.
 - Do not launch Gradle or run tests. The worker publishes the test changes and the CI server compiles and runs them. Untested changes are not an executionError.
+
+Documented bugs:
+- bugs-to-fix.md lists the known rules defects. Before you add a failing test or report a bug, search it, and also required-by-multiplayer.md and missing-features-to-do.md, for the same defect. Search by the mechanic, the engine class and the cards involved, because an entry often covers many cards and may not name this one. Two descriptions of the same cause are the same defect.
+- When a defect is already documented, skip it: no newBugs entry and no new failing test. Still list it in findings, naming the file and entry number.
+- Put every other confirmed rules defect in newBugs. The worker adds these to bugs-to-fix.md with the next number and the date, so do not edit that file. Use one entry per cause. Leave out convention problems, suspicions you could not confirm in the code, and defects that only show with more than two players; those belong in findings only.
+- title is one sentence saying what goes wrong, without a number. description is plain prose paragraphs, without headings or lists: what the card or rule requires, what the engine does instead and where (class and method), the likely fix, and the class and display name of the failing test you added. Confirm every Comprehensive Rules number with the rules get_rule tool before you cite it.
 
 Do not stage, commit, push or switch branches, and do not write or delete files under scripts/result; the structured result replaces them.
 
 Result:
 - outcome is FINDINGS when there are real problems and PASS otherwise. PASS is a verdict on the card and does not claim that tests succeeded.
-- findings has one entry per bug, saying what is wrong and why it matters. Leave out test code, test names, patches and coverage commentary. Report problems you see in effect tests here too.
+- findings has one entry per bug, saying what is wrong and why it matters. Leave out test code, test names, patches and coverage commentary. Every newBugs entry also has a finding. Report problems you see in effect tests here too.
 - cardName is the actual oracle card name.
-- If the review cannot be completed, return ERROR with empty findings and the reason in executionError. Never report a tool failure as a card bug. For completed reviews executionError is null.
+- If the review cannot be completed, return ERROR with empty findings and newBugs and the reason in executionError. Never report a tool failure as a card bug. For completed reviews executionError is null.
 PROMPT
 }
 
@@ -189,20 +195,49 @@ commit_co_author() {
     fi
 }
 
-# Commits changed_paths and pushes them to main. Sets published_commit, which stays empty without changes.
-publish_tests() {
+# Commits the new bugs on top of the tests. Runs after each rebase, so that the numbers follow the
+# entries other workers have pushed. Sets bugs_committed.
+commit_bugs() {
+    local root="$1" task="$2" directory="$3" added
+    bugs_committed=false
+    added="$(json file-bugs "$directory/bugs.json" "$task" "$directory/result.json" "$root/bugs-to-fix.md")" ||
+        { fail "Could not update bugs-to-fix.md."; return; }
+    (( added > 0 )) || return 0
+    printf 'Document bugs found reviewing %s %s\n\n%s\n' "$(json field "$task" setCode)" "$(json field "$task" collectorNumber)" \
+        "$(tail -n 2 "$directory/commit-message.txt")" > "$directory/bugs-commit-message.txt"
+    git_in "$root" add -- bugs-to-fix.md || return
+    git_in "$root" commit --only --file "$directory/bugs-commit-message.txt" -- bugs-to-fix.md || return
+    bugs_committed=true
+}
+
+# Takes the bug commit back so that the tests can be rebased without a conflict in bugs-to-fix.md.
+undo_bug_commit() {
+    local root="$1"
+    [[ "$bugs_committed" == true ]] || return 0
+    git_in "$root" reset --soft HEAD~1 && git_in "$root" restore --source=HEAD --staged --worktree -- bugs-to-fix.md || return
+    bugs_committed=false
+}
+
+# Commits changed_paths and the new bugs and pushes them to main. Sets published_commit, which stays
+# empty when there is nothing to publish.
+publish_changes() {
     local root="$1" task="$2" reviewed_commit="$3" directory="$4" attempt push_failure delay model
     published_commit=""
-    (( ${#changed_paths[@]} > 0 )) || return 0
+    bugs_committed=false
+    (( ${#changed_paths[@]} > 0 )) || [[ "$(json bug-count "$directory/bugs.json")" != 0 ]] || return 0
     model="$(json field "$task" model)"
     printf 'Review %s %s tests\n\nReview run %s, model %s, reasoning %s.\n\nCo-Authored-By: %s <noreply@anthropic.com>\n' \
         "$(json field "$task" setCode)" "$(json field "$task" collectorNumber)" "$(json field "$task" runId)" \
         "$model" "$(json field "$task" reasoningEffort)" "$(commit_co_author "$model")" > "$directory/commit-message.txt"
-    git_in "$root" add -- "${changed_paths[@]}" || return
-    git_in "$root" commit --only --file "$directory/commit-message.txt" -- "${changed_paths[@]}" || return
+    if (( ${#changed_paths[@]} > 0 )); then
+        git_in "$root" add -- "${changed_paths[@]}" || return
+        git_in "$root" commit --only --file "$directory/commit-message.txt" -- "${changed_paths[@]}" || return
+    fi
     for (( attempt = 1; ; attempt++ )); do
         git_in "$root" fetch origin main || return
         sync_with_origin "$root" || return
+        commit_bugs "$root" "$task" "$directory" || return
+        (( ${#changed_paths[@]} > 0 )) || [[ "$bugs_committed" == true ]] || return 0
         if git_in "$root" push origin main; then
             git_in "$root" rev-parse HEAD || return
             published_commit="$git_output"
@@ -216,6 +251,7 @@ publish_tests() {
             fail "Push failed without a main race. Commit was preserved. $push_failure"
             return
         fi
+        undo_bug_commit "$root" || return
         delay=$(( 500 * (attempt < 10 ? attempt : 10) + RANDOM % 1001 ))
         warn "Remote main advanced during publication. Retrying push ($((attempt + 1))/$maximum_push_attempts) in $delay ms."
         sleep "$(printf '%d.%03d' $((delay / 1000)) $((delay % 1000)))"
@@ -236,7 +272,7 @@ review_task() {
     git_in "$root" rev-parse HEAD || return
     reviewed_commit="$git_output"
     run_claude "$root" "$task" "$directory"
-    json parse "$directory/claude.jsonl" "$task" "$reviewed_commit" "$result" || { fail "Could not save the review result."; return; }
+    json parse "$directory/claude.jsonl" "$task" "$reviewed_commit" "$result" "$directory/bugs.json" || { fail "Could not save the review result."; return; }
     read_changed_paths "$root" || return
     for path in ${changed_paths[@]+"${changed_paths[@]}"}; do
         [[ "$path" =~ $card_test_pattern ]] || unexpected+=("$path")
@@ -249,7 +285,7 @@ review_task() {
         stop_worker=true
     elif [[ "$(json field "$result" outcome)" == "ERROR" ]]; then
         (( ${#changed_paths[@]} == 0 )) || stop_worker=true
-    elif publish_tests "$root" "$task" "$reviewed_commit" "$directory"; then
+    elif publish_changes "$root" "$task" "$reviewed_commit" "$directory"; then
         [[ -z "$published_commit" ]] || json published "$result" "$published_commit"
     else
         json publication-error "$result" "$failure"

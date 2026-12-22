@@ -41,7 +41,11 @@ In each clean checkout on `main`, with `git`, `curl`, `flock`, `python3`, `node`
 ./scripts/review-worker.sh --server-url http://localhost:8091
 ```
 
-Options are `--worker-id`, `--poll-seconds`, and `--max-failures`. The worker stops after three failed reviews in a row by default, so a usage limit or an expired login doesn't fail the whole queue. It waits, without claiming anything, while the active run uses a model that isn't Claude. Claude may only edit card tests and run read-only commands; Git writes and Gradle are denied. Token usage and cost come from the Claude CLI's own report, so `review-model-pricing.json` isn't used. The cost is an API estimate, not a subscription charge.
+Options are `--worker-id`, `--poll-seconds`, and `--max-failures`. The worker stops after three failed reviews in a row by default, so a usage limit or an expired login doesn't fail the whole queue. It waits, without claiming anything, while the active run uses a model that isn't Claude. Claude may only edit card tests and run read-only commands; Git writes and Gradle are denied.
+
+New rules defects are documented in `bugs-to-fix.md`, in a commit of their own that is pushed together with the failing tests. Claude writes the entries and skips a defect that is already in `bugs-to-fix.md`, `required-by-multiplayer.md`, or `missing-features-to-do.md`: it gets no new entry and no new failing test, but still counts as a finding that names the existing entry. The worker assigns the numbers just before each push. Two workers that find the same new defect at the same moment can still both document it, unless the titles match.
+
+Token usage and cost come from the Claude CLI's own report, so `review-model-pricing.json` isn't used. The cost is an API estimate, not a subscription charge.
 
 ### Windows (Codex)
 

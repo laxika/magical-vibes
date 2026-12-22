@@ -1,6 +1,10 @@
 """JSON helpers for review-worker.sh. Every command reads and writes UTF-8 files or standard streams."""
+import datetime
 import json
+import os
+import re
 import sys
+import textwrap
 
 ERROR_LIMIT = 20000
 
@@ -67,6 +71,11 @@ def validated_review(event):
         raise ValueError("Invalid review outcome or card name.")
     if not isinstance(findings, list) or not all(isinstance(item, str) and item.strip() for item in findings):
         raise ValueError("The review findings must be an array of non-empty bug descriptions.")
+    bugs = review.get("newBugs")
+    if not isinstance(bugs, list) or not all(
+            isinstance(bug, dict) and all(isinstance(bug.get(key), str) and bug[key].strip() for key in ("title", "description"))
+            for bug in bugs):
+        raise ValueError("Each new bug needs a title and a description.")
     if (outcome == "FINDINGS") != bool(findings):
         raise ValueError("The review verdict contradicts its findings.")
     if outcome == "ERROR":
@@ -94,8 +103,12 @@ def command_claim(worker_id):
     print(json.dumps({"workerId": worker_id}))
 
 
-def command_parse(log_path, task_path, commit, result_path):
-    """Writes the server result for a finished Claude process. Its outcome is ERROR when the review is unusable."""
+def command_parse(log_path, task_path, commit, result_path, bugs_path):
+    """Writes the server result of a finished Claude process and, separately, the bugs to document.
+
+    The outcome is ERROR when the review is unusable.
+    """
+    bugs = []
     event = final_event(log_path)
     result = {"attemptToken": load(task_path)["attemptToken"], "outcome": "ERROR", "cardName": None, "findings": [],
               "reviewedCommit": commit, "publicationStatus": "NOT_REQUIRED", "publishedCommit": None,
@@ -103,9 +116,44 @@ def command_parse(log_path, task_path, commit, result_path):
     try:
         review = validated_review(event)
         result.update(outcome=review["outcome"], cardName=review["cardName"], findings=review["findings"])
+        bugs = review["newBugs"]
     except ValueError as error:
         result["executionError"] = str(error)[:ERROR_LIMIT]
     save(result_path, result)
+    save(bugs_path, bugs)
+
+
+def command_bug_count(bugs_path):
+    print(len(load(bugs_path)))
+
+
+def command_file_bugs(bugs_path, task_path, result_path, document_path):
+    """Appends the bugs as numbered entries, skipping titles the document already has. Prints how many it added."""
+    document = "# Bugs to fix\n"
+    if os.path.exists(document_path):
+        with open(document_path, encoding="utf-8") as source:
+            document = source.read()
+    entries = re.findall(r"^## (\d+)\. (.+)$", document, re.MULTILINE)
+    number = max((int(entry[0]) for entry in entries), default=0)
+    titles = {entry[1].strip().casefold() for entry in entries}
+    task = load(task_path)
+    found = (f"**Found:** {datetime.date.today()}, card review of {task['setCode']} {task['collectorNumber']} "
+             f"({load(result_path)['cardName']}).")
+    added = 0
+    for bug in load(bugs_path):
+        title = " ".join(bug["title"].split())
+        if title.casefold() in titles:
+            continue
+        titles.add(title.casefold())
+        added += 1
+        paragraphs = [found, *re.split(r"\n\s*\n", bug["description"].strip())]
+        body = "\n\n".join(textwrap.fill(" ".join(paragraph.split()), 120, break_long_words=False, break_on_hyphens=False)
+                           for paragraph in paragraphs)
+        document = f"{document.rstrip()}\n\n---\n\n## {number + added}. {title}\n\n{body}\n"
+    if added:
+        with open(document_path, "w", encoding="utf-8") as target:
+            target.write(document)
+    print(added)
 
 
 def command_execution_error(result_path, message):
