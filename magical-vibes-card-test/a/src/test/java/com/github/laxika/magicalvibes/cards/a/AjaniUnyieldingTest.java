@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.r.RampagingFerocidon;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AjaniUnyielding.class, ChandraNalaar.class, Forest.class, GrizzlyBears.class, HillGiant.class})
 class AjaniUnyieldingTest extends BaseCardTest {
@@ -78,6 +80,7 @@ class AjaniUnyieldingTest extends BaseCardTest {
 
     @Test
     @CardUsed({Shock.class})
+    @DisplayName("+2 leaves an instant out of the hand and lets the player order the cards put on the bottom")
     void plusTwoExcludesInstantsAndAllowsOrderingTheBottomCards() {
         addReadyAjani(player1, 4);
         Card bear = new GrizzlyBears();
@@ -96,6 +99,7 @@ class AjaniUnyieldingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 with fewer than three cards in the library reveals the cards that are there")
     void plusTwoWithShortLibraryPutsEveryEligibleCardIntoHand() {
         addReadyAjani(player1, 4);
         Card bear = new GrizzlyBears();
@@ -110,6 +114,7 @@ class AjaniUnyieldingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-2 can target your own creature and counts its +1/+1 counters for the life gained")
     void minusTwoUsesModifiedPowerAndCanTargetOwnCreature() {
         addReadyAjani(player1, 4);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -125,6 +130,7 @@ class AjaniUnyieldingTest extends BaseCardTest {
 
     @Test
     @CardUsed({RampagingFerocidon.class})
+    @DisplayName("-2 exiles a creature that stops life gain before its controller gains the life")
     void minusTwoExilesLifeGainRestrictionBeforeGainingLife() {
         addReadyAjani(player1, 4);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RampagingFerocidon());
@@ -138,6 +144,7 @@ class AjaniUnyieldingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-9 still resolves after Ajani pays its last loyalty counter and leaves the battlefield")
     void minusNineResolvesAfterAjaniDiesFromPayingItsLastLoyalty() {
         Permanent ajani = addReadyAjani(player1, 9);
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -153,6 +160,72 @@ class AjaniUnyieldingTest extends BaseCardTest {
         assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
         assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(8);
         assertThat(opposingChandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AethersphereHarvester.class, Shock.class})
+    @DisplayName("+2 puts a noncreature artifact into hand")
+    void plusTwoPutsNoncreatureArtifactIntoHand() {
+        addReadyAjani(player1, 4);
+        Card harvester = new AethersphereHarvester();
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(harvester, shock));
+        harness.setHand(player1, List.of());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(harvester);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(shock);
+    }
+
+    @Test
+    @CardUsed({AethersphereHarvester.class})
+    @DisplayName("-2 can't target a Vehicle that isn't a creature")
+    void minusTwoCannotTargetUncrewedVehicle() {
+        Permanent ajani = addReadyAjani(player1, 4);
+        Permanent harvester = harness.addToBattlefieldAndReturn(player2, new AethersphereHarvester());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, harvester.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({Shock.class})
+    @DisplayName("-2 gains no life when its target dies in response")
+    void minusTwoGainsNoLifeWhenTargetDiesInResponse() {
+        addReadyAjani(player1, 4);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, target.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(target.getCard());
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({AethersphereHarvester.class})
+    @DisplayName("-9 puts no counters on a Vehicle that isn't a creature")
+    void minusNineSkipsUncrewedVehicle() {
+        addReadyAjani(player1, 10);
+        Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AethersphereHarvester());
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        assertThat(harvester.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(harvester.getCounterCount(CounterType.LOYALTY)).isZero();
     }
 
     private Permanent addReadyAjani(Player player, int loyalty) {
