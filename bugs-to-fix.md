@@ -11266,3 +11266,35 @@ copiedBy. As an immediate fix for this card alone, ArchmageOfEchoes could call c
 
 The failing test is ArchmageOfEchoesTest, "Archmage's controller gets the copy even if an opponent gained control of the
 original spell". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 418. A kicked spell isn't offered when only a cost reduction makes its kicker affordable
+
+**Found:** 2026-12-22, card review of FDN 30 (Archmage of Runes).
+
+Archmage of Runes (FDN 30) makes instant and sorcery spells its controller casts cost {1} less. A kicker is an
+additional cost (CR 702.33a), and a spell's total cost is its mana cost plus additional costs and increases, minus all
+cost reductions (CR 601.2f). Tear Asunder (DMU 183) costs {1}{G} with kicker {1}{B}, and can target a nonland permanent
+that isn't an artifact or enchantment only when kicked. With Archmage of Runes the kicked spell costs {1}{B}{G}, so a
+player with exactly one green, one black and one colorless mana may cast it kicked on a creature.
+
+The engine doesn't list Tear Asunder as castable in that situation. CastLegality.targetsAvailable finds no target for
+the unkicked spell and then asks CastLegality.canAffordKickerCost whether the kicked spell could be paid for. That
+method adds the spell's mana cost and the kicker cost together and checks the sum against the mana pool without applying
+CastingCostService's cost modifier, so it demands the full four mana. The payment itself is right:
+SpellCastingService.computeKickerManaPayment applies the reduction the spell's own mana cost couldn't absorb. Leaving
+out the modifier also means that a cost increase can make the kicked cast look affordable when it isn't.
+
+CastPayability.kickerPayableWithManaCost makes the same mistake for casts announced step by step from outside the hand.
+It passes the bare sum of both costs to manaPayableWithManaAbilities, and CastAnnouncer.offersKicker returns false on
+that answer before it reaches its own check, which does include the cost modifier. The kicker is therefore never offered
+at a price only a reduction makes payable. CastPayability.kickerPayable, used for casts that don't pay the mana cost,
+also ignores the modifier. These step by step paths were found by reading the code and have no test of their own yet.
+
+The likely fix is to apply the total cost change for the kicked spell, from the zone it is cast from, to the combined
+cost in canAffordKickerCost and in both CastPayability methods. In offersKicker the later check with the modifier could
+instead be the only mana check.
+
+The failing test is ArchmageOfRunesTest, "A spell that only has a target when kicked is offered when the reduction makes
+the kicked cost payable". It was added without being run.
