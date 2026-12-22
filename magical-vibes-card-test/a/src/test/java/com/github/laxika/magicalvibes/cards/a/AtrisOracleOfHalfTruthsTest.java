@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.d.DevourerOfMemory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AtrisOracleOfHalfTruths.class, Forest.class, Island.class, Plains.class, Swamp.class,
-        DevourerOfMemory.class, LeylineOfTheVoid.class})
+        DevourerOfMemory.class, LeylineOfSanctity.class, LeylineOfTheVoid.class})
 class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
 
     @Test
@@ -86,6 +87,7 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing the face-up pile puts the face-down pile into the graveyard")
     void controllerCanChooseFaceUpPile() {
         Card island = new Island();
         Card forest = new Forest();
@@ -102,6 +104,7 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
+    @DisplayName("Either pile may be empty, and choosing it puts all three cards into the graveyard")
     void eitherPileCanBeEmptyAndChosen(boolean faceDownEmpty) {
         Card island = new Island();
         Card forest = new Forest();
@@ -120,6 +123,7 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(ints = {1, 2})
+    @DisplayName("A library with fewer than three cards has all of its cards separated")
     void shortLibraryUsesAllAvailableCards(int size) {
         List<Card> cards = List.<Card>of(new Island(), new Forest()).subList(0, size);
         harness.setLibrary(player1, cards);
@@ -134,6 +138,7 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library resolves without asking anyone for a pile")
     void emptyLibraryFinishesWithoutPileChoice() {
         harness.setLibrary(player1, List.of());
 
@@ -148,6 +153,7 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
 
     @Test
     @CardUsed({DevourerOfMemory.class})
+    @DisplayName("Putting a pile of two cards into the graveyard triggers Devourer of Memory once")
     void graveyardPileTriggersDevourerOnce() {
         Permanent devourer = harness.addToBattlefieldAndReturn(player1, new DevourerOfMemory());
         Card island = new Island();
@@ -168,6 +174,7 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
 
     @Test
     @CardUsed({LeylineOfTheVoid.class})
+    @DisplayName("Leyline of the Void exiles the pile that would go to the graveyard")
     void graveyardPileRespectsLeylineReplacement() {
         harness.addToBattlefield(player2, new LeylineOfTheVoid());
         Card island = new Island();
@@ -182,6 +189,52 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(island);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(forest, swamp);
+    }
+
+    @Test
+    @DisplayName("Only the targeted opponent is logged as looking at the top three cards")
+    void logNamesTargetedOpponentAsLooking() {
+        harness.setLibrary(player1, List.of(new Island(), new Forest(), new Swamp()));
+
+        cast();
+
+        String controllerName = gd.playerIdToName.get(player1.getId());
+        String opponentName = gd.playerIdToName.get(player2.getId());
+        assertThat(gameLogContains(controllerName + " looks at the top 3 cards")).isFalse();
+        assertThat(gameLogContains(opponentName + " looks at the top 3 cards")).isTrue();
+    }
+
+    @Test
+    @DisplayName("Putting the face-down pile into hand never names its cards in the log")
+    void faceDownPilePutIntoHandStaysHidden() {
+        Card island = new Island();
+        harness.setLibrary(player1, List.of(island, new Forest(), new Swamp()));
+
+        cast();
+        harness.handleMultipleCardsChosen(player2, List.of(island.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(island);
+        assertThat(gameLogContains("Island")).isFalse();
+        assertThat(gameLogContains("Forest")).isTrue();
+        assertThat(gameLogContains("Swamp")).isTrue();
+    }
+
+    @Test
+    @CardUsed({LeylineOfSanctity.class})
+    @DisplayName("Atris can be cast while the only opponent has hexproof, and its ability does nothing")
+    void hexproofOpponentLeavesLibraryUntouched() {
+        harness.addToBattlefield(player2, new LeylineOfSanctity());
+        List<Card> library = List.of(new Island(), new Forest(), new Swamp());
+        harness.setLibrary(player1, library);
+        harness.castFromHand(player1, new AtrisOracleOfHalfTruths(), "{2}{U}{B}");
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Atris, Oracle of Half-Truths");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
     private void cast() {
