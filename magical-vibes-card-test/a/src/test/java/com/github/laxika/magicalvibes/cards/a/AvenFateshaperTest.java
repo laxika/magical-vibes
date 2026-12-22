@@ -71,7 +71,25 @@ class AvenFateshaperTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
+    @Test
+    @DisplayName("The ability puts the four cards back on top and leaves the cards below them alone")
+    void activatedAbilityLeavesCardsBelowTopFourInPlace() {
+        addCreatureReady(player1, new AvenFateshaper());
+        List<Card> cards = IntStream.range(0, 6)
+                .mapToObj(i -> (Card) new AvenFateshaper()).toList();
+        harness.setLibrary(player1, cards);
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 0, 3, 1)));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(
+                cards.get(2), cards.get(0), cards.get(3), cards.get(1), cards.get(4), cards.get(5));
+    }
+
     @ParameterizedTest
+    @DisplayName("Entering with fewer than four cards in library reorders only the available cards")
     @ValueSource(ints = {0, 1, 2, 3})
     void enteringWithShortLibraryReordersOnlyAvailableCards(int size) {
         List<Card> cards = IntStream.range(0, size)
@@ -99,6 +117,7 @@ class AvenFateshaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can be activated repeatedly while the creature is tapped and summoning sick")
     void tappedSummoningSickCreatureCanActivateRepeatedly() {
         var permanent = harness.addToBattlefieldAndReturn(player1, new AvenFateshaper());
         permanent.setSummoningSick(true);
