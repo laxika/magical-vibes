@@ -4012,3 +4012,60 @@ several.
 
 The failing test is AgyremTest, "When a melded nonwhite creature dies, both cards that represented it return to their
 owner's hand". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 155. Aid the Fallen with both modes chosen can't target the same card twice and can be cast without a planeswalker card or creature card to target
+
+**Found:** 2026-12-22, card review of WAR 76 (Aid the Fallen).
+
+Aid the Fallen (WAR 76) says "Choose one or both — Return target creature card from your graveyard to your hand; Return
+target planeswalker card from your graveyard to your hand." The word "target" appears once in each mode, so CR 601.2c
+lets the same card be chosen for both when it fits both. Grist, the Hunger Tide is a creature and a planeswalker card in
+the graveyard, so it can be the target of both modes even when it is the only card there. Under CR 700.2a a mode with no
+legal target can't be chosen, so both modes can't be chosen when the graveyard has only creature cards or only
+planeswalker cards.
+
+The third option in the AidTheFallen constructor is a ReturnTargetCardsFromGraveyardToHandEffect with exactly two
+targets, a filter matching either type, and maxOnePerCardType set to creature and planeswalker. SpellCastingService
+therefore rejects the cast when Grist is the only matching card, because it needs two matching cards. With two creature
+cards and no planeswalker card, SpellCastingService.validateGraveyardReturnTargets only counts two matching cards and
+lets the cast go on. The player is then asked for two targets, and GraveyardChoiceHandlerService rejects every possible
+pair.
+
+The likely fix is to use ReturnTargetCardsFromGraveyardToHandEffect.oneOfEachCardType(CardType.CREATURE,
+CardType.PLANESWALKER) for this option, as Grim Discovery and Fortuitous Find do for theirs. That form checks that each
+type has a card before the cast and lets one card cover several types. Grist also needs the separate fix that makes
+these type checks see its creature type in the graveyard, because they read only printed types.
+
+The failing tests are in AidTheFallenTest: "Both modes can't be chosen without a planeswalker card in the graveyard" and
+"Both modes can target the same card when it is a creature and a planeswalker". The second needs both fixes to pass.
+They were not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 156. Assigning chosen graveyard cards to card types ignores types a card has only outside the battlefield, so Grist isn't accepted as the creature card
+
+**Found:** 2026-12-22, card review of WAR 76 (Aid the Fallen).
+
+Grist, the Hunger Tide says "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its
+other types." Its rulings confirm that anything affecting a creature card in another zone can affect it. With Grist and
+Gideon Blackblade in the graveyard, Aid the Fallen (WAR 76) cast with both modes can target Grist as the creature card
+and Gideon Blackblade as the planeswalker card (CR 601.2c).
+
+The engine offers both cards but rejects the choice. GraveyardChoiceHandlerService.canAssignDistinctCardTypes, which
+checks an effect's maxOnePerCardType, asks card.hasType(type). That reads only the card's own type line and not the
+creature type from BecomeCreatureOutsideBattlefieldEffect. Both cards then look like planeswalkers only, and the choice
+fails with an IllegalStateException. The filter that built the offer uses GameQueryService.cardHasType, which does count
+that type.
+
+The same printed-type check is in GraveyardChoiceHandlerService.coversEveryRequiredCardType and in the requiredCardTypes
+loop of SpellCastingService.validateGraveyardReturnTargets. Cards using the oneOfEachCardType form, such as Grim
+Discovery and Fortuitous Find, go through those two. They would wrongly refuse Grist as their creature card.
+
+The likely fix is to replace card.hasType with GameQueryService.cardHasType, passing the game data and the graveyard's
+owner, in all three places. The static canAssignDistinctCardTypes helper then needs the type check passed in, and its
+other callers updated.
+
+The failing test is in AidTheFallenTest: "Both modes can target Grist as the creature card alongside another
+planeswalker card". It was not run during the review; the defect was confirmed by reading the code.
