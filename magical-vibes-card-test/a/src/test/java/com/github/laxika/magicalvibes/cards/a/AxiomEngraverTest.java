@@ -132,6 +132,27 @@ class AxiomEngraverTest extends BaseCardTest {
         harness.assertInHand(player1, "Axiom Engraver");
     }
 
+    @Test
+    @DisplayName("Discards only the chosen card when several are in hand")
+    void discardsOnlyTheChosenCard() {
+        addReadyEngraver(player1, 2);
+        harness.setHand(player1, List.of(new AxiomEngraver(), new Forest()));
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(card -> card.getName())
+                .containsExactly("Forest");
+        assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
+                .containsExactly("Axiom Engraver");
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
+                .containsExactly("Axiom Engraver", "Forest");
+    }
+
     private Permanent addReadyEngraver(Player player, int oilCounters) {
         Permanent engraver = addCreatureReady(player, new AxiomEngraver());
         engraver.setCounterCount(CounterType.OIL, oilCounters);
