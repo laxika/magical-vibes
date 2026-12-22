@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TeferiTemporalArchmage;
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -17,7 +19,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BansheeOfTheDreadChoir.class, Forest.class, TeferiTemporalArchmage.class})
+@CardUsed({BansheeOfTheDreadChoir.class, Forest.class, TeferiTemporalArchmage.class, WordOfSeizing.class})
 class BansheeOfTheDreadChoirTest extends BaseCardTest {
 
     private Player player3;
@@ -119,7 +121,7 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
     }
 
     @Test
-    @CardUsed({TeferiTemporalArchmage.class})
+    @CardUsed({BansheeOfTheDreadChoir.class, TeferiTemporalArchmage.class})
     @DisplayName("Myriad still creates a copy when the original attacks a planeswalker")
     void myriadWhenAttackingPlaneswalker() {
         player3 = harness.addOpponent("Charlie");
@@ -146,6 +148,63 @@ class BansheeOfTheDreadChoirTest extends BaseCardTest {
                     assertThat(copy.isTapped()).isTrue();
                     assertThat(copy.isAttacking()).isTrue();
                     assertThat(copy.getAttackTarget()).isEqualTo(player3.getId());
+                });
+    }
+
+    @Test
+    @CardUsed({BansheeOfTheDreadChoir.class, TeferiTemporalArchmage.class, WordOfSeizing.class})
+    @DisplayName("Gaining control of the attacked planeswalker doesn't make myriad copy the Banshee for its former controller")
+    void gainingControlOfAttackedPlaneswalkerKeepsDefendingPlayer() {
+        Permanent banshee = addCreatureReady(player1, new BansheeOfTheDreadChoir());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new TeferiTemporalArchmage());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+        harness.setHand(player1, List.of(new WordOfSeizing()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+            harness.clearPriorityPassed();
+            harness.beginAttackerDeclarationInput();
+            gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId()));
+            assertThat(gd.stack).hasSize(1);
+
+            harness.addMana(player1, ManaColor.RED, 2);
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+            harness.castAndResolveInstant(player1, 0, planeswalker.getId());
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(planeswalker);
+            assertThat(gd.stack).hasSize(1);
+            resolveAllTriggers();
+        });
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(findPermanents(player1, "Banshee of the Dread Choir")).containsExactly(banshee);
+    }
+
+    @Test
+    @CardUsed({BansheeOfTheDreadChoir.class, TeferiTemporalArchmage.class})
+    @DisplayName("A myriad copy may attack a planeswalker the other opponent controls")
+    void myriadCopyMayAttackPlaneswalker() {
+        player3 = harness.addOpponent("Charlie");
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player3, new TeferiTemporalArchmage());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+        addCreatureReady(player1, new BansheeOfTheDreadChoir());
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            declareAttackers(List.of(0));
+            resolveAllTriggers();
+            harness.handleMayAbilityChosen(player1, true);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                    .containsExactlyInAnyOrder(player3.getId(), planeswalker.getId());
+            harness.handlePermanentChosen(player1, planeswalker.getId());
+            resolveAllTriggers();
+        });
+
+        assertThat(findPermanents(player1, "Banshee of the Dread Choir"))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .singleElement().satisfies(copy -> {
+                    assertThat(copy.isTapped()).isTrue();
+                    assertThat(copy.isAttacking()).isTrue();
+                    assertThat(copy.getAttackTarget()).isEqualTo(planeswalker.getId());
                 });
     }
 
