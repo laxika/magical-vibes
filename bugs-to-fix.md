@@ -15373,3 +15373,33 @@ fix.
 
 The failing test is AvenSoulgazerTest, "Looking at a face-down Clone shows the Clone card, not the creature it copied".
 It has not been run.
+
+---
+
+## 566. "The same name as that spell" ignores that the triggering spell has all card names
+
+**Found:** 2026-12-23, card review of ODY 9 (Aven Shrine).
+
+Aven Shrine says "Whenever a player casts a spell, that player gains X life, where X is the number of cards in all
+graveyards with the same name as that spell." Omnipresent Impostor has all card names. That is a characteristic-defining
+ability, which functions in all zones (CR 604.3), so the spell has every card name while it is on the stack. Two objects
+have the same name if they have at least one name in common (CR 201.2a), so casting Omnipresent Impostor should gain its
+caster 1 life for each named card in all graveyards.
+
+The engine gains life only for graveyard cards named Omnipresent Impostor or with all card names, and usually none.
+AmountEvaluationService.triggeringSpellName returns only spell.getCard().getName(), and the
+CardSharesNameWithTriggeringSpellPredicate case of AmountEvaluationService.bindTriggeringSpellName turns that single
+name into a CardNamedPredicate. Neither asks Card.hasAllCardNames(). The opposite direction works: an Omnipresent
+Impostor in a graveyard is counted for any named spell, because the CardNamedPredicate case in
+PredicateEvaluationService uses Card.hasName.
+
+Cabal Shrine, Cephalid Shrine, Dwarven Shrine, Nantuko Shrine, Bloodbond March, Harness the Storm and Mishra, Artificer
+Prodigy use the same predicate, so any of them that can trigger for such a spell is affected. This is separate from the
+entry about Assembly Hall, which concerns SubjectResolutionService.bindCardSubjects, and from the entry about Ancestral
+Anger, which concerns the name comparison in matchesGraveyardCountFilter while a spell resolves.
+
+The likely fix is in the CardSharesNameWithTriggeringSpellPredicate case of bindTriggeringSpellName: when the triggering
+spell isn't face down and its card has all card names, bind the predicate to one that matches every card with a name.
+
+The failing test is AvenShrineTest, "Casting a spell with all card names counts every card in all graveyards". It has
+not been run yet; the defect was found by reading the code.
