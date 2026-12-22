@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GrendelSpawnOfKnull;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSingularity;
 import com.github.laxika.magicalvibes.cards.l.LylaHolographicAssistant;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AmazingAlliance.class, GrizzlyBears.class, GrendelSpawnOfKnull.class,
-        LylaHolographicAssistant.class, AmateurHero.class})
+        LylaHolographicAssistant.class, AmateurHero.class, LeylineOfSingularity.class, Opalescence.class})
 class AmazingAllianceTest extends BaseCardTest {
 
     @Test
@@ -63,6 +66,7 @@ class AmazingAllianceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers once per attack and gains life for each legendary attacker")
     void gainsLifeForEachLegendaryAttackerOncePerAttack() {
         harness.addToBattlefield(player1, new AmazingAlliance());
         Permanent grendel = harness.addToBattlefieldAndReturn(player1, new GrendelSpawnOfKnull());
@@ -81,6 +85,7 @@ class AmazingAllianceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still counts a legendary attacker that left the battlefield before resolution")
     void preservesLegendaryAttackerCountWhenOneAttackerLeaves() {
         harness.addToBattlefield(player1, new AmazingAlliance());
         Permanent grendel = harness.addToBattlefieldAndReturn(player1, new GrendelSpawnOfKnull());
@@ -97,6 +102,7 @@ class AmazingAllianceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gains life even when the only legendary attacker left before resolution")
     void gainsLifeEvenWhenTheOnlyLegendaryAttackerLeaves() {
         harness.addToBattlefield(player1, new AmazingAlliance());
         Permanent grendel = harness.addToBattlefieldAndReturn(player1, new GrendelSpawnOfKnull());
@@ -108,6 +114,44 @@ class AmazingAllianceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Does not trigger when an opponent attacks with a legendary creature")
+    void doesNotTriggerForOpponentsAttack() {
+        harness.addToBattlefield(player1, new AmazingAlliance());
+        addCreatureReady(player2, new GrendelSpawnOfKnull());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(player2, List.of(0)));
+
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Counts attackers that are legendary only because of a continuous effect")
+    void countsAttackersMadeLegendaryByContinuousEffect() {
+        harness.addToBattlefield(player1, new AmazingAlliance());
+        harness.addToBattlefield(player1, new LeylineOfSingularity());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new AmateurHero());
+        harness.setLife(player1, 20);
+
+        declareAttackers(List.of(2, 3));
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 22);
+    }
+
+    @Test
+    @DisplayName("Amazing Alliance gives itself +1/+1 while it is a creature")
+    void buffsItselfWhileItIsACreature() {
+        Permanent alliance = harness.addToBattlefieldAndReturn(player1, new AmazingAlliance());
+        harness.addToBattlefield(player1, new Opalescence());
+
+        assertThat(gqs.isCreature(gd, alliance)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, alliance)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, alliance)).isEqualTo(4);
     }
 
     private Permanent addLegendaryBears() {
