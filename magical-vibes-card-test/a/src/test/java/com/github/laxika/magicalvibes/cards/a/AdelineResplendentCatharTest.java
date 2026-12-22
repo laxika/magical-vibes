@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.n.NoviceOccultist;
 import com.github.laxika.magicalvibes.cards.t.TeferiWhoSlowsTheSunset;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -13,8 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdelineResplendentCathar.class, GrizzlyBears.class, NoviceOccultist.class,
-        TeferiWhoSlowsTheSunset.class})
+@CardUsed({AdelineResplendentCathar.class, GrizzlyBears.class, InvasionOfZendikar.class,
+        NoviceOccultist.class, TeferiWhoSlowsTheSunset.class})
 class AdelineResplendentCatharTest extends BaseCardTest {
 
     @Test
@@ -102,6 +105,36 @@ class AdelineResplendentCatharTest extends BaseCardTest {
         assertThat(token.isTapped()).isTrue();
         assertThat(token.isAttacking()).isTrue();
         assertThat(token.getAttackTarget()).isEqualTo(planeswalker.getId());
+    }
+
+    @Test
+    @DisplayName("The token can't attack a battle the opponent protects")
+    void tokenCannotAttackBattle() {
+        addCreatureReady(player1, new AdelineResplendentCathar());
+        addCreatureReady(player2, new NoviceOccultist());
+        Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfZendikar());
+        battle.setProtectorPlayerId(player2.getId());
+        battle.setCounterCount(CounterType.DEFENSE, 3);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        Permanent token = findPermanent(player1, "Human");
+        assertThat(token.isAttacking()).isTrue();
+        assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Adeline's power counts creatures you control while she is in your hand, without counting herself")
+    void powerIsDefinedInHand() {
+        AdelineResplendentCathar adeline = new AdelineResplendentCathar();
+        harness.setHand(player1, List.of(adeline));
+        harness.addToBattlefield(player1, new NoviceOccultist());
+        harness.addToBattlefield(player1, new NoviceOccultist());
+        harness.addToBattlefield(player2, new NoviceOccultist());
+
+        assertThat(gqs.getEffectiveCardPower(gd, adeline)).isEqualTo(2);
     }
 
     @Test
