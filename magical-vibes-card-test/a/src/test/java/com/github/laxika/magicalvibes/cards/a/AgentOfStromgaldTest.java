@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GuerrillaTactics;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -7,10 +8,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(AgentOfStromgald.class)
+@CardUsed({AgentOfStromgald.class, GuerrillaTactics.class})
 class AgentOfStromgaldTest extends BaseCardTest {
 
     @Test
@@ -76,6 +79,23 @@ class AgentOfStromgaldTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         assertThat(agent.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Activating with a spell on the stack adds the mana at once and leaves the spell waiting")
+    void activatesWithSpellOnStack() {
+        harness.addToBattlefield(player1, new AgentOfStromgald());
+        harness.setHand(player1, List.of(new GuerrillaTactics()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isInstanceOf(GuerrillaTactics.class);
+        harness.assertLife(player2, 20);
     }
 
     @Test
