@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.h.HandOfHonor;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -90,5 +91,40 @@ class AdamaroFirstToDesireTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(adamaro);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(adamaro.getCard());
+    }
+
+    @Test
+    @DisplayName("A +1/+1 counter adds to the hand-size value and keeps it alive when the opponent's hand is empty")
+    void plusOneCounterAddsToHandSizeValue() {
+        harness.setHand(player2, List.of(new HandOfHonor(), new HandOfHonor()));
+        Permanent adamaro = harness.addToBattlefieldAndReturn(player1, new AdamaroFirstToDesire());
+        adamaro.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        assertThat(gqs.getEffectivePower(gd, adamaro)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, adamaro)).isEqualTo(3);
+
+        harness.setHand(player2, List.of());
+        harness.runStateBasedActions();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(adamaro);
+        assertThat(gqs.getEffectivePower(gd, adamaro)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, adamaro)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Power and toughness follow the opponent's hand while the card is in its owner's graveyard")
+    void hasHandSizeValueInGraveyard() {
+        AdamaroFirstToDesire adamaro = new AdamaroFirstToDesire();
+        harness.setGraveyard(player1, List.of(adamaro));
+        harness.setHand(player1, List.of(new HandOfHonor()));
+        harness.setHand(player2, List.of(new HandOfHonor(), new HandOfHonor(), new HandOfHonor()));
+
+        assertThat(gqs.getEffectiveCardPower(gd, adamaro)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardToughness(gd, adamaro)).isEqualTo(3);
+
+        harness.setHand(player2, List.of());
+
+        assertThat(gqs.getEffectiveCardPower(gd, adamaro)).isZero();
+        assertThat(gqs.getEffectiveCardToughness(gd, adamaro)).isZero();
     }
 }
