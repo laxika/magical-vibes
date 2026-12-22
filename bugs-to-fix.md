@@ -11414,3 +11414,33 @@ fix this.
 
 The failing test is ArchonOfValorsReachTest, "Enters without a type choice while Humility removes its abilities". It was
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 423. Changing the text of a permanent with an "as long as you control a [land type]" condition, such as Arctic Aven, doesn't change which land the condition looks for
+
+**Found:** 2026-12-22, card review of M13 42 (Arctic Aven).
+
+Arctic Aven (M13 42) says "This creature gets +1/+1 as long as you control a Plains." Magical Hack (4ED 83) says "Change
+the text of target spell or permanent by replacing all instances of one basic land type with another." A text-changing
+effect can apply to the words of an object's rules text (CR 612.1), and it changes a land type word used as a land type
+(CR 612.2). If Magical Hack changes Plains to Island on Arctic Aven, it must get +1/+1 as long as its controller
+controls an Island, and a Plains must no longer count.
+
+The engine keeps looking for a Plains. The card is a ConditionalEffect with a ControlsPermanent condition filtered by
+PermanentHasSubtypePredicate(PLAINS). GameQueryService passes the permanent's own static effects through
+TextChangeTransformer.transform, and the ConditionalEffect case there does rewrite its condition. However, the private
+TextChangeTransformer.apply(Condition, Substitution) has cases for ControlsPermanentCount and
+ActivePlayerControlsPermanent but none for ControlsPermanent, so the condition reaches the default branch and is
+returned unchanged. Other cards whose ability uses ControlsPermanent with a basic land type have the same gap, for
+example Kird Ape, Wild Nacatl and Sedge Troll.
+
+The likely fix is a ControlsPermanent case in TextChangeTransformer.apply(Condition, Substitution) that rewrites the
+filter with the existing apply(PermanentPredicate, Substitution) and returns the same instance when nothing changes. The
+other conditions that hold a permanent filter, such as ControlsAnotherPermanent, OpponentControlsPermanent,
+AnyPlayerControlsPermanent and DefendingPlayerControlsPermanent, have no case there either and should be handled at the
+same time. This is related to the entries about Aether Shockwave, Airborne Aid and An-Havva Constable, but those concern
+effects and amounts that the transformer doesn't handle, not conditions.
+
+The failing test is in ArcticAvenTest: "Changing Plains to Island in its text makes the boost depend on controlling an
+Island". It was not run during the review; the defect was confirmed by reading the code.
