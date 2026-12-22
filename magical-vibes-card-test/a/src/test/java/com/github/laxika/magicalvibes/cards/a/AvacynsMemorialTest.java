@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KondasBanner;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSingularity;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,7 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvacynsMemorial.class, AdelizTheCinderWind.class, GrizzlyBears.class, KondasBanner.class})
+@CardUsed({AvacynsMemorial.class, AdelizTheCinderWind.class, GrizzlyBears.class, KondasBanner.class,
+        LeylineOfSingularity.class, PlanarCleansing.class})
 class AvacynsMemorialTest extends BaseCardTest {
 
     @Test
@@ -54,6 +57,39 @@ class AvacynsMemorialTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, adeliz, Keyword.INDESTRUCTIBLE)).isFalse();
     }
+
+    @Test
+    @DisplayName("Memorial and your other legendary permanents survive a destroy-all effect that destroys everything else")
+    void legendaryPermanentsSurviveMassDestruction() {
+        harness.addToBattlefield(player1, new AvacynsMemorial());
+        harness.addToBattlefield(player1, new KondasBanner());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new AdelizTheCinderWind());
+
+        harness.castFromHand(player1, new PlanarCleansing(), "{3}{W}{W}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Avacyn's Memorial");
+        harness.assertOnBattlefield(player1, "Konda's Banner");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Adeliz, the Cinder Wind");
+    }
+
+    @Test
+    @DisplayName("A permanent made legendary by a later effect has indestructible only while it is legendary")
+    void protectsPermanentsMadeLegendaryByAnotherEffect() {
+        harness.addToBattlefield(player1, new AvacynsMemorial());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isFalse();
+
+        Permanent leyline = harness.addToBattlefieldAndReturn(player2, new LeylineOfSingularity());
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, leyline, Keyword.INDESTRUCTIBLE)).isFalse();
+
+        harness.sacrifice(leyline);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
     @Test
     @DisplayName("Legendary permanents entering after Memorial gain indestructible")
     void protectsLegendaryPermanentsEnteringLater() {
