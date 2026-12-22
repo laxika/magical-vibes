@@ -11888,3 +11888,28 @@ each source's total noncombat damage instead of in this method would also remove
 
 The failing test is ArmadilloCloakTest, "Noncombat damage to a planeswalker that is also a creature is counted only
 once". It was added from reading the code and has not been run.
+
+---
+
+## 440. Armed and Armored and Beatrix, Loyal General can't attach an artifact that became an Equipment through an effect, such as Bludgeon Brawl's
+
+**Found:** 2026-12-22, card review of NEC 80 (Armed and Armored).
+
+Armed and Armored (NEC 80, KHM 379) says "Choose a Dwarf you control. Attach any number of Equipment you control to it."
+Effects that change an object's subtype apply in layer 4 (CR 613.1d), so a noncreature artifact that Bludgeon Brawl
+makes an Equipment, or a Blood token that Arterial Alchemy makes one, is an Equipment its controller may attach this
+way.
+
+The engine never offers such an artifact.
+AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler.controlledEquipmentIds first tests
+GameQueryService.permanentHasSubtype(equipment, CardSubtype.EQUIPMENT), a static method that reads only the subtypes on
+the card (or the last known ones) and misses a granted Equipment subtype. If the player controls no printed Equipment,
+no choice is made at all and nothing is attached. Beatrix, Loyal General uses the same handler and is affected in the
+same way.
+
+The likely fix is to remove that test. EquipSupport.canAttachEquipment, called right after it, already requires the
+Equipment subtype through GameQueryService.hasEffectiveSubtype, which includes granted subtypes.
+EquipSupport.attachEquipment makes the same check, so the attachment itself needs no change.
+
+The failing test is ArmedAndArmoredTest, "Can attach an artifact that Bludgeon Brawl made an Equipment". It was not run
+during the review; the defect was confirmed by reading the code.
