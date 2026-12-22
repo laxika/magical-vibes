@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.p.PutridImp;
 import com.github.laxika.magicalvibes.cards.u.Unhinge;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +19,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArrogantWurm.class, Unhinge.class, AvenTrooper.class})
+@CardUsed({ArrogantWurm.class, Unhinge.class, AvenTrooper.class, PutridImp.class, GrandAbolisher.class})
 class ArrogantWurmTest extends BaseCardTest {
 
     private ArrogantWurm discardViaUnhinge() {
@@ -139,6 +141,63 @@ class ArrogantWurmTest extends BaseCardTest {
         harness.assertLife(player2, 17);
         harness.assertNotOnBattlefield(player2, "Aven Trooper");
         harness.assertOnBattlefield(player1, "Arrogant Wurm");
+    }
+
+    @Test
+    @DisplayName("Madness casts Arrogant Wurm as a spell on the opponent's turn before it enters")
+    void madnessUsesTheStackOnOpponentsTurn() {
+        ArrogantWurm wurm = discardViaUnhinge();
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .noneMatch(card -> card.getId().equals(wurm.getId()));
+        harness.assertNotOnBattlefield(player1, "Arrogant Wurm");
+
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Arrogant Wurm");
+    }
+
+    @Test
+    @DisplayName("Declining an affordable madness cast spends no mana")
+    void decliningAffordableMadnessSpendsNoMana() {
+        discardViaUnhinge();
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertInGraveyard(player1, "Arrogant Wurm");
+        harness.assertNotOnBattlefield(player1, "Arrogant Wurm");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({PutridImp.class})
+    @DisplayName("Discarded to pay a cost, Arrogant Wurm is cast and enters before the ability it paid for resolves")
+    void discardedAsCostEntersBeforeThePaidAbilityResolves() {
+        Permanent imp = addCreatureReady(player1, new PutridImp());
+        harness.setHand(player1, List.of(new ArrogantWurm()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Arrogant Wurm");
+        assertThat(gqs.hasKeyword(gd, imp, Keyword.FLYING)).isFalse();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, imp, Keyword.FLYING)).isTrue();
     }
 
     @Test
