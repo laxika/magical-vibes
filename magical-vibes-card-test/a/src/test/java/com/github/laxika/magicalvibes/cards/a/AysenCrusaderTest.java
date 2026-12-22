@@ -64,6 +64,29 @@ class AysenCrusaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts a creature another effect has made a Warrior")
+    void countsCreatureThatBecameWarrior() {
+        Permanent crusader = addCreatureReady(player1, new AysenCrusader());
+        Permanent folk = addCreatureReady(player1, new FolkOfAnHavva());
+        PermanentGrants.subtype(gd, folk, CardSubtype.WARRIOR);
+
+        assertThat(gqs.getEffectivePower(gd, crusader)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, crusader)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Without its ability it is 2/2, however many Soldiers and Warriors you control")
+    void losingItsAbilityStopsCounting() {
+        Permanent crusader = addCreatureReady(player1, new AysenCrusader());
+        addCreatureReady(player1, new BeastWalkers());
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, crusader);
+
+        assertThat(gqs.getEffectivePower(gd, crusader)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, crusader)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A permanent that is both a Soldier and a Warrior is counted only once")
     void countsDualSubtypePermanentOnce() {
         Permanent crusader = addCreatureReady(player1, new AysenCrusader());
         addCreatureReady(player1, new GuanYuSaintedWarrior());
@@ -72,6 +95,7 @@ class AysenCrusaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It shrinks when a Soldier you control leaves the battlefield")
     void updatesWhenMatchingPermanentLeaves() {
         Permanent crusader = addCreatureReady(player1, new AysenCrusader());
         Permanent soldier = addCreatureReady(player1, new BeastWalkers());
@@ -83,6 +107,7 @@ class AysenCrusaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It counts itself once when it becomes both a Soldier and a Warrior")
     void countsItselfOnceWhenItGainsBothRelevantTypes() {
         Permanent crusader = addCreatureReady(player1, new AysenCrusader());
         PermanentGrants.subtype(gd, crusader, CardSubtype.SOLDIER); PermanentGrants.subtype(gd, crusader, CardSubtype.WARRIOR);
@@ -92,6 +117,7 @@ class AysenCrusaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("In hand, its power and toughness count its owner's Soldiers and Warriors")
     void characteristicDefiningAbilityWorksInHand() {
         AysenCrusader crusader = new AysenCrusader();
         harness.setHand(player1, List.of(crusader));
@@ -103,6 +129,7 @@ class AysenCrusaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("In the graveyard, its power and toughness count its owner's Soldiers and Warriors")
     void characteristicDefiningAbilityWorksInGraveyard() {
         AysenCrusader crusader = new AysenCrusader();
         harness.setGraveyard(player1, List.of(crusader));
