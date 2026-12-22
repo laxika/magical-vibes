@@ -4,9 +4,13 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.d.DihadaBinderOfWills;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.OtrimiTheEverPlayful;
 import com.github.laxika.magicalvibes.cards.z.ZurgoStormrender;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,10 +19,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AinokStrikeLeader.class, GrizzlyBears.class, ZurgoStormrender.class})
+@CardUsed({AinokStrikeLeader.class, GrizzlyBears.class, ZurgoStormrender.class, OtrimiTheEverPlayful.class,
+        DihadaBinderOfWills.class, QueenAllenalOfRuadach.class, ParallelLives.class})
 class AinokStrikeLeaderTest extends BaseCardTest {
 
     @org.junit.jupiter.api.BeforeEach
@@ -112,18 +118,73 @@ class AinokStrikeLeaderTest extends BaseCardTest {
         addCreatureReady(player1, new AinokStrikeLeader());
         Permanent commander = addCreatureReady(player2, new ZurgoStormrender());
         gd.makeCommander(player2.getId(), commander.getCard());
-        harness.inMutationScope(() -> com.github.laxika.magicalvibes.testutil.GameTestEngineContext.get()
-                .getBean(com.github.laxika.magicalvibes.service.battlefield.CreatureControlService.class)
-                .applyControlEffect(gd, player1.getId(), commander,
-                        new com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect(
-                                com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT),
-                        com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, null, "Test setup"));
-        commander.setSummoningSick(false);
+        setOwnerAndController(commander, player2, player1);
 
         declareAttackers(List.of(1));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Goblin")).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AinokStrikeLeader.class, GrizzlyBears.class, OtrimiTheEverPlayful.class})
+    @DisplayName("Attacking with a creature your commander mutated onto creates a Goblin")
+    void mergedCommanderAttackCreatesGoblin() {
+        addCreatureReady(player1, new AinokStrikeLeader());
+        Permanent host = addCreatureReady(player1, new GrizzlyBears());
+        OtrimiTheEverPlayful commander = new OtrimiTheEverPlayful();
+        gd.makeCommander(player1.getId(), commander);
+        harness.setHand(player1, List.of(commander));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castWithAlternateCost(player1, 0, host.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "TOP");
+        assertThat(host.getCard().getName()).isEqualTo("Otrimi, the Ever-Playful");
+
+        declareAttackers(List.of(1));
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Goblin")).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({AinokStrikeLeader.class, DihadaBinderOfWills.class})
+    @DisplayName("The Goblin attacks the opponent even if the leader attacks a planeswalker")
+    void goblinAttacksPlayerWhenLeaderAttacksPlaneswalker() {
+        addCreatureReady(player1, new AinokStrikeLeader());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new DihadaBinderOfWills());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId()));
+        resolveAllTriggers();
+
+        Permanent goblin = findPermanent(player1, "Goblin");
+        assertThat(goblin.isAttacking()).isTrue();
+        assertThat(goblin.getAttackTarget()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @CardUsed({AinokStrikeLeader.class})
+    @DisplayName("Sacrificing the leader does not grant indestructible to an opponent's creature tokens")
+    void sacrificeDoesNotProtectOpponentsTokens() {
+        addCreatureReady(player1, new AinokStrikeLeader());
+        addCreatureReady(player2, new AinokStrikeLeader());
+        declareAttackers(player2, List.of(0));
+        resolveAllTriggers();
+        Permanent goblin = findPermanent(player2, "Goblin");
+
+        harness.activateAbility(player1, 0, null, null);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ainok Strike Leader");
+        assertThat(gqs.hasKeyword(gd, goblin, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 
     @Test
