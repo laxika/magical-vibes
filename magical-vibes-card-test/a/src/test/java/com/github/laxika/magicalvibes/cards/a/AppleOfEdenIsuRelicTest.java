@@ -5,10 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.r.RingsOfBrighthearth;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AppleOfEdenIsuRelic.class, Forest.class, GrizzlyBears.class, Island.class})
+@CardUsed({AppleOfEdenIsuRelic.class, Forest.class, GrizzlyBears.class, Island.class, RingsOfBrighthearth.class})
 class AppleOfEdenIsuRelicTest extends BaseCardTest {
 
     @Test
@@ -216,6 +218,73 @@ class AppleOfEdenIsuRelicTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(exiled);
+    }
+
+    @Test
+    @DisplayName("Apple's controller may look at the cards exiled face down")
+    void controllerMayLookAtTheExiledCards() {
+        Permanent apple = addApple();
+        GrizzlyBears spell = new GrizzlyBears();
+        Forest land = new Forest();
+        harness.setHand(player2, ownedBy(player2, spell, land));
+
+        activateApple(apple);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyInAnyOrder(spell, land);
+        assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, spell.getId(), player1.getId())).isTrue();
+        assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, land.getId(), player1.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("A cast card stays on the battlefield when the other exiled cards return at the end step")
+    void castCardIsNotReturnedAtEndStep() {
+        Permanent apple = addApple();
+        GrizzlyBears spell = new GrizzlyBears();
+        Forest land = new Forest();
+        Island drawn = new Island();
+        harness.setHand(player2, ownedBy(player2, spell, land));
+        harness.setLibrary(player2, List.of(drawn, new Island(), new Island()));
+
+        activateApple(apple);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castFromExile(player1, spell.getId());
+        resolveAllTriggers();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == spell);
+        assertThat(gd.playerHands.get(player2.getId())).contains(drawn, land).doesNotContain(spell);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AppleOfEdenIsuRelic.class, RingsOfBrighthearth.class, GrizzlyBears.class, Island.class})
+    @DisplayName("When the ability is copied, casting a card the copy exiled makes its owner draw only one card")
+    void castingCardExiledByCopyDrawsOnce() {
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        Permanent apple = addApple();
+        GrizzlyBears spell = new GrizzlyBears();
+        Island drawn = new Island();
+        harness.setHand(player2, ownedBy(player2, spell));
+        harness.setLibrary(player2, List.of(drawn, new Island(), new Island()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        // Rings' trigger resolves first; the copy keeps its target.
+        activateApple(apple);
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+        // The copy exiles the hand, then the original finds it empty.
+        resolveAllTriggers();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(spell);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castFromExile(player1, spell.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(drawn);
     }
 
     private Permanent addApple() {
