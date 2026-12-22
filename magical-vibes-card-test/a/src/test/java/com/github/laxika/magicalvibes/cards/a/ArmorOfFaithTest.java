@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.CrownOfTheAges;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmorOfFaith.class, GrizzlyBears.class, FountainOfYouth.class, Disenchant.class})
+@CardUsed({ArmorOfFaith.class, CrownOfTheAges.class, GrizzlyBears.class, FountainOfYouth.class, Disenchant.class})
 class ArmorOfFaithTest extends BaseCardTest {
 
     @Test
@@ -178,6 +179,45 @@ class ArmorOfFaithTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Armor of Faith");
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Resolving the Aura spell attaches it to the target creature and boosts it")
+    void resolvingAttachesAndBoosts() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ArmorOfFaith()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Armor of Faith");
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("An activation boosts the creature the Aura enchants as the ability resolves")
+    void activationBoostsNewHostAfterAuraMoves() {
+        Permanent oldHost = addCreatureReady(player1, new GrizzlyBears());
+        Permanent newHost = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent armor = addArmorAttachedTo(player1, oldHost);
+        harness.addToBattlefield(player1, new CrownOfTheAges());
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateAbility(player1, 3, null, null);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 4, null, armor.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, newHost.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, oldHost)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, oldHost)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, newHost)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, newHost)).isEqualTo(4);
     }
 
     private Permanent addArmorAttachedTo(Player controller, Permanent creature) {
