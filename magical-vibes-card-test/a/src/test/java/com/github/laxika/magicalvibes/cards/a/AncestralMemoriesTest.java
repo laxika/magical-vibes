@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.u.UnderworldDreams;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AncestralMemories.class, Island.class})
+@CardUsed({AncestralMemories.class, Island.class, UnderworldDreams.class})
 class AncestralMemoriesTest extends BaseCardTest {
 
     @Test
@@ -210,6 +211,22 @@ class AncestralMemoriesTest extends BaseCardTest {
                 .containsExactlyInAnyOrderElementsOf(expectedGraveyard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(eighth);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Putting the chosen cards into hand is not drawing them")
+    void puttingCardsIntoHandIsNotDrawing() {
+        harness.addToBattlefield(player2, new UnderworldDreams());
+        List<Card> cards = sevenCards();
+        setupTopCards(cards);
+
+        harness.castFromHand(player1, new AncestralMemories(), "{2}{U}{U}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(cards.get(0).getId(), cards.get(1).getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(cards.get(0), cards.get(1));
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
     }
 
     private List<Card> sevenCards() {
