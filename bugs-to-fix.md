@@ -7911,3 +7911,132 @@ false, as DealDividedDamageEffectHandler.dealToAssignments already does for both
 
 The failing test is AngelOfSalvationTest, "A targeted opponent who gains hexproof in response gets no prevention while
 the other target still does". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 298. Angel of Serenity's leaves-the-battlefield ability doesn't trigger when it leaves before its enters ability has exiled anything
+
+**Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).
+
+Angel of Serenity (RTR 1) has a separate ability, "When this creature leaves the battlefield, return the exiled cards to
+their owners' hands." Leaves-the-battlefield abilities trigger whenever the permanent moves from the battlefield to
+another zone (CR 603.6c). The official ruling of 2012-10-01 says that if the Angel leaves before its enters ability has
+resolved, its leaves-the-battlefield ability triggers and does nothing, and the enters ability then exiles the targets
+indefinitely.
+
+The engine puts no leaves ability on the stack. PermanentRemovalService.handleExileReturnOnLeave returns early when
+there are no pending returns, unless one of the flags hasLeavesTriggerExile, hasLeavesTriggerHandExile or
+hasLeavesTriggerExileAll is set. Those flags recognize the effects of Fiend Hunter, Tidehollow Sculler and similar
+cards, but not ExileTargetCreaturesUntilSourceLeavesEffect, which the method only considers further down, after the
+early return. The same happens when the Angel's controller chose no targets or declined the exile. Savior of Ollenbock
+and Aurelia's Vindicator use the same effect.
+
+The likely fix is to let ExileTargetCreaturesUntilSourceLeavesEffect also prevent the early return, looking for it among
+the enters, trains and turned-face-up abilities that the later returnsThroughLeavesTrigger check already reads.
+
+The failing test is AngelOfSerenityTest, "Leaves trigger goes on the stack and returns nothing when the Angel leaves
+before its enters ability resolves". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 299. Angel of Serenity exiles its targets one after another and rechecks each after the earlier ones have left, so a creature animated by another target isn't exiled
+
+**Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).
+
+Angel of Serenity (RTR 1) exiles up to three other target creatures and/or creature cards. The legality of the targets
+is checked as the ability starts to resolve (CR 608.2b), and an action taken on multiple objects is in most cases
+processed simultaneously (CR 608.2f). If the Angel targets Awakener Druid and the Forest that the Druid animated, both
+are creatures as the ability resolves, so both must be exiled.
+
+The engine leaves the Forest on the battlefield when the Druid was chosen first.
+ExileTargetCreaturesUntilSourceLeavesEffectHandler.resolve loops over the chosen ids and, for each one, checks
+GameQueryService.isCreature and targetability and then exiles it at once with
+PermanentRemovalService.removePermanentToExile. Exiling the Druid ends its "for as long as this creature remains on the
+battlefield" animation, so the Forest is no longer a creature when its turn comes and is skipped. No snapshot of the
+departing group is taken either, so characteristics and abilities recorded for the later departures are also read after
+the earlier permanents have gone. This resembles entry 110, but is in a different handler and changes which targets are
+affected at all.
+
+The likely fix is to determine all legal targets first and then exile the permanents inside
+PermanentRemovalService.removeTogether, without checking them again in between. Savior of Ollenbock and Aurelia's
+Vindicator share the handler; Aurelia's Vindicator can also have several targets.
+
+The failing test is AngelOfSerenityTest, "A Forest animated by Awakener Druid is exiled together with the Druid". It was
+not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 300. Angel of Serenity still exiles a targeted graveyard card that can no longer be targeted when another of its targets is legal
+
+**Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).
+
+Angel of Serenity (RTR 1) targets creatures on the battlefield and creature cards in graveyards. Ground Seal says "Cards
+in graveyards can't be the targets of spells or abilities." As the ability resolves, its targets are checked again, and
+an illegal target isn't affected by it (CR 608.2b). If Ground Seal enters after the Angel's ability has targeted a
+creature and a creature card in a graveyard, only the creature may be exiled.
+
+The engine exiles both. TargetLegalityService.isTargetCardLegalOnResolution does check
+GameQueryService.canGraveyardCardsBeTargeted, but for an ability whose targets are all in targetCardIds its result is
+only used to decide whether every target is illegal. The illegal ids aren't removed or marked.
+ExileTargetCreaturesUntilSourceLeavesEffectHandler.resolve then checks for a graveyard target only that the card is
+still in the graveyard with the same entry version, and exiles it. For battlefield targets the handler does repeat the
+targetability check. Entry 217 describes a similar result for spells with declared graveyard target groups, but that is
+a different branch of the resolution check, and fixing it would not change this handler.
+
+The likely fix is to skip graveyard targets in the handler when canGraveyardCardsBeTargeted returns false, or to have
+the resolution check mask illegal targetCardIds for every handler. Savior of Ollenbock and Aurelia's Vindicator share
+the handler; Aurelia's Vindicator can also have several targets.
+
+The failing test is AngelOfSerenityTest, "A graveyard target isn't exiled once cards in graveyards can't be targeted,
+while a creature target still is". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 301. Angel of Serenity returns no card of a melded creature it exiled and only one card of a mutated creature
+
+**Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).
+
+Angel of Serenity (RTR 1) returns the cards it exiled to their owners' hands when it leaves the battlefield. If an
+effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds both cards and
+takes the same actions on each of them (CR 713.8c). The same is true of all the objects a merged permanent becomes (CR
+731.3c). When the Angel has exiled Brisela, Voice of Nightmares and then leaves, both Gisela, the Broken Blade and
+Bruna, the Fading Light must return to their owner's hand.
+
+The engine returns neither. ExileTargetCreaturesUntilSourceLeavesEffectHandler.exileFromBattlefield registers a single
+PendingExileReturn for Permanent.getOriginalCard. For a melded permanent that is the meld result card, which is never
+put into exile, because PermanentRemovalService.removePermanentToExile exiles the cards from
+Permanent.cardsLeavingBattlefield. When the Angel leaves, PendingExileReturns.exiledNow doesn't find the meld result in
+exile, so the ability has nothing to return. For a creature merged by mutate, only the component that is the original
+card is registered. Entry 210 describes the same mistake in ExileAllPermanentsUntilSourceLeavesEffectHandler; this is a
+separate handler that needs its own change. It is also used by Savior of Ollenbock and Aurelia's Vindicator.
+
+The likely fix is to read cardsLeavingBattlefield before the removal and to register one PendingExileReturn for each of
+those cards that isn't a token, as ExileTargetPermanentUntilSourceLeavesEffectHandler already does.
+
+The failing test is AngelOfSerenityTest, "Both cards of an exiled melded creature return to hand when the Angel leaves".
+It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 302. Cards exiled by Angel of Serenity's enters ability while the Angel is phased out never return when it later leaves the battlefield
+
+**Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).
+
+Angel of Serenity (RTR 1) returns the cards exiled by its enters ability when it leaves the battlefield. The two
+abilities are linked, and the second refers to the cards exiled as a result of the first (CR 607.2a). Phasing out
+doesn't cause a permanent to change zones, and effects that check its history don't treat phasing as leaving the
+battlefield (CR 702.26d). If the Angel phases out in response to its enters ability, for example to Slip Out the Back,
+the targets are exiled, and they must return to their owners' hands when the Angel has phased in again and later leaves.
+
+The engine keeps them in exile for the rest of the game. ExileTargetCreaturesUntilSourceLeavesEffectHandler.resolve
+looks for the source with GameQueryService.findPermanentById, which only searches playerBattlefields, while phased-out
+permanents are kept in GameData.phasedOutPermanents. The lookup returns null, the handler treats the Angel as having
+left, and it exiles the cards without registering any PendingExileReturn. Entry 183 describes the same lookup in
+ExileTargetPermanentUntilSourceLeavesEffectHandler, where the result is that nothing is exiled; this handler has its own
+copy of the check and the opposite symptom. Savior of Ollenbock and Aurelia's Vindicator share it.
+
+The likely fix is to look for the source in phasedOutPermanents as well and to register the returns under its permanent
+id, which doesn't change when it phases in. A helper shared with the handlers in entry 183 would keep them consistent.
+
+The failing test is AngelOfSerenityTest, "Cards exiled while the Angel is phased out return to hand when it later leaves
+the battlefield". It was not run during the review; the defect was confirmed by reading the code.
