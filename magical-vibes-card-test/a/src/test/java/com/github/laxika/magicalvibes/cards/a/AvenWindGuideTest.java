@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.Colossapede;
+import com.github.laxika.magicalvibes.cards.g.GravitySphere;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvenWindGuide.class, Colossapede.class})
+@CardUsed({AvenWindGuide.class, Colossapede.class, GravitySphere.class})
 class AvenWindGuideTest extends BaseCardTest {
 
     private static Card createCreature(String name, CardColor color) {
@@ -159,6 +160,33 @@ class AvenWindGuideTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, insect, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, insect, Keyword.VIGILANCE)).isTrue();
         assertThat(gqs.hasKeyword(gd, guide, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, guide, Keyword.VIGILANCE)).isTrue();
+    }
+
+    @Test
+    @CardUsed({AvenWindGuide.class, GravitySphere.class})
+    @DisplayName("Embalmed Wind Guide grants flying to itself after an older effect removed flying")
+    void embalmedGuideGrantsFlyingToItself() {
+        harness.enterBattlefieldAndReturn(player1, new GravitySphere());
+        setUpEmbalm();
+
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+
+        // The token's grant is newer than Gravity Sphere's removal, so it applies last (CR 613.7).
+        Permanent guide = findPermanent(player1, "Aven Wind Guide");
+        assertThat(guide.getCard().isToken()).isTrue();
+        assertThat(gqs.hasKeyword(gd, guide, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @CardUsed({AvenWindGuide.class, GravitySphere.class})
+    @DisplayName("Nontoken Wind Guide does not regain flying after an older effect removed flying")
+    void nontokenGuideDoesNotGrantFlyingToItself() {
+        harness.enterBattlefieldAndReturn(player1, new GravitySphere());
+        Permanent guide = harness.enterBattlefieldAndReturn(player1, new AvenWindGuide());
+
+        assertThat(gqs.hasKeyword(gd, guide, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, guide, Keyword.VIGILANCE)).isTrue();
     }
 
