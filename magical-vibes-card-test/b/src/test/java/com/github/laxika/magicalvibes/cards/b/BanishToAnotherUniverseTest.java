@@ -212,6 +212,44 @@ class BanishToAnotherUniverseTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
     }
 
+    @Test
+    @DisplayName("Can be cast and stays on the battlefield when no opponent controls a nonland permanent")
+    void canBeCastWithoutLegalTarget() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new Forest());
+        setUpCast();
+
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertOnBattlefield(player1, "Banish to Another Universe");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player2, "Forest");
+    }
+
+    @Test
+    @DisplayName("A permanent an opponent controls but does not own is exiled and returns under its owner's control")
+    void stolenPermanentReturnsUnderOwnersControl() {
+        UUID stolenId = harness.addToBattlefieldAndReturn(player2, new SolRing()).getId();
+        gd.stolenCreatures.put(stolenId, player1.getId());
+        castAndResolve(stolenId);
+
+        harness.assertNotOnBattlefield(player2, "Sol Ring");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(c -> c.getName().equals("Sol Ring"));
+
+        harness.setHand(player2, List.of(new Naturalize()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0,
+                harness.getPermanentId(player1, "Banish to Another Universe"));
+
+        harness.assertOnBattlefield(player1, "Sol Ring");
+        harness.assertNotOnBattlefield(player2, "Sol Ring");
+    }
+
     private void setUpCast() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
