@@ -13670,3 +13670,36 @@ replacement of Ashiok, Wicked Manipulator, which are documented separately.
 
 The failing test is AshnodsCylixTest, "The rest are exiled at the same time, triggering a "one or more cards" ability
 once". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 504. "Whenever you activate an ability of an artifact" doesn't trigger when the source was an artifact only because of an effect and was sacrificed to pay for the ability
+
+**Found:** 2026-12-22, card review of BRC 4 (Ashnod the Uncaring).
+
+Ashnod the Uncaring (BRC 4) says "Whenever you activate an ability of an artifact or creature that isn't a mana ability,
+if one or more permanents were sacrificed to activate it, you may copy that ability." The ability triggers once the
+costs are paid (CR 602.2b, 601.2i). If the source has been sacrificed for its own ability by then, its last known
+information is used (CR 608.2h, 113.7a). When Liquimetal Coating has made Seal of Fire an artifact and the Seal is then
+sacrificed for its own ability, that was an ability of an artifact, so Ashnod must trigger.
+
+The engine doesn't trigger it. ActivatedAbilityExecutionService pays the sacrifice first and then passes the departed
+permanent to SpellEvents.activated. SpellTriggers.activationTriggers judges the trigger's source filter with
+PredicateEvaluationService.matchesPermanentPredicate, which calls GameQueryService.isArtifact. That method reads the
+printed card types and the types granted by the static bonus. GameQueryService.assembleStaticBonusUnguarded does go
+through the departed permanent's ended effects in GameData.departedPermanentEffects, but for a card type grant it only
+replays the contribution the layer 4 pass recorded, and LayerSystemService records contributions only for permanents on
+the battlefield. The granted artifact type is therefore missing. A type granted by a static ability, such as Encroaching
+Mycosynth's, is lost in the same way. The creature half of the filter is less affected, because
+GameQueryService.isCreature has separate fallbacks for a departed permanent that was animated.
+
+Other activation triggers that filter on an artifact source, such as Kurkesh, Onakke Ancient's, use the same path. The
+activation already records whether its source was an artifact before the costs were paid (the artifactSource value of
+SpellEvents.Activation), but the source filter doesn't read it.
+
+The likely fix is to judge the source filter of a departed permanent by the card types it had just before the costs were
+paid. This could be done with the effective card that PermanentRemovalService stores as the last known card of the
+departure snapshot, or by evaluating the filter against characteristics captured before payment.
+
+The failing test is AshnodTheUncaringTest, "Sacrificing an enchantment that an effect made an artifact for its own
+ability triggers Ashnod". It was written from reading the code and had not been run when this was reported.
