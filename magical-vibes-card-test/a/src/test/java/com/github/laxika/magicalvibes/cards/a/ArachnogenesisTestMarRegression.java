@@ -61,6 +61,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates no tokens without attackers but still prevents combat damage")
     void createsNoTokensWithoutAttackersButStillPreventsDamage() {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         castArachnogenesis(player1);
@@ -69,6 +70,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attacking player gets no tokens for their own attackers")
     void attackingPlayerDoesNotCountTheirOwnAttackers() {
         addAttacker(new GrizzlyBears());
         castArachnogenesis(player2);
@@ -78,6 +80,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blocking Spider tokens deal combat damage while non-Spider blockers don't")
     void spiderTokensDealDamageWhileNonSpiderBlockersDoNot() {
         Permanent attackingSpider = addAttacker(new GiantSpider());
         Permanent attackingBear = addAttacker(new GrizzlyBears());
@@ -101,6 +104,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A later prevention effect with another exemption doesn't replace this one")
     void laterPreventionDoesNotEraseArachnogenesis() {
         Permanent bear = addAttacker(new GrizzlyBears());
         castArachnogenesis(player1);
@@ -113,6 +117,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't replace an earlier prevention effect with another exemption")
     void arachnogenesisDoesNotEraseEarlierPrevention() {
         Permanent bear = addAttacker(new GrizzlyBears());
         addAttacker(new GiantSpider());
@@ -129,6 +134,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates 1/2 Spider tokens with reach")
     void createdTokensHaveReachAndSpecifiedSize() {
         addAttacker(new GrizzlyBears());
         castArachnogenesis(player1);
@@ -140,6 +146,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage prevention ends with the turn")
     void preventionExpiresAfterTheTurn() {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         castArachnogenesis(player1);

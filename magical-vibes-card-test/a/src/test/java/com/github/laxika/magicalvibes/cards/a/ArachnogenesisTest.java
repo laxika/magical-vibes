@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CanopySpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -16,7 +19,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Arachnogenesis.class, GrizzlyBears.class, CanopySpider.class})
+@CardUsed({Arachnogenesis.class, GrizzlyBears.class, CanopySpider.class, JaceBeleren.class, WoodlandChangeling.class})
 class ArachnogenesisTest extends BaseCardTest {
 
     @Test
@@ -57,6 +60,35 @@ class ArachnogenesisTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isLessThan(20);
         assertThat(attacker.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Doesn't count a creature attacking your planeswalker, but still prevents its combat damage")
+    void doesNotCountCreatureAttackingYourPlaneswalker() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player1, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+        addAttacker(player2, player1.getId(), new GrizzlyBears());
+        addAttacker(player2, jace.getId(), new GrizzlyBears());
+
+        castArachnogenesis();
+
+        assertThat(findPermanents(player1, "Spider")).hasSize(1);
+
+        resolveCombat(player2);
+
+        assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Doesn't prevent combat damage from a changeling, which is a Spider")
+    void doesNotPreventCombatDamageFromChangeling() {
+        addAttacker(player2, player1.getId(), new WoodlandChangeling());
+
+        castArachnogenesis();
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
     }
 
     private void castArachnogenesis() {
