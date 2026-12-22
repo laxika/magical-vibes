@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -16,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BaldinCenturyHerdmaster.class, GrizzlyBears.class, FountainOfYouth.class})
+@CardUsed({BaldinCenturyHerdmaster.class, GrizzlyBears.class, FountainOfYouth.class, SwordsToPlowshares.class})
 class BaldinCenturyHerdmasterTest extends BaseCardTest {
 
     @Test
@@ -143,6 +145,86 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         harness.resolveCombatDamage();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(13);
+    }
+
+    @Test
+    @DisplayName("During your turn a creature with greater power still assigns damage equal to its toughness")
+    void usesLowerToughnessInsteadOfPower() {
+        addReadyPermanent(player1, new BaldinCenturyHerdmaster());
+        Permanent attacker = addReadyStats(player1, 5, 1);
+        attacker.setAttacking(true);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player1);
+
+        harness.resolveCombatDamage();
+
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("During your turn an opponent's blocker assigns damage equal to its toughness")
+    void opposingBlockerUsesToughnessDuringYourTurn() {
+        Permanent baldin = addReadyPermanent(player1, new BaldinCenturyHerdmaster());
+        Permanent blocker = addReadyStats(player2, 1, 4);
+        baldin.setAttacking(true);
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(indexOf(player1, baldin));
+
+        beginCombatDamage(player1);
+        harness.passBothPriorities();
+
+        assertThat(baldin.getMarkedDamage()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The boost is fixed on resolution and raises the combat damage Baldin assigns")
+    void boostIsLockedInAndRaisesCombatDamage() {
+        Permanent baldin = addReadyPermanent(player1, new BaldinCenturyHerdmaster());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.setLife(player2, 20);
+
+        declareAttackers(player1, List.of(indexOf(player1, baldin)));
+        harness.handleMultiplePermanentsChosen(player1, List.of(baldin.getId()));
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of());
+        resolveCombat(player1);
+
+        assertThat(PermanentGrants.toughnessBoostOf(gd, baldin)).isEqualTo(3);
+        harness.assertLife(player2, 10);
+    }
+
+    @Test
+    @DisplayName("Another creature attacking without Baldin does not trigger the boost")
+    void otherAttackerDoesNotTriggerBoost() {
+        addReadyPermanent(player1, new BaldinCenturyHerdmaster());
+        Permanent attacker = addReadyPermanent(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+
+        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, attacker)).isZero();
+    }
+
+    @Test
+    @CardUsed({BaldinCenturyHerdmaster.class, GrizzlyBears.class, SwordsToPlowshares.class})
+    @DisplayName("Exiling Baldin in response still boosts the remaining target by the cards left in hand")
+    void exilingBaldinInResponseStillBoostsRemainingTarget() {
+        Permanent baldin = addReadyPermanent(player1, new BaldinCenturyHerdmaster());
+        Permanent remaining = addReadyPermanent(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new SwordsToPlowshares(), new GrizzlyBears()));
+
+        declareAttackers(player1, List.of(indexOf(player1, baldin)));
+        harness.handleMultiplePermanentsChosen(player1, List.of(baldin.getId(), remaining.getId()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, baldin.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(baldin);
+        harness.passBothPriorities();
+
+        assertThat(PermanentGrants.toughnessBoostOf(gd, remaining)).isEqualTo(1);
+        assertThat(PermanentGrants.powerBoostOf(gd, remaining)).isZero();
     }
 
     private Permanent addReadyPermanent(Player player, Card card) {
