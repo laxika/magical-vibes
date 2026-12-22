@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MisthollowGriffin;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvenInterrupter.class, GrizzlyBears.class, ThinkTwice.class})
+@CardUsed({AvenInterrupter.class, GrizzlyBears.class, MisthollowGriffin.class, ThinkTwice.class})
 class AvenInterrupterTest extends BaseCardTest {
 
     private void exileAndPlotOpponentSpell(GrizzlyBears bears) {
@@ -212,6 +214,81 @@ class AvenInterrupterTest extends BaseCardTest {
         harness.castAndResolveFlashback(player1, 0, null);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @DisplayName("Opponents' spells cast from exile for their mana cost cost {2} more")
+    void taxesOpponentExileSpellCastForItsManaCost() {
+        harness.addToBattlefield(player1, new AvenInterrupter());
+        MisthollowGriffin griffin = new MisthollowGriffin();
+        harness.setExile(player2, List.of(griffin));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player2, ManaColor.BLUE, 5);
+
+        assertThatThrownBy(() -> harness.castFromExile(player2, griffin.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(griffin);
+
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.castFromExile(player2, griffin.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Misthollow Griffin");
+    }
+
+    @Test
+    @DisplayName("The controller's exile spells are not taxed")
+    void doesNotTaxControllersExileSpell() {
+        harness.addToBattlefield(player1, new AvenInterrupter());
+        MisthollowGriffin griffin = new MisthollowGriffin();
+        harness.setExile(player1, List.of(griffin));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castFromExile(player1, griffin.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Misthollow Griffin");
+    }
+
+    @Test
+    @DisplayName("A plotted card that may be cast from exile by its own ability can be cast for its mana cost on the turn it became plotted")
+    void plottedCardKeepsItsOwnPermissionToBeCastFromExile() {
+        MisthollowGriffin griffin = new MisthollowGriffin();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(griffin));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.setHand(player1, List.of(new AvenInterrupter()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castCreature(player2, 0);
+        harness.passPriority(player2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, griffin.getId());
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(griffin);
+
+        harness.addMana(player2, ManaColor.BLUE, 6); // {2}{U}{U} and Aven Interrupter's {2}.
+        harness.castNaming(HandAlternativeCost.MANA_COST_ID,
+                () -> harness.castFromExile(player2, griffin.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Misthollow Griffin");
+    }
+
+    @Test
+    @DisplayName("Entering with no spell on the stack exiles nothing and asks for no target")
+    void entersWithNoSpellToTarget() {
+        harness.castFromHand(player1, new AvenInterrupter(), "{1}{W}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Aven Interrupter");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.plottedCardIds).isEmpty();
     }
 
     @Test
