@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DreadStatuary;
 import com.github.laxika.magicalvibes.cards.g.GnarlidPack;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvengerOfZendikar.class, DreadStatuary.class, GnarlidPack.class})
+@CardUsed({AvengerOfZendikar.class, DreadStatuary.class, GnarlidPack.class, WoodlandChangeling.class})
 class AvengerOfZendikarTest extends BaseCardTest {
 
     @Test
@@ -154,6 +155,41 @@ class AvengerOfZendikarTest extends BaseCardTest {
 
         assertThat(findPlants(player1)).singleElement().satisfies(plant ->
                 assertThat(plant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("Landfall triggers for a land put onto the battlefield and also counts nontoken Plant creatures")
+    @CardUsed({AvengerOfZendikar.class, DreadStatuary.class, WoodlandChangeling.class})
+    void landfallTriggersForUnplayedLandAndAffectsNontokenPlants() {
+        harness.addToBattlefield(player1, new DreadStatuary());
+        Permanent changeling = harness.addToBattlefieldAndReturn(player1, new WoodlandChangeling());
+        castAvenger();
+
+        harness.enterLandBattlefieldAndReturn(player1, new DreadStatuary());
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(changeling.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(findPlants(player1)).singleElement().satisfies(plant ->
+                assertThat(plant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("Each land that enters triggers landfall separately and the counters accumulate")
+    void eachLandTriggersLandfall() {
+        harness.addToBattlefield(player1, new DreadStatuary());
+        castAvenger();
+
+        for (int i = 0; i < 2; i++) {
+            harness.enterLandBattlefieldAndReturn(player1, new DreadStatuary());
+            resolveAllTriggers();
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        assertThat(findPlants(player1)).singleElement().satisfies(plant -> {
+            assertThat(gqs.getEffectivePower(gd, plant)).isEqualTo(2);
+            assertThat(gqs.getEffectiveToughness(gd, plant)).isEqualTo(3);
+        });
     }
 
     private void castAvenger() {
