@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -21,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArchenemysCharm.class, ChandraNalaar.class, FountainOfYouth.class, GrizzlyBears.class})
+@CardUsed({ArchenemysCharm.class, ChandraNalaar.class, FountainOfYouth.class, GrizzlyBears.class, GroundSeal.class})
 class ArchenemysCharmTest extends BaseCardTest {
 
     @Nested
@@ -39,6 +40,7 @@ class ArchenemysCharmTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Can exile your own creature, which goes to exile rather than the graveyard")
         void canExileOwnCreatureAndMovesItToExileRatherThanGraveyard() {
             Card creature = new GrizzlyBears();
             Permanent target = harness.addToBattlefieldAndReturn(player1, creature);
@@ -74,11 +76,58 @@ class ArchenemysCharmTest extends BaseCardTest {
     }
 
     @Nested
-    @CardUsed({ArchenemysCharm.class, ChandraNalaar.class, FountainOfYouth.class, GrizzlyBears.class})
+    @CardUsed({ArchenemysCharm.class, ChandraNalaar.class, FountainOfYouth.class, GrizzlyBears.class, GroundSeal.class})
     @DisplayName("Mode 1: Return one or two target creature and/or planeswalker cards")
     class ReturnMode {
 
         @Test
+        @DisplayName("Can't be chosen without a creature or planeswalker card in your own graveyard")
+        void cannotBeChosenWithoutLegalCard() {
+            harness.setGraveyard(player1, List.of(new FountainOfYouth()));
+            harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+            harness.setHand(player1, List.of(new ArchenemysCharm()));
+            addMana();
+
+            assertThatThrownBy(() -> harness.castInstant(player1, 0, 1, null))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.assertInHand(player1, "Archenemy's Charm");
+        }
+
+        @Test
+        @DisplayName("Can't be chosen while cards in graveyards can't be targeted")
+        void cannotBeChosenUnderGroundSeal() {
+            harness.addToBattlefield(player2, new GroundSeal());
+            harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+            harness.setHand(player1, List.of(new ArchenemysCharm()));
+            addMana();
+
+            assertThatThrownBy(() -> harness.castInstant(player1, 0, 1, null))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.assertInHand(player1, "Archenemy's Charm");
+        }
+
+        @Test
+        @DisplayName("Doesn't return a targeted card that left the graveyard and came back before resolution")
+        void doesNotReturnTargetThatLeftAndCameBack() {
+            Card cameBack = new GrizzlyBears();
+            Card stayed = new ChandraNalaar();
+            harness.setGraveyard(player1, List.of(cameBack, stayed));
+            harness.setHand(player1, List.of(new ArchenemysCharm()));
+            addMana();
+            harness.castInstant(player1, 0, 1, null);
+            harness.handleMultipleCardsChosen(player1, List.of(cameBack.getId(), stayed.getId()));
+
+            gd.markGraveyardExit(cameBack.getId());
+            gd.markGraveyardEntry(cameBack);
+            harness.passBothPriorities();
+
+            harness.assertInHand(player1, "Chandra Nalaar");
+            harness.assertNotInHand(player1, "Grizzly Bears");
+            harness.assertInGraveyard(player1, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("Returns only the one chosen card and never offers cards in an opponent's graveyard")
         void returnsOnlyOneChosenCardAndIgnoresOpponentsGraveyard() {
             Card creature = new GrizzlyBears();
             Card planeswalker = new ChandraNalaar();
@@ -102,6 +151,7 @@ class ArchenemysCharmTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Requires at least one target card")
         void requiresAtLeastOneTarget() {
             harness.setGraveyard(player1, List.of(new GrizzlyBears()));
             harness.setHand(player1, List.of(new ArchenemysCharm()));
@@ -113,6 +163,7 @@ class ArchenemysCharmTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Returns the remaining legal target when the other target leaves the graveyard")
         void returnsRemainingLegalTargetWhenOtherTargetLeavesGraveyard() {
             Card creature = new GrizzlyBears();
             Card planeswalker = new ChandraNalaar();
@@ -168,6 +219,7 @@ class ArchenemysCharmTest extends BaseCardTest {
     class CounterMode {
 
         @Test
+        @DisplayName("Cannot target a noncreature permanent you control")
         void rejectsOwnNoncreature() {
             Permanent target = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
             harness.setHand(player1, List.of(new ArchenemysCharm()));
@@ -178,6 +230,7 @@ class ArchenemysCharmTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Does nothing when the target creature is no longer under your control on resolution")
         void doesNothingWhenTargetChangesControllerBeforeResolution() {
             Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             harness.setHand(player1, List.of(new ArchenemysCharm()));
