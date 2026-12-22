@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BidentOfThassa;
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.g.GoldenEgg;
 import com.github.laxika.magicalvibes.cards.g.GarenbrigSquire;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AllThatGlitters.class, GoldenEgg.class, GarenbrigSquire.class})
+@CardUsed({AllThatGlitters.class, GoldenEgg.class, GarenbrigSquire.class, BidentOfThassa.class,
+        EnchantedEvening.class, AuraGraft.class})
 class AllThatGlittersTest extends BaseCardTest {
 
     @Test
@@ -84,6 +87,7 @@ class AllThatGlittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanting an opponent's creature counts the Aura controller's permanents")
     void enchantingOpponentsCreatureCountsAuraControllersPermanents() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GarenbrigSquire());
         harness.addToBattlefield(player1, new GoldenEgg());
@@ -101,6 +105,7 @@ class AllThatGlittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two copies count each other and each boosts only its own enchanted creature")
     void multipleAurasCountEachOtherAndBoostOnlyTheirAttachedCreatures() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GarenbrigSquire());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GarenbrigSquire());
@@ -123,6 +128,7 @@ class AllThatGlittersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing an artifact reduces the bonus")
     void sacrificingArtifactImmediatelyReducesBonus() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GarenbrigSquire());
         harness.addToBattlefield(player1, new GoldenEgg());
@@ -135,6 +141,58 @@ class AllThatGlittersTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null, null);
         harness.passBothPriorities();
 
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AllThatGlitters.class, GarenbrigSquire.class, BidentOfThassa.class})
+    @DisplayName("A permanent that is both an artifact and an enchantment is counted only once")
+    void artifactEnchantmentCountsOnce() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GarenbrigSquire());
+        harness.addToBattlefield(player1, new BidentOfThassa());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AllThatGlitters());
+        aura.setAttachedTo(creature.getId());
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({AllThatGlitters.class, GarenbrigSquire.class, EnchantedEvening.class})
+    @DisplayName("Permanents made enchantments by another effect are counted, including the enchanted creature")
+    void countsPermanentsGrantedEnchantmentType() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GarenbrigSquire());
+        harness.addToBattlefield(player2, new GarenbrigSquire());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AllThatGlitters());
+        aura.setAttachedTo(creature.getId());
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
+
+        harness.addToBattlefield(player1, new EnchantedEvening());
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(5);
+    }
+
+    @Test
+    @CardUsed({AllThatGlitters.class, GoldenEgg.class, GarenbrigSquire.class, AuraGraft.class})
+    @DisplayName("When another player gains control of the Aura, it counts that player's permanents")
+    void controlChangeSwitchesWhosePermanentsAreCounted() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GarenbrigSquire());
+        harness.addToBattlefield(player2, new GoldenEgg());
+        harness.addToBattlefield(player2, new GoldenEgg());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new AllThatGlitters());
+        aura.setAttachedTo(creature.getId());
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(5);
+
+        harness.setHand(player1, List.of(new AuraGraft()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, aura.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura);
+        assertThat(aura.getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
     }
