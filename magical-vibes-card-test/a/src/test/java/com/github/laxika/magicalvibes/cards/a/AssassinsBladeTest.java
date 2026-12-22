@@ -131,7 +131,6 @@ class AssassinsBladeTest extends BaseCardTest {
     }
 
     @Test
-    @CardUsed(GideonJura.class)
     @DisplayName("Can target a planeswalker attacker after the creature that attacked you leaves combat")
     void canCastAfterLastDirectAttackerLeavesCombat() {
         Permanent directAttacker = addCreatureReady(player1, new GrizzlyBears());
@@ -154,6 +153,40 @@ class AssassinsBladeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(directAttacker)
                 .doesNotContain(planeswalkerAttacker);
         harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Cannot cast if only a planeswalker you control was attacked this step")
+    void cannotCastIfOnlyPlaneswalkerWasAttacked() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent gideon = harness.enterBattlefieldAndReturn(player2, new GideonJura());
+        harness.setHand(player2, List.of(new AssassinsBlade()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, gideon.getId())));
+
+        assertThat(attacker.isAttacking()).isTrue();
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, attacker.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("The attacking player cannot cast it because they have not been attacked")
+    void attackingPlayerCannotCast() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AssassinsBlade()));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        assertThat(attacker.isAttacking()).isTrue();
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, attacker.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
     }
 
     private Permanent addAttacker(Player controller, Player defender, Card card) {
