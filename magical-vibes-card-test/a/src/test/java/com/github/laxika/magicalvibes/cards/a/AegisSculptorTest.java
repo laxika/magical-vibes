@@ -17,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AegisSculptor.class, GrizzlyBears.class, LightningBolt.class, Shock.class})
+@CardUsed({AegisSculptor.class, AttunedHunter.class, GrizzlyBears.class, LightningBolt.class, Shock.class})
 class AegisSculptorTest extends BaseCardTest {
 
     @Test
@@ -83,6 +83,70 @@ class AegisSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The two chosen cards leave the graveyard together, so Attuned Hunter triggers only once")
+    @CardUsed({AegisSculptor.class, AttunedHunter.class})
+    void chosenCardsLeaveGraveyardAsOneEvent() {
+        Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
+        Permanent hunter = addCreatureReady(player1, new AttunedHunter());
+        harness.setGraveyard(player1, List.of(new AegisSculptor(), new AegisSculptor(), new AegisSculptor()));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(sculptor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(hunter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Two cards can still be exiled after Aegis Sculptor dies in response to the trigger")
+    @CardUsed({AegisSculptor.class, LightningBolt.class})
+    void canExileCardsAfterSculptorDiesInResponse() {
+        Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
+        harness.setGraveyard(player1, List.of());
+        advanceToUpkeep(player1);
+
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, sculptor.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Aegis Sculptor");
+        harness.assertInGraveyard(player1, "Lightning Bolt");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Ward counters the spell when the opponent declines to pay despite having the mana")
+    @CardUsed({AegisSculptor.class, LightningBolt.class})
+    void decliningWardPaymentCountersSpell() {
+        Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.castInstant(player2, 0, sculptor.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, false);
+
+        harness.assertOnBattlefield(player1, "Aegis Sculptor");
+        harness.assertInGraveyard(player2, "Lightning Bolt");
+        assertThat(gd.stack).isEmpty();
+        assertThat(sculptor.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("With exactly two graveyard cards, accepting exiles both without a further choice")
     void exactlyTwoCardsAreExiledWithoutFurtherSelection() {
         Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
         Card first = new AegisSculptor();
@@ -100,6 +164,7 @@ class AegisSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability triggers with an empty graveyard and can exile cards put there before it resolves")
     void cardsAddedBeforeResolutionCanPayEvenWhenGraveyardWasEmptyAtTriggerTime() {
         Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
         harness.setGraveyard(player1, List.of());
@@ -118,6 +183,7 @@ class AegisSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No cards are exiled and no counter is put if the graveyard drops below two cards before resolution")
     void cardsRemovedBeforeResolutionPreventPaymentAndCounter() {
         Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
         Card first = new AegisSculptor();
@@ -134,6 +200,7 @@ class AegisSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The upkeep ability does not trigger during an opponent's upkeep")
     void doesNotTriggerDuringOpponentsUpkeep() {
         Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
         Card first = new AegisSculptor();
@@ -149,6 +216,7 @@ class AegisSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward counters an opponent's spell when they cannot pay {2}")
     void wardCountersOpponentsSpellWhenTheyCannotPay() {
         Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -165,6 +233,7 @@ class AegisSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying {2} for ward lets the opponent's spell resolve")
     void payingWardAllowsOpponentsSpellToResolve() {
         Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -183,6 +252,7 @@ class AegisSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward does not trigger for a spell its controller casts")
     void wardDoesNotTriggerForControllersOwnSpell() {
         Permanent sculptor = addCreatureReady(player1, new AegisSculptor());
         harness.setHand(player1, List.of(new LightningBolt()));
