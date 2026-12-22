@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -86,6 +87,86 @@ class AlrundsEpiphanyTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Bird")).isEmpty();
         assertThat(gd.extraTurns).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An Epiphany foretold in response to another can be cast during the extra turn, and turn order then resumes")
+    void foretoldInResponseIsCastDuringExtraTurn() {
+        AlrundsEpiphany first = new AlrundsEpiphany();
+        AlrundsEpiphany second = new AlrundsEpiphany();
+        harness.setHand(player1, List.of(first, second));
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castSorcery(player1, 0, 0);
+
+        harness.foretell(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.findExiledCard(second.getId()).faceDown()).isTrue();
+        harness.passBothPriorities();
+        assertThat(gd.extraTurns).containsExactly(player1.getId());
+
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        assertThat(gd.extraTurns).isEmpty();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castFromExile(player1, second.getId());
+        harness.passBothPriorities();
+        assertThat(findPermanents(player1, "Bird")).hasSize(4);
+
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("A foretold Epiphany that resolves is exiled face up and can't be cast for its foretell cost again")
+    void resolvedForetoldSpellIsNoLongerForetold() {
+        AlrundsEpiphany epiphany = new AlrundsEpiphany();
+        harness.setHand(player1, List.of(epiphany));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.foretell(player1, 0);
+        gd.turnNumber++;
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castFromExile(player1, epiphany.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(epiphany.getId()).faceDown()).isFalse();
+
+        gd.turnNumber++;
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        assertThatThrownBy(() -> harness.castFromExile(player1, epiphany.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(findPermanents(player1, "Bird")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A foretold Epiphany keeps sorcery timing and can't be cast during the opponent's turn")
+    void cannotCastForetoldCardOnOpponentsTurn() {
+        AlrundsEpiphany epiphany = new AlrundsEpiphany();
+        harness.setHand(player1, List.of(epiphany));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.foretell(player1, 0);
+
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.passPriority(player2);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, epiphany.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(epiphany.getId()).faceDown()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void advanceTurn() {
+        harness.forceStep(TurnStep.CLEANUP);
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 
     @Test
