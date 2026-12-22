@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
+import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -14,16 +15,50 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArnjlotsAscent.class, BalduvianBears.class, Island.class})
+@CardUsed({ArnjlotsAscent.class, BalduvianBears.class, Disenchant.class, Island.class})
 class ArnjlotsAscentTest extends BaseCardTest {
 
     @BeforeEach
     void giveBothPlayersAManaSource() {
         giveManaSource(player1);
         giveManaSource(player2);
+    }
+
+    @Test
+    @DisplayName("Cumulative upkeep does not trigger during an opponent's upkeep")
+    void doesNotTriggerDuringOpponentsUpkeep() {
+        Permanent ascent = harness.addToBattlefieldAndReturn(player1, new ArnjlotsAscent());
+
+        advanceToUpkeep(player2);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(ascent.getCounterCount(CounterType.AGE)).isZero();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(ascent);
+    }
+
+    @Test
+    @DisplayName("The flying ability still resolves after Arnjlot's Ascent is destroyed in response")
+    void flyingAbilityResolvesWithoutItsSource() {
+        Permanent ascent = harness.addToBattlefieldAndReturn(player1, new ArnjlotsAscent());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new BalduvianBears());
+        harness.setHand(player1, List.of(new Disenchant()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, null, bears.getId());
+        harness.castAndResolveInstant(player1, 0, ascent.getId());
+
+        harness.assertInGraveyard(player1, "Arnjlot's Ascent");
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isFalse();
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
     }
 
     @Test
