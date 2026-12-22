@@ -818,3 +818,26 @@ canGraveyardCardsBeTargeted returns false. Sharing one candidate check with proc
 also cover its other targeting restrictions, such as isLandCardTargetRestricted.
 
 The failing test is AbidingGraceTest, "Reanimation mode can't be chosen while cards in graveyards can't be targeted".
+
+---
+
+## 39. A modal double-faced creature with an instant or sorcery back face can become prepared
+
+**Found:** 2026-12-22, card review of SOS 170 (Abigale, Poet Laureate // Heroic Stanza).
+
+CR 723.3a says a permanent can't gain the prepared designation unless it has a prepare spell, and CR 723.2a defines a
+prepare spell as the inset frame of a preparation card. The back face of a modal double-faced card is not one, so when
+Skycoach Waypoint's "Target creature becomes prepared" targets Flamescroll Celebrant (its back face is the instant Revel
+in Silence), nothing should happen.
+
+PreparedSupport.hasPrepareSpell returns true for every card whose getBackFaceCard() is an instant or sorcery, unless the
+card has an AdventureCast casting option. It never looks at Card.isModalDoubleFaced(). PreparedSupport.preparePermanent
+therefore marks Flamescroll Celebrant prepared, exiles a copy of Revel in Silence and gives the creature's controller
+permission to cast it. The same check is used by every effect that prepares a creature other than its source, such as
+those of Biblioplex Tomekeeper and Codie, Ravenous Codex.
+
+The likely fix is for hasPrepareSpell to return false for a modal double-faced card, or better, to recognise a prepare
+spell by an explicit marker on preparation cards instead of inferring it from the back face's card type.
+
+The failing test is AbigalePoetLaureateHeroicStanzaTest, "A modal double-faced creature with an instant back face has no
+prepare spell and can't become prepared". It has not been run locally.
