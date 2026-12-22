@@ -1,20 +1,23 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AggressiveMammoth.class, GrizzlyBears.class, Murder.class})
+@CardUsed({AggressiveMammoth.class, ActOfTreason.class, GrizzlyBears.class, LlanowarElves.class, Murder.class})
 class AggressiveMammothTest extends BaseCardTest {
 
     @Test
@@ -64,5 +67,39 @@ class AggressiveMammothTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, second.getId());
         harness.assertNotOnBattlefield(player1, "Aggressive Mammoth");
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A creature with granted trample assigns excess combat damage to the defending player")
+    void grantedTrampleDealsExcessCombatDamage() {
+        harness.setLife(player2, 20);
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new AggressiveMammoth());
+        Permanent blocker = addCreatureReady(player2, new LlanowarElves());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 1, player2.getId(), 1));
+
+        harness.assertLife(player2, 19);
+        harness.assertInGraveyard(player2, "Llanowar Elves");
+    }
+
+    @Test
+    @DisplayName("Gaining control of Mammoth moves the trample grant to its new controller's creatures")
+    void grantFollowsMammothsController() {
+        Permanent mammoth = addCreatureReady(player2, new AggressiveMammoth());
+        Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingBears = addCreatureReady(player2, new GrizzlyBears());
+        assertThat(gqs.hasKeyword(gd, ownBears, Keyword.TRAMPLE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, opposingBears, Keyword.TRAMPLE)).isTrue();
+
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, mammoth.getId());
+
+        assertThat(gqs.hasKeyword(gd, ownBears, Keyword.TRAMPLE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, opposingBears, Keyword.TRAMPLE)).isFalse();
     }
 }
