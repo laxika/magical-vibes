@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChillToTheBone;
 import com.github.laxika.magicalvibes.cards.s.Sunscour;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -11,9 +12,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArcticNishoba.class, Sunscour.class})
+@CardUsed({ArcticNishoba.class, ChillToTheBone.class, Sunscour.class})
 class ArcticNishobaTest extends BaseCardTest {
 
     @BeforeEach
@@ -92,6 +95,70 @@ class ArcticNishobaTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(nishoba);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Mana for only one of two age counters can't be paid as a partial payment, so it is sacrificed")
+    void partialPaymentSacrificesIt() {
+        Permanent nishoba = harness.addToBattlefieldAndReturn(player1, new ArcticNishoba());
+        nishoba.setCounterCount(CounterType.AGE, 1);
+        harness.setLife(player1, 20);
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Arctic Nishoba");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 24);
+    }
+
+    @Test
+    @DisplayName("Cumulative upkeep can't be paid with mana that is neither green nor white")
+    void cumulativeUpkeepCannotBePaidWithOtherColors() {
+        harness.addToBattlefield(player1, new ArcticNishoba());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Arctic Nishoba");
+    }
+
+    @Test
+    @DisplayName("Cumulative upkeep doesn't trigger during an opponent's upkeep")
+    void cumulativeUpkeepDoesNotTriggerDuringOpponentsUpkeep() {
+        Permanent nishoba = harness.addToBattlefieldAndReturn(player1, new ArcticNishoba());
+
+        advanceToUpkeep(player2);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(nishoba.getCounterCount(CounterType.AGE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Dying in response to cumulative upkeep counts only the age counters it already had")
+    void dyingInResponseToCumulativeUpkeepCountsExistingAgeCounters() {
+        Permanent nishoba = harness.addToBattlefieldAndReturn(player1, new ArcticNishoba());
+        nishoba.setCounterCount(CounterType.AGE, 2);
+        harness.setLife(player1, 20);
+
+        advanceToUpkeep(player1);
+        harness.setHand(player1, List.of(new ChillToTheBone()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.castInstant(player1, 0, nishoba.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Arctic Nishoba");
+        harness.passBothPriorities();
+        harness.assertLife(player1, 24);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertLife(player1, 24);
     }
 
     @Test
