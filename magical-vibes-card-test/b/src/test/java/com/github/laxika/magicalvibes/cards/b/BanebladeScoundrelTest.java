@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.CandlegroveWitch;
+import com.github.laxika.magicalvibes.cards.i.InfernalGrasp;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.DayNight;
@@ -17,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BanebladeScoundrel.class, BaneclawMarauder.class, CandlegroveWitch.class})
+@CardUsed({BanebladeScoundrel.class, BaneclawMarauder.class, CandlegroveWitch.class, InfernalGrasp.class})
 class BanebladeScoundrelTest extends BaseCardTest {
 
     @Test
@@ -237,6 +239,49 @@ class BanebladeScoundrelTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Blockers still get -1/-1 when the attacker is destroyed in response")
+    void weakensBlockersAfterAttackerDiesInResponse() {
+        Permanent scoundrel = addCreatureReady(player1, new BanebladeScoundrel());
+        scoundrel.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new CandlegroveWitch());
+        Permanent nonBlocker = addCreatureReady(player2, new CandlegroveWitch());
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        harness.setHand(player2, List.of(new InfernalGrasp()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player2, 0, scoundrel.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(scoundrel);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, nonBlocker)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, nonBlocker)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Baneclaw Marauder drains when it and its blocker die at the same time")
+    void drainsWhenMarauderAndBlockerDieSimultaneously() {
+        Permanent marauder = addBackFace(player1);
+        marauder.setAttacking(true);
+        // One more damage is lethal: exactly what the weakened Witch deals.
+        marauder.setMarkedDamage(3);
+        Permanent blocker = addCreatureReady(player2, new CandlegroveWitch());
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveAllTriggers();
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(marauder);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(19);
     }
 
     private void assertSingleWeakeningTrigger(boolean backFace) {
