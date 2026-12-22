@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HornedTurtle;
 import com.github.laxika.magicalvibes.cards.r.ReachOfShadows;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -148,6 +150,36 @@ class AbzanBeastmasterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize + 1);
+    }
+
+    @Test
+    @DisplayName("Counts toughness from +1/+1 counters on your creature")
+    void drawsWhenCountersGiveGreatestToughness() {
+        Permanent beastmaster = harness.addToBattlefieldAndReturn(player1, new AbzanBeastmaster());
+        beastmaster.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
+        harness.addToBattlefield(player2, new HornedTurtle());
+        int handSize = gd.playerHands.get(player1.getId()).size();
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize + 1);
+    }
+
+    @Test
+    @DisplayName("Does not draw when no creatures remain on the battlefield at resolution")
+    void noDrawWhenNoCreaturesRemain() {
+        harness.addToBattlefield(player1, new AbzanBeastmaster());
+        harness.setHand(player2, List.of(new ReachOfShadows()));
+        int handSize = gd.playerHands.get(player1.getId()).size();
+
+        advanceToUpkeep(player1);
+        harness.addMana(player2, ManaColor.BLACK, 5);
+        harness.castAndResolveInstant(player2, 0, findPermanent(player1, "Abzan Beastmaster").getId());
+        harness.assertInGraveyard(player1, "Abzan Beastmaster");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
     }
 
     @Test
