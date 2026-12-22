@@ -7487,3 +7487,33 @@ cards at once would also work.
 
 The failing test is AncestralKnowledgeTest, "The chosen cards are exiled at the same time, triggering a "one or more
 cards" ability once". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 282. Declining a land's "you may reveal" or "you may pay life" entry choice taps it even when its controller has an effect that makes lands enter untapped
+
+**Found:** 2026-12-22, card review of LRW 266 (Ancient Amphitheater).
+
+Ancient Amphitheater (LRW 266) says "As this land enters, you may reveal a Giant card from your hand. If you don't, this
+land enters tapped." This is a replacement effect (CR 614.1c), and so is Spelunking's (LCI 213) "Lands you control enter
+untapped" (CR 614.1d). When both apply, the land's controller chooses which to apply first (CR 616.1, 616.1e).
+Spelunking's official ruling of 2023-11-10 says the same for a land with an ability that says it enters tapped: its
+controller can choose to have it enter tapped or untapped. A player who controls Spelunking and declines to reveal must
+therefore still be able to have the land enter untapped.
+
+The engine always leaves the land tapped. BattlefieldPlacementService applies the enters-untapped effects in
+applyEnterUntappedEffects and offers the TappedEntryStateChoice before the land is placed, but only if the land is
+already tapped at that point. With a Giant card in hand it isn't, because the reveal question is asked only after the
+land is on the battlefield, in applyRevealSubtypeOrEntersTapped. When the player declines,
+RevealSubtypeOrEntersTappedHandler.handle calls source.tap() without looking at any enters-untapped effect. With no
+Giant card in hand the land is tapped earlier and the choice is offered correctly, so holding a Giant gives a worse
+result. MayPayLifeOrEntersTappedHandler.handle taps the land in the same way when the payment is declined, so lands such
+as Steam Vents are affected too. The other cards that use ControlledPermanentsEnterUntappedEffect, such as Archelos,
+Lagoon Mystic and The Wandering Minstrel, are ignored for the same reason.
+
+The likely fix is to ask the reveal and payment questions before the land is placed, as CR 614.12a requires, so that the
+answer goes into the existing tapped-entry processing. A smaller fix is for both handlers to check for an applicable
+enters-untapped effect when the player declines and to offer the tapped or untapped choice before tapping the land.
+
+The failing test is AncientAmphitheaterTest, "After declining to reveal, Spelunking's controller can still have the land
+enter untapped". It has not been run; the defect was confirmed by reading the code.
