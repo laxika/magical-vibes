@@ -1,18 +1,24 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.e.EarthbendingLesson;
 import com.github.laxika.magicalvibes.cards.f.FireSages;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
+import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
 import com.github.laxika.magicalvibes.cards.s.StrionicResonator;
 import com.github.laxika.magicalvibes.cards.w.WaterbendingLesson;
+import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({
         AvatarAang.class,
@@ -32,7 +39,11 @@ import static org.assertj.core.api.Assertions.assertThat;
         GrizzlyBears.class,
         Forest.class,
         StrionicResonator.class,
-        PorcelainLegionnaire.class
+        PorcelainLegionnaire.class,
+        SphereOfResistance.class,
+        Blaze.class,
+        MaskwoodNexus.class,
+        Moonmist.class
 })
 class AvatarAangTest extends BaseCardTest {
 
@@ -134,6 +145,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Avatar Aang's own firebending draws a card but doesn't transform him by itself")
     void ownFirebendingDrawsWithoutTransforming() {
         Permanent aang = addCreatureReady(player1, new AvatarAang());
         harness.setHand(player1, List.of());
@@ -147,6 +159,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's firebending doesn't draw a card")
     void opponentsFirebendingDoesNotDraw() {
         harness.addToBattlefield(player1, new AvatarAang());
         addCreatureReady(player2, new FireSages());
@@ -160,6 +173,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Aang, Master of Elements reduces both the colored and the generic mana of spells")
     void backFaceReducesColoredAndGenericSpellCostsToZero() {
         Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
         aang.setCard(aang.getOriginalCard().getBackFaceCard());
@@ -176,6 +190,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to transform on an opponent's upkeep gives no rewards")
     void canDeclineTransformationOnOpponentsUpkeep() {
         Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
         aang.setCard(aang.getOriginalCard().getBackFaceCard());
@@ -198,6 +213,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reduction covers a Phyrexian symbol its caster chose to pay with mana")
     void backFaceReducesPhyrexianManaWhenChoosingColoredPayment() {
         Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
         aang.setCard(aang.getOriginalCard().getBackFaceCard());
@@ -213,6 +229,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reduction doesn't remove a Phyrexian symbol its caster chose to pay with life")
     void backFaceReductionCannotRemovePhyrexianSymbolChosenToBePaidWithLife() {
         Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
         aang.setCard(aang.getOriginalCard().getBackFaceCard());
@@ -228,6 +245,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforming on an opponent's upkeep gives all the rewards")
     void rewardsAlsoApplyOnOpponentsUpkeep() {
         Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
         aang.setCard(aang.getOriginalCard().getBackFaceCard());
@@ -249,6 +267,7 @@ class AvatarAangTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of the upkeep ability can't transform Aang again or give the rewards twice")
     void copiedUpkeepAbilityCannotTransformAgainOrGiveRewardsTwice() {
         Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
         aang.setCard(aang.getOriginalCard().getBackFaceCard());
@@ -275,6 +294,113 @@ class AvatarAangTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         harness.assertLife(player1, 14);
         harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Bends made before Avatar Aang entered count toward all four")
+    void bendsBeforeEnteringCount() {
+        bend(BendingType.WATERBEND, BendingType.EARTHBEND, BendingType.AIRBEND);
+        Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new FireSages(), new FireSages()));
+
+        bend(BendingType.FIREBEND);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(aang.isTransformed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Two pending bend triggers each draw a card and leave Aang on his back face")
+    void twoPendingTriggersTransformOnlyOnce() {
+        bend(BendingType.WATERBEND, BendingType.EARTHBEND, BendingType.AIRBEND);
+        Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new FireSages(), new FireSages(), new FireSages()));
+
+        bend(BendingType.FIREBEND, BendingType.AIRBEND);
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(aang.isTransformed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A bend trigger doesn't transform Aang if he transformed and transformed back while it was on the stack")
+    void pendingTriggerDoesNotTransformAfterTransformingBothWays() {
+        bend(BendingType.WATERBEND, BendingType.EARTHBEND, BendingType.AIRBEND);
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
+        harness.setLibrary(player1, List.of(new FireSages(), new FireSages()));
+
+        bend(BendingType.FIREBEND);
+        assertThat(gd.stack).hasSize(1);
+        harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+        harness.passBothPriorities();
+        assertThat(aang.isTransformed()).isTrue();
+        harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+        harness.passBothPriorities();
+        assertThat(aang.isTransformed()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(aang.isTransformed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The back face's unused colored reduction covers a generic cost increase")
+    void backFaceReductionCoversCostIncrease() {
+        addTransformedAang();
+        harness.addToBattlefield(player2, new SphereOfResistance());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("The back face's unused colored reduction covers the generic mana of X")
+    void backFaceReductionCoversX() {
+        addTransformedAang();
+        harness.setHand(player1, List.of(new Blaze()));
+        harness.setLife(player2, 20);
+
+        harness.castAndResolveSorcery(player1, 0, 4, player2.getId());
+
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("The back face doesn't reduce the cost of an opponent's spells")
+    void backFaceDoesNotReduceOpponentsSpells() {
+        addTransformedAang();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+
+        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInHand(player2, "Grizzly Bears");
+    }
+
+    private void addTransformedAang() {
+        Permanent aang = harness.addToBattlefieldAndReturn(player1, new AvatarAang());
+        aang.setCard(aang.getOriginalCard().getBackFaceCard());
+        aang.setTransformed(true);
+    }
+
+    private void bend(BendingType... types) {
+        harness.inMutationScope(() -> {
+            for (BendingType type : types) {
+                ActionEvents.bent(gd, player1.getId(), type);
+            }
+        });
     }
 
     private void addMana(com.github.laxika.magicalvibes.model.Player player, ManaColor color, int amount) {
