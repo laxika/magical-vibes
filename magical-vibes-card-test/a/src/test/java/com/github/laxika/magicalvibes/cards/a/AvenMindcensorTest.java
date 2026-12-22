@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Bribery;
 import com.github.laxika.magicalvibes.cards.d.DiabolicTutor;
 import com.github.laxika.magicalvibes.cards.c.Cultivate;
 import com.github.laxika.magicalvibes.cards.o.Ovinize;
@@ -26,7 +27,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AvenMindcensor.class, DiabolicTutor.class, Forest.class, GrizzlyBears.class,
-        Island.class, Plains.class, RampantGrowth.class, Swamp.class, Cultivate.class, Ovinize.class})
+        Island.class, Plains.class, RampantGrowth.class, Swamp.class, Cultivate.class, Ovinize.class,
+        Bribery.class})
 class AvenMindcensorTest extends BaseCardTest {
 
     @Test
@@ -102,6 +104,7 @@ class AvenMindcensorTest extends BaseCardTest {
 
     @Test
     @CardUsed({Ovinize.class})
+    @DisplayName("An Aven Mindcensor that has lost its abilities does not limit searches")
     void losingAbilitiesStopsRestrictingSearches() {
         var mindcensor = harness.addToBattlefieldAndReturn(player2, new AvenMindcensor());
         harness.setHand(player1, List.of(new Ovinize()));
@@ -120,6 +123,7 @@ class AvenMindcensorTest extends BaseCardTest {
 
     @Test
     @CardUsed({Cultivate.class})
+    @DisplayName("Finding one card does not bring the fifth card into the same search")
     void laterPicksStayWithinOriginalTopFour() {
         harness.addToBattlefield(player2, new AvenMindcensor());
         harness.castFromHand(player1, new Cultivate(), "{2}{G}");
@@ -141,6 +145,7 @@ class AvenMindcensorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of fewer than four cards is searched in full")
     void shortLibrarySearchesAllRemainingCards() {
         harness.addToBattlefield(player2, new AvenMindcensor());
         setupTutor(player1);
@@ -154,6 +159,62 @@ class AvenMindcensorTest extends BaseCardTest {
         harness.handleCardChosen(player1, 1);
         harness.assertInHand(player1, "Plains");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
+
+    @Test
+    @CardUsed({Bribery.class})
+    @DisplayName("An opponent searching the library of Aven Mindcensor's controller only sees its top four cards")
+    void opponentSearchOfControllersLibraryIsLimited() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        Card reachableBears = new GrizzlyBears();
+        Card deeperBears = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(new Plains(), new Swamp(), new Forest(), reachableBears, deeperBears));
+
+        castBribery();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(reachableBears);
+        harness.handleCardChosen(player1, 0);
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(4).contains(deeperBears);
+    }
+
+    @Test
+    @CardUsed({Bribery.class})
+    @DisplayName("Aven Mindcensor's controller searches an opponent's whole library")
+    void controllerSearchOfOpponentsLibraryIsNotLimited() {
+        harness.addToBattlefield(player1, new AvenMindcensor());
+        Card deepBears = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(new Plains(), new Swamp(), new Forest(), new Island(), deepBears));
+
+        castBribery();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(deepBears);
+    }
+
+    @Test
+    @DisplayName("Cast with flash in response to a tutor, it limits that tutor's search")
+    void flashedInResponseLimitsPendingSearch() {
+        setSixCardLibrary(player1);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            setupTutor(player1);
+            harness.castFromHand(player2, new AvenMindcensor(), "{2}{W}");
+            harness.passBothPriorities();
+            harness.assertOnBattlefield(player2, "Aven Mindcensor");
+            harness.passBothPriorities();
+        });
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .extracting(Card::getName)
+                .containsExactlyInAnyOrder("Plains", "Swamp", "Forest", "Island");
+    }
+
+    private void castBribery() {
+        harness.setHand(player1, List.of(new Bribery()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
     }
 
     private void setupTutor(com.github.laxika.magicalvibes.model.Player player) {
