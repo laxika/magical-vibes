@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -155,6 +156,51 @@ class ArmoredKincallerTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Gains life for another Dinosaur even when Armored Kincaller left before its ability resolves")
+    void gainsLifeForAnotherDinosaurAfterKincallerLeaves() {
+        harness.addToBattlefield(player1, new AncientBrontodon());
+        putAbilityOnStackWithHand(new MineshaftSpider());
+        gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Armored Kincaller"));
+
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 23);
+    }
+
+    @Test
+    @DisplayName("Can still reveal a Dinosaur card to gain life after Armored Kincaller left the battlefield")
+    void canRevealAfterKincallerLeaves() {
+        putAbilityOnStackWithHand(new AncientBrontodon());
+        gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Armored Kincaller"));
+
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 23);
+    }
+
+    @Test
+    @CardUsed(ArtificialEvolution.class)
+    @DisplayName("Changing Dinosaur to Spider in its text lets its controller reveal a Spider card to gain life")
+    void changedCreatureTypeAppliesToTheRevealedCard() {
+        harness.setHand(player1, List.of(new ArmoredKincaller(), new ArtificialEvolution(), new MineshaftSpider()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castCreature(player1, 0);
+        harness.castInstant(player1, 0, gd.stack.getFirst().getCard().getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "DINOSAUR");
+        harness.handleListChoice(player1, "SPIDER");
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 23);
     }
 
     private void putAbilityOnStackWithHand(com.github.laxika.magicalvibes.model.Card cardInHand) {
