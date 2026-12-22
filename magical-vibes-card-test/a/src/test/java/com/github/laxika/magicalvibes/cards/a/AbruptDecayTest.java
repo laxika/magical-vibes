@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CallOfTheConclave;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.c.ChronicFlooding;
 import com.github.laxika.magicalvibes.cards.c.Cobblebrute;
 import com.github.laxika.magicalvibes.cards.d.DeadReveler;
 import com.github.laxika.magicalvibes.cards.d.DrudgeBeetle;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.m.ManaBloom;
 import com.github.laxika.magicalvibes.cards.p.PithingNeedle;
+import com.github.laxika.magicalvibes.cards.s.Syncopate;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AbruptDecay.class, Cancel.class, DeadReveler.class, DrudgeBeetle.class,
-        Cobblebrute.class, Island.class, ChronicFlooding.class, PithingNeedle.class})
+        Cobblebrute.class, Island.class, ChronicFlooding.class, PithingNeedle.class,
+        Syncopate.class, ArmoredArmadillo.class, ManaBloom.class, CallOfTheConclave.class})
 class AbruptDecayTest extends BaseCardTest {
 
     private void giveManaAndCard(AbruptDecay card) {
@@ -87,6 +91,78 @@ class AbruptDecayTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Drudge Beetle");
         harness.assertInGraveyard(player2, "Cancel");
+    }
+
+    @Test
+    @DisplayName("Is neither countered nor exiled by Syncopate when its controller can't pay")
+    void syncopateDoesNotCounterOrExile() {
+        harness.addToBattlefield(player2, new DrudgeBeetle());
+        UUID targetId = harness.getPermanentId(player2, "Drudge Beetle");
+        AbruptDecay decay = new AbruptDecay();
+        giveManaAndCard(decay);
+        harness.setHand(player2, List.of(new Syncopate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, targetId);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, 1, decay.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Syncopate");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Drudge Beetle");
+        harness.assertInGraveyard(player1, "Abrupt Decay");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Destroys a creature with ward even when its controller declines to pay the ward cost")
+    void decliningWardDoesNotCounter() {
+        harness.addToBattlefield(player2, new ArmoredArmadillo());
+        UUID targetId = harness.getPermanentId(player2, "Armored Armadillo");
+        giveManaAndCard(new AbruptDecay());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castInstant(player1, 0, targetId);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Armored Armadillo");
+        harness.assertInGraveyard(player2, "Armored Armadillo");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Treats X as 0 in the mana value of a permanent cast with X=4")
+    void treatsXAsZeroOnBattlefield() {
+        harness.setHand(player1, List.of(new ManaBloom()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.castAndResolveSorcery(player1, 0, 4);
+        UUID targetId = harness.getPermanentId(player1, "Mana Bloom");
+        giveManaAndCard(new AbruptDecay());
+
+        harness.castAndResolveInstant(player1, 0, targetId);
+
+        harness.assertNotOnBattlefield(player1, "Mana Bloom");
+        harness.assertInGraveyard(player1, "Mana Bloom");
+    }
+
+    @Test
+    @DisplayName("Destroys a creature token, whose mana value is 0")
+    void destroysToken() {
+        harness.setHand(player1, List.of(new CallOfTheConclave()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        UUID tokenId = gd.playerBattlefields.get(player1.getId()).getFirst().getId();
+        giveManaAndCard(new AbruptDecay());
+
+        harness.castAndResolveInstant(player1, 0, tokenId);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 
     @Test
