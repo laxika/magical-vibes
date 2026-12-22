@@ -64,6 +64,7 @@ class AetherjacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacks without tapping and cannot be blocked by a creature without flying or reach")
     void flyingPreventsBlockingByAGroundCreatureAndVigilanceKeepsItUntapped() {
         Permanent source = addCreatureReady(player1, new Aetherjacket());
         addCreatureReady(player2, new GrizzlyBears());
@@ -78,6 +79,7 @@ class AetherjacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can destroy another Aetherjacket you control during the postcombat main phase, sacrificing only the source as a cost")
     void canDestroyAnotherAetherjacketItControlsDuringPostcombatMain() {
         addCreatureReady(player1, new Aetherjacket());
         Permanent target = addCreatureReady(player1, new Aetherjacket());
@@ -97,6 +99,7 @@ class AetherjacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated during combat on your own turn")
     void cannotActivateDuringCombat() {
         addCreatureReady(player1, new Aetherjacket());
         Permanent target = addCreatureReady(player2, new Aetherjacket());
@@ -110,6 +113,7 @@ class AetherjacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while another ability is on the stack")
     void cannotActivateWhileAnotherAbilityIsOnTheStack() {
         addCreatureReady(player1, new Aetherjacket());
         addCreatureReady(player1, new Aetherjacket());
@@ -126,6 +130,7 @@ class AetherjacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated with less than two mana, and is not sacrificed")
     void cannotActivateWithInsufficientMana() {
         addCreatureReady(player1, new Aetherjacket());
         Permanent target = addCreatureReady(player2, new Aetherjacket());
@@ -138,6 +143,7 @@ class AetherjacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while tapped, and is not sacrificed")
     void cannotActivateWhileTapped() {
         Permanent source = addCreatureReady(player1, new Aetherjacket());
         source.tap();
@@ -151,6 +157,7 @@ class AetherjacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while summoning sick, and is not sacrificed")
     void cannotActivateWhileSummoningSick() {
         Permanent source = addCreatureReady(player1, new Aetherjacket());
         source.setSummoningSick(true);
