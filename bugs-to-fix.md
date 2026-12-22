@@ -3532,3 +3532,34 @@ setEnteredFromGraveyardOwnerId(graveyardOwnerId) on the permanent it creates, be
 
 The failing test is AgadeemOccultistTest, "The creature it puts onto the battlefield counts as having entered from a
 graveyard". It has not been run yet.
+
+---
+
+## 138. A copy of a spell whose graveyard targets were chosen through the multi-card graveyard choice can't be given new graveyard targets
+
+**Found:** 2026-12-22, card review of ZNR 90 (Agadeem's Awakening // Agadeem, the Undercrypt).
+
+Agadeem's Awakening (ZNR 90) targets any number of creature cards in its controller's graveyard that each have a
+different mana value X or less. When Twincast copies it, the copy's controller may choose new targets for the copy (CR
+707.10c), and any other creature card that meets the restriction is a legal new target. With X = 2, a copy of a spell
+that targets Grizzly Bears can target Elvish Mystic in the same graveyard instead.
+
+The engine never offers that card. GraveyardChoiceHandlerService builds the spell's stack entry from the chosen cards
+with a null target zone, unless the spell also has a counter target. GameData.ChosenGraveyardTargets carries that null
+zone into the real cast, and CopySupport.createCopyStackEntry copies it. With one target,
+MayCopyHandlerService.handleCopySpellRetargetChoice treats a null zone as the battlefield. It checks only players and
+permanents, finds none legal, reports that no valid targets are available, and the copy keeps its original target. With
+two or more targets, PsychicBattleSupport.collectCandidates also reads the zone and gathers permanents and players
+instead of graveyard cards. For this card, isLegalReplacement then judges the raw ChooseOneEffect on the card, for which
+TargetLegalityService.checkSpellTargeting skips the target type check, so permanents and players may even be offered as
+new targets.
+
+The likely fix is to record Zone.GRAVEYARD as the target zone of a spell whose only targets are the chosen graveyard
+cards, or to have both retarget paths recognise an entry whose targets are all in targetCardIds as targeting graveyard
+cards. The new targets must then be judged against the chosen mode's effects on the stack entry rather than the card's
+raw ChooseOneEffect. That check has to use the effect's filter, the graveyard it names, the entry's X and the spell's
+constraint between targets. TargetLegalityService.checkGraveyardRetargetCandidate currently passes no X and reads the
+effects from the card. Entries 86 and 128 cover a wrong X in other retarget paths and don't cover this missing zone.
+
+The failing test is AgadeemsAwakeningTest, "A copy can be given a different creature card in the graveyard as its new
+target". It was not run during the review; the defect was confirmed by reading the code.
