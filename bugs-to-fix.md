@@ -6618,3 +6618,26 @@ ability, so the record that entry 16 asks for would serve both handlers.
 
 The failing test is in AmaliaBenavidesAguirreTest: "The player who last controlled Amalia explores when she was stolen
 and died before the trigger resolves".
+
+---
+
+## 251. Amazing Alliance doesn't give itself +1/+1 while it is a creature
+
+**Found:** 2026-12-22, card review of SPE 2 (Amazing Alliance).
+
+Amazing Alliance (SPE 2) says "Creatures you control get +1/+1." The wording is not "other creatures you control", and a
+static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a), so the
+enchantment gets the bonus itself while it is a creature. With Opalescence on the battlefield it is a creature with base
+power and toughness 3/3 (set in layer 7b, CR 613.4b), and its own +1/+1 applies in layer 7c (CR 613.4c), so it must be
+4/4.
+
+The engine leaves it 3/3. The AmazingAlliance constructor registers its StaticBoostEffect with the subject
+Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
+StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same kind
+of mistake as entries 91, 186, 228 and 239, but in a different card class.
+
+The likely fix is to use Subjects.creaturesYouControl() in the AmazingAlliance constructor. StaticBoostSelfEffectHandler
+already evaluates the subject against the source, so no engine change should be needed.
+
+The failing test is AmazingAllianceTest, "Amazing Alliance gives itself +1/+1 while it is a creature". It was not run
+during the review; the defect was confirmed by reading the code.
