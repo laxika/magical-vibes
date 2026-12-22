@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArgivianAvenger.class})
 class ArgivianAvengerTest extends BaseCardTest {
@@ -110,6 +111,55 @@ class ArgivianAvengerTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Argivian Avenger");
         harness.assertInGraveyard(player1, "Argivian Avenger");
+    }
+
+    @Test
+    @DisplayName("A keyword the ability doesn't list can't be chosen")
+    void rejectsUnlistedKeyword() {
+        Permanent avenger = addAvengerReady();
+
+        activateAvenger();
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "TRAMPLE"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(gqs.hasKeyword(gd, avenger, Keyword.TRAMPLE)).isFalse();
+
+        harness.handleListChoice(player1, "DEATHTOUCH");
+        assertThat(gqs.hasKeyword(gd, avenger, Keyword.DEATHTOUCH)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Only the Avenger whose ability was activated is affected")
+    void affectsOnlyItsSource() {
+        Permanent other = addAvengerReady();
+        Permanent activated = addAvengerReady();
+        int toughness = gqs.getEffectiveToughness(gd, other);
+
+        activateAvenger(1);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "FLYING");
+
+        assertThat(gqs.getEffectiveToughness(gd, activated)).isEqualTo(toughness - 1);
+        assertThat(gqs.hasKeyword(gd, activated, Keyword.FLYING)).isTrue();
+        assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(toughness);
+        assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The ability does nothing if the Avenger left the battlefield before it resolves")
+    void doesNothingWhenSourceLeft() {
+        Permanent other = addAvengerReady();
+        Permanent activated = addAvengerReady();
+        int toughness = gqs.getEffectiveToughness(gd, other);
+
+        activateAvenger(1);
+        gd.playerBattlefields.get(player1.getId()).remove(activated);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(toughness);
     }
 
     private void assertChosenKeyword(Keyword keyword) {
