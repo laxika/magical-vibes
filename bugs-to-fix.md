@@ -1798,3 +1798,29 @@ those cards in the second stage. A card whose entry version has changed since th
 
 The failing test is AdWalBreakerOfChainsTest, "Doesn't return if it dies in the same combat damage step in which the
 Vehicle deals damage". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 75. Choosing a creature type offers Junk, Bobblehead, Vibranium, Outlaw and "Assassin or Freerunning", and never offers Toy
+
+**Found:** 2026-12-22, card review of M12 201 (Adaptive Automaton).
+
+Adaptive Automaton says "As this creature enters, choose a creature type." Its official ruling (2024-11-08) says that an
+existing creature type must be chosen. CR 205.3g lists Junk, Bobblehead and Vibranium as artifact types, and CR 700.12
+defines outlaw as a term for objects with any of five creature types, so none of these can be chosen. CR 205.3m lists
+Toy as a creature type, so it must be available.
+
+PlayerInputService.beginSubtypeChoice builds its options from CardSubtype.values() minus the class's own
+NON_CREATURE_SUBTYPES set. That set lacks JUNK, BOBBLEHEAD, VIBRANIUM, OUTLAW and ASSASSIN_OR_FREERUNNING, so all five
+are offered, and SubtypeChoiceContinuation stores whichever one is picked. The set does contain TOY, so Toy is never
+offered. beginSubtypeChoiceForSource and beginSpellCreatureTypeChoice filter with the same set and have the same
+problem, so every card that uses these choices is affected. This differs from the creature types that have no
+CardSubtype constant at all, because all of these constants exist.
+
+CardSubtype.creatureTypes() already excludes Junk, Bobblehead, Outlaw and "Assassin or Freerunning" and includes Toy,
+but its NON_CREATURE_TYPES set lacks VIBRANIUM, as does the separate NON_CREATURE_SUBTYPES set in GameQueryService. The
+likely fix is to add VIBRANIUM to CardSubtype.NON_CREATURE_TYPES and to replace the hand-kept sets in PlayerInputService
+and GameQueryService with CardSubtype.creatureTypes() and isCreatureType().
+
+The failing tests are in AdaptiveAutomatonTest: "Artifact types and outlaw groupings are not offered as creature types"
+and "Toy is offered as a creature type". They have not been run yet.
