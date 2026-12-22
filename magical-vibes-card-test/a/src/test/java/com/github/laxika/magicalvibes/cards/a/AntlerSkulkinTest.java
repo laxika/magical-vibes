@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BallynockTrapper;
+import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
 import com.github.laxika.magicalvibes.cards.c.CinderPyromancer;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -14,10 +15,13 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AntlerSkulkin.class, BallynockTrapper.class, CinderPyromancer.class, ControlMagic.class})
+@CardUsed({AntlerSkulkin.class, BallynockTrapper.class, CeruleanWisps.class, CinderPyromancer.class,
+        ControlMagic.class})
 class AntlerSkulkinTest extends BaseCardTest {
 
     @Test
@@ -89,6 +93,7 @@ class AntlerSkulkinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Granted persist returns the creature with a -1/-1 counter and without persist")
     void grantedPersistReturnsCreatureWithoutKeepingTheGrant() {
         addReadySkulkin(player1);
         Permanent target = addReadyWhiteCreature(player2);
@@ -107,6 +112,7 @@ class AntlerSkulkinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Granted persist doesn't return a creature that had a -1/-1 counter")
     void grantedPersistDoesNotTriggerWithAMinusCounter() {
         addReadySkulkin(player1);
         Permanent target = addReadyWhiteCreature(player1);
@@ -124,6 +130,7 @@ class AntlerSkulkinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two grants trigger persist twice, but the creature returns only once")
     void repeatedGrantsCreateIndependentPersistTriggers() {
         addReadySkulkin(player1);
         Permanent target = addReadyWhiteCreature(player1);
@@ -143,6 +150,7 @@ class AntlerSkulkinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability can be activated while Antler Skulkin is tapped and summoning sick")
     void abilityCanBeActivatedWhileTappedAndSummoningSick() {
         Permanent skulkin = harness.addToBattlefieldAndReturn(player1, new AntlerSkulkin());
         skulkin.tap();
@@ -155,7 +163,42 @@ class AntlerSkulkinTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.PERSIST)).isTrue();
         assertThat(skulkin.isTapped()).isTrue();
     }
+
     @Test
+    @DisplayName("Ability doesn't resolve if the target stops being white in response")
+    void doesNotGrantPersistIfTargetStopsBeingWhite() {
+        addReadySkulkin(player1);
+        Permanent target = addReadyWhiteCreature(player1);
+        harness.setHand(player1, List.of(new CeruleanWisps()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.PERSIST)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Creature keeps the granted persist if it stops being white after the ability resolves")
+    void keepsPersistIfTargetStopsBeingWhiteAfterResolution() {
+        addReadySkulkin(player1);
+        Permanent target = addReadyWhiteCreature(player1);
+        harness.setHand(player1, List.of(new CeruleanWisps()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(gqs.hasKeyword(gd, target, Keyword.PERSIST)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Persist trigger is controlled by the creature's controller but returns it to its owner")
     void persistTriggerIsControlledByTheCreaturesControllerButReturnsToOwner() {
         addReadySkulkin(player1);
         Permanent target = addReadyWhiteCreature(player1);
@@ -173,6 +216,7 @@ class AntlerSkulkinTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Ballynock Trapper");
         harness.assertNotOnBattlefield(player2, "Ballynock Trapper");
     }
+
     private Permanent addReadySkulkin(Player player) {
         return addCreatureReady(player, new AntlerSkulkin());
     }
