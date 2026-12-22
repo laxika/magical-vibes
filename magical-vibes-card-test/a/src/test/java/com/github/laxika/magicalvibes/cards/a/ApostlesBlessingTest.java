@@ -4,11 +4,14 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
 import com.github.laxika.magicalvibes.cards.g.GoldMyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GutShot;
 import com.github.laxika.magicalvibes.cards.i.IronMyr;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.PristineTalisman;
+import com.github.laxika.magicalvibes.cards.s.SpectraWard;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -26,8 +29,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ApostlesBlessing.class, GoldMyr.class, GrizzlyBears.class, IronMyr.class,
-        Pacifism.class, PristineTalisman.class})
+@CardUsed({ApostlesBlessing.class, DarksteelAxe.class, GoldMyr.class, GrizzlyBears.class, GutShot.class,
+        IronMyr.class, Pacifism.class, PristineTalisman.class, SpectraWard.class})
 class ApostlesBlessingTest extends BaseCardTest {
 
     
@@ -220,6 +223,7 @@ class ApostlesBlessingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature artifact can gain protection from artifacts until end of turn")
     void canProtectNoncreatureArtifactUntilEndOfTurn() {
         Permanent talisman = harness.addToBattlefieldAndReturn(player1, new PristineTalisman());
         harness.setHand(player1, List.of(new ApostlesBlessing()));
@@ -235,6 +239,7 @@ class ApostlesBlessingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't resolve if an opponent gains control of the target first")
     void fizzlesIfControlOfTargetChangesBeforeResolution() {
         Permanent talisman = harness.addToBattlefieldAndReturn(player1, new PristineTalisman());
         harness.setHand(player1, List.of(new ApostlesBlessing()));
@@ -252,6 +257,7 @@ class ApostlesBlessingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Protection from white puts an attached white Aura into its owner's graveyard")
     void protectionFromWhiteRemovesAttachedWhiteAura() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new Pacifism());
@@ -268,6 +274,94 @@ class ApostlesBlessingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Protection from artifacts unattaches an Equipment, which stays on the battlefield")
+    void protectionFromArtifactsUnattachesEquipment() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent axe = harness.addToBattlefieldAndReturn(player1, new DarksteelAxe());
+        axe.setAttachedTo(bears.getId());
+        harness.setHand(player1, List.of(new ApostlesBlessing()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.handleListChoice(player1, "ARTIFACT");
+
+        harness.assertOnBattlefield(player1, "Darksteel Axe");
+        assertThat(axe.getAttachedTo()).isNull();
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Protection from a color leaves a colorless Equipment attached")
+    void protectionFromColorKeepsColorlessEquipment() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent axe = harness.addToBattlefieldAndReturn(player1, new DarksteelAxe());
+        axe.setAttachedTo(bears.getId());
+        harness.setHand(player1, List.of(new ApostlesBlessing()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.handleListChoice(player1, "WHITE");
+
+        assertThat(axe.getAttachedTo()).isEqualTo(bears.getId());
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Protection from red given in response makes a red spell's target illegal")
+    void protectionInResponseStopsRedSpell() {
+        harness.addToBattlefield(player1, new IronMyr());
+        UUID myrId = harness.getPermanentId(player1, "Iron Myr");
+        harness.setHand(player1, List.of(new ApostlesBlessing()));
+        harness.setHand(player2, List.of(new GutShot()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castInstant(player2, 0, myrId);
+        harness.castAndResolveInstant(player1, 0, myrId);
+        harness.handleListChoice(player1, "RED");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Iron Myr");
+        harness.assertInGraveyard(player2, "Gut Shot");
+    }
+
+    @Test
+    @DisplayName("Phyrexian mana can't be paid with life at 1 life")
+    void cannotPayPhyrexianManaWithOneLife() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setLife(player1, 1);
+        harness.setHand(player1, List.of(new ApostlesBlessing()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Apostle's Blessing");
+        harness.assertLife(player1, 1);
+    }
+
+    @Test
+    @DisplayName("The chosen protection removes an Aura that becomes that color while Spectra Ward is attached")
+    void chosenProtectionRemovesAuraDespiteSpectraWard() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent pacifism = harness.addToBattlefieldAndReturn(player2, new Pacifism());
+        pacifism.setAttachedTo(bears.getId());
+        harness.setHand(player1, List.of(new ApostlesBlessing()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.handleListChoice(player1, "BLUE");
+
+        Permanent ward = harness.addToBattlefieldAndReturn(player1, new SpectraWard());
+        ward.setAttachedTo(bears.getId());
+        PermanentGrants.color(gd, pacifism, CardColor.BLUE);
+        harness.runStateBasedActions();
+
+        // Only Spectra Ward's own protection spares Auras; the protection from blue applies as normal (CR 702.16n).
+        harness.assertInGraveyard(player2, "Pacifism");
+        harness.assertOnBattlefield(player1, "Spectra Ward");
+    }
+
+    @Test
+    @DisplayName("Protection from artifacts prevents an artifact creature from blocking")
     void protectionFromArtifactsPreventsArtifactCreatureBlocking() {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GoldMyr());
         attacker.setSummoningSick(false);
