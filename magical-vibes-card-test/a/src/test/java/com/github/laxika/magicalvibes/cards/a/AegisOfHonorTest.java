@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.Chainflinger;
 import com.github.laxika.magicalvibes.cards.e.EmberBeast;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.FlameBurst;
+import com.github.laxika.magicalvibes.cards.r.RayOfDistortion;
 import com.github.laxika.magicalvibes.cards.v.VolcanicSpray;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -22,7 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AegisOfHonor.class, Chainflinger.class, EmberBeast.class, Firebolt.class,
-        FlameBurst.class, VolcanicSpray.class})
+        FlameBurst.class, RayOfDistortion.class, VolcanicSpray.class})
 class AegisOfHonorTest extends BaseCardTest {
 
     @Test
@@ -194,6 +195,67 @@ class AegisOfHonorTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("The shield still redirects spell damage after Aegis of Honor leaves the battlefield")
+    void shieldOutlastsAegis() {
+        Permanent aegis = addReadyAegis(player1);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        activateAegis(aegis);
+        harness.setHand(player2, List.of(new RayOfDistortion()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castAndResolveInstant(player2, 0, aegis.getId());
+        harness.assertNotOnBattlefield(player1, "Aegis of Honor");
+        castFlameBurstAt(player2, player1);
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Combat damage is not redirected and leaves the shield for a later spell")
+    void combatDamageDoesNotConsumeShield() {
+        Permanent aegis = addReadyAegis(player1);
+        Permanent attacker = addCreatureReady(player2, new Chainflinger());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        activateAegis(aegis);
+        declareAttackers(player2, List.of(gd.playerBattlefields.get(player2.getId()).indexOf(attacker)));
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
+
+        castFlameBurstAt(player2, player1);
+
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Spell damage dealt to another player does not consume the shield")
+    void damageToAnotherPlayerDoesNotConsumeShield() {
+        Permanent aegis = addReadyAegis(player1);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        activateAegis(aegis);
+        castFireboltAt(player2, player2);
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+
+        castFireboltAt(player2, player1);
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 16);
     }
 
     /** Answers the damaged player's choice between two applicable Aegis shields (CR 616.1). */
