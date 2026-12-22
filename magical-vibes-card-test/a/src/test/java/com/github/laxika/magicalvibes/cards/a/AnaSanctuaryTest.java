@@ -56,6 +56,30 @@ class AnaSanctuaryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's black permanent does not raise the boost to +5/+5")
+    void opponentsSecondColorDoesNotRaiseBoost() {
+        Permanent target = setUpWithTarget(new GaeasSkyfolk());
+        harness.addToBattlefield(player2, new MournfulZombie());
+
+        resolveTarget(target);
+
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Two blue permanents without a black one give only +1/+1")
+    void twoPermanentsOfOneColorGiveOnlyOne() {
+        Permanent target = setUpWithTarget(new GaeasSkyfolk());
+        harness.addToBattlefield(player1, new GaeasSkyfolk());
+
+        resolveTarget(target);
+
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("One blue-black permanent gives the target creature +5/+5")
     void boostsByFiveWithOneBlueBlackPermanent() {
         harness.addToBattlefield(player1, new AnaSanctuary());
