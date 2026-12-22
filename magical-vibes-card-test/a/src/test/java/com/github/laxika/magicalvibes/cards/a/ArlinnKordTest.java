@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DuskwatchRecruiter;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HinterlandLogger;
+import com.github.laxika.magicalvibes.cards.n.NaturesRevolt;
 import com.github.laxika.magicalvibes.cards.s.SarkhanTheMasterless;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,6 +20,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -207,6 +213,7 @@ class ArlinnKordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Front +1 can target an opponent's creature and wears off at cleanup")
     void frontPumpCanTargetOpponentsCreatureAndExpiresAtCleanup() {
         Permanent arlinn = addFrontFace(player1, 3);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DuskwatchRecruiter());
@@ -225,6 +232,7 @@ class ArlinnKordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforming doesn't allow a second loyalty activation in the same turn")
     void transformationDoesNotPermitAnotherLoyaltyActivation() {
         Permanent arlinn = addFrontFace(player1, 3);
         harness.activateAbility(player1, 0, 1, null, null);
@@ -236,6 +244,7 @@ class ArlinnKordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Back -1 doesn't transform Arlinn when its only target has left the battlefield")
     void invalidDamageTargetPreventsTransformation() {
         Permanent arlinn = addTransformedBackFace(player1, 3);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DuskwatchRecruiter());
@@ -248,6 +257,7 @@ class ArlinnKordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Back +1 doesn't affect creatures that enter after it resolves and wears off at cleanup")
     void backPumpDoesNotAffectCreaturesEnteringAfterResolution() {
         addTransformedBackFace(player1, 3);
         Permanent original = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
@@ -266,6 +276,7 @@ class ArlinnKordTest extends BaseCardTest {
 
     @Test
     @CardUsed({ArlinnKord.class, SarkhanTheMasterless.class})
+    @DisplayName("Back +1 also pumps Arlinn while she is a creature")
     void backPumpGrantsTrampleToArlinnWhenSheIsACreature() {
         Permanent arlinn = addTransformedBackFace(player1, 3);
         Permanent sarkhan = harness.addToBattlefieldAndReturn(player1, new SarkhanTheMasterless());
@@ -281,6 +292,7 @@ class ArlinnKordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The emblem's damage uses the creature's power on resolution and opposing creatures get nothing")
     void emblemUsesPowerAtResolutionAndDoesNotGrantAbilitiesToOpponent() {
         addTransformedBackFace(player1, 6);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
@@ -297,6 +309,7 @@ class ArlinnKordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The emblem's damage uses the creature's last known power after it leaves the battlefield")
     void emblemDealsDamageUsingLastKnownPowerAfterSourceLeaves() {
         addTransformedBackFace(player1, 6);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
@@ -308,6 +321,77 @@ class ArlinnKordTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
+    }
+
+    @Test
+    @DisplayName("Back -1 still deals its damage when paying its cost removes Arlinn's last loyalty counter")
+    void lastLoyaltyCounterStillDealsDamage() {
+        addTransformedBackFace(player1, 1);
+
+        harness.activateAbility(player1, 0, 1, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Arlinn, Embraced by the Moon");
+        harness.assertInGraveyard(player1, "Arlinn Kord");
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
+    }
+
+    @Test
+    @CardUsed({ArlinnKord.class, DuskwatchRecruiter.class, TurnToFrog.class})
+    @DisplayName("A creature that loses all abilities after the emblem is created loses the emblem's abilities")
+    void laterAbilityLossRemovesEmblemAbilities() {
+        addTransformedBackFace(player1, 6);
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();
+
+        castTurnToFrog(creature);
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isFalse();
+        assertThat(gs.getEffectiveActivatedAbilities(gd, creature)).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ArlinnKord.class, DuskwatchRecruiter.class, TurnToFrog.class})
+    @DisplayName("A creature that lost all abilities before the emblem is created gains the emblem's abilities")
+    void earlierAbilityLossDoesNotStopEmblem() {
+        addTransformedBackFace(player1, 6);
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
+        castTurnToFrog(creature);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, creature)).isEmpty();
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();
+        assertThat(gs.getEffectiveActivatedAbilities(gd, creature)).hasSize(1);
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @CardUsed({ArlinnKord.class, Forest.class, NaturesRevolt.class})
+    @DisplayName("The emblem gives its abilities to a land that has become a creature")
+    void emblemAppliesToAnimatedLand() {
+        addTransformedBackFace(player1, 6);
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new NaturesRevolt());
+        int abilitiesBefore = gs.getEffectiveActivatedAbilities(gd, forest).size();
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, forest)).isTrue();
+        assertThat(gqs.hasKeyword(gd, forest, Keyword.HASTE)).isTrue();
+        assertThat(gs.getEffectiveActivatedAbilities(gd, forest)).hasSize(abilitiesBefore + 1);
+    }
+
+    private void castTurnToFrog(Permanent target) {
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, target.getId());
     }
 
     private Permanent addFrontFace(Player player, int loyalty) {
