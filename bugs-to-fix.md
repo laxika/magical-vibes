@@ -12710,3 +12710,30 @@ The likely fix is to skip attachments for which hasLostPrintedAbilities is true 
 This was found by reading the code Artifact Ward (ATQ 3) uses for "can't be blocked by artifact creatures". No failing
 test was added, because the case needs an Equipment and doesn't involve Artifact Ward itself. A test in ProwlersHelmTest
 with Immovable Rod would cover it.
+
+---
+
+## 470. A "becomes a copy, except it has this ability" ability doesn't give the copy that ability if its source became a copy of something else before it resolved
+
+**Found:** 2026-12-22, card review of THS 40 (Artisan of Forms).
+
+Artisan of Forms (THS 40) says "you may have this creature become a copy of target creature, except it has this
+ability." The copy effect itself gives the ability to the copy, and the ability becomes part of the copy's copiable
+values (CR 707.9a). The triggered ability exists on the stack independently of its source (CR 113.7a), so it doesn't
+matter whether the permanent still has the ability when it resolves.
+
+BecomeCopyOfSubjectEffectHandler.becomeCopy looks for the ability to keep only among the activated and triggered
+abilities of the copier's current card (asItWas = copier.getCard()). Suppose a heroic trigger targeting Hill Giant is on
+the stack and an opponent responds with Cytoshape, making Artisan a copy of Grizzly Bears. The current card then has no
+ability containing the copy effect, so both keptActivated and keptTriggered are empty. The trigger resolves and Artisan
+becomes a Hill Giant without heroic. The copy has no stated duration, so the ability is lost for good. The same code
+serves the other users of keepingThisAbility, such as Cryptoplasm, Unstable Shapeshifter, Protean Thaumaturge, Dimir
+Doppelganger and Volrath, the Shapestealer.
+
+The likely fix is to take the kept ability from the resolving ability rather than from the permanent: when the current
+card doesn't have it, find it on the stack entry's card, which is the source's card as the ability was put on the stack,
+and copy its target group from that card as well. The linked copy scope of a kept activated ability must then also come
+from that card.
+
+The failing test is in ArtisanOfFormsTest: "The copy has heroic even if Artisan became another creature before the
+trigger resolved".
