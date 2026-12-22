@@ -1,11 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.c.CrawWurm;
+import com.github.laxika.magicalvibes.cards.c.CrawlingChorus;
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.h.Hylderblade;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -157,4 +162,83 @@ class AlpharaelDreamingAcolyteTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, alpharael, Keyword.DEATHTOUCH)).isFalse();
     }
 
+    @Test
+    @DisplayName("Cannot stop after one nonartifact card, even with an artifact card in hand")
+    void cannotStopAfterNonartifact() {
+        Hylderblade artifact = new Hylderblade();
+        Island nonartifact = new Island();
+        harness.setLibrary(player1, List.of(new Island(), new Island()));
+        harness.setHand(player1, List.of(new AlpharaelDreamingAcolyte(), nonartifact, artifact));
+        addMana();
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, -1);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .containsExactlyInAnyOrder(nonartifact, artifact);
+    }
+
+    @Test
+    @CardUsed({EncroachingMycosynth.class, CrawlingChorus.class})
+    @DisplayName("Discarding a creature card that Encroaching Mycosynth makes an artifact is enough")
+    void canStopAfterCardMadeAnArtifactInHand() {
+        CrawlingChorus grantedArtifact = new CrawlingChorus();
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+        harness.setLibrary(player1, List.of(new Island(), new Island()));
+        harness.setHand(player1, List.of(new AlpharaelDreamingAcolyte(), grantedArtifact));
+        addMana();
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, -1);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(grantedArtifact);
+    }
+
+    @Test
+    @CardUsed(LibraryOfLeng.class)
+    @DisplayName("An artifact card put unrevealed on the library by Library of Leng doesn't end the discard")
+    void cannotStopAfterArtifactPutOnLibraryUnrevealed() {
+        harness.addToBattlefield(player1, new LibraryOfLeng());
+        harness.setLibrary(player1, List.of(new Island(), new Island()));
+        harness.setHand(player1, List.of(new AlpharaelDreamingAcolyte(), new Hylderblade()));
+        addMana();
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, -1);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+    }
+
+    @Test
+    @CardUsed(CrawWurm.class)
+    @DisplayName("Attacking on its controller's turn, it destroys a blocker with toughness greater than its power")
+    void deathtouchDestroysLargerBlocker() {
+        addCreatureReady(player1, new AlpharaelDreamingAcolyte());
+        addCreatureReady(player2, new CrawWurm());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+
+        harness.assertInGraveyard(player2, "Craw Wurm");
+        harness.assertNotOnBattlefield(player2, "Craw Wurm");
+    }
 }
