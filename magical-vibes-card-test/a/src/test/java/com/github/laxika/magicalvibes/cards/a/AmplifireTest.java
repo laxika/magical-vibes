@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CharRumbler;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Maro;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Amplifire.class, Shock.class, GrizzlyBears.class, Maro.class})
+@CardUsed({Amplifire.class, AxebaneBeast.class, CharRumbler.class, Shock.class, GrizzlyBears.class, Maro.class})
 class AmplifireTest extends BaseCardTest {
 
     @Test
@@ -157,6 +159,43 @@ class AmplifireTest extends BaseCardTest {
         endTurn(player2);
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Doubles the revealed creature's power and toughness separately")
+    void doublesPowerAndToughnessSeparately() {
+        Permanent amplifire = addCreatureReady(player1, new Amplifire());
+        harness.setLibrary(player1, List.of(new AxebaneBeast()));
+
+        advanceToUpkeepAndResolve(player1);
+
+        assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(8);
+    }
+
+    @Test
+    @DisplayName("+1/+1 counters apply after the base power and toughness are set")
+    void countersApplyOnTopOfSetBasePowerToughness() {
+        Permanent amplifire = addCreatureReady(player1, new Amplifire());
+        amplifire.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setLibrary(player1, List.of(new AxebaneBeast()));
+
+        advanceToUpkeepAndResolve(player1);
+
+        assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(7);
+        assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("Doubles a revealed creature's negative power")
+    void doublesNegativePower() {
+        Permanent amplifire = addCreatureReady(player1, new Amplifire());
+        harness.setLibrary(player1, List.of(new CharRumbler()));
+
+        advanceToUpkeepAndResolve(player1);
+
+        assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(-2);
+        assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(6);
     }
 
     private void advanceToUpkeepAndResolve(Player player) {
