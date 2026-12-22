@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.m.MakindiOx;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AttendedHealer.class, MakindiOx.class})
+@CardUsed({AttendedHealer.class, FirdochCore.class, MakindiOx.class})
 class AttendedHealerTest extends BaseCardTest {
 
     @Test
@@ -155,6 +156,20 @@ class AttendedHealerTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, cleric, Keyword.LIFELINK)).isTrue();
         assertThat(healer.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Can grant lifelink to a noncreature Cleric")
+    void grantsLifelinkToNoncreatureCleric() {
+        harness.addToBattlefield(player1, new AttendedHealer());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, core.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, core, Keyword.LIFELINK)).isTrue();
     }
 
     private void gainLife(int amount) {
