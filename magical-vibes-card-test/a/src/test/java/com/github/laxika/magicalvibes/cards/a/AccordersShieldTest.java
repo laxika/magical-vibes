@@ -257,6 +257,53 @@ class AccordersShieldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Shield stays on the battlefield unattached when the equipped creature dies")
+    void shieldStaysWhenEquippedCreatureDies() {
+        Permanent shield = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
+        Permanent creature = addCreatureReady(player1, new MoriokReaver());
+        shield.setAttachedTo(creature.getId());
+        creature.setMarkedDamage(5);
+
+        harness.runStateBasedActions();
+
+        harness.assertInGraveyard(player1, "Moriok Reaver");
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(shield);
+        assertThat(shield.isAttached()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A damaged creature survives with the Shield and dies once the Shield is gone")
+    void damagedCreatureDiesWhenShieldLeaves() {
+        Permanent shield = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
+        Permanent creature = addCreatureReady(player1, new MoriokReaver());
+        shield.setAttachedTo(creature.getId());
+        creature.setMarkedDamage(4);
+
+        harness.runStateBasedActions();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+
+        gd.playerBattlefields.get(player1.getId()).remove(shield);
+        harness.runStateBasedActions();
+
+        harness.assertInGraveyard(player1, "Moriok Reaver");
+    }
+
+    @Test
+    @DisplayName("Shield stays attached to and keeps boosting a creature another player controls")
+    void boostsEquippedCreatureControlledByOpponent() {
+        Permanent shield = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
+        Permanent creature = addCreatureReady(player2, new MoriokReaver());
+        shield.setAttachedTo(creature.getId());
+
+        harness.runStateBasedActions();
+
+        assertThat(shield.getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(5);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isTrue();
+    }
+
+    @Test
     @DisplayName("Failed re-equip leaves the original creature equipped")
     void failedReEquipPreservesAttachment() {
         Permanent shield = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
