@@ -87,6 +87,24 @@ class AuspiciousArrivalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Clue can still be sacrificed to draw a card")
+    void tappedClueCanBeSacrificedToDraw() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        castAuspiciousArrival(bear);
+        Forest drawnCard = new Forest();
+        harness.setLibrary(player1, List.of(drawnCard));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        Permanent clue = findPermanents(player1, "Clue").getFirst();
+        clue.tap();
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(clue), null, null);
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Clue")).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
     @DisplayName("Does not investigate if the only target leaves before resolution")
     void doesNotInvestigateWhenTargetLeaves() {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
