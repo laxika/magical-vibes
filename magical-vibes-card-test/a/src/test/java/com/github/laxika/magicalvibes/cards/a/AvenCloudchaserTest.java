@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -17,8 +20,43 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvenCloudchaser.class, GloriousAnthem.class, AngelicChorus.class, GrizzlyBears.class})
+@CardUsed({AvenCloudchaser.class, GloriousAnthem.class, AngelicChorus.class, GrizzlyBears.class, Pacifism.class})
 class AvenCloudchaserTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("ETB destroys only the chosen Aura, leaving the enchanted creature and other enchantments")
+    void destroysOnlyChosenAura() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new Pacifism());
+        aura.setAttachedTo(creature.getId());
+        harness.addToBattlefield(player2, new GloriousAnthem());
+        harness.castFromHand(player1, new AvenCloudchaser(), "{3}{W}");
+
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, aura.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player2, "Pacifism");
+        harness.assertInGraveyard(player2, "Pacifism");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player2, "Glorious Anthem");
+    }
+
+    @Test
+    @DisplayName("ETB can target an indestructible enchantment but does not destroy it")
+    void doesNotDestroyIndestructibleEnchantment() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
+        PermanentGrants.keywordUntilEndOfTurn(gd, target, Keyword.INDESTRUCTIBLE);
+        harness.castFromHand(player1, new AvenCloudchaser(), "{3}{W}");
+
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, target.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player2, "Glorious Anthem");
+        harness.assertNotInGraveyard(player2, "Glorious Anthem");
+    }
 
     @Test
     @DisplayName("Entering without being cast still destroys an enchantment")
