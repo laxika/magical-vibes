@@ -1,21 +1,25 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.cards.c.CanopyClaws;
 import com.github.laxika.magicalvibes.cards.g.GarruksCompanion;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AirServant.class, GarruksCompanion.class})
+@CardUsed({AirServant.class, CanopyClaws.class, GarruksCompanion.class})
 class AirServantTest extends BaseCardTest {
 
     @Test
@@ -174,6 +178,27 @@ class AirServantTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana");
         assertThat(target.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Ability does not tap a target that lost flying before resolution")
+    void doesNotTapTargetThatLostFlying() {
+        addReadyServant(player1);
+        Permanent target = addReadyFlyer(player2);
+        harness.setHand(player1, List.of(new CanopyClaws()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isFalse();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(target.isTapped()).isFalse();
     }
 
     private Permanent addReadyServant(Player player) {
