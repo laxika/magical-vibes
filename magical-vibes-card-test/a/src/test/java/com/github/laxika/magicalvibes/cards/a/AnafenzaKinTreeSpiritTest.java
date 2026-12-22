@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DromokaWarrior;
 import com.github.laxika.magicalvibes.cards.m.MassProduction;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.u.UltimatePrice;
+import com.github.laxika.magicalvibes.cards.v.VialOfDragonfire;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AnafenzaKinTreeSpirit.class, GrizzlyBears.class, Memnite.class, MassProduction.class,
-        DromokaWarrior.class, DragonFodder.class, UltimatePrice.class})
+        DromokaWarrior.class, DragonFodder.class, UltimatePrice.class, VialOfDragonfire.class})
 class AnafenzaKinTreeSpiritTest extends BaseCardTest {
 
     @Test
@@ -60,6 +61,51 @@ class AnafenzaKinTreeSpiritTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Does not trigger for a nontoken noncreature permanent entering")
+    void doesNotTriggerForNoncreatureEntering() {
+        harness.addToBattlefield(player1, new AnafenzaKinTreeSpirit());
+
+        harness.castFromHand(player1, new VialOfDragonfire(), "{2}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Vial of Dragonfire");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Bolster ignores an opponent's creature tied for the least toughness")
+    void ignoresOpponentsCreatures() {
+        harness.addToBattlefield(player1, new AnafenzaKinTreeSpirit());
+        Permanent opposing = harness.addToBattlefieldAndReturn(player2, new DromokaWarrior());
+
+        harness.castFromHand(player1, new DromokaWarrior(), "{1}{W}");
+        harness.passBothPriorities();
+        Permanent entering = gd.playerBattlefields.get(player1.getId()).getLast();
+        harness.passBothPriorities();
+
+        assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(opposing.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Bolster compares current toughness, including counters already on creatures")
+    void comparesCurrentToughness() {
+        Permanent anafenza = harness.addToBattlefieldAndReturn(player1, new AnafenzaKinTreeSpirit());
+        Permanent warrior = harness.addToBattlefieldAndReturn(player1, new DromokaWarrior());
+        anafenza.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        warrior.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        Permanent entering = gd.playerBattlefields.get(player1.getId()).getLast();
+        harness.passBothPriorities();
+
+        assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(anafenza.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(warrior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
