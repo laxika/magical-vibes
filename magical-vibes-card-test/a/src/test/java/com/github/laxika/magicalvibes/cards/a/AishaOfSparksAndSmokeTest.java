@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BeanstalkGiant;
 import com.github.laxika.magicalvibes.cards.c.CruelUltimatum;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -14,12 +15,14 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AishaOfSparksAndSmoke.class, Divination.class, GrizzlyBears.class, Shock.class, Sleep.class, CruelUltimatum.class})
+@CardUsed({AishaOfSparksAndSmoke.class, BeanstalkGiant.class, CruelUltimatum.class, Divination.class,
+        GrizzlyBears.class, Shock.class, Sleep.class})
 class AishaOfSparksAndSmokeTest extends BaseCardTest {
 
     @Test
@@ -72,6 +75,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sorcery with mana value equal to the damage dealt qualifies")
     void combatDamageEqualToSorceryManaValueQualifies() {
         harness.setHand(player1, List.of(new Sleep()));
         attackAndResolveTrigger();
@@ -83,6 +87,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage to a blocker triggers even when Aisha dies in that combat")
     void damageToBlockerTriggersEvenWhenAishaDiesInCombat() {
         harness.setHand(player1, List.of(new Divination()));
         addCreatureReady(player1, new AishaOfSparksAndSmoke());
@@ -102,6 +107,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a noncreature spell gives Aisha +1/+1 until end of turn")
     void noncreatureSpellTriggersProwessUntilEndOfTurn() {
         Permanent aisha = addCreatureReady(player1, new AishaOfSparksAndSmoke());
         int originalPower = gqs.getEffectivePower(gd, aisha);
@@ -124,6 +130,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The sorcery cast for free resolves and also triggers prowess")
     void freeSorceryAlsoTriggersProwess() {
         Permanent aisha = addCreatureReady(player1, new AishaOfSparksAndSmoke());
         int originalPower = gqs.getEffectivePower(gd, aisha);
@@ -144,6 +151,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the free cast keeps the sorcery in hand without revealing it")
     void decliningFreeSorceryKeepsItInHandWithoutRevealingIt() {
         Divination divination = new Divination();
         harness.setHand(player1, List.of(divination));
@@ -159,6 +167,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May skip one sorcery and cast another, but only one per trigger")
     void maySkipOneSorceryAndCastAnotherButOnlyOnePerTrigger() {
         Divination first = new Divination();
         Divination second = new Divination();
@@ -178,6 +187,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Red mana can pay for the first strike ability")
     void redManaCanPayForFirstStrike() {
         Permanent aisha = addCreatureReady(player1, new AishaOfSparksAndSmoke());
         harness.addMana(player1, ManaColor.RED, 1);
@@ -186,6 +196,52 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, aisha, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Combat damage split between two blockers triggers once with the total damage as the limit")
+    void damageSplitBetweenBlockersIsTotalledForOneTrigger() {
+        harness.setHand(player1, List.of(new Sleep()));
+        addCreatureReady(player1, new AishaOfSparksAndSmoke());
+        Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0,
+                Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 2));
+        resolveAllTriggers();
+
+        PendingInteraction.MayAbilityChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.description().renderPublic()).isEqualTo("Cast Sleep without paying its mana cost?");
+
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        harness.assertInHand(player1, "Sleep");
+    }
+
+    @Test
+    @DisplayName("A creature card may be cast as its sorcery Adventure, judged by the Adventure's mana value")
+    void creatureCardMayBeCastAsItsSorceryAdventure() {
+        BeanstalkGiant giant = new BeanstalkGiant();
+        harness.setHand(player1, List.of(giant));
+        attackAndResolveTrigger();
+
+        PendingInteraction.MayAbilityChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.description().renderPublic())
+                .isEqualTo("Cast Fertile Footsteps without paying its mana cost?");
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Fertile Footsteps"));
+        harness.assertNotInHand(player1, "Beanstalk Giant");
     }
 
     private void attackAndResolveTrigger() {
