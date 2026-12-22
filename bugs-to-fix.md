@@ -10971,3 +10971,33 @@ loseAllNonManaAbilities, since the restriction is not an ability of the affected
 
 The failing test is ArchetypeOfCourageTest, "A later static first-strike grant that can't apply doesn't let Kwende give
 double strike". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 408. Effects that stop a creature from having hexproof, such as Archetype of Endurance's, don't suppress the hexproof granted by Asceticism
+
+**Found:** 2026-12-22, card review of BNG 116 (Archetype of Endurance).
+
+Archetype of Endurance (BNG 116) says "Creatures your opponents control lose hexproof and can't have or gain hexproof."
+Asceticism says "Creatures you control have hexproof." CR 113.11 says that while an effect says an object can't have an
+ability, continuous effects created by static abilities that would add that ability don't apply to that object. An
+opponent's creatures must therefore be legal targets for the Archetype's controller even while that opponent controls
+Asceticism.
+
+Asceticism doesn't grant Keyword.HEXPROOF. It grants TargetingRestrictionEffect.hexproof() through a GrantEffectEffect.
+LayerSystemService.applyL6Instance adds that effect with CharacteristicState.addStaticEffect, which doesn't look at
+blocked keywords. GameQueryService.computeStaticBonus removes only keywords for a CantHaveOrGainKeywordEffect, so the
+granted restriction stays among the granted effects. GameQueryService.cantBeTargetedByOpponentSpellsOrAbilities then
+finds it and returns true without calling cantHaveOrGainKeyword, and TargetLegalityService.untargetableReason rejects
+the target as having hexproof. Other effects that forbid hexproof, such as Arcane Lighthouse's, reach the same check.
+This is a different code path from the "hexproof from [quality]" checks in entry 385.
+
+The likely fix is to make Asceticism grant the keyword with GrantKeywordEffect(Keyword.HEXPROOF,
+Subjects.creaturesYouControl()), as the other cards with that wording do, and to update the AsceticismTest assertions
+that read the marker through cantBeTargetedBySpellsOrAbilities. If the marker is kept,
+cantBeTargetedByOpponentSpellsOrAbilities and cantBeTargetedBySpellsOrAbilities should ignore hexproofLike restrictions
+when the permanent can't have hexproof. Restrictions that aren't hexproof, such as the one from Vines of Vastwood, must
+stay unaffected.
+
+The failing test is ArchetypeOfEnduranceTest, "An opposing creature can be targeted despite its controller's
+Asceticism". It was written from reading the code and had not been run when this was reported.
