@@ -120,6 +120,66 @@ class AzorTheLawbringerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The restriction still applies during the opponent's next turn after Azor left the battlefield")
+    void restrictionOutlivesAzor() {
+        castAzor();
+        gd.playerBattlefields.get(player1.getId()).clear();
+
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new SecretsOfTheGoldenCity()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castSorcery(player2, 0))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed(AbyssalNocturnus.class)
+    @DisplayName("The restriction still applies when players get priority in the cleanup step of the opponent's next turn")
+    void restrictionLastsThroughCleanupStep() {
+        castAzor();
+        addCreatureReady(player1, new AbyssalNocturnus());
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(
+                new Bombard(), new SecretsOfTheGoldenCity(), new SecretsOfTheGoldenCity(),
+                new SecretsOfTheGoldenCity(), new SecretsOfTheGoldenCity(), new SecretsOfTheGoldenCity(),
+                new SecretsOfTheGoldenCity(), new SecretsOfTheGoldenCity()));
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+
+        gs.advanceStep(gd);
+        harness.handleCardChosen(player2, 1);
+
+        assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, findPermanent(player1, "Azor, the Lawbringer").getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Choosing X below the maximum gains only that much life and draws only that many cards")
+    void canPayLessThanTheMaximumX() {
+        addCreatureReady(player1, new AzorTheLawbringer());
+        addCreatureReady(player2, new SunCollaredRaptor());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        int lifeBefore = gd.getLife(player1.getId());
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player1, 1);
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+    }
+
+    @Test
     @DisplayName("With exactly white and two blue mana and no mana source X=1 can't be paid, so nothing is asked")
     void notAskedWhenOnlyTheFixedCostIsAvailable() {
         addCreatureReady(player1, new AzorTheLawbringer());
