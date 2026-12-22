@@ -14,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlmsOfTheVein.class, RavensCrime.class})
+@CardUsed({AlmsOfTheVein.class, RavensCrime.class, AegisOfTheGods.class})
 class AlmsOfTheVeinTest extends BaseCardTest {
 
     private AlmsOfTheVein discardViaRavensCrime() {
@@ -53,6 +53,65 @@ class AlmsOfTheVeinTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be an opponent");
+    }
+
+    @Test
+    @CardUsed({AlmsOfTheVein.class, AegisOfTheGods.class})
+    @DisplayName("You gain no life if the target opponent gains hexproof before resolution")
+    void illegalTargetPreventsLifeGain() {
+        AlmsOfTheVein alms = new AlmsOfTheVein();
+        harness.setHand(player1, List.of(alms));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castSorcery(player1, 0, player2.getId());
+
+        harness.addToBattlefield(player2, new AegisOfTheGods());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(alms);
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A madness cast can target only an opponent")
+    void madnessCastOffersOnlyOpponentAsTarget() {
+        discardViaRavensCrime();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(player2.getId());
+    }
+
+    @Test
+    @CardUsed(AlmsOfTheVein.class)
+    @DisplayName("Discarding to maximum hand size during cleanup allows a madness cast")
+    void cleanupDiscardAllowsMadnessCast() {
+        AlmsOfTheVein discarded = new AlmsOfTheVein();
+        harness.setHand(player1, List.of(
+                discarded, new AlmsOfTheVein(), new AlmsOfTheVein(), new AlmsOfTheVein(),
+                new AlmsOfTheVein(), new AlmsOfTheVein(), new AlmsOfTheVein(), new AlmsOfTheVein()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+
+        gs.advanceStep(gd);
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.findExiledCard(discarded.getId())).isNotNull();
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 23);
+        harness.assertLife(player2, 17);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
     }
 
     @Test
