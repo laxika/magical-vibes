@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.CavalcadeOfCalamity;
 import com.github.laxika.magicalvibes.cards.u.UnfriendlyFire;
 import com.github.laxika.magicalvibes.cards.w.WalkThePlank;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdantoVanguard.class, WalkThePlank.class, UnfriendlyFire.class})
+@CardUsed({AdantoVanguard.class, CavalcadeOfCalamity.class, WalkThePlank.class, UnfriendlyFire.class})
 class AdantoVanguardTest extends BaseCardTest {
 
     @Test
@@ -115,6 +116,7 @@ class AdantoVanguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attack bonus applies only to the attacking Vanguard and ends after combat")
     void attackBonusEndsAfterCombatAndDoesNotBoostOtherCreatures() {
         Permanent attacking = addCreatureReady(player1, new AdantoVanguard());
         Permanent idle = addCreatureReady(player1, new AdantoVanguard());
@@ -131,6 +133,7 @@ class AdantoVanguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can activate while tapped and summoning sick, protecting only the source")
     void canActivateWhileTappedAndSummoningSickAndOnlyProtectsSource() {
         Permanent vanguard = harness.addToBattlefieldAndReturn(player1, new AdantoVanguard());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new AdantoVanguard());
@@ -149,6 +152,7 @@ class AdantoVanguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Survives a destroy effect while indestructible")
     void indestructiblePreventsDestroyEffect() {
         Permanent vanguard = addCreatureReady(player1, new AdantoVanguard());
         harness.activateAbility(player1, 0, null, null);
@@ -163,6 +167,39 @@ class AdantoVanguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attack triggers that check power see the +2/+0 bonus")
+    void attackTriggersSeeBoostedPower() {
+        addCreatureReady(player1, new AdantoVanguard());
+        harness.addToBattlefield(player1, new CavalcadeOfCalamity());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+
+        assertThat(gd.stack).isEmpty();
+        harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Activating in response to lethal damage saves the Vanguard")
+    void activatingInResponseToDamageSavesVanguard() {
+        Permanent vanguard = addCreatureReady(player1, new AdantoVanguard());
+        harness.setHand(player2, List.of(new UnfriendlyFire()));
+        harness.addMana(player2, ManaColor.RED, 5);
+
+        harness.castInstant(player2, 0, vanguard.getId());
+        harness.activateAbility(player1, 0, null, null);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 16);
+        assertThat(vanguard.getMarkedDamage()).isEqualTo(4);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(vanguard);
+    }
+
+    @Test
+    @DisplayName("Survives lethal damage while indestructible")
     void indestructiblePreventsLethalDamageDestruction() {
         Permanent vanguard = addCreatureReady(player1, new AdantoVanguard());
         harness.activateAbility(player1, 0, null, null);
