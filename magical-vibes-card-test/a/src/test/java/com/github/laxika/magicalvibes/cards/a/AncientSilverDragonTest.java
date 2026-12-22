@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantNoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -128,6 +130,31 @@ class AncientSilverDragonTest extends BaseCardTest {
                 .extracting(FloatingContinuousEffect::duration).contains(Duration.PERMANENT);
         assertThat(gd.floatingEffectsOnPlayer(player1.getId(), GrantNoMaximumHandSizeEffect.class))
                 .extracting(FloatingContinuousEffect::duration).doesNotContain(Duration.UNTIL_YOUR_NEXT_TURN);
+    }
+
+    @Test
+    @DisplayName("The controller keeps more than seven cards through cleanup this turn and on their next turn")
+    void keepsOversizedHandThroughCleanups() {
+        harness.setHand(player1, List.of());
+        attackWithRoll(12);
+
+        harness.forceStep(TurnStep.END_STEP);
+        gs.advanceStep(gd);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(12);
+
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.forceStep(TurnStep.CLEANUP);
+        gs.advanceStep(gd);
+        harness.forceStep(TurnStep.CLEANUP);
+        gs.advanceStep(gd);
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+
+        harness.forceStep(TurnStep.END_STEP);
+        gs.advanceStep(gd);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(12);
+        assertThat(gd.playerGraveyards.get(player1.getId())).noneMatch(Forest.class::isInstance);
     }
 
     private void attackWithRoll(int result) {
