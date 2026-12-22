@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -11,10 +13,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlienInvasion.class, DoublingSeason.class})
+@CardUsed({AlienInvasion.class, DoublingSeason.class, Naturalize.class})
 class AlienInvasionTest extends BaseCardTest {
 
     @Test
@@ -90,6 +94,25 @@ class AlienInvasionTest extends BaseCardTest {
                 .allSatisfy(permanent -> assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                         .isEqualTo(1));
         assertThat(invasion.getCounterCount(CounterType.INVASION)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({AlienInvasion.class, Naturalize.class})
+    @DisplayName("If the enchantment is destroyed in response, the Alien still gets a counter for each invasion counter it last had")
+    void destroyedInResponseUsesLastKnownInvasionCounters() {
+        Permanent invasion = harness.addToBattlefieldAndReturn(player1, new AlienInvasion());
+        invasion.setCounterCount(CounterType.INVASION, 2);
+        harness.setHand(player1, List.of(new Naturalize()));
+
+        advanceToBeginningOfCombat(player1);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, invasion.getId());
+        harness.assertInGraveyard(player1, "Alien Invasion");
+        assertThat(findPermanents(player1, "Alien")).isEmpty();
+
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Alien").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
