@@ -3172,3 +3172,33 @@ calculated number.
 
 The failing test is AethericAmplifierTest, "The target's controller chooses the order of Doubling Season and Winding
 Constrictor".
+
+---
+
+## 125. Choosing a single card from the top of the library to put onto the battlefield ignores Grafdigger's Cage
+
+**Found:** 2026-12-22, card review of DIS 101 (Aethermage's Touch).
+
+Aethermage's Touch (DIS 101) reveals the top four cards of its controller's library and lets them put a creature card
+from among them onto the battlefield. Grafdigger's Cage says creature cards in graveyards and libraries can't enter the
+battlefield. A "can't" effect takes precedence over one that directs something to happen (CR 101.2), and a player can't
+choose an impossible option while a spell resolves (CR 608.2d). With the Cage on the battlefield, no revealed creature
+card may be put onto the battlefield, and all four cards go to the bottom of the library.
+
+The engine offers the creature and puts it onto the battlefield.
+LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield builds the list of eligible cards from the mana value limits
+and the card predicate only, and never asks GameQueryService.isCardBlockedFromEnteringFromZone. For a single pick it
+then opens a LibrarySearch prompt. The LibraryChoiceHandlerService branch that answers it for revealed cards places the
+chosen card with BattlefieldEntryService.putPermanentOntoBattlefield, again without the check.
+BattlefieldPlacementService.place only stops blocked cards that come from exile. The multiple-pick path through
+LibraryRevealChoice does check for blocked cards, as do ordinary library searches in SearchLibraryEffectHandler. The
+same gap affects the other cards that use the single-pick path, such as Mayael the Anima, Call to the Kindred and
+Summoning Trap, and other CardsCantEnterBattlefieldFromZonesEffect sources that cover libraries.
+
+The likely fix is to leave out cards for which isCardBlockedFromEnteringFromZone returns true for Zone.LIBRARY when
+resolveMayPutOntoBattlefield collects the eligible cards for a single pick, so that a reveal with only blocked cards
+goes straight to its handling of the rest. For an effect that exiles the cards before choosing, the zone to check is
+Zone.EXILE.
+
+The failing test is AethermagesTouchTest, "With Grafdigger's Cage on the battlefield, no creature can be chosen and all
+revealed cards go to the bottom".
