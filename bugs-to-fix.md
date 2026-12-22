@@ -5994,3 +5994,30 @@ and reaches that total only because of this second application.
 
 The failing test is AlmsCollectorTest, "Quantum Riddler does not apply again to the draw left after Alms Collector
 replaces its two-card draw". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 228. Along the Crooked Way's activated ability doesn't give menace to noncreature Goblins and Orcs or to itself while it is a Goblin or Orc
+
+**Found:** 2026-12-22, card review of HOB 60 (Along the Crooked Way).
+
+Along the Crooked Way (HOB 60) says "{1}{B}: Goblins and Orcs you control gain menace until end of turn." It says
+neither "creatures" nor "other". CR 109.2 says that a description using a subtype without the word "card" means a
+permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core
+is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it gains menace even while it
+isn't a creature. The set of affected objects is fixed when the effect begins (CR 611.2c), so if its own ability makes
+it a creature later that turn, it must have menace. For the same reason the enchantment gives itself menace while it is
+a Goblin, for example with Opalescence and Maskwood Nexus on the battlefield.
+
+The AlongTheCrookedWay constructor registers the grant as a GrantKeywordEffect whose subject is
+Subjects.otherCreaturesYouControl(), narrowed by the Goblin or Orc filter. That subject requires a creature and carries
+the "not the source" restriction, so GrantKeywordEffectHandler.resolveSet gives menace neither to a noncreature Goblin
+or Orc nor to Along the Crooked Way itself. This is the same kind of mistake as entries 91 and 186, but in a different
+card class and with a different effect.
+
+The likely fix is to use Subjects.permanentsYouControl() with the same Goblin or Orc filter in the AlongTheCrookedWay
+constructor. resolveSet already accepts any set of permanents, so no engine change should be needed.
+
+The failing tests are in AlongTheCrookedWayTest: "The activation grants menace to a noncreature Goblin, which keeps it
+when it becomes a creature" and "The activation grants menace to the enchantment itself while it is a Goblin creature".
+They were not run during the review; the defect was confirmed by reading the code.
