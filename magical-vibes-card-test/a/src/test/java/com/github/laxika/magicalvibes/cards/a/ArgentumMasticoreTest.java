@@ -7,19 +7,23 @@ import com.github.laxika.magicalvibes.cards.s.SerumCoreChimera;
 import com.github.laxika.magicalvibes.cards.t.ThrunBreakerOfSilence;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArgentumMasticore.class, GrizzlyBears.class, SerumCoreChimera.class,
         CopperLonglegs.class, Plains.class, ThrunBreakerOfSilence.class})
 class ArgentumMasticoreTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Discarding a card destroys an opponent's nonland permanent within its mana value")
     void discardingACardDestroysAnOpponentNonlandPermanentWithinItsManaValue() {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -40,6 +44,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding a card keeps the source even without a legal destruction target")
     void discardingACardDoesNotRequireADestructionTarget() {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         harness.addToBattlefield(player2, new SerumCoreChimera());
@@ -56,6 +61,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to discard sacrifices Argentum Masticore")
     void decliningToDiscardSacrificesArgentumMasticore() {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -68,6 +74,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty hand the source is sacrificed and nothing is destroyed")
     void emptyHandSacrificesTheSourceWithoutCreatingADestructionTrigger() {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         harness.addToBattlefield(player2, new CopperLonglegs());
@@ -82,6 +89,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target own permanents, lands or permanents with a higher mana value")
     void destructionTargetsExcludeOwnPermanentsLandsAndHigherManaValues() {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         harness.addToBattlefield(player1, new CopperLonglegs());
@@ -108,6 +116,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding a land keeps the source but can't target a permanent with nonzero mana value")
     void discardingALandKeepsTheSourceWithoutTargetingANonzeroManaValuePermanent() {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         harness.addToBattlefield(player2, new CopperLonglegs());
@@ -125,6 +134,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The upkeep ability still allows the discard and destruction after the source leaves")
     void upkeepAbilityStillAllowsDiscardAndDestructionAfterSourceLeaves() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new ArgentumMasticore());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CopperLonglegs());
@@ -144,6 +154,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The destruction ability can't target Thrun because its source isn't green")
     void destructionCannotTargetThrunFromANongreenSource() {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         harness.addToBattlefield(player2, new ThrunBreakerOfSilence());
@@ -158,6 +169,44 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Argentum Masticore");
         harness.assertOnBattlefield(player2, "Thrun, Breaker of Silence");
         harness.assertInGraveyard(player1, "Argentum Masticore");
+    }
+
+    @Test
+    @DisplayName("Doesn't trigger during an opponent's upkeep")
+    void doesNotTriggerDuringAnOpponentsUpkeep() {
+        harness.addToBattlefield(player1, new ArgentumMasticore());
+        harness.setHand(player1, List.of(new CopperLonglegs()));
+
+        advanceToUpkeep(player2);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertOnBattlefield(player1, "Argentum Masticore");
+        harness.assertInHand(player1, "Copper Longlegs");
+    }
+
+    @Test
+    @DisplayName("Protection from multicolored stops a multicolored creature from blocking it")
+    void cannotBeBlockedByAMulticoloredCreature() {
+        addCreatureReady(player1, new ArgentumMasticore());
+        addCreatureReady(player2, new SerumCoreChimera());
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cannot block");
+    }
+
+    @Test
+    @DisplayName("A monocolored creature can block it")
+    void canBeBlockedByAMonocoloredCreature() {
+        addCreatureReady(player1, new ArgentumMasticore());
+        Permanent blocker = addCreatureReady(player2, new CopperLonglegs());
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
     }
 
     private void resolveUpkeepTrigger() {
