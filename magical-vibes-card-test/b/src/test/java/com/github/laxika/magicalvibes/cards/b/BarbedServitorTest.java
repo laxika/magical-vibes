@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.g.Galvanize;
+import com.github.laxika.magicalvibes.cards.g.GriffnautTracker;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -11,10 +13,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarbedServitor.class, Shock.class})
+@CardUsed({BarbedServitor.class, Galvanize.class, GriffnautTracker.class, Shock.class})
 class BarbedServitorTest extends BaseCardTest {
 
     @Test
@@ -65,6 +68,49 @@ class BarbedServitorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage greater than its toughness makes the opponent lose the full amount")
+    void excessDamageCountsInFull() {
+        Permanent servitor = addReadyServitor(player1);
+        harness.setHand(player2, List.of(new Galvanize()));
+        harness.addMana(player2, ManaColor.RED, 2);
+
+        harness.castInstant(player2, 0, servitor.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 17);
+        harness.assertLife(player1, 20);
+        harness.assertOnBattlefield(player1, "Barbed Servitor");
+    }
+
+    @Test
+    @DisplayName("Combat damage from two blockers at once triggers a single life loss for the total")
+    void simultaneousCombatDamageTriggersOnceForTheTotal() {
+        Permanent servitor = addReadyServitor(player1);
+        servitor.setAttacking(true);
+        Permanent firstBlocker = addCreatureReady(player2, new GriffnautTracker());
+        Permanent secondBlocker = addCreatureReady(player2, new GriffnautTracker());
+        for (Permanent blocker : List.of(firstBlocker, secondBlocker)) {
+            blocker.setBlocking(true);
+            blocker.addBlockingTarget(0);
+        }
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(firstBlocker.getId(), 1));
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 14);
+        harness.assertLife(player1, 20);
+        harness.assertOnBattlefield(player1, "Barbed Servitor");
+    }
+
+    @Test
+    @DisplayName("Its controller damaging it makes an opponent of its controller lose the life")
     void damageTargetsOpponentOfServitorsControllerEvenWhenControllerDealsDamage() {
         Permanent servitor = addReadyServitor(player2);
         harness.setHand(player2, List.of(new Shock()));
@@ -87,6 +133,7 @@ class BarbedServitorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each separate damage event causes life loss even with lethal damage already marked")
     void separateDamageEventsEachCauseLifeLossDespiteAlreadyLethalMarkedDamage() {
         Permanent servitor = addReadyServitor(player1);
         for (int i = 0; i < 2; i++) {
@@ -104,6 +151,7 @@ class BarbedServitorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blocked combat damage causes life loss but draws no card")
     void combatDamageReceivedTriggersLifeLossWithoutDrawingWhenCombatIsBlocked() {
         Permanent attacker = addReadyServitor(player1);
         attacker.setAttacking(true);
