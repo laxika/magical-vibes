@@ -61,6 +61,24 @@ class AwakenedAmalgamTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Power and toughness are also defined in hand and in the graveyard, counting the card owner's lands")
+    void definesPowerAndToughnessOutsideTheBattlefield() {
+        AwakenedAmalgam inHand = new AwakenedAmalgam();
+        AwakenedAmalgam inGraveyard = new AwakenedAmalgam();
+        harness.setHand(player1, List.of(inHand));
+        harness.setGraveyard(player1, List.of(inGraveyard));
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player2, new Mountain());
+
+        assertThat(gqs.getEffectiveCardPower(gd, inHand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, inHand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardPower(gd, inGraveyard)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, inGraveyard)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Amalgam dies on resolution when its controller has no lands")
     void diesWithNoControlledLands() {
         harness.addToBattlefield(player2, new Forest());
