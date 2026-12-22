@@ -113,6 +113,64 @@ class AnimateLandTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, land)).isEqualTo(5);
     }
 
+    @Test
+    @DisplayName("A land that came under its controller's control this turn can't use its tap ability once animated")
+    void newlyControlledLandCannotTapForManaOnceAnimated() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new KorHaven());
+        land.setSummoningSick(true);
+        castAnimateLand(land);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(land.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+    }
+
+    @Test
+    @DisplayName("A land that came under its controller's control this turn can't attack once animated")
+    void newlyControlledLandCannotAttack() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new KorHaven());
+        land.setSummoningSick(true);
+        castAnimateLand(land);
+
+        assertThatThrownBy(() -> declareAttackers(List.of(0)))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A land controlled since the start of the turn can attack for 3 once animated")
+    void animatedLandAttacksForThree() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new KorHaven());
+        land.setSummoningSick(false);
+        castAnimateLand(land);
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+
+        assertThat(land.isTapped()).isTrue();
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Does nothing if the target land leaves the battlefield before resolution")
+    void doesNothingIfTargetLeaves() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new KorHaven());
+        Permanent otherLand = harness.addToBattlefieldAndReturn(player2, new KorHaven());
+        harness.setHand(player1, List.of(new AnimateLand()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castInstant(player1, 0, land.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(land);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.isCreature(gd, otherLand)).isFalse();
+        harness.assertInGraveyard(player1, "Animate Land");
+    }
+
     private void castAnimateLand(Permanent target) {
         harness.setHand(player1, List.of(new AnimateLand()));
         harness.addMana(player1, ManaColor.GREEN, 1);
