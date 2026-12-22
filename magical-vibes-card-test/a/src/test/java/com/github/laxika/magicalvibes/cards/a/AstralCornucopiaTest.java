@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AstralCornucopia.class})
 class AstralCornucopiaTest extends BaseCardTest {
@@ -59,6 +60,34 @@ class AstralCornucopiaTest extends BaseCardTest {
         Permanent cornucopia = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(cornucopia.getCounterCount(CounterType.CHARGE)).isZero();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("X is paid three times, so five mana can't pay for X = 2")
+    void fiveManaCannotPayForXOfTwo() {
+        harness.setHand(player1, List.of(new AstralCornucopia()));
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        assertThatThrownBy(() -> harness.castArtifact(player1, 0, 2))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Can't be activated again while tapped")
+    void cannotActivateWhileTapped() {
+        Permanent cornucopia = harness.addToBattlefieldAndReturn(player1, new AstralCornucopia());
+        cornucopia.setCounterCount(CounterType.CHARGE, 2);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @ParameterizedTest
