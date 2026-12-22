@@ -11913,3 +11913,38 @@ EquipSupport.attachEquipment makes the same check, so the attachment itself need
 
 The failing test is ArmedAndArmoredTest, "Can attach an artifact that Bludgeon Brawl made an Equipment". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 441. A keyword granted by an Aura or Equipment "as long as" the attached creature has some quality, such as Armament of Nyx's double strike, survives a later effect that makes the creature lose all abilities
+
+**Found:** 2026-12-22, card review of JOU 4 (Armament of Nyx).
+
+Armament of Nyx (JOU 4) says "Enchanted creature has double strike as long as it's an enchantment." Ability-adding and
+ability-removing effects are both applied in layer 6 (CR 613.1f), in timestamp order (CR 613.7). The effect of a static
+ability has the timestamp of the object it is on (CR 613.7a), an Aura gets a new timestamp when it becomes attached (CR
+613.7e), and an effect from a resolving spell gets its timestamp when it is created (CR 613.7b). So when Humble resolves
+on a Hopeful Eidolon that is already enchanted with Armament of Nyx, the Eidolon must lose double strike until end of
+turn. If the Aura becomes attached after Humble resolved, the creature has double strike.
+
+The engine leaves the creature with double strike in both orders. The card wraps its GrantKeywordEffect in an
+EnchantedPermanentConditionalEffect. LayerSystemService.admitsConditionalWrapper admits that wrapper in layer 6 only
+when one of its branches is a "loses all abilities" effect, so the grant takes no part in the layered pass.
+EnchantedPermanentConditionalEffectHandler adds the keyword to the accumulator during the static bonus assembly in
+GameQueryService instead, and the assembly then unions the accumulator's keywords with the finished layered keywords.
+Granted effects are checked there with survivesAbilityLoss against the source's timestamp, but keywords are not. An
+effect that removes only that one keyword is ignored in the same way. Other cards that grant a keyword through this
+wrapper, such as Runes of the Deus, take the same path.
+
+This is related to the entry about Aerial Engineer's flying, which concerns ConditionalEffect wrappers around a static
+boost and conditions missing from ConditionBoardStability. Admitting those would not change this wrapper, which is
+handled by its own branch of admitsConditionalWrapper and has a permanent predicate instead of a condition.
+
+The likely fix is to admit EnchantedPermanentConditionalEffect in layer 6 when one of its branches grants a keyword,
+judging its filter on the attached permanent against the states computed so far, as is already done for Ray of Frost,
+and applying the matching branch at the source's timestamp. The power and toughness part of a boost that also grants a
+keyword must still be applied once in layer 7c. Alternatively, the assembly could record each keyword grant's timestamp
+and compare it with later removals when the keywords are merged, which would also cover the Aerial Engineer entry.
+
+The failing test is ArmamentOfNyxTest, "A later effect that makes the enchanted enchantment creature lose all abilities
+removes double strike". It was not run during the review; the defect was confirmed by reading the code.
