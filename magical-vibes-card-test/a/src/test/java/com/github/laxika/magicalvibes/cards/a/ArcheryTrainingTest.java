@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.Caltrops;
 import com.github.laxika.magicalvibes.cards.c.CapashenTemplar;
 import com.github.laxika.magicalvibes.cards.f.FledglingOsprey;
 import com.github.laxika.magicalvibes.cards.g.GoliathBeetle;
+import com.github.laxika.magicalvibes.cards.r.Rescue;
 import com.github.laxika.magicalvibes.cards.s.Scour;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArcheryTraining.class, Caltrops.class, CapashenTemplar.class,
-        FledglingOsprey.class, GoliathBeetle.class, Scour.class})
+        FledglingOsprey.class, GoliathBeetle.class, Rescue.class, Scour.class})
 class ArcheryTrainingTest extends BaseCardTest {
 
     private Permanent addEnchantedCreature() {
@@ -245,6 +246,47 @@ class ArcheryTrainingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Capashen Templar");
+    }
+
+    @Test
+    @DisplayName("The granted ability still deals damage after the enchanted creature and the Aura both leave")
+    void damageIsDealtAfterEnchantedCreatureLeaves() {
+        Permanent creature = addEnchantedCreature();
+        findPermanent(player1, "Archery Training").setCounterCount(CounterType.ARROW, 2);
+        Permanent target = addCreatureReady(player2, new CapashenTemplar());
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        target.setAttacking(true);
+        harness.clearPriorityPassed();
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.setHand(player1, List.of(new Rescue()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, creature.getId());
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Fledgling Osprey");
+        harness.assertInGraveyard(player1, "Archery Training");
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Capashen Templar");
+    }
+
+    @Test
+    @DisplayName("The controller of an enchanted opposing creature activates the granted ability")
+    void enchantedCreaturesControllerActivatesGrantedAbility() {
+        Permanent creature = addCreatureReady(player2, new FledglingOsprey());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new ArcheryTraining());
+        aura.setAttachedTo(creature.getId());
+        aura.setCounterCount(CounterType.ARROW, 2);
+        Permanent target = addCreatureReady(player1, new CapashenTemplar());
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        target.setAttacking(true);
+        harness.clearPriorityPassed();
+
+        harness.activateAbility(player2, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(creature.isTapped()).isTrue();
+        harness.assertInGraveyard(player1, "Capashen Templar");
     }
 
     @Test
