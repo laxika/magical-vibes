@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.b.BoneShards;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.p.ProteanHydra;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbidingGrace.class, EliteVanguard.class, GrizzlyBears.class, BoneShards.class, Ornithopter.class})
+@CardUsed({AbidingGrace.class, EliteVanguard.class, GrizzlyBears.class, BoneShards.class, Ornithopter.class,
+        GroundSeal.class, ProteanHydra.class})
 class AbidingGraceTest extends BaseCardTest {
 
     private static final String GAIN_LIFE = "You gain 1 life";
@@ -118,6 +121,58 @@ class AbidingGraceTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Gain-life mode can be chosen while a creature card could be returned, which stays in the graveyard")
+    void gainsLifeInsteadOfReturningAvailableCreature() {
+        harness.addToBattlefield(player1, new AbidingGrace());
+        harness.setLife(player1, 20);
+        harness.setGraveyard(player1, List.of(new EliteVanguard()));
+
+        advanceToEndStep(player1);
+        harness.handleListChoice(player1, GAIN_LIFE);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 21);
+        harness.assertInGraveyard(player1, "Elite Vanguard");
+        harness.assertNotOnBattlefield(player1, "Elite Vanguard");
+    }
+
+    @Test
+    @CardUsed({AbidingGrace.class, ProteanHydra.class})
+    @DisplayName("X is 0 in the mana value of a creature card in the graveyard, so an {X}{G} creature can be targeted")
+    void offersCreatureWithXInItsManaCost() {
+        ProteanHydra creature = new ProteanHydra();
+        harness.addToBattlefield(player1, new AbidingGrace());
+        harness.setGraveyard(player1, List.of(creature));
+
+        advanceToEndStep(player1);
+        harness.handleListChoice(player1, RETURN_CREATURE);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.cards()).containsExactly(creature);
+    }
+
+    @Test
+    @CardUsed({AbidingGrace.class, EliteVanguard.class, GroundSeal.class})
+    @DisplayName("Reanimation mode can't be chosen while cards in graveyards can't be targeted")
+    void rejectsReanimationModeUnderGroundSeal() {
+        harness.addToBattlefield(player1, new AbidingGrace());
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setLife(player1, 20);
+        harness.setGraveyard(player1, List.of(new EliteVanguard()));
+
+        advanceToEndStep(player1);
+        assertThatThrownBy(() -> harness.handleListChoice(player1, RETURN_CREATURE))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        harness.handleListChoice(player1, GAIN_LIFE);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 21);
+        harness.assertInGraveyard(player1, "Elite Vanguard");
     }
 
     private void advanceToEndStep(Player activePlayer) {
