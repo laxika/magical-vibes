@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BayFalcon;
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
+import com.github.laxika.magicalvibes.cards.s.SacredMesa;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AsmiraHolyAvenger.class, BayFalcon.class, RayOfCommand.class, DarkBanishing.class})
+@CardUsed({AsmiraHolyAvenger.class, BayFalcon.class, RayOfCommand.class, DarkBanishing.class, SacredMesa.class})
 class AsmiraHolyAvengerTest extends BaseCardTest {
 
     private void advanceToEndStepAndResolve(Player activePlayer) {
@@ -144,6 +145,53 @@ class AsmiraHolyAvengerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(asmira.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Counts a creature token that died even though it ceased to exist")
+    void countsTokenDeaths() {
+        Permanent asmira = addAsmira();
+        harness.addToBattlefield(player1, new SacredMesa());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+        Permanent pegasus = findPermanent(player1, "Pegasus");
+
+        harness.setHand(player1, List.of(new DarkBanishing()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0, pegasus.getId());
+        harness.assertNotOnBattlefield(player1, "Pegasus");
+
+        advanceToEndStepAndResolve(player1);
+
+        assertThat(asmira.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Keeps its counters but does not count the previous turn's deaths again at the next turn's end step")
+    void doesNotCountPreviousTurnDeaths() {
+        Permanent asmira = addAsmira();
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
+        advanceToEndStepAndResolve(player1);
+        assertThat(asmira.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+
+        harness.passUntil(player2, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(asmira.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Does not count creature cards in your graveyard that did not come from the battlefield this turn")
+    void ignoresCreatureCardsAlreadyInGraveyard() {
+        Permanent asmira = addAsmira();
+        harness.setGraveyard(player1, List.of(new BayFalcon(), new BayFalcon()));
+
+        advanceToEndStepAndResolve(player1);
+
+        assertThat(asmira.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
