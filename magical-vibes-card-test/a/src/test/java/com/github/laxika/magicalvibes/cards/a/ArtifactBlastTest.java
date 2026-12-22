@@ -84,4 +84,39 @@ class ArtifactBlastTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player2, 0, abilityId))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("Can counter its controller's own artifact spell")
+    void countersOwnArtifactSpell() {
+        Millstone millstone = new Millstone();
+        harness.castFromHand(player1, millstone, "{2}");
+
+        harness.setHand(player1, List.of(new ArtifactBlast()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, millstone.getId());
+
+        harness.assertInGraveyard(player1, "Millstone");
+        harness.assertNotOnBattlefield(player1, "Millstone");
+        harness.assertInGraveyard(player1, "Artifact Blast");
+    }
+
+    @Test
+    @DisplayName("Cannot target another Artifact Blast, which is not an artifact spell")
+    void cannotTargetAnotherArtifactBlast() {
+        Millstone millstone = new Millstone();
+        harness.castFromHand(player1, millstone, "{2}");
+
+        ArtifactBlast opposingBlast = new ArtifactBlast();
+        harness.setHand(player2, List.of(opposingBlast));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, millstone.getId());
+
+        harness.setHand(player1, List.of(new ArtifactBlast()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.passPriority(player2);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, opposingBlast.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
 }
