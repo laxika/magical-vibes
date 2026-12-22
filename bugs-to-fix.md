@@ -13884,3 +13884,32 @@ graveyard permissions and once-each-turn free casts, but those come from differe
 The failing test is AssembleThePlayersTest, "A creature cast through Assemble the Players leaves The Fourth Doctor's own
 permission available for another spell". If the fix makes the player name the permission when several apply, the test's
 first cast must name Assemble the Players. It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 511. Searching for a card with the same name as a revealed or exiled card ignores that the card has all card names
+
+**Found:** 2026-12-22, card review of MMQ 286 (Assembly Hall).
+
+Assembly Hall says to reveal a creature card in your hand and search your library for a card with the same name as that
+card. Omnipresent Impostor has all card names. Its ruling (2024-11-08) says this is a characteristic-defining ability
+that functions in all zones, which agrees with CR 604.3. Two objects have the same name if they have at least one name
+in common (CR 201.2a), so after revealing Omnipresent Impostor the player may find any named card in the library.
+
+The engine offers only cards named Omnipresent Impostor and otherwise ends the search with nothing found.
+SearchLibraryEffectHandler.doResolve binds the filter through SubjectResolutionService.bindCardSubjects. Its
+CardSharesNameWithCardsPredicate case collects Card.getNames() of the named cards and turns each into a
+CardNamedPredicate. Card.getNames() returns only the printed name, or the two halves of a split card, and the case never
+asks Card.hasAllCardNames(). The opposite direction works, because the CardNamedPredicate case in
+PredicateEvaluationService uses Card.hasName and the search handler always accepts a library card with all names.
+
+Infernal Tutor and Secret Salvage use the same predicate and are affected in the same way. This is separate from the
+entry about Ancestral Anger, which concerns counting named cards in a graveyard in AmountEvaluationService.
+
+The likely fix is in the CardSharesNameWithCardsPredicate case of bindCardSubjects: when one of the cards has all card
+names, bind the predicate to one that matches every card with a name.
+SearchLibraryForTargetCreatureNameToBattlefieldEffectHandler already treats a target with all names this way for
+Bifurcate.
+
+The failing test is AssemblyHallTest, "Revealing a creature card with all card names can find any card in the library".
+It has not been run yet.
