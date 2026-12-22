@@ -2,22 +2,26 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BurstOfStrength;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.RenataCalledToTheHunt;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AntManColonyCommander.class, BurstOfStrength.class, GrizzlyBears.class})
+@CardUsed({AntManColonyCommander.class, BurstOfStrength.class, GrizzlyBears.class, RenataCalledToTheHunt.class})
 class AntManColonyCommanderTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Paying for the attack trigger puts a counter on an opponent's creature and creates an Insect")
     void payingAttackTriggerCountersAnOpponentCreatureAndCreatesAnInsect() {
         addCreatureReady(player1, new AntManColonyCommander());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -30,6 +34,7 @@ class AntManColonyCommanderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying for the attack trigger can put the counter on Ant-Man and creates an Insect")
     void payingAttackTriggerCanCounterAntManAndCreateAnInsect() {
         Permanent antMan = addCreatureReady(player1, new AntManColonyCommander());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -41,6 +46,7 @@ class AntManColonyCommanderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without mana to pay {1}, the attack trigger puts no counter and creates no Insect")
     void decliningAttackTriggerDoesNotCounterOrCreateAnInsect() {
         addCreatureReady(player1, new AntManColonyCommander());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -52,6 +58,7 @@ class AntManColonyCommanderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Putting counters on creatures several times in one turn creates only one Insect")
     void createsOnlyOneInsectFromMultipleCounterPlacementsInOneTurn() {
         addCreatureReady(player1, new AntManColonyCommander());
         Permanent firstTarget = addCreatureReady(player1, new GrizzlyBears());
@@ -66,6 +73,7 @@ class AntManColonyCommanderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A counter an opponent puts on Ant-Man creates no Insect and doesn't use up the turn's trigger")
     void opponentsCounterOnAntManDoesNotCreateAnInsectOrUseHisTrigger() {
         Permanent antMan = addCreatureReady(player1, new AntManColonyCommander());
         harness.setHand(player2, List.of(new BurstOfStrength()));
@@ -84,6 +92,7 @@ class AntManColonyCommanderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters on Ant-Man and then on another creature share the once-each-turn limit")
     void counterOnSelfAndThenAnotherCreatureSharesTheOncePerTurnLimit() {
         Permanent antMan = addCreatureReady(player1, new AntManColonyCommander());
         Permanent other = addCreatureReady(player2, new GrizzlyBears());
@@ -97,6 +106,7 @@ class AntManColonyCommanderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A counter you put on an opponent's creature creates an Insect")
     void yourCounterOnOpponentsCreatureCreatesAnInsect() {
         addCreatureReady(player1, new AntManColonyCommander());
         Permanent other = addCreatureReady(player2, new GrizzlyBears());
@@ -104,6 +114,63 @@ class AntManColonyCommanderTest extends BaseCardTest {
         putCounterOn(other);
 
         assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(countPermanents(player1, "Insect")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Declining to pay {1} with mana available puts no counter and creates no Insect")
+    void decliningAffordablePaymentDoesNothing() {
+        Permanent antMan = addCreatureReady(player1, new AntManColonyCommander());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        declareAttackers(player1, List.of(0));
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+
+        assertThat(antMan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(countPermanents(player1, "Insect")).isZero();
+    }
+
+    @Test
+    @DisplayName("The Insect ability can trigger again on the next turn")
+    void insectAbilityTriggersAgainNextTurn() {
+        Permanent antMan = addCreatureReady(player1, new AntManColonyCommander());
+        putCounterOn(antMan);
+        assertThat(countPermanents(player1, "Insect")).isEqualTo(1);
+
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+        putCounterOn(antMan);
+
+        assertThat(antMan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(countPermanents(player1, "Insect")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Another creature entering with a +1/+1 counter creates one Insect, whose own entry counter creates no more")
+    void anotherCreatureEnteringWithCounterCreatesOneInsect() {
+        addCreatureReady(player1, new AntManColonyCommander());
+        addCreatureReady(player1, new RenataCalledToTheHunt());
+
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Grizzly Bears").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
+        assertThat(countPermanents(player1, "Insect")).isEqualTo(1);
+        assertThat(findPermanent(player1, "Insect").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Ant-Man entering with a +1/+1 counter triggers his own Insect ability")
+    void antManEnteringWithCounterCreatesAnInsect() {
+        addCreatureReady(player1, new RenataCalledToTheHunt());
+
+        harness.castFromHand(player1, new AntManColonyCommander(), "{1}{G}{U}");
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Ant-Man, Colony Commander")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(countPermanents(player1, "Insect")).isEqualTo(1);
     }
 
