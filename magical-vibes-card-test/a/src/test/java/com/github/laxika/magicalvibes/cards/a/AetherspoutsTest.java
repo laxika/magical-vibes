@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
+import com.github.laxika.magicalvibes.cards.d.DregscapeZombie;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.NetcasterSpider;
+import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Aetherspouts.class, RuneclawBear.class, NetcasterSpider.class, Forest.class, Mountain.class})
+@CardUsed({Aetherspouts.class, RuneclawBear.class, NetcasterSpider.class, Forest.class, Mountain.class,
+        DourPortMage.class, DregscapeZombie.class, RaiseTheAlarm.class})
 class AetherspoutsTest extends BaseCardTest {
 
     @Test
@@ -127,6 +132,125 @@ class AetherspoutsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(stolen, forest);
         assertThat(gd.playerDecks.get(player2.getId())).extracting(com.github.laxika.magicalvibes.model.Card::getName)
                 .containsExactly("Mountain");
+    }
+
+    @Test
+    @DisplayName("Creatures sent to the bottom go there in the order their owner chooses")
+    void bottomCreaturesGoInChosenOrder() {
+        RuneclawBear bear = new RuneclawBear();
+        NetcasterSpider spider = new NetcasterSpider();
+        Forest forest = new Forest();
+        addAttacker(player2, bear);
+        addAttacker(player2, spider);
+        harness.setLibrary(player2, List.of(forest));
+
+        castAetherspouts();
+        harness.handleMultiplePermanentsChosen(player2, List.of());
+
+        PendingInteraction.LibraryReorder reorder =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+        assertThat(reorder).isNotNull();
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.CardOrder(
+                List.of(reorder.cards().indexOf(spider), reorder.cards().indexOf(bear))));
+
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(forest, spider, bear);
+    }
+
+    @Test
+    @DisplayName("The active player chooses before the nonactive owner of a stolen attacker")
+    void activePlayerChoosesFirst() {
+        RuneclawBear stolen = new RuneclawBear();
+        stolen.setOwnerId(player1.getId());
+        Permanent stolenAttacker = addAttacker(player2, stolen);
+        NetcasterSpider owned = new NetcasterSpider();
+        owned.setOwnerId(player2.getId());
+        Permanent ownedAttacker = addAttacker(player2, owned);
+
+        castAetherspouts();
+
+        PendingInteraction.MultiPermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(firstChoice).isNotNull();
+        assertThat(firstChoice.playerId()).isEqualTo(player2.getId());
+        assertThat(firstChoice.validIds()).containsExactly(ownedAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(ownedAttacker.getId()));
+
+        PendingInteraction.MultiPermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(secondChoice).isNotNull();
+        assertThat(secondChoice.playerId()).isEqualTo(player1.getId());
+        assertThat(secondChoice.validIds()).containsExactly(stolenAttacker.getId());
+    }
+
+    @Test
+    @DisplayName("An attacker sees the other attackers leave the battlefield at the same time")
+    void attackersLeaveSimultaneously() {
+        RuneclawBear bear = new RuneclawBear();
+        DourPortMage mage = new DourPortMage();
+        Permanent bearAttacker = addAttacker(player2, bear);
+        Permanent mageAttacker = addAttacker(player2, mage);
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new Forest(), new Mountain()));
+
+        castAetherspouts();
+        harness.handleMultiplePermanentsChosen(player2, List.of(bearAttacker.getId(), mageAttacker.getId()));
+        resolveAllTriggers();
+
+        // Dour Port-Mage's leave trigger draws the Bear, the new top card.
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(bear);
+    }
+
+    @Test
+    @CardUsed({Aetherspouts.class, DregscapeZombie.class, RuneclawBear.class, Forest.class})
+    @DisplayName("An unearthed attacker sent to the bottom is exiled and isn't ordered with the other cards")
+    void unearthedAttackerStaysExiled() {
+        DregscapeZombie zombie = new DregscapeZombie();
+        RuneclawBear bear = new RuneclawBear();
+        Forest forest = new Forest();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setGraveyard(player2, List.of(zombie));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.activateGraveyardAbility(player2, 0);
+        harness.passBothPriorities();
+        findPermanent(player2, "Dregscape Zombie").setAttacking(true);
+        addAttacker(player2, bear);
+        harness.setLibrary(player2, List.of(forest));
+
+        castAetherspouts();
+        harness.handleMultiplePermanentsChosen(player2, List.of());
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(zombie);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class)).isNull();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(forest, bear);
+    }
+
+    @Test
+    @DisplayName("The owner orders the bottom cards at once while another spell is still on the stack")
+    void bottomOrderDoesNotWaitForTheStack() {
+        RuneclawBear bear = new RuneclawBear();
+        NetcasterSpider spider = new NetcasterSpider();
+        addAttacker(player2, bear);
+        addAttacker(player2, spider);
+        harness.setHand(player2, List.of(new RaiseTheAlarm()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.setHand(player1, List.of(new Aetherspouts()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.castInstant(player2, 0);
+        harness.castAndResolveInstant(player1, 0);
+
+        harness.handleMultiplePermanentsChosen(player2, List.of());
+
+        PendingInteraction.LibraryReorder reorder =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+        assertThat(reorder).isNotNull();
+        assertThat(reorder.playerId()).isEqualTo(player2.getId());
+        assertThat(reorder.cards()).containsExactlyInAnyOrder(bear, spider);
+        assertThat(gd.stack).hasSize(1);
     }
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player player,
