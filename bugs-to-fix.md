@@ -15898,3 +15898,33 @@ engine, and its handling should stay as it is.
 
 The failing test, added from reading the code and not run, is in AxgardArtisanTest: "Creates no Treasure for the turn's
 second counter placement when it had no abilities for the first".
+
+---
+
+## 584. Setting or exchanging life totals ignores Flames of the Blood Hand's replacement of life gain with no life
+
+**Found:** 2026-12-23, card review of XLN 3 (Axis of Mortality).
+
+Flames of the Blood Hand (BOK 101) says "If that player or that planeswalker's controller would gain life this turn,
+that player gains no life instead." This is a replacement effect (CR 614.1a), not a prohibition on gaining life. When an
+effect sets a life total, the player gains or loses the necessary amount of life (CR 119.5). When life totals are
+exchanged, each player gains or loses the necessary amount and replacement effects may modify those gains and losses (CR
+701.12c). If Axis of Mortality (XLN 3) exchanges the totals of a player at 11 life affected by Flames and a player at 20
+life, the exchange happens: the first player gains nothing and stays at 11, and the second loses 9 life and goes to 11.
+
+The engine raises the affected player to 20. LifeSupport.applyGainLife checks for the floating
+TargetPlayerCantGainLifeThisTurnEffect, but LifeSupport.applySetLifeTotal never does.
+ExchangeTargetPlayersLifeTotalsEffectHandler changes both totals through applySetLifeTotal, as do the other
+life-exchange handlers, SetLifeTotalEffectHandler, DoubleControllerLifeEffectHandler and
+RedistributePlayerLifeTotalsSupport, so they share the defect. GameQueryService.canPlayerGainLife correctly stays true
+for that player, because the gain is replaced and not forbidden, so it doesn't stop the gain either.
+
+The likely fix is to apply this replacement in the gain branch of applySetLifeTotal, leaving that player's total
+unchanged while the rest of the exchange continues. LifeSupport.lifeLossOfSettingLifeTotal, which predicts the losses of
+such a change, should take it into account too. The effect must not be added to canPlayerGainLife, since that would
+wrongly stop the whole exchange. Entry 202 concerns the order of the replacements that applySetLifeTotal does apply.
+Routing the gain through ReplacementOrderService for that entry fixes this defect only if the Flames replacement is
+included.
+
+The failing test is AxisOfMortalityTest, "A player whose life gain is replaced with nothing gains no life while the
+other player still loses life". It was not run during the review; the defect was confirmed by reading the code.
