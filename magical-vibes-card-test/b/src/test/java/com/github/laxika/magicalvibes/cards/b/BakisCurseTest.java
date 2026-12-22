@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.Carapace;
+import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.r.RysorianBadger;
 import com.github.laxika.magicalvibes.cards.t.Torture;
 import com.github.laxika.magicalvibes.model.Card;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BakisCurse.class, Carapace.class, RysorianBadger.class, Torture.class})
+@CardUsed({BakisCurse.class, Carapace.class, LeoninScimitar.class, RysorianBadger.class, Torture.class})
 class BakisCurseTest extends BaseCardTest {
 
     private void attachAura(Player owner, Card aura, Permanent creature) {
@@ -76,6 +77,22 @@ class BakisCurseTest extends BaseCardTest {
         castCurse();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Doesn't count Equipment attached to the creature")
+    void equipmentIsNotCounted() {
+        Permanent equippedOnly = addCreatureReady(player2, new RysorianBadger());
+        harness.addToBattlefieldAndReturn(player2, new LeoninScimitar()).setAttachedTo(equippedOnly.getId());
+
+        Permanent equippedAndEnchanted = addCreatureReady(player2, new RysorianBadger());
+        harness.addToBattlefieldAndReturn(player2, new LeoninScimitar()).setAttachedTo(equippedAndEnchanted.getId());
+        attachAura(player2, new Carapace(), equippedAndEnchanted);
+
+        castCurse();
+
+        assertThat(equippedOnly.getMarkedDamage()).isZero();
+        assertThat(equippedAndEnchanted.getMarkedDamage()).isEqualTo(2);
     }
 
     @Test
