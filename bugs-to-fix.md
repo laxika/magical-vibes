@@ -3618,3 +3618,29 @@ Destiny's second ability use the same replacingSubtype form for "becomes a ..." 
 
 The failing test is in AgelessSentinelsTest: "Becoming a Bird Giant replaces a creature type set by an earlier effect".
 It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 141. Agency Coroner draws two cards for a suspected sacrifice as two separate one-card draws, so Alms Collector doesn't replace them
+
+**Found:** 2026-12-22, card review of MKM 75 (Agency Coroner).
+
+Agency Coroner (MKM 75) says "Draw a card. If the sacrificed creature was suspected, draw two cards instead." With a
+suspected creature sacrificed, the "instead" makes this one instruction to draw two cards (CR 608.2c: later text may
+modify the meaning of earlier text). An instruction to draw multiple cards can be modified by replacement effects that
+refer to the number of cards drawn, before any of the individual draws is considered (CR 121.2a). Alms Collector ("If an
+opponent would draw two or more cards, instead you and that player each draw a card") under an opponent must therefore
+replace it, so that each of the two players draws one card.
+
+The AgencyCoroner constructor instead lists an unconditional DrawCardEffect(1) followed by a ConditionalEffect on
+SacrificedCardMatches wrapping another DrawCardEffect(1). Each is resolved by DrawCardEffectHandler as its own
+instruction for one card, so DrawService.resolveDrawCards is called twice with an amount of 1. Its check for
+OpponentDrawTwoOrMoreReplacedEffect needs an amount of at least two and never applies: the Coroner's controller draws
+two cards and the Alms Collector's controller draws none.
+
+The likely fix is in the card class: replace the two draws with one that is chosen by the condition, for example a
+ConditionalReplacementEffect with DrawCardEffect(1) as the base and DrawCardEffect(2) as the upgrade, or two
+complementary ConditionalEffects as in ZimoneQuandrixProdigy.
+
+Failing test: AgencyCoronerTest, "Sacrificing a suspected creature is one two-card draw that an opponent's Alms
+Collector replaces".
