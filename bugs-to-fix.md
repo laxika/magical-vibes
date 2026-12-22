@@ -13024,3 +13024,56 @@ is kept, check that GrantEffectSelfEffectHandler applies it to the source with t
 
 The failing test is AsceticismTest, "An animated Asceticism has hexproof itself". It was not run during the review; the
 defect was confirmed by reading the code.
+
+---
+
+## 481. Damage redirected to a creature an opponent controls isn't redirected again by that opponent's own turn-long redirection effect
+
+**Found:** 2026-12-22, card review of KHM 202 (Ascent of the Worthy).
+
+Ascent of the Worthy (KHM 202) makes all damage that would be dealt to creatures you control be dealt to a chosen
+creature instead, and its ruling says this continues when another player gains control of the chosen creature. If that
+other player has their own Ascent of the Worthy naming a different creature, the damage would now be dealt to a creature
+they control, so their effect becomes applicable and must move it on. A replacement effect gets only one opportunity to
+affect an event (CR 614.5), but the second Ascent is a different effect that has not applied yet, and the process
+repeats until no applicable effect is left (CR 616.1f, 616.2).
+
+The engine stops after the first redirection. The TurnRedirectToCreature rule in PermanentDamageRedirects is disabled by
+turnRedirectAlreadyMoved, which returns true as soon as any applied key starts with TurnRedirectToCreature, whichever
+player's effect it was. RedirectedDamageRules.staysSpent keeps that key on the redirected event, so the opponent's
+shield is never offered. The suppression was written for the Saving Grace ruling about several effects protecting the
+same player, but it also blocks effects that protect another player. Saving Grace and Gideon's Sacrifice share the rule
+and are affected too.
+
+The likely fix is to suppress only the shields whose protected player is the same as that of a shield that already moved
+the damage, for example by resolving the applied keys back to their TurnDamageRedirectToCreatureShield and comparing
+protectedPlayerId. The player half in PlayerDamageRedirects should be checked for the same assumption.
+
+The failing test is in AscentOfTheWorthyTest: "Damage redirected to a creature an opponent controls is redirected again
+by that opponent's own Ascent". It has not been run yet.
+
+---
+
+## 482. With two turn-long redirections, damage to one of the chosen creatures is always moved to the other instead of letting its controller choose
+
+**Found:** 2026-12-22, card review of KHM 202 (Ascent of the Worthy).
+
+When a player has two effects such as Ascent of the Worthy (KHM 202) with different chosen creatures, each says that all
+damage that would be dealt to creatures that player controls is dealt to its own chosen creature. The rulings for the
+same wording on Saving Grace and Gideon's Sacrifice say that all damage that would be dealt at once is dealt to one of
+the chosen creatures of that player's choice. This includes damage that was going to be dealt to one of the chosen
+creatures: its controller chooses which effect to apply (CR 616.1) and may have the damage stay on that creature.
+
+The engine gives no choice. DamagePreventionService.turnDamageRedirectShieldApplies returns false when the damaged
+permanent is the shield's own destination, on the reasoning that such a redirection is a no-op. That is right for a
+single shield, but with two shields only the other one is offered, so it applies automatically and moves the damage to
+the other creature. With Axgard Cavalry chosen by one Ascent and Grizzly Bears by another, Demon Bolt on Axgard Cavalry
+always kills Grizzly Bears, even if the player wants to keep the Bears.
+
+The likely fix is to treat a shield whose destination is the damaged permanent as applicable when another turn-long
+redirection protecting the same player also applies, and to make applying it leave the damage in place while marking
+this kind of redirection as spent for the event. With only one shield it can stay skipped, so no needless prompt
+appears.
+
+The failing test is in AscentOfTheWorthyTest: "With two Ascents, damage to one chosen creature can be kept on that
+creature". It has not been run yet.
