@@ -1,20 +1,25 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarkestHour;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MeriekeRiBerit;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.Purelace;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Anarchy.class, AvacynAngelOfHope.class, GrizzlyBears.class, MeriekeRiBerit.class,
-        Ornithopter.class, Pacifism.class, Plains.class,
+@CardUsed({Anarchy.class, AvacynAngelOfHope.class, DarkestHour.class, GrizzlyBears.class, MeriekeRiBerit.class,
+        Ornithopter.class, Pacifism.class, Plains.class, Purelace.class,
         SerraAngel.class})
 class AnarchyTest extends BaseCardTest {
 
@@ -110,6 +115,32 @@ class AnarchyTest extends BaseCardTest {
         harness.assertNotInGraveyard(player2, "Serra Angel");
         assertThat(angel.isTapped()).isTrue();
         assertThat(gd.regenerationShieldCount(angel.getId())).isZero();
+    }
+
+    @Test
+    @CardUsed(DarkestHour.class)
+    @DisplayName("Spares a printed-white creature that another effect has made black")
+    void sparesWhiteCreatureThatBecameBlack() {
+        harness.addToBattlefield(player1, new DarkestHour());
+        harness.addToBattlefield(player2, new SerraAngel());
+        castAnarchy();
+
+        harness.assertOnBattlefield(player2, "Serra Angel");
+    }
+
+    @Test
+    @CardUsed(Purelace.class)
+    @DisplayName("Destroys a land that has become white and spares one that hasn't")
+    void destroysLandThatBecameWhite() {
+        var whiteLand = harness.addToBattlefieldAndReturn(player2, new Plains());
+        var colorlessLand = harness.addToBattlefieldAndReturn(player2, new Plains());
+        harness.setHand(player1, List.of(new Purelace()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, whiteLand.getId());
+        castAnarchy();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(colorlessLand);
+        harness.assertInGraveyard(player2, "Plains");
     }
 
     private void castAnarchy() {
