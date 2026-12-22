@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +21,8 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AjanisPresence.class, GrizzlyBears.class, DoomBlade.class, Forest.class})
+@CardUsed({AjanisPresence.class, GrizzlyBears.class, DoomBlade.class, Forest.class, Omniscience.class,
+        Twincast.class})
 class AjanisPresenceTest extends BaseCardTest {
 
     @Test
@@ -103,6 +106,7 @@ class AjanisPresenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still affects the remaining target when another is destroyed in response")
     void resolvesForRemainingTargetWhenAnotherIsDestroyedInResponse() {
         Permanent firstBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent secondBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -123,6 +127,7 @@ class AjanisPresenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Three targets cost two Strive payments")
     void chargesStriveForBothAdditionalTargets() {
         Permanent firstBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent secondBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -143,6 +148,7 @@ class AjanisPresenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot choose the same creature twice")
     void cannotChooseSameCreatureTwice() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AjanisPresence()));
@@ -154,6 +160,7 @@ class AjanisPresenceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Any number of targets includes one hundred creatures")
     void canTargetMoreThanNinetyNineCreatures() {
         List<Permanent> bears = IntStream.range(0, 100)
                 .mapToObj(i -> harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()))
@@ -167,6 +174,60 @@ class AjanisPresenceTest extends BaseCardTest {
         for (Permanent bear : bears) {
             assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
             assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
+            assertThat(gqs.hasKeyword(gd, bear, Keyword.INDESTRUCTIBLE)).isTrue();
+        }
+    }
+
+    @Test
+    @CardUsed({AjanisPresence.class, GrizzlyBears.class, Omniscience.class})
+    @DisplayName("Casting without paying the mana cost still charges Strive for the second target")
+    void freeCastStillChargesStrive() {
+        harness.addToBattlefield(player1, new Omniscience());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AjanisPresence()));
+        List<UUID> targets = List.of(first.getId(), second.getId());
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, targets))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Ajani's Presence");
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0, targets);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        for (Permanent bear : List.of(first, second)) {
+            assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+            assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
+            assertThat(gqs.hasKeyword(gd, bear, Keyword.INDESTRUCTIBLE)).isTrue();
+        }
+    }
+
+    @Test
+    @CardUsed({AjanisPresence.class, GrizzlyBears.class, Twincast.class})
+    @DisplayName("A copy keeps every target of the original without another Strive payment")
+    void copyKeepsAllTargets() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        AjanisPresence presence = new AjanisPresence();
+        harness.setHand(player1, List.of(presence));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, presence.getId());
+        harness.handleMayAbilityChosen(player2, false);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        for (Permanent bear : List.of(first, second)) {
+            assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
+            assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(4);
             assertThat(gqs.hasKeyword(gd, bear, Keyword.INDESTRUCTIBLE)).isTrue();
         }
     }
