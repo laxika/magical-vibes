@@ -9064,3 +9064,35 @@ and for effects granted through static bonuses also return true without a compar
 
 The failing test is AnvilOfBogardanTest, "A later Null Profusion sets its controller's maximum hand size to two despite
 an earlier Anvil".
+
+---
+
+## 340. An additional combat phase created during a combat that was itself added after a postcombat main phase is lost or uses up another added combat
+
+**Found:** 2026-12-22, card review of MKM 186 (Anzrag, the Quake-Mole).
+
+Anzrag, the Quake-Mole says "Whenever Anzrag becomes blocked, untap each creature you control. After this phase, there
+is an additional combat phase." CR 500.8 adds each phase directly after the specified phase. If Full Throttle resolves
+in a postcombat main phase, it adds two combat phases after that main phase. If Anzrag becomes blocked in the second of
+them, one more combat phase must follow before the ending phase. If it becomes blocked in the first, two more must
+follow.
+
+AdditionalCombatPhaseEffectHandler.addCombatPhases counts combats created in a postcombat main phase in
+additionalCombatPhasesAfterMain, with additionalCombatPhasesAfterMainReturnStep set to the end step, and combats created
+during a combat phase in additionalCombatPhasesOnly. When a combat ends, TurnProgressionService.advanceStep first takes
+a combat from additionalCombatPhasesOnly, decrementing it and setting the next step to beginning of combat. A separate
+if/else-if then runs for the same transition. If additionalCombatPhasesOnly has just reached zero and
+additionalCombatPhasesAfterMain is still positive, that is decremented too, so one combat uses up two queued ones. If
+additionalCombatPhasesAfterMain is zero, the else-if overwrites the next step with
+additionalCombatPhasesAfterMainReturnStep, so the turn goes to the end step and Anzrag's combat never happens. Any other
+effect that creates a combat phase with no main phase during such a combat, such as Aurelia, the Warleader, goes through
+the same code.
+
+This is a different transition from the documented defect about a combat/main phase pair and additional combats created
+in the same postcombat main phase, which is a double decrement as the main phase ends. Making only that branch
+conditional would not fix this one. The likely fix is to run the additionalCombatPhasesAfterMain and return-step
+branches at end of combat only when no combat was taken from additionalCombatPhasesOnly in that transition, or to keep
+all added phases in one ordered queue with the most recently created first, which would fix both.
+
+The failing test is AnzragTheQuakeMoleTest, "Anzrag's additional combat still happens when it is blocked in the last
+combat Full Throttle added after a postcombat main phase".
