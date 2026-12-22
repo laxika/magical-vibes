@@ -6743,3 +6743,38 @@ isEquipped does, while still using last known information for the permanents in 
 
 The failing test is AmbitiousAssaultTest, "Draws if your creature is equipped by an artifact that Bludgeon Brawl made an
 Equipment".
+
+---
+
+## 256. A permanent that enters with counters based on a graveyard misses cards that leave that graveyard for the battlefield at the same time
+
+**Found:** 2026-12-22, card review of HBG 198 (Ambitious Dragonborn).
+
+Ambitious Dragonborn (HBG 198) says "This creature enters with X +1/+1 counters on it, where X is the greatest power
+among creatures you control and creature cards in your graveyard." This is a replacement effect (CR 614.1c), so X is
+determined before the permanent is on the battlefield, while the cards moving in the same event are still in the
+graveyard. The official rulings for Golgari Grave-Troll (RAV 167) and Unbreathing Horde (ISD 121) confirm this for the
+entering card itself: each counts itself when it enters from a graveyard. The same reasoning applies to the other cards
+returning in that event. If Rise of the Dark Realms returns Hill Giant and Ambitious Dragonborn from your graveyard
+together, Hill Giant's power of 3 must be counted.
+
+BattlefieldEntryBatchSupport.placeCards handles the batch one card at a time. It calls removeFromOrigin for a card,
+places it, and only then moves on to the next. When a later card is placed, BattlefieldPlacementService.place hides the
+earlier ones from the battlefield with hideSimultaneouslyEntered, which is correct, but nothing puts them back into the
+graveyard for the evaluation. AmountEvaluationService.greatestPowerAmongCardsInGraveyard therefore sees neither the
+permanent nor the card. Cards placed after Ambitious Dragonborn are still in the graveyard and are counted, so the
+result depends on the order of the graveyard. With nothing else to count, Ambitious Dragonborn enters with no counters
+and dies.
+
+The cause is shared by every enters-with-counters amount that reads a graveyard, including the CardsInGraveyard amounts
+of Golgari Grave-Troll and Unbreathing Horde. BattlefieldPlacementService.enteredFromGraveyardSelfCount adds back only
+the entering card itself, and only for CardsInGraveyard terms, alone or inside a Sum. It doesn't look at the other cards
+of the batch or at a greatest-power amount.
+
+The likely fix is to evaluate the entry replacements of the whole batch against the graveyards as they were before any
+of its cards moved. For example, placeCards could keep a snapshot of the graveyards, and the amount evaluation could
+read it while a batch member is being placed. That would also cover the entering card itself and could replace
+enteredFromGraveyardSelfCount.
+
+The failing test, added from reading the code and not run, is AmbitiousDragonbornTest, "Counts a creature card that
+leaves your graveyard for the battlefield at the same time".
