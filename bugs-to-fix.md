@@ -483,3 +483,27 @@ refactors-to-do.md entry 99 proposes a WaterbendCostHandler that would be the na
 
 The failing test is AangsIcebergTest, "Waterbend lets its player choose which creatures to tap when more are untapped
 than needed". It has not been run yet.
+
+---
+
+## 26. Creature types missing from CardSubtype, such as Sloth, are dropped from cards and can't be chosen
+
+**Found:** 2026-12-22, card review of TLE 212 (Aardvark Sloth).
+
+Aardvark Sloth's type line is Creature — Sloth Beast, and Sloth is one of the creature types listed in CR 205.3m. The
+card must have both types, and a player told to choose a creature type must be able to choose Sloth.
+
+CardSubtype has no SLOTH constant. TypeLineParser.parse builds its subtype map from CardSubtype.values(), and a word it
+can't find is only logged at fine level and skipped, so Aardvark Sloth is loaded as just a Beast.
+PlayerInputService.beginSubtypeChoice and beginSpellCreatureTypeChoice also build their options from
+CardSubtype.values(), so Sloth is never offered. With Adaptive Automaton, a player can't choose Sloth to give Aardvark
+Sloth +1/+1. Effects that grant or count every creature type miss it too.
+
+The same gap affects other types in the CR 205.3m list that have no constant, including Skunk, Slith, Spellshaper, Mole,
+Weasel, Platypus, Possum, Porcupine, Capybara, Jellyfish, Mongoose and Wolverine.
+
+The likely fix is to add SLOTH and the other missing CR 205.3m creature types to CardSubtype, and to bump
+StoredSet.CONVERSION_VERSION so that the stored sets are mapped again.
+
+The failing test is AardvarkSlothTest, "Aardvark Sloth gets the bonus for creatures of the chosen type when Sloth is
+chosen".
