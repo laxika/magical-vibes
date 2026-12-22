@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BanditsHaul.class, Shock.class})
+@CardUsed({BanditsHaul.class, GrizzlyBears.class, Shock.class})
 class BanditsHaulTest extends BaseCardTest {
 
     @Test
@@ -97,6 +98,48 @@ class BanditsHaulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targeting an opponent's creature is a crime that adds a loot counter")
+    void targetingOpponentsCreatureAddsLootCounter() {
+        Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        resolveAllTriggers();
+
+        assertThat(haul.getCounterCount(CounterType.LOOT)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Targeting your own creature is not a crime")
+    void targetingOwnCreatureAddsNoLootCounter() {
+        Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        resolveAllTriggers();
+
+        assertThat(haul.getCounterCount(CounterType.LOOT)).isZero();
+    }
+
+    @Test
+    @DisplayName("The draw ability can't be activated while Bandit's Haul is tapped")
+    void drawAbilityRequiresUntappedHaul() {
+        Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
+        haul.setCounterCount(CounterType.LOOT, 2);
+        haul.tap();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(haul.getCounterCount(CounterType.LOOT)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The loot counter is added before the spell that committed the crime resolves")
     void crimeCounterResolvesBeforeCrimeSpell() {
         Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
         harness.setHand(player1, List.of(new Shock()));
@@ -115,6 +158,7 @@ class BanditsHaulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A second crime while the first trigger is on the stack doesn't trigger again")
     void secondCrimeBeforeFirstTriggerResolvesDoesNotTriggerAgain() {
         Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -128,6 +172,7 @@ class BanditsHaulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targeting yourself is not a crime and doesn't use up the once each turn trigger")
     void targetingYourselfDoesNotUseCrimeTrigger() {
         Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -142,6 +187,7 @@ class BanditsHaulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's crime doesn't add a loot counter")
     void opponentsCrimeDoesNotTriggerYourHaul() {
         Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
         harness.setHand(player2, List.of(new Shock()));
@@ -154,6 +200,7 @@ class BanditsHaulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Bandit's Haul triggers once each turn on its own")
     void eachHaulHasItsOwnOncePerTurnTrigger() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
@@ -168,6 +215,7 @@ class BanditsHaulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The crime trigger can trigger again on the opponent's turn")
     void crimeTriggerResetsOnOpponentsTurn() {
         Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
         commitCrime();
@@ -180,6 +228,7 @@ class BanditsHaulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The draw ability's costs are paid on activation and remove exactly two loot counters")
     void drawCostsArePaidBeforeResolutionAndRemoveExactlyTwoCounters() {
         Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
         haul.setCounterCount(CounterType.LOOT, 3);
