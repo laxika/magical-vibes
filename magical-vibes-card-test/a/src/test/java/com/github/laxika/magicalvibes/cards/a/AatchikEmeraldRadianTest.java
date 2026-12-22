@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HornetQueen;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
+import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,8 +23,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AatchikEmeraldRadian.class, DarksteelRelic.class, GrizzlyBears.class,
-        HornetQueen.class, Ornithopter.class, Shock.class})
+@CardUsed({AatchikEmeraldRadian.class, DarksteelRelic.class, FirdochCore.class, GrizzlyBears.class,
+        HornetQueen.class, Ornithopter.class, Pyroclasm.class, Shatter.class, Shock.class})
 class AatchikEmeraldRadianTest extends BaseCardTest {
 
     @Test
@@ -158,6 +161,41 @@ class AatchikEmeraldRadianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @DisplayName("Aatchik dying at the same time as another Insect still drains the opponent but is not saved")
+    void drainsWhenDyingSimultaneouslyWithAnotherInsect() {
+        harness.setLife(player2, 20);
+        Permanent aatchik = harness.addToBattlefieldAndReturn(player1, new AatchikEmeraldRadian());
+        harness.addToBattlefield(player1, new HornetQueen());
+        harness.setHand(player1, List.of(new Shock(), new Pyroclasm()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, aatchik.getId());
+        harness.castAndResolveSorcery(player1, 0, 0);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @DisplayName("A noncreature Insect you control being put into the graveyard triggers Aatchik")
+    void triggersForNoncreatureInsectDeath() {
+        harness.setLife(player2, 20);
+        Permanent aatchik = harness.addToBattlefieldAndReturn(player1, new AatchikEmeraldRadian());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, core.getId());
+        harness.assertInGraveyard(player1, "Firdoch Core");
+        harness.passBothPriorities();
+
+        assertThat(aatchik.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
     }
 
