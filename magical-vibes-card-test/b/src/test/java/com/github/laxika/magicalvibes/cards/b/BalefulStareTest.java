@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LavaAxe;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.t.Taiga;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalefulStare.class, Forest.class, GrizzlyBears.class, LavaAxe.class, Mountain.class})
+@CardUsed({BalefulStare.class, Forest.class, GrizzlyBears.class, LavaAxe.class, Mountain.class, Taiga.class})
 class BalefulStareTest extends BaseCardTest {
 
     private void castBalefulStare() {
@@ -123,6 +124,35 @@ class BalefulStareTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore - 4);
         assertThat(gd.playerHands.get(player2.getId())).containsExactlyElementsOf(opponentHand);
+    }
+
+    @Test
+    @CardUsed(Taiga.class)
+    @DisplayName("A nonbasic land with the Mountain type is counted once")
+    void countsNonbasicMountain() {
+        harness.setHand(player2, List.of(new Taiga(), new Forest()));
+        int deckSizeBefore = gd.playerDecks.get(player1.getId()).size();
+
+        castBalefulStare();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore - 1);
+    }
+
+    @Test
+    @DisplayName("Ignores Mountains and red cards in the caster's own hand")
+    void ignoresCastersOwnHand() {
+        Mountain ownMountain = new Mountain();
+        LavaAxe ownAxe = new LavaAxe();
+        harness.setHand(player1, List.of(new BalefulStare(), ownMountain, ownAxe));
+        harness.setHand(player2, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        int deckSizeBefore = gd.playerDecks.get(player1.getId()).size();
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownMountain, ownAxe);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore);
     }
 
     @Test
