@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cremate;
+import com.github.laxika.magicalvibes.cards.d.DayOfJudgment;
 import com.github.laxika.magicalvibes.cards.e.EpharasDispersal;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.IchorDrinker;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
 import com.github.laxika.magicalvibes.cards.s.Scrollshift;
+import com.github.laxika.magicalvibes.cards.s.SlipOutTheBack;
+import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -19,7 +24,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlabasterHostIntercessor.class, IchorDrinker.class, Plains.class, Forest.class, EpharasDispersal.class, Scrollshift.class})
+@CardUsed({AlabasterHostIntercessor.class, IchorDrinker.class, Plains.class, Forest.class, EpharasDispersal.class,
+        Scrollshift.class, SlipOutTheBack.class, PullFromEternity.class, Cremate.class, DayOfJudgment.class,
+        SoulWarden.class})
 class AlabasterHostIntercessorTest extends BaseCardTest {
 
     @Test
@@ -179,6 +186,104 @@ class AlabasterHostIntercessorTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Alabaster Host Intercessor");
         harness.assertNotInGraveyard(player1, "Alabaster Host Intercessor");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The exiled creature stays exiled when Alabaster Host Intercessor phases out")
+    void phasingOutDoesNotReturnExiledCreature() {
+        harness.addToBattlefield(player2, new IchorDrinker());
+        castIntercessor(harness.getPermanentId(player2, "Ichor Drinker"));
+
+        phaseOutIntercessor();
+
+        harness.assertNotOnBattlefield(player1, "Alabaster Host Intercessor");
+        harness.assertNotOnBattlefield(player2, "Ichor Drinker");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(card -> card.getName().equals("Ichor Drinker"));
+    }
+
+    @Test
+    @DisplayName("The ETB still exiles its target if the source phased out before resolution")
+    void sourcePhasedOutBeforeTriggerResolves() {
+        harness.addToBattlefield(player2, new IchorDrinker());
+        UUID targetId = harness.getPermanentId(player2, "Ichor Drinker");
+        harness.setHand(player1, List.of(new AlabasterHostIntercessor()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+        harness.castCreature(player1, 0, 0, targetId);
+        harness.passBothPriorities();
+
+        phaseOutIntercessor();
+        harness.assertNotOnBattlefield(player1, "Alabaster Host Intercessor");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Ichor Drinker");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(card -> card.getName().equals("Ichor Drinker"));
+    }
+
+    @Test
+    @DisplayName("A card that left exile and was exiled again by another effect doesn't return when the source leaves")
+    void cardExiledAgainDoesNotReturn() {
+        IchorDrinker drinker = new IchorDrinker();
+        harness.addToBattlefield(player2, drinker);
+        castIntercessor(harness.getPermanentId(player2, "Ichor Drinker"));
+
+        harness.setHand(player1, List.of(new PullFromEternity()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, drinker.getId());
+        harness.assertInGraveyard(player2, "Ichor Drinker");
+
+        harness.setHand(player1, List.of(new Cremate()));
+        harness.setLibrary(player1, List.of(new Plains()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castAndResolveInstant(player1, 0, drinker.getId());
+        assertThat(gd.findExiledCard(drinker.getId())).isNotNull();
+
+        harness.setHand(player1, List.of(new DayOfJudgment()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.assertInGraveyard(player1, "Alabaster Host Intercessor");
+        harness.assertNotOnBattlefield(player2, "Ichor Drinker");
+        assertThat(gd.findExiledCard(drinker.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Creatures exiled by two Intercessors that die together return at the same time and see each other enter")
+    void simultaneousDeathsReturnCreaturesTogether() {
+        UUID firstWardenId = harness.addToBattlefieldAndReturn(player2, new SoulWarden()).getId();
+        UUID secondWardenId = harness.addToBattlefieldAndReturn(player2, new SoulWarden()).getId();
+        castIntercessor(firstWardenId);
+        resolveWholeStack();
+        castIntercessor(secondWardenId);
+        resolveWholeStack();
+        harness.assertNotOnBattlefield(player2, "Soul Warden");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.setHand(player1, List.of(new DayOfJudgment()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castAndResolveSorcery(player1, 0, 0);
+        resolveWholeStack();
+
+        harness.assertNotOnBattlefield(player1, "Alabaster Host Intercessor");
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
+        harness.assertLife(player2, lifeBefore + 2);
+    }
+
+    private void phaseOutIntercessor() {
+        harness.setHand(player1, List.of(new SlipOutTheBack()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0,
+                harness.getPermanentId(player1, "Alabaster Host Intercessor"));
+    }
+
+    private void resolveWholeStack() {
+        for (int i = 0; i < 10 && !gd.stack.isEmpty(); i++) {
+            harness.passBothPriorities();
+        }
         assertThat(gd.stack).isEmpty();
     }
 
