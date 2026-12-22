@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GreaterWerewolf;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArlinnVoiceOfThePack.class, AvianChangeling.class, GrizzlyBears.class,
-        GreaterWerewolf.class, ArlinnsWolf.class})
+        GreaterWerewolf.class, ArlinnsWolf.class, ArcaneAdaptation.class})
 class ArlinnVoiceOfThePackTest extends BaseCardTest {
 
     @Test
@@ -98,6 +99,19 @@ class ArlinnVoiceOfThePackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(wolf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({ArlinnVoiceOfThePack.class, ArcaneAdaptation.class, GrizzlyBears.class})
+    @DisplayName("A creature that another effect makes a Wolf as it enters gets the counter")
+    void creatureThatWouldBeWolfOnBattlefieldGetsCounter() {
+        addReadyArlinn(player1);
+        harness.addToBattlefieldAndReturn(player1, new ArcaneAdaptation()).setChosenSubtype(CardSubtype.WOLF);
+
+        castCreature(new GrizzlyBears(), "{1}{G}");
+
+        assertThat(findPermanent(player1, "Grizzly Bears")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private Permanent addReadyArlinn(Player player) {
