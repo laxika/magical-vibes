@@ -4,8 +4,12 @@ import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.f.FlowState;
+import com.github.laxika.magicalvibes.cards.e.EmeritusOfConflictLightningBolt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SkycoachWaypoint;
+import com.github.laxika.magicalvibes.cards.s.SpectacleSummit;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbstractPaintmage.class, Shock.class, FlowState.class})
+@CardUsed({AbstractPaintmage.class, Shock.class, FlowState.class, SpectacleSummit.class, SkycoachWaypoint.class,
+        EmeritusOfConflictLightningBolt.class})
 class AbstractPaintmageTest extends BaseCardTest {
 
     @Test
@@ -150,6 +155,61 @@ class AbstractPaintmageTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals)).isZero();
+    }
+
+    @Test
+    @DisplayName("Restricted mana cannot pay for an activated ability")
+    void restrictedManaCannotPayForActivatedAbility() {
+        addReadyPaintmage(player1);
+        Permanent summit = harness.addToBattlefieldAndReturn(player1, new SpectacleSummit());
+        advanceToPrecombatMain(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 1, 2, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(summit.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Restricted mana can pay for the instant prepare spell of a creature card")
+    void restrictedManaPaysForPrepareSpell() {
+        addReadyPaintmage(player1);
+        harness.addToBattlefield(player1, new SkycoachWaypoint());
+        Permanent emeritus = harness.addToBattlefieldAndReturn(player1, new EmeritusOfConflictLightningBolt());
+        advanceToPrecombatMain(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 1, 1, null, emeritus.getId());
+        harness.passBothPriorities();
+        assertThat(emeritus.isPrepared()).isTrue();
+
+        harness.castFromExile(player1, emeritus.getPreparedSpellCardId(), player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isZero();
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Two Abstract Paintmages trigger separately and each adds blue and red mana")
+    void twoPaintmagesEachAddMana() {
+        addReadyPaintmage(player1);
+        addReadyPaintmage(player1);
+        advanceToPrecombatMain(player1);
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(2);
     }
 
     private void addReadyPaintmage(com.github.laxika.magicalvibes.model.Player player) {
