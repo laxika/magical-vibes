@@ -163,4 +163,61 @@ class AbandonReasonTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
+
+    @Test
+    @DisplayName("Cast for its madness cost, it affects both targets before the ability its discard paid for resolves")
+    void madnessCastAffectsBothTargetsBeforeDiscardOutletResolves() {
+        Permanent dragoon = harness.addToBattlefieldAndReturn(player1, new OliviasDragoon());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        discardToDragoon();
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, first, Keyword.FIRST_STRIKE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, second, Keyword.FIRST_STRIKE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, dragoon, Keyword.FIRST_STRIKE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, dragoon, Keyword.FLYING)).isFalse();
+        harness.assertInGraveyard(player1, "Abandon Reason");
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, dragoon, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Declining the madness cast moves the card from exile to the graveyard")
+    void decliningMadnessPutsItIntoGraveyard() {
+        harness.addToBattlefield(player1, new OliviasDragoon());
+        AbandonReason reason = discardToDragoon();
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .noneMatch(card -> card.getId().equals(reason.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .anyMatch(card -> card.getId().equals(reason.getId()));
+    }
+
+    /** Discards Abandon Reason to the ability of Olivia's Dragoon, player1's first permanent. */
+    private AbandonReason discardToDragoon() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        AbandonReason reason = new AbandonReason();
+        harness.setHand(player1, List.of(reason));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        return reason;
+    }
 }
