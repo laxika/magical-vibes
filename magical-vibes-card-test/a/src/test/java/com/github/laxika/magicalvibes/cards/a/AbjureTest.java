@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PsychicVortex;
+import com.github.laxika.magicalvibes.cards.s.Scragnoth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Abjure.class, FugitiveWizard.class, GrizzlyBears.class, PsychicVortex.class, Shock.class})
+@CardUsed({Abjure.class, FugitiveWizard.class, GrizzlyBears.class, PsychicVortex.class, Scragnoth.class,
+        Shock.class})
 class AbjureTest extends BaseCardTest {
 
     @Test
@@ -141,6 +143,52 @@ class AbjureTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castInstantWithSacrifice(player2, 0, bears.getId(), opponentWizard.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Cannot sacrifice more than one blue permanent")
+    void cannotSacrificeMoreThanOnePermanent() {
+        Permanent wizard = harness.addToBattlefieldAndReturn(player2, new FugitiveWizard());
+        Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new PsychicVortex());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Abjure()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.castInstantWithSacrifices(player2, 0, shock.getId(),
+                List.of(wizard.getId(), enchantment.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Fugitive Wizard");
+        harness.assertOnBattlefield(player2, "Psychic Vortex");
+        harness.assertInHand(player2, "Abjure");
+    }
+
+    @Test
+    @DisplayName("Can target a spell that can't be countered, which still resolves after the sacrifice is paid")
+    void uncounterableSpellStillResolves() {
+        Permanent wizard = harness.addToBattlefieldAndReturn(player2, new FugitiveWizard());
+        Scragnoth scragnoth = new Scragnoth();
+        harness.setHand(player1, List.of(scragnoth));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.setHand(player2, List.of(new Abjure()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstantWithSacrifice(player2, 0, scragnoth.getId(), wizard.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Fugitive Wizard");
+        harness.assertInGraveyard(player2, "Abjure");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Scragnoth");
     }
 
     @Test
