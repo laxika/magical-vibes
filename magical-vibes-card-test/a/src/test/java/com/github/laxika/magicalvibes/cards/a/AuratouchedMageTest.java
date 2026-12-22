@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BreathOfFury;
 import com.github.laxika.magicalvibes.cards.c.CursedLand;
+import com.github.laxika.magicalvibes.cards.d.Domineer;
 import com.github.laxika.magicalvibes.cards.f.FistsOfIronwood;
 import com.github.laxika.magicalvibes.cards.m.MoldervineCloak;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -15,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuratouchedMage.class, CursedLand.class, FistsOfIronwood.class, MoldervineCloak.class})
+@CardUsed({AuratouchedMage.class, BreathOfFury.class, CursedLand.class, Domineer.class, FistsOfIronwood.class,
+        MoldervineCloak.class, MycosynthLattice.class})
 class AuratouchedMageTest extends BaseCardTest {
 
     @Test
@@ -137,6 +142,99 @@ class AuratouchedMageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Can find an Aura with enchant artifact creature while an effect makes the Mage an artifact")
+    void findsArtifactAuraWhileMageIsArtifact() {
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        castMage();
+        Domineer domineer = new Domineer();
+        harness.setLibrary(player1, List.of(domineer));
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertOffered(domineer);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Domineer").getAttachedTo())
+                .isEqualTo(findPermanent(player1, "Auratouched Mage").getId());
+    }
+
+    @Test
+    @DisplayName("Can't find an Aura with enchant artifact creature while the Mage isn't an artifact")
+    void doesNotFindArtifactAuraForNonartifactMage() {
+        castMage();
+        MoldervineCloak cloak = new MoldervineCloak();
+        harness.setLibrary(player1, List.of(new Domineer(), cloak));
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertOffered(cloak);
+    }
+
+    @Test
+    @DisplayName("Can find an Aura with enchant artifact creature if the Mage was an artifact when it left the battlefield")
+    void findsArtifactAuraIfMageWasArtifactAsItLeft() {
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        castMage();
+        Domineer domineer = new Domineer();
+        harness.setLibrary(player1, List.of(domineer));
+
+        harness.passBothPriorities();
+        returnMageToHand();
+        harness.passBothPriorities();
+        assertOffered(domineer);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Domineer");
+        harness.assertNotOnBattlefield(player1, "Domineer");
+    }
+
+    @Test
+    @DisplayName("Can find an Aura with enchant creature you control and attach it to the Mage")
+    void findsAuraThatEnchantsCreatureYouControl() {
+        castMage();
+        BreathOfFury breath = new BreathOfFury();
+        harness.setLibrary(player1, List.of(breath));
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertOffered(breath);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Breath of Fury").getAttachedTo())
+                .isEqualTo(findPermanent(player1, "Auratouched Mage").getId());
+    }
+
+    @Test
+    @DisplayName("Can find an Aura with enchant creature you control after the Mage you controlled left the battlefield")
+    void findsAuraThatEnchantsCreatureYouControlAfterMageLeft() {
+        castMage();
+        BreathOfFury breath = new BreathOfFury();
+        harness.setLibrary(player1, List.of(breath));
+
+        harness.passBothPriorities();
+        returnMageToHand();
+        harness.passBothPriorities();
+        assertOffered(breath);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Breath of Fury");
+        harness.assertNotOnBattlefield(player1, "Breath of Fury");
+    }
+
+    private void assertOffered(Card aura) {
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(aura);
+    }
+
+    private void returnMageToHand() {
+        Permanent mage = findPermanent(player1, "Auratouched Mage");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, mage));
     }
 
     private void castMage() {
