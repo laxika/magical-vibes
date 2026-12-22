@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkronLegionnaire.class, BarbaryApes.class, BronzeHorse.class})
+@CardUsed({AkronLegionnaire.class, AshnodsTransmogrant.class, BarbaryApes.class, BronzeHorse.class})
 class AkronLegionnaireTest extends BaseCardTest {
 
     @Test
@@ -64,6 +64,22 @@ class AkronLegionnaireTest extends BaseCardTest {
         assertThatCode(() -> declareAttackers(List.of(
                 gd.playerBattlefields.get(player1.getId()).indexOf(horse))))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("A creature that became an artifact in addition to its other types can attack")
+    void creatureTurnedIntoArtifactCanAttack() {
+        harness.addToBattlefield(player1, new AkronLegionnaire());
+        harness.addToBattlefield(player1, new AshnodsTransmogrant());
+        Permanent apes = addCreatureReady(player1, new BarbaryApes());
+        harness.activateAbility(player1, 1, null, apes.getId());
+        harness.passBothPriorities();
+
+        harness.setLife(player2, 20);
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(apes)));
+
+        // Barbary Apes is 2/2 with a +1/+1 counter, unblocked
+        harness.assertLife(player2, 17);
     }
 
     @Test
