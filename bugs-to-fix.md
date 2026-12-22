@@ -12439,3 +12439,32 @@ resolving instant. Entry 321 concerns the caster recorded on a permanent and its
 
 The failing test is ArrestersZealTest, "Gaining control of an opponent's spell during your main phase does not grant
 flying". It has not been run yet; the defect was confirmed by reading the code.
+
+---
+
+## 460. A player who gains control of an addendum spell during their own main phase gets the addendum bonus although they didn't cast it
+
+**Found:** 2026-12-22, card review of RNA 31 (Arrester's Admonition).
+
+Arrester's Admonition (RNA 31) says "Addendum — If you cast this spell during your main phase, draw a card." "You" on an
+object refers to its controller (CR 109.5). If a player casts it during an opponent's main phase and that opponent gains
+control of it with Aethersnatch, the new controller didn't cast the spell, so nobody draws a card.
+
+The engine makes the new controller draw. The ArrestersAdmonition constructor gates the draw with AllOf(new WasCast(),
+new ControllerMainPhase()), which is evaluated as the spell resolves. In ConditionEvaluationService, the WasCast case
+without byController only checks that the resolving spell isn't a copy and has a source zone, and never looks at who
+cast it. The ControllerMainPhase case compares the active player with the current controller, which
+GainControlOfTargetSpellEffectHandler has changed through StackEntry.gainControl. Both are true for the player who took
+the spell during their own main phase. ArrestersZeal and CodeOfConstraint use the same pair of conditions for their
+addendum and are affected in the same way.
+
+The likely fix is a condition that is true only if the spell was cast during its caster's main phase and
+StackEntry.getCasterId, which keeps the original caster, equals the current controller. new WasCast(true) alone doesn't
+work today, because its byController form reads only a permanent and is always false for a resolving instant, so it
+would have to read the caster of the resolving stack entry as well. Switching to CastDuringMainPhase alone isn't enough
+either: it reads a flag stamped for the original caster, so a player who takes the spell during the caster's main phase
+would then get the bonus. This differs from the documented defect of Annie Flash, the Veteran, which is about a
+permanent's enters ability and is fixed by the existing permanent form of the condition.
+
+The failing test is ArrestersAdmonitionTest, "A player who gains control of the spell during their main phase doesn't
+draw, because they didn't cast it". It was not run during the review; the defect was confirmed by reading the code.
