@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlexiosDeimosOfKosmos.class, CruelEdict.class, Humble.class, JaceBeleren.class})
+@CardUsed({AlexiosDeimosOfKosmos.class, CruelEdict.class, GrizzlyBears.class, Humble.class, JaceBeleren.class,
+        VorinclexMonstrousRaider.class})
 class AlexiosDeimosOfKosmosTest extends BaseCardTest {
 
     @Test
@@ -50,6 +53,7 @@ class AlexiosDeimosOfKosmosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its owner's upkeep returns Alexios to them, untaps it and adds another counter")
     void ownersUpkeepReturnsControlAndAddsAnotherCounter() {
         Permanent alexios = addCreatureReady(player1, new AlexiosDeimosOfKosmos());
 
@@ -68,6 +72,7 @@ class AlexiosDeimosOfKosmosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Alexios can attack a planeswalker its owner controls")
     void canAttackPlaneswalkerControlledByOwner() {
         AlexiosDeimosOfKosmos card = new AlexiosDeimosOfKosmos();
         card.setOwnerId(player1.getId());
@@ -83,6 +88,7 @@ class AlexiosDeimosOfKosmosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Alexios can attack its owner after losing its abilities")
     void losingAbilitiesAllowsAttackingOwner() {
         AlexiosDeimosOfKosmos card = new AlexiosDeimosOfKosmos();
         card.setOwnerId(player1.getId());
@@ -97,6 +103,7 @@ class AlexiosDeimosOfKosmosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Alexios can be sacrificed after losing its abilities")
     void losingAbilitiesAllowsBeingSacrificed() {
         AlexiosDeimosOfKosmos card = new AlexiosDeimosOfKosmos();
         card.setOwnerId(player1.getId());
@@ -127,5 +134,32 @@ class AlexiosDeimosOfKosmosTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(alexios);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(alexios.getCard());
+    }
+
+    @Test
+    @DisplayName("A player who must sacrifice a creature sacrifices another one instead of Alexios")
+    void anotherCreatureIsSacrificedInstead() {
+        Permanent alexios = addCreatureReady(player2, new AlexiosDeimosOfKosmos());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        harness.setHand(player1, List.of(new CruelEdict()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castSorcery(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(alexios).doesNotContain(bears);
+    }
+
+    @Test
+    @DisplayName("The player whose upkeep it is puts the counter, so their Vorinclex doubles it")
+    void upkeepPlayerPutsTheCounter() {
+        Permanent alexios = addCreatureReady(player1, new AlexiosDeimosOfKosmos());
+        harness.addToBattlefield(player2, new VorinclexMonstrousRaider());
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(alexios);
+        assertThat(alexios.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 }
