@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.n.Nightmare;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -23,7 +24,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Balance.class, Bloodbriar.class, Forest.class, GrizzlyBears.class, Nightmare.class,
+@CardUsed({Balance.class, Bloodbriar.class, Forest.class, GrizzlyBears.class, LivingLands.class, Nightmare.class,
         Plains.class, Swamp.class, TamiyoCollectorOfTales.class})
 class BalanceTest extends BaseCardTest {
 
@@ -54,6 +55,60 @@ class BalanceTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(creatureCount(player2)).isEqualTo(1);
         harness.assertInGraveyard(player1, "Nightmare");
+    }
+
+    @Test
+    @DisplayName("Sacrifices a land creature kept as a land when it isn't also kept as a creature")
+    void sacrificesLandCreatureKeptOnlyAsLand() {
+        harness.setHand(player1, List.of(new Balance()));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addToBattlefield(player1, new LivingLands());
+        Permanent keptLand = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new Plains());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handlePermanentChosen(player1, keptLand.getId());
+
+        // The kept Forest is still a creature, so player1 has two creatures against player2's one.
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(keptLand.getId(), bears.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(landCount(player1)).isZero();
+        assertThat(creatureCount(player1)).isEqualTo(1);
+        assertThat(landCount(player2)).isEqualTo(1);
+        assertThat(creatureCount(player2)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Doesn't count a land creature sacrificed as a land when creatures are counted")
+    void doesNotCountLandCreatureSacrificedAsLand() {
+        harness.setHand(player1, List.of(new Balance()));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addToBattlefield(player1, new LivingLands());
+        harness.addToBattlefield(player1, new Forest());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+        harness.addToBattlefield(player2, new Plains());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handlePermanentChosen(player1, plains.getId());
+
+        // The Forest is gone before creatures are counted, so player1 has none and player2 loses their only one.
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Forest");
+        harness.assertOnBattlefield(player1, "Plains");
+        harness.assertOnBattlefield(player2, "Plains");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 
     @Test
