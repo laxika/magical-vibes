@@ -78,6 +78,24 @@ class AmbushParatrooperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still boosts your creatures if Paratrooper leaves before it resolves")
+    void resolvesAfterSourceLeaves() {
+        Permanent paratrooper = harness.addToBattlefieldAndReturn(player1, new AmbushParatrooper());
+        Permanent ownFrontliner = harness.addToBattlefieldAndReturn(player1, new YotianFrontliner());
+        Permanent opponentFrontliner = harness.addToBattlefieldAndReturn(player2, new YotianFrontliner());
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, null, null);
+        gd.playerBattlefields.get(player1.getId()).remove(paratrooper);
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, ownFrontliner)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, ownFrontliner)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, opponentFrontliner)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, opponentFrontliner)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Flash allows casting during the opponent's end step")
     void canCastDuringOpponentsEndStep() {
         harness.setHand(player1, List.of(new AmbushParatrooper()));
