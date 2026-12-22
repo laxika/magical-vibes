@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArgothianPixies.class, GrizzlyBears.class, Ornithopter.class, Triskelion.class,
-        ProdigalSorcerer.class, RodOfRuin.class})
+        ProdigalSorcerer.class, RodOfRuin.class, AshnodsTransmogrant.class})
 class ArgothianPixiesTest extends BaseCardTest {
 
     @Test
@@ -37,6 +37,43 @@ class ArgothianPixiesTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
+    }
+
+    @Test
+    @DisplayName("Cannot be blocked by a creature that has become an artifact")
+    void cannotBeBlockedByCreatureThatBecameArtifact() {
+        Permanent pixies = addCreatureReady(player1, new ArgothianPixies());
+        harness.addToBattlefield(player1, new AshnodsTransmogrant());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        harness.activateAbility(player1, 1, null, bears.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isArtifact(gd, bears)).isTrue();
+
+        pixies.setAttacking(true);
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cannot block");
+    }
+
+    @Test
+    @DisplayName("Prevents noncombat damage from a creature that has become an artifact")
+    void preventsDamageFromCreatureThatBecameArtifact() {
+        Permanent pixies = addCreatureReady(player2, new ArgothianPixies());
+        Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
+        harness.addToBattlefield(player1, new AshnodsTransmogrant());
+
+        harness.activateAbility(player1, 1, null, sorcerer.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isArtifact(gd, sorcerer)).isTrue();
+
+        harness.activateAbility(player1, 0, null, pixies.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Argothian Pixies");
+        assertThat(pixies.getMarkedDamage()).isZero();
     }
 
     @Test
