@@ -2817,3 +2817,31 @@ routine shared with the top placement.
 
 The failing test is AetherGustTest, "A red Adventure spell put on the bottom is the whole adventurer card in the
 library". It has not been run yet.
+
+---
+
+## 113. "You may pay {E}{E}" is still offered to a player who doesn't have enough energy on cards that build the payment from MayEffect and a negative EnergyCountersEffect
+
+**Found:** 2026-12-22, card review of AER 51 (Aether Poisoner).
+
+Aether Poisoner (AER 51) reads "Whenever this creature attacks, you may pay {E}{E}. If you do, create a 1/1 colorless
+Servo artifact creature token." A player can't pay a cost without the resources to pay it fully (CR 118.3), and while an
+effect is applied a player can't choose an illegal or impossible option (CR 608.2d). With fewer than two energy counters
+the controller can't choose to pay, so no choice should be offered.
+
+The card wraps ConditionalEffect(ControllerEnergyAtLeast(2), SequenceEffect.of(EnergyCountersEffect(-2),
+CreateTokenEffect)) in a MayEffect. MayEffectHandler.resolve withholds the choice for many impossible actions, such as
+discards, sacrifices, counter removals and library searches, but has no check for energy. It therefore asks the player
+whatever their energy total is. The energy condition is only read after the player accepts, and then nothing happens.
+The final game state is the same as after declining, but the player is asked to make an impossible payment.
+
+The same MayEffect construction with a ControllerEnergyAtLeast condition should be checked on the other cards that use
+that condition with a ConditionalEffect, among them Aether Chaser, Aether Swooper, Aether Herder, Aether Inspector,
+Aetherstorm Roc, Aetherstream Leopard, Voltaic Brawler and the Thriving creatures.
+
+The likely fix is to build the payment as UnlessPaysEffect.youMayPay(new PayEnergyCost(2), CreateTokenEffect), the form
+the PayEnergyEffect Javadoc prescribes. UnlessPaysEffectHandler already drops a payer who has no way to pay before it
+asks. Tests of the other cards that answer the prompt without enough energy will need to expect no prompt.
+
+The failing tests are in AetherPoisonerTest: "A player without energy isn't offered the payment and gets no Servo" and
+"A player with a single energy counter isn't offered the payment and keeps the counter".
