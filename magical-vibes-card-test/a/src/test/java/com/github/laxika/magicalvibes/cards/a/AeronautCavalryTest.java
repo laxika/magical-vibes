@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.Bitterblossom;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.y.YotianSoldier;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AeronautCavalry.class, GrizzlyBears.class, YotianSoldier.class,
-        ArtificialEvolution.class, Bitterblossom.class})
+        ArtificialEvolution.class, Bitterblossom.class, Unsummon.class})
 class AeronautCavalryTest extends BaseCardTest {
 
     @Test
@@ -51,6 +52,49 @@ class AeronautCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter is still put on the target after Aeronaut Cavalry leaves the battlefield")
+    void resolvesAfterSourceLeavesBattlefield() {
+        Permanent soldier = harness.addToBattlefieldAndReturn(player1, new YotianSoldier());
+        harness.setHand(player1, List.of(new AeronautCavalry(), new Unsummon()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+        harness.castCreature(player1, 0, soldier.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, harness.getPermanentId(player1, "Aeronaut Cavalry"));
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Aeronaut Cavalry");
+        harness.passBothPriorities();
+
+        assertThat(soldier.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("No other Soldier gets the counter when the target leaves before the ability resolves")
+    void doesNothingWhenTargetLeavesBattlefield() {
+        Permanent soldier = harness.addToBattlefieldAndReturn(player1, new YotianSoldier());
+        Permanent otherSoldier = harness.addToBattlefieldAndReturn(player1, new YotianSoldier());
+        harness.setHand(player1, List.of(new AeronautCavalry(), new Unsummon()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+        harness.castCreature(player1, 0, soldier.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, soldier.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(otherSoldier.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(findPermanent(player1, "Aeronaut Cavalry")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ETB cannot target Aeronaut Cavalry itself when you control no other Soldier")
     void cannotTargetItselfWhenNoOtherSoldierExists() {
         harness.setHand(player1, List.of(new AeronautCavalry()));
         harness.addMana(player1, ManaColor.WHITE, 5);
@@ -64,6 +108,7 @@ class AeronautCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB cannot target a Soldier an opponent controls")
     void cannotTargetOpponentsSoldier() {
         harness.addToBattlefield(player2, new AeronautCavalry());
         harness.setHand(player1, List.of(new AeronautCavalry()));
@@ -78,6 +123,7 @@ class AeronautCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB can target another Aeronaut Cavalry you control")
     void canTargetAnotherCopyOfAeronautCavalry() {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new AeronautCavalry());
         harness.setHand(player1, List.of(new AeronautCavalry()));
@@ -96,6 +142,7 @@ class AeronautCavalryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB can put the counter on a noncreature Soldier permanent you control")
     void canPutCounterOnNoncreatureKindredSoldier() {
         Permanent soldier = harness.addToBattlefieldAndReturn(player1, new Bitterblossom());
         harness.setHand(player1, List.of(new ArtificialEvolution(), new AeronautCavalry()));
