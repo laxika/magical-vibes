@@ -3,9 +3,13 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CaravanEscort;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
 import com.github.laxika.magicalvibes.cards.r.Regress;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +20,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AkoumBoulderfoot.class, GrizzlyBears.class, CaravanEscort.class, GideonJura.class, Regress.class})
+@CardUsed({AkoumBoulderfoot.class, GrizzlyBears.class, CaravanEscort.class, GideonJura.class, Regress.class,
+        Mountain.class, PropheticPrism.class})
 class AkoumBoulderfootTest extends BaseCardTest {
 
     private void addCastingMana() {
@@ -56,6 +61,44 @@ class AkoumBoulderfootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB can deal its damage to its own controller")
+    void etbCanDamageItsController() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new AkoumBoulderfoot()));
+        addCastingMana();
+
+        harness.castCreature(player1, 0, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("ETB offers creatures and players as targets, but not lands or noncreature artifacts")
+    void etbCannotTargetLandOrNoncreatureArtifact() {
+        Permanent escort = harness.addToBattlefieldAndReturn(player2, new CaravanEscort());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        Permanent prism = harness.addToBattlefieldAndReturn(player2, new PropheticPrism());
+        harness.setHand(player1, List.of(new AkoumBoulderfoot()));
+        addCastingMana();
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validIds())
+                .contains(escort.getId(), harness.getPermanentId(player1, "Akoum Boulderfoot"),
+                        player1.getId(), player2.getId())
+                .doesNotContain(mountain.getId(), prism.getId());
+    }
+
+    @Test
+    @DisplayName("ETB removes one loyalty counter from a target planeswalker")
     void etbDealsOneDamageToPlaneswalker() {
         harness.addToBattlefieldAndReturn(player2, new GideonJura()).setCounterCount(CounterType.LOYALTY, 6);
         UUID targetId = harness.getPermanentId(player2, "Gideon Jura");
@@ -72,6 +115,7 @@ class AkoumBoulderfootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB damage destroys a creature with 1 toughness")
     void etbKillsCreatureWithOneToughness() {
         harness.addToBattlefield(player2, new CaravanEscort());
         UUID targetId = harness.getPermanentId(player2, "Caravan Escort");
@@ -86,6 +130,7 @@ class AkoumBoulderfootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB can target Akoum Boulderfoot itself")
     void etbCanTargetItselfAfterEntering() {
         harness.setHand(player1, List.of(new AkoumBoulderfoot()));
         addCastingMana();
@@ -99,6 +144,7 @@ class AkoumBoulderfootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB does nothing when its target leaves the battlefield before it resolves")
     void etbDoesNothingWhenTargetLeavesBeforeResolution() {
         harness.addToBattlefield(player2, new CaravanEscort());
         UUID targetId = harness.getPermanentId(player2, "Caravan Escort");
@@ -120,6 +166,7 @@ class AkoumBoulderfootTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB still deals damage after Akoum Boulderfoot leaves the battlefield")
     void etbStillDealsDamageAfterSourceLeavesBattlefield() {
         harness.setHand(player1, List.of(new AkoumBoulderfoot(), new Regress()));
         addCastingMana();
