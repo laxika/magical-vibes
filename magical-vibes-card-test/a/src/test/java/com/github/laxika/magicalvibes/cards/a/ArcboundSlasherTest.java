@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Blightbeetle;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -11,16 +12,18 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArcboundSlasher.class, DoomBlade.class, GrizzlyBears.class, Ornithopter.class})
+@CardUsed({ArcboundSlasher.class, Blightbeetle.class, DoomBlade.class, GrizzlyBears.class, Ornithopter.class})
 class ArcboundSlasherTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enters with four +1/+1 counters and riot can add a fifth")
     void entersWithFourModularCountersAndRiotCanAddAnother() {
         Permanent slasher = castSlasher(true);
 
@@ -30,6 +33,7 @@ class ArcboundSlasherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Riot can give haste instead of another counter")
     void riotCanGiveHasteInsteadOfAnotherCounter() {
         Permanent slasher = castSlasher(false);
 
@@ -38,6 +42,7 @@ class ArcboundSlasherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When it dies, its controller may put its +1/+1 counters on target artifact creature")
     void modularDeathMayMoveCountersToAnArtifactCreature() {
         Permanent slasher = addCreatureReady(player1, new ArcboundSlasher());
         slasher.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
@@ -58,6 +63,7 @@ class ArcboundSlasherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining modular as it resolves puts no counters on the target")
     void modularCanBeDeclinedAfterChoosingATarget() {
         Permanent slasher = castSlasher(false);
         Permanent target = addCreatureReady(player1, new Ornithopter());
@@ -73,6 +79,7 @@ class ArcboundSlasherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Modular counts the riot counter and can target an opponent's artifact creature")
     void modularIncludesRiotCounterAndCanTargetOpponentsArtifactCreature() {
         Permanent slasher = castSlasher(true);
         Permanent target = addCreatureReady(player2, new Ornithopter());
@@ -89,6 +96,88 @@ class ArcboundSlasherTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card instanceof ArcboundSlasher);
+    }
+
+    @Test
+    @DisplayName("Choosing the riot counter does not give haste")
+    void riotCounterDoesNotGiveHaste() {
+        Permanent slasher = castSlasher(true);
+
+        assertThat(gqs.hasKeyword(gd, slasher, Keyword.HASTE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("With riot haste it can attack for four on the turn it enters")
+    void riotHasteAllowsAttackingImmediately() {
+        castSlasher(false);
+
+        declareAttackers(List.of(0));
+        resolveCombat(player1);
+
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Riot haste does not wear off as the turn ends")
+    void riotHasteLastsIndefinitely() {
+        Permanent slasher = castSlasher(false);
+
+        harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gqs.hasKeyword(gd, slasher, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The riot choice is made before it is on the battlefield")
+    void riotIsChosenBeforeItEnters() {
+        harness.castFromHand(player1, new ArcboundSlasher(), "{4}{R}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.assertNotOnBattlefield(player1, "Arcbound Slasher");
+    }
+
+    @Test
+    @DisplayName("Dies as a 0/0 when it can't have +1/+1 counters put on it")
+    void diesWhenItCannotHavePlusOneCounters() {
+        harness.addToBattlefield(player2, new Blightbeetle());
+        harness.castFromHand(player1, new ArcboundSlasher(), "{4}{R}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player1, "Arcbound Slasher");
+        harness.assertInGraveyard(player1, "Arcbound Slasher");
+    }
+
+    @Test
+    @DisplayName("Dying from -1/-1 counters still gives the target every +1/+1 counter it had")
+    void deathFromMinusCountersStillUsesAllPlusCounters() {
+        Permanent slasher = castSlasher(true);
+        Permanent target = addCreatureReady(player1, new Ornithopter());
+        slasher.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 5);
+
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Arcbound Slasher");
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
+        assertThat(target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Modular asks for nothing when there is no artifact creature to target")
+    void modularDoesNothingWithoutAnArtifactCreature() {
+        Permanent slasher = castSlasher(false);
+        addCreatureReady(player1, new GrizzlyBears());
+
+        destroySlasher(slasher);
+
+        harness.assertInGraveyard(player1, "Arcbound Slasher");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
     }
 
     private Permanent castSlasher(boolean riotCounter) {
