@@ -11298,3 +11298,31 @@ instead be the only mana check.
 
 The failing test is ArchmageOfRunesTest, "A spell that only has a target when kicked is offered when the reduction makes
 the kicked cost payable". It was added without being run.
+
+---
+
+## 419. Combat damage redirected to a player makes that player lose life even while damage doesn't cause them to lose life
+
+**Found:** 2026-12-22, card review of NCC 192 (Archon of Coronation).
+
+Archon of Coronation (NCC 192) says "As long as you're the monarch, damage doesn't cause you to lose life." Damage dealt
+to a player by a source without infect normally causes that player to lose that much life (CR 120.3a), and the Archon
+turns that result off for all damage. A redirection effect replaces damage dealt to one recipient with the same damage
+dealt to another (CR 614.9), so combat damage redirected to the Archon's controller is damage dealt to that player and
+must not cost them life while they are the monarch.
+
+The engine takes the life anyway. CombatDamageService.recordCombatDamageEvent sends redirected events to
+dealRedirectedCombatDamage, and dealRedirectedCombatDamageToPlayer checks only GameQueryService.canPlayerLoseLife before
+it writes the new life total. It never calls GameQueryService.damageDoesNotCauseLifeLoss, which both
+CombatDamageService.applyPlayerDamage and DamageSupport.finishPlayerDamage check. For example, a player who is the
+monarch and controls Archon of Coronation attacks with Grizzly Bears, and the opponent redirects the 2 damage to that
+player with Harm's Way. The attacking player goes from 20 life to 18 instead of staying at 20.
+
+The likely fix is to skip the life loss in dealRedirectedCombatDamageToPlayer when damageDoesNotCauseLifeLoss is true
+for the recipient, while keeping the damage records, lifelink and damage events. Better still is to have all three
+player damage paths share one method for the life loss damage causes, because the redirected path also skips the
+life-loss shield, the conversion of damage to poison at 0 or less life and the life-lost event. refactors-to-do.md
+describes that duplication as a refactoring.
+
+The failing test is in ArchonOfCoronationTest: "Combat damage redirected to its monarch controller doesn't cause that
+player to lose life". It was not run during the review; the defect was confirmed by reading the code.
