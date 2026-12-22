@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.Deathlace;
 import com.github.laxika.magicalvibes.cards.m.MasteryOfTheUnseen;
 import com.github.laxika.magicalvibes.cards.s.ScouredBarrens;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AbzanKinGuard.class, AvenSkirmisher.class, AleshasVanguard.class,
-        ArchersOfQarsi.class, MasteryOfTheUnseen.class, ScouredBarrens.class})
+        ArchersOfQarsi.class, Deathlace.class, MasteryOfTheUnseen.class, ScouredBarrens.class})
 class AbzanKinGuardTest extends BaseCardTest {
 
     @Test
@@ -68,6 +70,29 @@ class AbzanKinGuardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts itself once an effect makes it black")
+    void hasLifelinkWhenItBecomesBlackItself() {
+        Permanent kinGuard = harness.addToBattlefieldAndReturn(player1, new AbzanKinGuard());
+        harness.setHand(player1, List.of(new Deathlace()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        assertThat(gqs.hasKeyword(gd, kinGuard, Keyword.LIFELINK)).isFalse();
+
+        harness.castAndResolveInstant(player1, 0, kinGuard.getId());
+
+        assertThat(gqs.hasKeyword(gd, kinGuard, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A face-down black creature is colorless and does not grant lifelink")
+    void faceDownBlackCreatureDoesNotCount() {
+        Permanent kinGuard = harness.addToBattlefieldAndReturn(player1, new AbzanKinGuard());
+        faceDown(player1, new AleshasVanguard());
+
+        assertThat(gqs.hasKeyword(gd, kinGuard, Keyword.LIFELINK)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A white noncreature permanent grants lifelink as soon as it enters")
     void gainsLifelinkWhenWhiteEnchantmentEnters() {
         Permanent kinGuard = harness.addToBattlefieldAndReturn(player1, new AbzanKinGuard());
         assertThat(gqs.hasKeyword(gd, kinGuard, Keyword.LIFELINK)).isFalse();
@@ -78,6 +103,7 @@ class AbzanKinGuardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A colorless land that taps for white or black mana does not grant lifelink")
     void whiteAndBlackManaAbilitiesDoNotMakeALandColored() {
         Permanent kinGuard = harness.addToBattlefieldAndReturn(player1, new AbzanKinGuard());
         harness.addToBattlefield(player1, new ScouredBarrens());
@@ -86,6 +112,7 @@ class AbzanKinGuardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Keeps lifelink when one of two matching permanents leaves the battlefield")
     void remainingMatchingPermanentKeepsLifelink() {
         Permanent kinGuard = harness.addToBattlefieldAndReturn(player1, new AbzanKinGuard());
         Permanent white = harness.addToBattlefieldAndReturn(player1, new AvenSkirmisher());
@@ -97,6 +124,7 @@ class AbzanKinGuardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only its own combat damage gains life, not the matching permanent's")
     void lifelinkGainsLifeFromCombatDamageOnlyForKinGuard() {
         addCreatureReady(player1, new AbzanKinGuard());
         Permanent white = addCreatureReady(player1, new AvenSkirmisher());
@@ -110,6 +138,7 @@ class AbzanKinGuardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage gains no life without a white or black permanent")
     void combatDamageDoesNotGainLifeWithoutMatchingPermanent() {
         addCreatureReady(player1, new AbzanKinGuard());
 
