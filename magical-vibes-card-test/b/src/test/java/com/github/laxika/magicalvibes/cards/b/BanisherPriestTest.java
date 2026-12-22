@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Cloudshift;
+import com.github.laxika.magicalvibes.cards.m.MindControl;
+import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -156,6 +158,61 @@ class BanisherPriestTest extends BaseCardTest {
 
         assertThat(gqs.findPermanentById(gd, firstBearsId)).isNotNull();
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({RaiseTheAlarm.class})
+    @DisplayName("An exiled token ceases to exist and doesn't return when the Priest leaves")
+    void exiledTokenDoesNotReturn() {
+        resetForFollowUpSpell();
+        harness.setHand(player2, List.of(new RaiseTheAlarm()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player2, 0);
+        assertThat(findPermanents(player2, "Soldier")).hasSize(2);
+
+        resetForFollowUpSpell();
+        castPriest(player2, "Soldier");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player2, "Soldier")).hasSize(1);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+
+        killPriest();
+
+        harness.assertInGraveyard(player1, "Banisher Priest");
+        assertThat(findPermanents(player2, "Soldier")).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({MindControl.class})
+    @DisplayName("A creature an opponent had taken control of returns under its owner's control without the Aura")
+    void stolenCreatureReturnsToOwner() {
+        UUID bearsId = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new MindControl()));
+        harness.addMana(player2, ManaColor.BLUE, 5);
+        harness.castEnchantment(player2, 0, bearsId);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+
+        resetForFollowUpSpell();
+        castPriest(player2, "Grizzly Bears");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Mind Control");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(c -> c.getName().equals("Grizzly Bears"));
+
+        killPriest();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isNotEqualTo(bearsId);
     }
 
     private void castPriest(Player targetOwner, String targetName) {
