@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BatteringCraghorn;
 import com.github.laxika.magicalvibes.cards.e.ElspethKnightErrant;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WhipOfErebos;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AetherCharge.class, AvenSoulgazer.class, BatteringCraghorn.class, ElspethKnightErrant.class, Shock.class, WhipOfErebos.class})
+@CardUsed({AetherCharge.class, AvenSoulgazer.class, BatteringCraghorn.class, ElspethKnightErrant.class, FirdochCore.class, Shock.class, WhipOfErebos.class})
 class AetherChargeTest extends BaseCardTest {
 
     @Test
@@ -167,6 +168,45 @@ class AetherChargeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("A noncreature Beast entering under your control triggers Aether Charge")
+    void noncreatureBeastTriggers() {
+        addCharge();
+        harness.castFromHand(player1, new FirdochCore(), "{3}");
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Firdoch Core"))).isFalse();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("A Beast entering face down doesn't trigger Aether Charge, nor does turning it face up")
+    void faceDownBeastDoesNotTrigger() {
+        addCharge();
+        harness.setHand(player1, List.of(new BatteringCraghorn()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreatureWithMorph(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent craghorn = findPermanent(player1, "Battering Craghorn");
+        assertThat(craghorn.isFaceDown()).isTrue();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(craghorn));
+
+        assertThat(craghorn.isFaceDown()).isFalse();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 20);
     }
 
     private void addCharge() {
