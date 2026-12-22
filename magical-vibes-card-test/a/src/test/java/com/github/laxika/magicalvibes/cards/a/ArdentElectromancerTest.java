@@ -42,6 +42,7 @@ class ArdentElectromancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Additional Wizards don't increase the party size")
     void duplicateWizardsDoNotIncreasePartySize() {
         harness.addToBattlefield(player1, new ArdentElectromancer());
         harness.addToBattlefield(player1, new ArdentElectromancer());
@@ -52,6 +53,7 @@ class ArdentElectromancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creatures don't count toward the controller's party")
     void opposingCreaturesDoNotContributeToParty() {
         harness.addToBattlefield(player2, new KorCelebrant());
         harness.addToBattlefield(player2, new ZulaportDuelist());
@@ -64,6 +66,7 @@ class ArdentElectromancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature with all four party types counts only once")
     void creatureWithAllPartyTypesFillsOnlyOneRole() {
         harness.addToBattlefield(player1, new TajuruParagon());
 
@@ -73,6 +76,7 @@ class ArdentElectromancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature with several party types fills the role that gives the largest party")
     void flexiblePartyMemberUsesTheUnfilledRole() {
         harness.addToBattlefield(player1, new TajuruParagon());
         harness.addToBattlefield(player1, new KorCelebrant());
@@ -84,6 +88,7 @@ class ArdentElectromancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Adds no mana if Ardent Electromancer left in response and the party is empty")
     void sourceCanLeaveBeforeTriggerResolvesAndEmptyPartyAddsNoMana() {
         harness.castFromHand(player1, new ArdentElectromancer(), "{2}{R}");
         harness.passBothPriorities();
@@ -104,6 +109,7 @@ class ArdentElectromancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A party member that leaves in response isn't counted")
     void partyIsRecountedWhenAnotherMemberLeavesInResponse() {
         harness.addToBattlefield(player1, new GrotagBugCatcher());
         harness.castFromHand(player1, new ArdentElectromancer(), "{2}{R}");
@@ -121,6 +127,7 @@ class ArdentElectromancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A party member that enters in response is counted")
     void partyIsRecountedWhenAnotherMemberEntersInResponse() {
         harness.castFromHand(player1, new ArdentElectromancer(), "{2}{R}");
         harness.passBothPriorities();
