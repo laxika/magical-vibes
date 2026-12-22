@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BeaconOfUnrest;
+import com.github.laxika.magicalvibes.cards.c.CyclonicRift;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AngelOfTheDireHour.class, BeaconOfUnrest.class, GrizzlyBears.class})
+@CardUsed({AngelOfTheDireHour.class, BeaconOfUnrest.class, CyclonicRift.class, GrizzlyBears.class})
 class AngelOfTheDireHourTest extends BaseCardTest {
 
     @Test
@@ -54,6 +55,32 @@ class AngelOfTheDireHourTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Angel of the Dire Hour");
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(attacker.getCard());
     }
+
+    @Test
+    @DisplayName("Still exiles attacking creatures when it leaves the battlefield before its ability resolves")
+    void exilesAttackersAfterAngelIsReturnedToHandInResponse() {
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> declareAttackers(player2, List.of(0)));
+
+        harness.castFromHand(player1, new AngelOfTheDireHour(), "{5}{W}{W}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(attacker);
+
+        harness.setHand(player2, List.of(new CyclonicRift()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castInstant(player2, 0, harness.getPermanentId(player1, "Angel of the Dire Hour"));
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Angel of the Dire Hour");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(attacker);
+
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(attacker.getCard());
+    }
+
     @Test
     @DisplayName("Exiles every attacker when multiple creatures attack")
     void exilesMultipleAttackers() {
