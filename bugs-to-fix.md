@@ -3644,3 +3644,30 @@ complementary ConditionalEffects as in ZimoneQuandrixProdigy.
 
 Failing test: AgencyCoronerTest, "Sacrificing a suspected creature is one two-card draw that an opponent's Alms
 Collector replaces".
+
+---
+
+## 142. Agency Outfitter's search puts a named card from the library onto the battlefield even when Weathered Runestone stops it from entering
+
+**Found:** 2026-12-22, card review of MKM 38 (Agency Outfitter).
+
+Agency Outfitter (MKM 38) lets its controller search their graveyard, hand and/or library for a card named Magnifying
+Glass and/or a card named Thinking Cap and put them onto the battlefield. Weathered Runestone (KHM 247) says nonland
+permanent cards in graveyards and libraries can't enter the battlefield. A "can't" effect takes precedence over one that
+directs something to happen (CR 101.2), so with the Runestone on the battlefield a named card in the library has to stay
+there, while one in the hand can still be put onto the battlefield.
+
+The engine offers the library card and puts it onto the battlefield.
+SearchZonesForCardNamedToBattlefieldEffectHandler.resolveMultipleNames filters the graveyard matches with
+GameQueryService.isCardBlockedFromEnteringFromZone, but collects the library matches by name only. As up to two cards
+may be chosen, SearchLibraryAndOrGraveyardChoiceInteractionHandler.complete then places the chosen cards through
+putCardsOntoBattlefield, which calls BattlefieldEntryService.putPermanentOntoBattlefield without the check.
+BattlefieldPlacementService only stops blocked cards that come from exile. The single-card path of the same interaction
+handler goes through GraveyardReturnSupport.putSearchedCardOntoBattlefield, which does check the origin zone.
+
+The likely fix is to leave out library cards for which isCardBlockedFromEnteringFromZone returns true for Zone.LIBRARY
+when resolveMultipleNames collects the library matches, as it already does for the graveyard. The library can still be
+searched, and is still shuffled, when the player chooses to search it.
+
+The failing test is in AgencyOutfitterTest: "With Weathered Runestone on the battlefield, a named card in the library
+can't be chosen but one in hand can".
