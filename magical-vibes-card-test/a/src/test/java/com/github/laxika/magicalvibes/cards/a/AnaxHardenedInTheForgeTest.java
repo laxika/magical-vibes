@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CacklingCounterpart;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
@@ -17,8 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnaxHardenedInTheForge.class, DoomBlade.class, GrizzlyBears.class, ShivanDragon.class,
-        StormsWrath.class, TectonicGiant.class})
+@CardUsed({AnaxHardenedInTheForge.class, CacklingCounterpart.class, DoomBlade.class, GrizzlyBears.class,
+        ShivanDragon.class, StormsWrath.class, TectonicGiant.class})
 class AnaxHardenedInTheForgeTest extends BaseCardTest {
 
     @Test
@@ -163,6 +164,28 @@ class AnaxHardenedInTheForgeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TectonicGiant());
 
         assertThat(gqs.getEffectiveCardPower(gd, anax)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A token copy of Anax triggers for its own death, using its power while both copies were on the battlefield")
+    void tokenCopyOfAnaxTriggersForItsOwnDeath() {
+        Permanent anax = harness.addToBattlefieldAndReturn(player1, new AnaxHardenedInTheForge());
+        harness.setHand(player1, List.of(new CacklingCounterpart()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, anax.getId());
+        harness.passBothPriorities();
+        assertThat(findPermanents(player1, "Anax, Hardened in the Forge")).hasSize(2);
+
+        // The legend rule: keep the original, so the token dies.
+        harness.handlePermanentChosen(player1, anax.getId());
+
+        assertThat(findPermanents(player1, "Anax, Hardened in the Forge")).containsExactly(anax);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Satyr")).hasSize(2);
+        assertThat(gd.stack).isEmpty();
     }
 
     private void destroyWithDoomBlade(Permanent target) {
