@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CoffinPurge;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -12,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Auramancer.class, GroundSeal.class, AngelicWall.class})
+@CardUsed({Auramancer.class, GroundSeal.class, AngelicWall.class, CoffinPurge.class})
 class AuramancerTest extends BaseCardTest {
 
     private void castAuramancer() {
@@ -142,6 +144,30 @@ class AuramancerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Auramancer");
+    }
+
+    @Test
+    @DisplayName("A target exiled in response is not replaced by another enchantment card and no return is offered")
+    void targetExiledInResponseReturnsNothing() {
+        GroundSeal target = new GroundSeal();
+        GroundSeal other = new GroundSeal();
+        harness.setGraveyard(player1, List.of(target, other));
+        harness.setHand(player2, List.of(new CoffinPurge()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+
+        castAuramancer();
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(target);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(other);
     }
 
     @Test
