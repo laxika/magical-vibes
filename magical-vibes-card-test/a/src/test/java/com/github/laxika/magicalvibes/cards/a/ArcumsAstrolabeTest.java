@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FlameblastDragon;
+import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(ArcumsAstrolabe.class)
+@CardUsed({ArcumsAstrolabe.class, FlameblastDragon.class, Plains.class})
 class ArcumsAstrolabeTest extends BaseCardTest {
 
     @Test
@@ -113,6 +115,27 @@ class ArcumsAstrolabeTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A payment of {X}{R} counts the red mana an untapped Astrolabe could make from a Plains")
+    void manaAbilityCountsTowardAColoredPayment() {
+        Permanent dragon = addCreatureReady(player1, new FlameblastDragon());
+        harness.addToBattlefield(player1, new ArcumsAstrolabe());
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player1, new Plains());
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, dragon.getId());
+        harness.passBothPriorities();
+
+        // One Plains pays for Astrolabe's {R}, the other two pay X = 2, all while the payment is asked (CR 605.3a).
+        PendingInteraction.XValueChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.maxValue()).isEqualTo(2);
     }
 
     @ParameterizedTest
