@@ -17403,3 +17403,29 @@ permanent that is merely face down, so both conditions are needed.
 
 The failing test, added from reading the code and not run, is BantTest, "A face-down creature whose hidden card has
 exalted still has the exalted Bant grants".
+
+---
+
+## 637. Baral, Chief of Compliance doesn't make its controller discard when the draw they chose is replaced, such as by dredge
+
+**Found:** 2026-12-23, card review of AER 28 (Baral, Chief of Compliance).
+
+Baral, Chief of Compliance (AER 28) says "Whenever a spell or ability you control counters a spell, you may draw a card.
+If you do, discard a card." CR 118.12 says that the "If [a player] does" clause checks whether the player chose to pay
+an optional cost, regardless of what events actually occurred. A player who chooses to draw and then uses dredge to
+replace that draw (CR 702.52a) has still chosen the action, so they must discard a card. The same is true of a player
+who chooses to draw from an empty library, which CR 121.3 allows, and stays in the game.
+
+The card wraps its discard in a ConditionalEffect on HappenedThisWay.drew(). DrawCardEffectHandler.recordWhenDrawn
+records only the cards actually drawn as the DRAW step, so a dredged draw is recorded with an amount of zero.
+ConditionEvaluationService.isMet compares that amount with the minimum of one, finds the condition false, and the
+discard is skipped. The player returns the dredged card to their hand and discards nothing.
+
+The likely fix is to make the discard depend on the player having accepted the optional draw rather than on the cards
+drawn, for example by making it a plain step of the sequence inside the MayEffect. That has to be done together with the
+fix for the entry about "You may draw a card. If you do, discard a card" being offered to a player who can't draw,
+because MayEffectHandler skips its DrawService.isDrawPrevented check when a DiscardEffect is a direct step of the
+sequence. Baral currently handles that case correctly only because of the condition.
+
+The failing test is BaralChiefOfComplianceTest, "Dredging instead of the chosen draw still requires the discard". It was
+not run during the review; the defect was confirmed by reading the code.
