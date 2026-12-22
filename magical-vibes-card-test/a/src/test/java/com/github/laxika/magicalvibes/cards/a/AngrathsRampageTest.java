@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DavrielRogueShadowmage;
+import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
 import com.github.laxika.magicalvibes.cards.g.GuildGlobe;
 import com.github.laxika.magicalvibes.cards.i.IronBully;
 import com.github.laxika.magicalvibes.cards.t.TibaltRakishInstigator;
@@ -21,8 +22,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngrathsRampage.class, ArborealGrazer.class, DavrielRogueShadowmage.class, GuildGlobe.class,
-        IronBully.class, TibaltRakishInstigator.class})
+@CardUsed({AngrathsRampage.class, ArborealGrazer.class, DavrielRogueShadowmage.class,
+        GideonBlackblade.class, GuildGlobe.class, IronBully.class, TibaltRakishInstigator.class})
 class AngrathsRampageTest extends BaseCardTest {
 
     @Test
@@ -152,6 +153,47 @@ class AngrathsRampageTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Davriel, Rogue Shadowmage");
         harness.assertOnBattlefield(player2, "Tibalt, Rakish Instigator");
         harness.assertOnBattlefield(player2, "Iron Bully");
+    }
+
+    @Test
+    @DisplayName("The target player, not the caster, picks which of several creatures is sacrificed")
+    void creatureChoiceBelongsToTargetPlayer() {
+        Permanent grazer = harness.addToBattlefieldAndReturn(player2, new ArborealGrazer());
+        Permanent bully = harness.addToBattlefieldAndReturn(player2, new IronBully());
+
+        cast(1);
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bully.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handlePermanentChosen(player2, grazer.getId());
+
+        harness.assertInGraveyard(player2, "Arboreal Grazer");
+        harness.assertOnBattlefield(player2, "Iron Bully");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    @DisplayName("An indestructible planeswalker that is also a creature is sacrificed to either mode")
+    void creatureAndPlaneswalkerModesSacrificeAnimatedPlaneswalker(int modeIndex) {
+        addPlaneswalker(player1, new GideonBlackblade(), 4);
+
+        harness.setHand(player1, List.of(new AngrathsRampage()));
+        addMana();
+        harness.castModalSorcery(player1, 0, modeIndex, List.of(player1.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Gideon Blackblade");
+    }
+
+    @Test
+    @DisplayName("Creature mode ignores a planeswalker that is a creature only during its controller's turn")
+    void creatureModeIgnoresPlaneswalkerThatIsNotCurrentlyCreature() {
+        addPlaneswalker(player2, new GideonBlackblade(), 4);
+
+        cast(1);
+
+        harness.assertOnBattlefield(player2, "Gideon Blackblade");
+        harness.assertInGraveyard(player1, "Angrath's Rampage");
     }
 
     private void cast(int modeIndex) {
