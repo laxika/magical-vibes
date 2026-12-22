@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AncientHellkite.class, LlanowarElves.class, RuneclawBear.class})
+@CardUsed({AncientHellkite.class, DoomBlade.class, LlanowarElves.class, RuneclawBear.class})
 class AncientHellkiteTest extends BaseCardTest {
 
     @Test
@@ -129,6 +130,67 @@ class AncientHellkiteTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can still be activated during the end of combat step")
+    void canActivateDuringEndOfCombat() {
+        addCreatureReady(player1, new AncientHellkite());
+        Permanent target = addCreatureReady(player2, new LlanowarElves());
+        attackUnblockedUntil(TurnStep.END_OF_COMBAT);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Llanowar Elves");
+    }
+
+    @Test
+    @DisplayName("Cannot be activated in the postcombat main phase after attacking")
+    void cannotActivateAfterCombat() {
+        addCreatureReady(player1, new AncientHellkite());
+        Permanent target = addCreatureReady(player2, new LlanowarElves());
+        attackUnblockedUntil(TurnStep.POSTCOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("attacking");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AncientHellkite.class, LlanowarElves.class, DoomBlade.class})
+    @DisplayName("An activated ability still deals damage after Hellkite is destroyed in response")
+    void resolvesAfterSourceIsDestroyed() {
+        Permanent hellkite = addCreatureReady(player1, new AncientHellkite());
+        Permanent target = addCreatureReady(player2, new LlanowarElves());
+        harness.setHand(player2, List.of(new DoomBlade()));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.addMana(player1, ManaColor.RED, 1);
+            harness.addMana(player2, ManaColor.BLACK, 1);
+            harness.addMana(player2, ManaColor.COLORLESS, 1);
+            harness.activateAbility(player1, 0, null, target.getId());
+            harness.passPriority(player1);
+            harness.castInstant(player2, 0, hellkite.getId());
+
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Ancient Hellkite");
+            harness.assertOnBattlefield(player2, "Llanowar Elves");
+
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player2, "Llanowar Elves");
+        });
+    }
+
+    private void attackUnblockedUntil(TurnStep step) {
+        harness.withAutoStop(step, () -> {
+            declareAttackersAndPrepareBlockers(List.of(0));
+            gs.declareBlockers(gd, player2, List.of());
+            harness.passUntil(player1, step);
+        });
     }
 
     private void setUpAttacking(Permanent attacker) {
