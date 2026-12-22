@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 
@@ -120,6 +122,50 @@ class AbzanBannerTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ManaColor.class, names = {"WHITE", "BLACK", "GREEN"})
+    @DisplayName("The draw ability requires each of its colors and colorless mana cannot replace one")
+    void drawAbilityRequiresEachColor(ManaColor missingColor) {
+        Permanent banner = addReadyBanner();
+        for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLACK, ManaColor.GREEN)) {
+            if (color != missingColor) {
+                harness.addMana(player1, color, 1);
+            }
+        }
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(banner.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(banner);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A newly entered Banner can be sacrificed immediately and draws only when the ability resolves")
+    void newlyEnteredBannerCanSacrificeToDraw() {
+        Permanent banner = harness.addToBattlefieldAndReturn(player1, new AbzanBanner());
+        banner.setSummoningSick(true);
+        AbzanBanner drawnCard = new AbzanBanner();
+        harness.setLibrary(player1, List.of(drawnCard));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(banner.getCard());
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(drawnCard);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).contains(drawnCard);
     }
 
     private Permanent addReadyBanner() {
