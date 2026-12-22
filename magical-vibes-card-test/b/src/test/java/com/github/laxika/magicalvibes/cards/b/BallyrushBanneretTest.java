@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.ChangelingSentinel;
 import com.github.laxika.magicalvibes.cards.f.FencerClique;
 import com.github.laxika.magicalvibes.cards.k.KithkinZephyrnaut;
 import com.github.laxika.magicalvibes.cards.o.OrderOfTheGoldenCricket;
@@ -16,9 +17,33 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BallyrushBanneret.class, FencerClique.class, KithkinZephyrnaut.class,
+@CardUsed({BallyrushBanneret.class, ChangelingSentinel.class, FencerClique.class, KithkinZephyrnaut.class,
         OrderOfTheGoldenCricket.class, StonybrookSchoolmaster.class, VeteransArmaments.class})
 class BallyrushBanneretTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A changeling spell is both a Kithkin and a Soldier spell, so it costs {1} less")
+    void changelingSpellCostsOneLess() {
+        harness.addToBattlefield(player1, new BallyrushBanneret());
+        // Changeling Sentinel costs {3}{W}; the reduction leaves {2}{W}.
+        harness.setHand(player1, List.of(new ChangelingSentinel()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A changeling spell is reduced by only {1} although it has both types")
+    void changelingSpellIsReducedOnlyOnce() {
+        harness.addToBattlefield(player1, new BallyrushBanneret());
+        harness.setHand(player1, List.of(new ChangelingSentinel()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+    }
 
     @Test
     @DisplayName("Two Bannerets remove both generic mana from a Kithkin Soldier spell")
@@ -147,11 +172,18 @@ class BallyrushBanneretTest extends BaseCardTest {
     @DisplayName("Ballyrush Banneret does not reduce opponent's spell costs")
     void doesNotReduceOpponentCosts() {
         harness.addToBattlefield(player1, new BallyrushBanneret());
+        harness.forceActivePlayer(player2);
         // The opponent's Order of the Golden Cricket still costs {1}{W}; one white is not enough.
         harness.setHand(player2, List.of(new OrderOfTheGoldenCricket()));
         harness.addMana(player2, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
+
+        // With the full cost available the same spell can be cast, so only the mana was missing.
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castCreature(player2, 0);
+
+        assertThat(gd.stack).hasSize(1);
     }
 }
