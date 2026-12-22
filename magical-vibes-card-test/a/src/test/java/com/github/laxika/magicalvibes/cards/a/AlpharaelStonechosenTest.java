@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.StarfieldShepherd;
@@ -20,8 +21,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlpharaelStonechosen.class, GrizzlyBears.class, Shock.class, StarfieldShepherd.class, Swamp.class,
-        TezzeretCruelCaptain.class})
+@CardUsed({AlpharaelStonechosen.class, Cancel.class, GrizzlyBears.class, Shock.class, StarfieldShepherd.class,
+        Swamp.class, TezzeretCruelCaptain.class})
 class AlpharaelStonechosenTest extends BaseCardTest {
 
     @Test
@@ -93,6 +94,73 @@ class AlpharaelStonechosenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 6);
+    }
+
+    @Test
+    @DisplayName("Void triggers after a warped spell was countered")
+    void voidTriggersAfterWarpedSpellIsCountered() {
+        addReadyAlpharael();
+        StarfieldShepherd shepherd = new StarfieldShepherd();
+        harness.setHand(player2, List.of(shepherd));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.setHand(player1, List.of(new Cancel()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castCreatureWithAlternateCost(player2, 0, List.of());
+        harness.passPriority(player2);
+        harness.castInstant(player1, 0, shepherd.getId());
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, this::resolveAllTriggers);
+        harness.assertInGraveyard(player2, "Starfield Shepherd");
+        harness.setLife(player2, 19);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        assertThat(gd.stack).hasSize(1);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
+
+        harness.assertLife(player2, 9);
+    }
+
+    @Test
+    @DisplayName("Void does not trigger after a spell with warp was cast for its mana cost")
+    void voidDoesNotTriggerAfterWarpCardIsCastNormally() {
+        addReadyAlpharael();
+        harness.setHand(player2, List.of(new StarfieldShepherd()));
+        harness.setLibrary(player2, List.of());
+        harness.addMana(player2, ManaColor.WHITE, 5);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castCreature(player2, 0);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, this::resolveAllTriggers);
+        harness.assertOnBattlefield(player2, "Starfield Shepherd");
+        harness.setLife(player2, 19);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Void triggers after a nonland permanent was returned to its owner's hand")
+    void voidTriggersAfterNonlandPermanentIsReturnedToHand() {
+        addReadyAlpharael();
+        Permanent shepherd = harness.addToBattlefieldAndReturn(player2, new StarfieldShepherd());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToHand(gd, shepherd));
+        harness.assertInHand(player2, "Starfield Shepherd");
+        harness.setLife(player2, 19);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        assertThat(gd.stack).hasSize(1);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
+
+        harness.assertLife(player2, 9);
     }
 
     @Test
