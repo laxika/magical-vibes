@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChainToMemory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LeoninOfTheLostPride;
 import com.github.laxika.magicalvibes.cards.o.OmenOfTheSea;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlseidOfLifesBounty.class, LeoninOfTheLostPride.class, OmenOfTheSea.class, Forest.class})
+@CardUsed({AlseidOfLifesBounty.class, LeoninOfTheLostPride.class, OmenOfTheSea.class, Forest.class,
+        ChainToMemory.class})
 class AlseidOfLifesBountyTest extends BaseCardTest {
 
     @Test
@@ -130,6 +132,46 @@ class AlseidOfLifesBountyTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Protection granted in response makes an opponent's spell of the chosen color lose its only target")
+    void protectionInResponseStopsSpellOfChosenColor() {
+        addCreatureReady(player1, new AlseidOfLifesBounty());
+        Permanent target = addCreatureReady(player1, new LeoninOfTheLostPride());
+        int power = gqs.getEffectivePower(gd, target);
+        harness.setHand(player2, List.of(new ChainToMemory()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player2, 0, target.getId());
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardColor.BLUE.name());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Chain to Memory");
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(power);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The ability does nothing if an opponent controls the target as it resolves")
+    void doesNothingWhenTargetChangesController() {
+        addCreatureReady(player1, new AlseidOfLifesBounty());
+        Permanent target = addCreatureReady(player1, new LeoninOfTheLostPride());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(target);
+        gd.playerBattlefields.get(player2.getId()).add(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        for (CardColor color : CardColor.values()) {
+            assertThat(gqs.hasProtectionFrom(gd, target, color)).isFalse();
+        }
     }
 
     @Test
