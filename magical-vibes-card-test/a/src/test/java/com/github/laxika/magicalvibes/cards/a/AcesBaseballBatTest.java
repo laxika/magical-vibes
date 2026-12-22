@@ -268,6 +268,47 @@ class AcesBaseballBatTest extends BaseCardTest {
         assertThat(secondAttacker.isAttacking()).isTrue();
     }
 
+    @Test
+    @DisplayName("A creature equipped with two Bats still requires only one Dalek to block it")
+    void twoBatsOnOneCreatureRequireOnlyOneDalek() {
+        Permanent attacker = addCreatureReady(player1, new CybermanPatrol());
+        Permanent firstBat = addCreatureReady(player1, new AcesBaseballBat());
+        Permanent secondBat = addCreatureReady(player2, new AcesBaseballBat());
+        firstBat.setAttachedTo(attacker.getId());
+        secondBat.setAttachedTo(attacker.getId());
+        attacker.setAttacking(true);
+        Permanent blockingDalek = addCreatureReady(player2, new DalekDrone());
+        Permanent idleDalek = addCreatureReady(player2, new DalekDrone());
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2,
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blockingDalek),
+                        battlefieldIndex(player1, attacker))));
+
+        assertThat(blockingDalek.isBlocking()).isTrue();
+        assertThat(idleDalek.isBlocking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Once one Dalek blocks the equipped creature, another Dalek may block a different attacker")
+    void additionalDalekMayBlockAnotherAttacker() {
+        Permanent attacker = addCreatureReady(player1, new CybermanPatrol());
+        Permanent otherAttacker = addCreatureReady(player1, new CybermanPatrol());
+        Permanent bat = addCreatureReady(player1, new AcesBaseballBat());
+        bat.setAttachedTo(attacker.getId());
+        attacker.setAttacking(true);
+        otherAttacker.setAttacking(true);
+        Permanent firstDalek = addCreatureReady(player2, new DalekDrone());
+        Permanent secondDalek = addCreatureReady(player2, new DalekDrone());
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2,
+                List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 1)));
+
+        assertThat(firstDalek.isBlocking()).isTrue();
+        assertThat(secondDalek.isBlocking()).isTrue();
+    }
+
     private int battlefieldIndex(Player player, Permanent permanent) {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
