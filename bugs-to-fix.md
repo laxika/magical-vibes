@@ -5638,3 +5638,30 @@ SourceCardInExileWithCounter). An ability that finds no counter to remove would 
 The failing test is in AllHallowsEveTest: "Creatures still return when a replacement effect exiles the spell card
 instead of putting it into the graveyard". It was not run during the review; the defect was confirmed by reading the
 code.
+
+---
+
+## 215. Assist kicker on All-Star Kicker lets only the caster pay, so another player can't help pay the kicker cost
+
+**Found:** 2026-12-22, card review of MB2 321 (All-Star Kicker).
+
+All-Star Kicker has "Assist kicker {3} (You and up to one other player can spend mana to pay this kicker cost.)". Its
+rulings say that assist kicker is a variant of kicker, that the caster chooses another player to help pay, and that only
+the assist kicker cost can be paid by that player. This follows assist (CR 702.132a), where the caster may choose
+another player, who gets a chance to activate mana abilities and may then pay for any amount of the generic mana. The
+other player may be the opponent, so this applies in a two-player game too.
+
+The AllStarKicker constructor declares a plain KickerEffect("{3}"). KickerEffect has no way to say that another player
+may contribute, and the engine has no assist support at all: SpellCastingService.assist handles only the caster's own
+convoke, improvise and conspire style help, despite its name. SpellCastingService therefore checks and pays the whole
+cost from the caster's mana, and rejects a kicked cast when the caster has only {1}{R}, even if another player has the
+{3} and would pay it.
+
+The likely fix is to mark the kicker as an assist kicker and add an assist step to casting: the caster chooses another
+player, that player may activate mana abilities and commit mana, and the committed amount is subtracted from the
+kicker's part of the cost only. The base cost and any other costs must still be paid by the caster. The playability
+check must also stop refusing the kicked cast before that player has been asked.
+
+The failing test is AllStarKickerTest, "Kicked casting can begin when another player has the mana to pay the assist
+kicker cost". It only requires that the cast isn't refused outright; once an assist choice exists it should be extended
+to make that choice and check the payment.
