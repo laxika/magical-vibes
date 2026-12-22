@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SuppressionField;
+import com.github.laxika.magicalvibes.cards.t.TrainingGrounds;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AtalyaSamiteMaster.class, GrizzlyBears.class, Forest.class, Shock.class})
+@CardUsed({AtalyaSamiteMaster.class, GrizzlyBears.class, Forest.class, Shock.class,
+        SuppressionField.class, TrainingGrounds.class})
 class AtalyaSamiteMasterTest extends BaseCardTest {
 
     @Test
@@ -105,6 +108,7 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The prevention mode can be activated with X as 0 and then prevents nothing")
     void preventionModeAllowsZeroXWithoutMana() {
         Permanent atalya = addCreatureReady(player1, new AtalyaSamiteMaster());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -120,6 +124,7 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The life mode can be activated with X as 0 and then gains no life")
     void lifeModeAllowsZeroXWithoutMana() {
         Permanent atalya = addCreatureReady(player1, new AtalyaSamiteMaster());
         harness.setLife(player1, 10);
@@ -132,6 +137,7 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nonwhite mana cannot make up for missing white mana on X")
     void nonwhiteManaCannotSupplementWhiteManaForX() {
         Permanent atalya = addCreatureReady(player1, new AtalyaSamiteMaster());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -143,6 +149,7 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The prevention mode cannot target a player")
     void preventionModeCannotTargetAPlayer() {
         addCreatureReady(player1, new AtalyaSamiteMaster());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -152,6 +159,7 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability cannot be activated while Atalya is summoning sick")
     void cannotActivateTapAbilityWhileSummoningSick() {
         harness.addToBattlefield(player1, new AtalyaSamiteMaster());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -161,6 +169,7 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unused prevention expires at end of turn")
     void unusedPreventionExpiresAtEndOfTurn() {
         addCreatureReady(player1, new AtalyaSamiteMaster());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -174,5 +183,36 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, bears.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears);
+    }
+
+    @Test
+    @DisplayName("A cost increase can be paid with nonwhite mana while X is paid with white mana")
+    void costIncreaseIsNotRestrictedToWhiteMana() {
+        addCreatureReady(player1, new AtalyaSamiteMaster());
+        harness.addToBattlefield(player2, new SuppressionField());
+        harness.setLife(player1, 10);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, 0, 1, 2, null);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 12);
+    }
+
+    @Test
+    @DisplayName("A generic cost reduction lowers the white mana needed for X")
+    void costReductionLowersTheManaPaidForX() {
+        addCreatureReady(player1, new AtalyaSamiteMaster());
+        harness.addToBattlefield(player1, new TrainingGrounds());
+        harness.setLife(player1, 10);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, 1, 3, null);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 13);
     }
 }
