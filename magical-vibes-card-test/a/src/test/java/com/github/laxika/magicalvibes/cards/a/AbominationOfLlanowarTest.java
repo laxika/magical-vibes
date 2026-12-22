@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.ElvishPromenade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HarmlessOffering;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.p.ProwessOfTheFair;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbominationOfLlanowar.class, LlanowarElves.class, GrizzlyBears.class})
+@CardUsed({AbominationOfLlanowar.class, LlanowarElves.class, GrizzlyBears.class,
+        ProwessOfTheFair.class, ElvishPromenade.class, HarmlessOffering.class})
 class AbominationOfLlanowarTest extends BaseCardTest {
 
     @Test
@@ -111,5 +116,50 @@ class AbominationOfLlanowarTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, abomination)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, abomination)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Noncreature Elves count on the battlefield and in the graveyard")
+    void noncreatureElvesCountInBothZones() {
+        Permanent abomination = addCreatureReady(player1, new AbominationOfLlanowar());
+        harness.addToBattlefield(player1, new ProwessOfTheFair());
+        harness.setGraveyard(player1, List.of(new ProwessOfTheFair(), new ElvishPromenade()));
+
+        assertThat(gqs.getEffectivePower(gd, abomination)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, abomination)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Elf tokens and a resolved Elf sorcery in the graveyard both count")
+    void elfTokensAndResolvedElfSorceryCount() {
+        Permanent abomination = addCreatureReady(player1, new AbominationOfLlanowar());
+        harness.setHand(player1, List.of(new ElvishPromenade()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        // The Abomination itself, the one Elf Warrior token it caused, and Elvish Promenade in the graveyard.
+        harness.assertInGraveyard(player1, "Elvish Promenade");
+        assertThat(gqs.getEffectivePower(gd, abomination)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, abomination)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("After a control change it counts its new controller's Elves and graveyard")
+    void controlChangeCountsNewControllersElves() {
+        Permanent abomination = addCreatureReady(player1, new AbominationOfLlanowar());
+        harness.setGraveyard(player1, List.of(new LlanowarElves()));
+        harness.addToBattlefield(player2, new LlanowarElves());
+        harness.addToBattlefield(player2, new LlanowarElves());
+        harness.setGraveyard(player2, List.of(new LlanowarElves()));
+        assertThat(gqs.getEffectivePower(gd, abomination)).isEqualTo(2);
+        harness.setHand(player1, List.of(new HarmlessOffering()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(player2.getId(), abomination.getId()));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(abomination);
+        assertThat(gqs.getEffectivePower(gd, abomination)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, abomination)).isEqualTo(4);
     }
 }
