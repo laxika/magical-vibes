@@ -105,6 +105,18 @@ class AvatarOfFuryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cost reduction does not reduce the red mana, even beyond seven opposing lands")
+    void reductionDoesNotReduceColoredMana() {
+        for (int i = 0; i < 8; i++) {
+            harness.addToBattlefield(player2, new RhysticCave());
+        }
+
+        assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfFury(), "{R}"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+    }
+
+    @Test
     @DisplayName("Opposing nonland permanents do not count toward the land threshold")
     void nonlandPermanentsDoNotCount() {
         for (int i = 0; i < 6; i++) {
