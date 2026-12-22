@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.b.BronzeCudgels;
+import com.github.laxika.magicalvibes.cards.f.Farewell;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
 import com.github.laxika.magicalvibes.cards.s.ShortCircuit;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -24,7 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AkkiEmberKeeper.class, GrizzlyBears.class, Murder.class,
-        AssassinsInk.class, BronzeCudgels.class, ShortCircuit.class})
+        AssassinsInk.class, BronzeCudgels.class, ShortCircuit.class, PlanarCleansing.class, Farewell.class})
 class AkkiEmberKeeperTest extends BaseCardTest {
 
     @Test
@@ -103,6 +105,7 @@ class AkkiEmberKeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A modified token copy of Akki Ember-Keeper dying does not create a Spirit")
     void modifiedTokenCopyDyingDoesNotCreateSpirit() {
         Card tokenCopy = new AkkiEmberKeeper().createRuntimeCopyWithNewId();
         tokenCopy.setToken(true);
@@ -116,6 +119,7 @@ class AkkiEmberKeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another modified creature token you control dying does not create a Spirit")
     void modifiedTokenAllyDyingDoesNotCreateSpirit() {
         var firstKeeper = harness.addToBattlefieldAndReturn(player1, new AkkiEmberKeeper());
         firstKeeper.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -131,6 +135,7 @@ class AkkiEmberKeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Akki Ember-Keeper dying while unmodified does not create a Spirit")
     void unmodifiedKeeperDyingDoesNotCreateSpirit() {
         var keeper = harness.addToBattlefieldAndReturn(player1, new AkkiEmberKeeper());
 
@@ -141,6 +146,7 @@ class AkkiEmberKeeperTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    @DisplayName("An Aura makes the dying creature modified only if the creature's controller controls the Aura")
     void auraModificationUsesAuraControllerAtDeath(boolean opponentsAura) {
         harness.addToBattlefield(player1, new AkkiEmberKeeper());
         var keeper = harness.addToBattlefieldAndReturn(player1, new AkkiEmberKeeper());
@@ -157,6 +163,7 @@ class AkkiEmberKeeperTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    @DisplayName("An Equipment makes the dying creature modified no matter who controls the Equipment")
     void equipmentModifiesKeeperRegardlessOfEquipmentController(boolean opponentsEquipment) {
         harness.addToBattlefield(player1, new AkkiEmberKeeper());
         var keeper = harness.addToBattlefieldAndReturn(player1, new AkkiEmberKeeper());
@@ -173,6 +180,7 @@ class AkkiEmberKeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A counter that doesn't change power or toughness still makes a creature modified")
     void counterThatDoesNotBoostPowerOrToughnessStillModifiesCreature() {
         var keeper = harness.addToBattlefieldAndReturn(player1, new AkkiEmberKeeper());
         keeper.setCounterCount(CounterType.CHARGE, 1);
@@ -180,6 +188,55 @@ class AkkiEmberKeeperTest extends BaseCardTest {
         killWithInk(player2, keeper.getId());
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Creatures destroyed together with their Aura, their Equipment and Akki Ember-Keeper each create a Spirit")
+    void creaturesDestroyedTogetherWithTheirModificationsEachCreateSpirit() {
+        harness.addToBattlefield(player1, new AkkiEmberKeeper());
+        var enchantedBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        var equippedBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(player1, new ShortCircuit()).setAttachedTo(enchantedBears.getId());
+        harness.addToBattlefieldAndReturn(player1, new BronzeCudgels()).setAttachedTo(equippedBears.getId());
+
+        harness.castFromHand(player1, new PlanarCleansing(), "{3}{W}{W}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Akki Ember-Keeper");
+        assertThat(findPermanents(player1, "Spirit")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A creature destroyed together with an opponent's Aura on it does not create a Spirit")
+    void creatureDestroyedTogetherWithOpponentsAuraDoesNotCreateSpirit() {
+        harness.addToBattlefield(player1, new AkkiEmberKeeper());
+        var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(player2, new ShortCircuit()).setAttachedTo(bears.getId());
+
+        harness.castFromHand(player1, new PlanarCleansing(), "{3}{W}{W}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(findPermanents(player1, "Spirit")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A modified creature being exiled does not create a Spirit")
+    void modifiedCreatureBeingExiledDoesNotCreateSpirit() {
+        harness.addToBattlefield(player1, new AkkiEmberKeeper());
+        var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setHand(player1, List.of(new Farewell()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castModalSorceryWithModes(player1, 0, 1, 4, new int[]{1}, List.of(), null);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(findPermanents(player1, "Spirit")).isEmpty();
     }
 
     private void killWithInk(Player caster, UUID targetId) {
