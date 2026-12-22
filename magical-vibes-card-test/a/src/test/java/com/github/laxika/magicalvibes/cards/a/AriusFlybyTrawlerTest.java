@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AriusFlybyTrawler.class, Forest.class, GrizzlyBears.class, MindRot.class})
+@CardUsed({AriusFlybyTrawler.class, Forest.class, GrizzlyBears.class, MindRot.class, Shock.class,
+        WoodlandChangeling.class})
 class AriusFlybyTrawlerTest extends BaseCardTest {
 
     @Test
@@ -95,9 +98,51 @@ class AriusFlybyTrawlerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(arius.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A card with changeling is a Shark card and can't be sought")
+    void doesNotSeekAChangeling() {
+        addCreatureReady(player1, new AriusFlybyTrawler());
+        Card changeling = new WoodlandChangeling();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(changeling));
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(changeling);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The sought card is still discarded at the next end step after Arius has died")
+    void discardsTheSoughtCardAfterAriusDied() {
+        Permanent arius = addCreatureReady(player1, new AriusFlybyTrawler());
+        Card sought = new Forest();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.setLibrary(player1, List.of(sought));
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, arius.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Arius, Flyby Trawler");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(sought);
+
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(sought);
     }
 
     @Test
