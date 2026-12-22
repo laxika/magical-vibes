@@ -85,6 +85,30 @@ class ArenaOfTheAncientsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-down Arena has no abilities, so legendary creatures untap")
+    void faceDownArenaDoesNotPreventUntapping() {
+        faceDown(player1, new ArenaOfTheAncients());
+        Permanent legendary = harness.addToBattlefieldAndReturn(player2, new Johan());
+        legendary.tap();
+
+        advanceToUpkeep(player2);
+
+        assertThat(legendary.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A face-down legendary creature isn't legendary, so it untaps")
+    void faceDownLegendaryCreatureUntaps() {
+        harness.addToBattlefield(player1, new ArenaOfTheAncients());
+        Permanent faceDownLegendary = faceDown(player2, new Johan());
+        faceDownLegendary.tap();
+
+        advanceToUpkeep(player2);
+
+        assertThat(faceDownLegendary.isTapped()).isFalse();
+    }
+
+    @Test
     @DisplayName("Legendary creatures entering after Arena are not tapped on entry but cannot untap later")
     void laterLegendaryCreatureIsNotTappedOnEntry() {
         harness.setHand(player1, List.of(new ArenaOfTheAncients()));
