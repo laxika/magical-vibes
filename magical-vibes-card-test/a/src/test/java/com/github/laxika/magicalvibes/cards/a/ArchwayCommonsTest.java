@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,8 +17,38 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchwayCommons.class})
+@CardUsed({ArchwayCommons.class, Forest.class})
 class ArchwayCommonsTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Another land can be tapped for the {1} while the payment is asked")
+    void canTapAnotherLandWhileAsked() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        playArchwayCommons();
+        resolveAllTriggers();
+
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(forest.isTapped()).isTrue();
+        harness.assertOnBattlefield(player1, "Archway Commons");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @DisplayName("Declining sacrifices only the entering Archway Commons and spends no mana")
+    void decliningSacrificesOnlyTheEnteringLand() {
+        Permanent existing = harness.addToBattlefieldAndReturn(player1, new ArchwayCommons());
+        playArchwayCommons();
+        resolveAllTriggers();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(findPermanents(player1, "Archway Commons")).containsExactly(existing);
+        harness.assertInGraveyard(player1, "Archway Commons");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Enters the battlefield tapped")
