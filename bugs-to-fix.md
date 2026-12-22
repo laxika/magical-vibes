@@ -841,3 +841,31 @@ spell by an explicit marker on preparation cards instead of inferring it from th
 
 The failing test is AbigalePoetLaureateHeroicStanzaTest, "A modal double-faced creature with an instant back face has no
 prepare spell and can't become prepared". It has not been run locally.
+
+---
+
+## 40. "When this creature dies, return it" returns no card of a melded creature and only one card of a mutated creature
+
+**Found:** 2026-12-22, card review of M19 85 (Abnormal Endurance).
+
+Abnormal Endurance gives a creature "When this creature dies, return it to the battlefield tapped under its owner's
+control." If an effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds
+both cards and takes the same action on each of them (CR 713.8c). The same is true of all the components of a merged
+permanent (CR 731.3c). A Chittering Host that dies with this ability must therefore return both Graf Rats and Midnight
+Scavengers, each tapped.
+
+The ability names its card with Subjects.sourceObjectCard(), which SubjectResolutionService.sourceObjectCard resolves to
+at most one card: the original card of the source permanent's snapshot. For a melded permanent that is the meld result
+card created by MeldWithNamedCreatureEffectHandler.meld. That card never goes to a graveyard, because the two component
+cards are put there instead, so the lookup finds nothing and neither card returns. For a creature merged by mutate, the
+original card is the creature that was mutated onto, so only that component can return and the other cards stay in the
+graveyard. Every card that returns or moves "it" from a dies trigger through this subject is affected, including
+Supernatural Stamina, Undying Malice, Feign Death, Fake Your Own Death and Not Dead After All.
+
+The likely fix is to have CardSubject.SourceObjectCard name every card in the snapshot's cardsLeavingBattlefield() for
+an ability that triggered as its own permanent left the battlefield, each in the graveyard stay that event gave it.
+ZoneChangeRequests already records those cards and stays for abilities about the enchanted permanent, which is how False
+Demise returns both cards; it would need to record them for the object's own dies trigger too.
+
+The failing test is AbnormalEnduranceTest, "When a melded creature dies, both cards that represented it return tapped".
+It was not run during the review; the defect was confirmed by reading the code.
