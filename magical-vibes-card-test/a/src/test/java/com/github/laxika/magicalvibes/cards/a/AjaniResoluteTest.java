@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
 import com.github.laxika.magicalvibes.cards.r.Revitalize;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,8 +17,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AjaniResolute.class, GreenwoodSentinel.class, Revitalize.class})
+@CardUsed({AjaniResolute.class, ChildOfNight.class,GreenwoodSentinel.class, Revitalize.class})
 class AjaniResoluteTest extends BaseCardTest {
 
     @Test
@@ -92,6 +95,69 @@ class AjaniResoluteTest extends BaseCardTest {
         Permanent later = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         assertThat(gqs.getEffectivePower(gd, later)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, later)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Two lifelink creatures dealing combat damage together put two loyalty counters on Ajani")
+    void eachLifelinkCreatureTriggersSeparately() {
+        Permanent ajani = addReadyAjani(player1, 3);
+        addCreatureReady(player1, new ChildOfNight());
+        addCreatureReady(player1, new ChildOfNight());
+
+        declareAttackers(List.of(1, 2));
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(24);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("A Pridemate token dealt lethal damage as you gain life dies before its counter can save it")
+    void pridemateDiesWhenLifeIsGainedWithLethalDamage() {
+        Permanent ajani = addReadyAjani(player1, 5);
+        Permanent lifelinker = addCreatureReady(player1, new ChildOfNight());
+        Permanent blocker = addCreatureReady(player2, new GreenwoodSentinel());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        Permanent pridemate = findPermanent(player1, "Ajani's Pridemate");
+        pridemate.setSummoningSick(false);
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        int pridemateIndex = battlefield.indexOf(pridemate);
+
+        declareAttackersAndPrepareBlockers(List.of(battlefield.indexOf(lifelinker), pridemateIndex));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, pridemateIndex)));
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
+        assertThat(battlefield).contains(lifelinker).doesNotContain(pridemate);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
+    }
+
+    @Test
+    @DisplayName("−4 with exactly four loyalty puts Ajani into the graveyard and still creates the token")
+    void minusFourWithExactLoyaltyStillCreatesPridemate() {
+        Permanent ajani = addReadyAjani(player1, 4);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ajani);
+        harness.assertInGraveyard(player1, "Ajani Resolute");
+        harness.assertOnBattlefield(player1, "Ajani's Pridemate");
+    }
+
+    @Test
+    @DisplayName("−4 can't be activated with only three loyalty counters")
+    void minusFourNeedsFourLoyalty() {
+        Permanent ajani = addReadyAjani(player1, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough loyalty");
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
     }
 
     private void castRevitalize(Player player) {
