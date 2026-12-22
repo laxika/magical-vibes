@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -212,6 +214,36 @@ class AncientBrassDragonTest extends BaseCardTest {
                 .doesNotContain(removedCreature.getId());
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
+
+    @Test
+    @DisplayName("A dragon that dies before its trigger resolves can be returned by a roll of seven")
+    void returnsItselfAfterDyingBeforeTheRoll() {
+        harness.setGraveyard(player1, List.of());
+        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(7));
+        Permanent dragon = addCreatureReady(player1, new AncientBrassDragon());
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+            harness.forceStep(TurnStep.COMBAT_DAMAGE);
+            harness.resolveCombatDamage();
+            assertThat(gd.stack).hasSize(1);
+            gd.playerBattlefields.get(player1.getId()).remove(dragon);
+            gd.playerGraveyards.get(player1.getId()).add(dragon.getCard());
+            resolveAllTriggers();
+
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(dragon.getCard().getId());
+            harness.handleMultipleCardsChosen(player1, List.of(dragon.getCard().getId()));
+            resolveAllTriggers();
+        });
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getId())
+                .containsExactly(dragon.getCard().getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
     private void triggerWithRoll(int result) {
         ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
         addCreatureReady(player1, new AncientBrassDragon());
