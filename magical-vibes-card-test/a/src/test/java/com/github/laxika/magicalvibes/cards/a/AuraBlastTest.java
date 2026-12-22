@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CloudCover;
+import com.github.laxika.magicalvibes.cards.h.HeliodGodOfTheSun;
 import com.github.laxika.magicalvibes.cards.q.QuirionExplorer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +15,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuraBlast.class, CloudCover.class, QuirionExplorer.class})
+@CardUsed({AuraBlast.class, CloudCover.class, HeliodGodOfTheSun.class, QuirionExplorer.class})
 class AuraBlastTest extends BaseCardTest {
 
     @Test
@@ -65,6 +66,40 @@ class AuraBlastTest extends BaseCardTest {
         harness.assertInHand(player1, "Quirion Explorer");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Still draws a card when the target enchantment is indestructible")
+    void drawsWhenTargetIsIndestructible() {
+        var target = harness.addToBattlefieldAndReturn(player2, new HeliodGodOfTheSun());
+        harness.setHand(player1, List.of(new AuraBlast()));
+        harness.setLibrary(player1, List.of(new QuirionExplorer()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.assertOnBattlefield(player2, "Heliod, God of the Sun");
+        harness.assertInGraveyard(player1, "Aura Blast");
+        harness.assertInHand(player1, "Quirion Explorer");
+    }
+
+    @Test
+    @DisplayName("Still draws a card when the target enchantment regenerates")
+    void drawsWhenTargetRegenerates() {
+        var target = harness.addToBattlefieldAndReturn(player2, new CloudCover());
+        gd.addRegenerationShields(target.getId(), 1);
+        harness.setHand(player1, List.of(new AuraBlast()));
+        harness.setLibrary(player1, List.of(new QuirionExplorer()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.assertOnBattlefield(player2, "Cloud Cover");
+        assertThat(target.isTapped()).isTrue();
+        assertThat(gd.regenerationShieldCount(target.getId())).isZero();
+        harness.assertInHand(player1, "Quirion Explorer");
     }
 
     @Test
