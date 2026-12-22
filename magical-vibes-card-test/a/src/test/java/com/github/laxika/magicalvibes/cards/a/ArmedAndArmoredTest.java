@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.d.DuskLegionDreadnought;
 import com.github.laxika.magicalvibes.cards.f.FearlessLiberator;
 import com.github.laxika.magicalvibes.cards.k.KondasBanner;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
+import com.github.laxika.magicalvibes.cards.m.MycosynthWellspring;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -19,8 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArmedAndArmored.class, DuskLegionDreadnought.class, FearlessLiberator.class,
-        KondasBanner.class, LeoninScimitar.class, MaskwoodNexus.class})
+@CardUsed({ArmedAndArmored.class, BludgeonBrawl.class, DuskLegionDreadnought.class, FearlessLiberator.class,
+        KondasBanner.class, LeoninScimitar.class, MaskwoodNexus.class, MycosynthWellspring.class})
 class ArmedAndArmoredTest extends BaseCardTest {
 
     @Test
@@ -151,6 +153,24 @@ class ArmedAndArmoredTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
 
         assertThat(equipment.getAttachedTo()).isEqualTo(vehicle.getId());
+    }
+
+    @Test
+    @DisplayName("Can attach an artifact that Bludgeon Brawl made an Equipment")
+    void attachesArtifactMadeEquipmentByContinuousEffect() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent dwarf = addCreatureReady(player1, new FearlessLiberator());
+        Permanent wellspring = harness.addToBattlefieldAndReturn(player1, new MycosynthWellspring());
+
+        cast();
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validIds()).containsExactly(wellspring.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(wellspring.getId()));
+
+        assertThat(wellspring.getAttachedTo()).isEqualTo(dwarf.getId());
     }
 
     private void cast() {
