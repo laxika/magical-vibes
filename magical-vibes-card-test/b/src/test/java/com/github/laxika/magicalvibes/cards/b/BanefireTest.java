@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.c.CanyonMinotaur;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HealingSalve;
+import com.github.laxika.magicalvibes.cards.r.Reverberate;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +18,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Banefire.class, Cancel.class, GrizzlyBears.class, HealingSalve.class})
+@CardUsed({Banefire.class, Cancel.class, CanyonMinotaur.class, GrizzlyBears.class, HealingSalve.class,
+        Reverberate.class, Unsummon.class})
 class BanefireTest extends BaseCardTest {
 
     @Test
@@ -191,5 +196,68 @@ class BanefireTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 3, player2.getId());
 
         harness.assertLife(player2, 15);
+    }
+
+    @Test
+    @DisplayName("With X of 5 or more a prevention shield doesn't save the target creature")
+    void fiveOrMoreIgnoresShieldOnCreature() {
+        Permanent minotaur = harness.addToBattlefieldAndReturn(player2, new CanyonMinotaur());
+        harness.setHand(player1, List.of(new Banefire()));
+        harness.addMana(player1, ManaColor.RED, 6);
+        harness.setHand(player2, List.of(new HealingSalve()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+
+        harness.castSorcery(player1, 0, 5, minotaur.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, 1, minotaur.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player2, "Canyon Minotaur");
+        harness.assertInGraveyard(player2, "Canyon Minotaur");
+    }
+
+    @Test
+    @DisplayName("With X of 5 or more Banefire still does nothing when its target is gone")
+    void fiveOrMoreDoesNotResolveWithIllegalTarget() {
+        Permanent minotaur = harness.addToBattlefieldAndReturn(player2, new CanyonMinotaur());
+        harness.setHand(player1, List.of(new Banefire()));
+        harness.addMana(player1, ManaColor.RED, 6);
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.castSorcery(player1, 0, 5, minotaur.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, minotaur.getId());
+        resolveAllTriggers();
+
+        harness.assertInHand(player2, "Canyon Minotaur");
+        harness.assertInGraveyard(player1, "Banefire");
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A copy of Banefire keeps X of 5 and can't be countered either")
+    void copyWithXOfFiveCannotBeCountered() {
+        Banefire banefire = new Banefire();
+        harness.setHand(player1, List.of(banefire, new Reverberate()));
+        harness.addMana(player1, ManaColor.RED, 8);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.setLife(player2, 20);
+
+        harness.castSorcery(player1, 0, 5, player2.getId());
+        harness.castAndResolveInstant(player1, 0, banefire.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        UUID copyId = gd.stack.getLast().getTargetableId();
+        assertThat(copyId).isNotEqualTo(banefire.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, copyId);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Cancel");
+        harness.assertLife(player2, 10);
     }
 }
