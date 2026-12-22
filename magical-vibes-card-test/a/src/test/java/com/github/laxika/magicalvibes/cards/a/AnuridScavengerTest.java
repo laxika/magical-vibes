@@ -116,6 +116,46 @@ class AnuridScavengerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards in an opponent's graveyard can't pay for Anurid Scavenger")
+    void opponentsGraveyardCannotPay() {
+        Permanent scavenger = addCreatureReady(player1, new AnuridScavenger());
+        Card opponentGraveyardCard = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(opponentGraveyardCard));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(scavenger);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentGraveyardCard);
+    }
+
+    @Test
+    @DisplayName("An Anurid Scavenger sacrificed to its own trigger can pay for a second one")
+    void sacrificedScavengerPaysForSecondScavenger() {
+        addCreatureReady(player1, new AnuridScavenger());
+        addCreatureReady(player1, new AnuridScavenger());
+        Card libraryCard = new HillGiant();
+        harness.setLibrary(player1, List.of(libraryCard));
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Anurid Scavenger")).isEqualTo(1);
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
+        Card sacrificed = gd.playerGraveyards.get(player1.getId()).getFirst();
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(countPermanents(player1, "Anurid Scavenger")).isEqualTo(1);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard, sacrificed);
+    }
+
+    @Test
     @DisplayName("Protection from black prevents black spells from targeting it")
     void protectionFromBlackPreventsTargeting() {
         Permanent scavenger = harness.addToBattlefieldAndReturn(player2, new AnuridScavenger());
