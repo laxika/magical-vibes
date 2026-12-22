@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.h.HuntedWumpus;
 import com.github.laxika.magicalvibes.cards.m.Mobilization;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.cards.p.Persuasion;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Terror;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -23,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AngelicChorus.class, GiantGrowth.class, GiantSpider.class, GrizzlyBears.class,
         HuntedWumpus.class, Mobilization.class, Shock.class, GloriousAnthem.class,
-        Naturalize.class, Terror.class})
+        Naturalize.class, Opalescence.class, Persuasion.class, Terror.class})
 class AngelicChorusTest extends BaseCardTest {
 
     @Test
@@ -233,5 +235,53 @@ class AngelicChorusTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player1, 26);
+    }
+
+    @Test
+    @DisplayName("Last known toughness includes a boost the creature got after the ability triggered")
+    void lastKnownToughnessIncludesBoostAfterTrigger() {
+        harness.addToBattlefield(player1, new AngelicChorus());
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+
+        Permanent enteringCreature = findPermanent(player1, "Grizzly Bears");
+        harness.setHand(player1, List.of(new GiantGrowth(), new Terror()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0, enteringCreature.getId());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, enteringCreature.getId());
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertLife(player1, 20);
+
+        harness.passBothPriorities();
+        harness.assertLife(player1, 25);
+    }
+
+    @Test
+    @DisplayName("Permanents becoming creatures do not trigger Angelic Chorus")
+    void doesNotTriggerWhenPermanentBecomesCreature() {
+        Permanent chorus = harness.addToBattlefieldAndReturn(player1, new AngelicChorus());
+        harness.castFromHand(player1, new Opalescence(), "{2}{W}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, chorus)).isTrue();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Gaining control of a creature does not trigger Angelic Chorus")
+    void doesNotTriggerWhenCreatureChangesController() {
+        harness.addToBattlefield(player1, new AngelicChorus());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Persuasion()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.castEnchantment(player1, 0, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
     }
 }
