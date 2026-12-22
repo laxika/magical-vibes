@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BenalishCavalry;
+import com.github.laxika.magicalvibes.cards.d.DriftOfPhantasms;
 import com.github.laxika.magicalvibes.cards.g.GhostWarden;
+import com.github.laxika.magicalvibes.cards.i.InfiltrationLens;
 import com.github.laxika.magicalvibes.cards.i.IzzetSignet;
 import com.github.laxika.magicalvibes.cards.r.Repeal;
+import com.github.laxika.magicalvibes.cards.v.ValorMadeReal;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -17,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Aetherplasm.class, GhostWarden.class, IzzetSignet.class, Repeal.class})
+@CardUsed({Aetherplasm.class, BenalishCavalry.class, DriftOfPhantasms.class, GhostWarden.class,
+        InfiltrationLens.class, IzzetSignet.class, Repeal.class, ValorMadeReal.class})
 class AetherplasmTest extends BaseCardTest {
 
     @Test
@@ -153,6 +158,109 @@ class AetherplasmTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId()))
                 .containsExactlyInAnyOrder(aetherplasm.getCard(), replacementCard);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A replacement put onto the battlefield after the attacker left combat isn't blocking")
+    void replacementIsNotBlockingWhenAttackerIsGone() {
+        Permanent attacker = addCreatureReady(player1, new GhostWarden());
+        Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
+        harness.setHand(player2, List.of(new GhostWarden()));
+        harness.setHand(player1, List.of(new Repeal()));
+        harness.setLibrary(player1, List.of(new GhostWarden()));
+
+        declareBlock(attacker, aetherplasm);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castInstant(player1, 0, 2, attacker.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
+
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+
+        Permanent replacement = findPermanent(player2, "Ghost Warden");
+        assertThat(replacement.isBlocking()).isFalse();
+        assertThat(replacement.getBlockingTargetIds()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Blocking two creatures triggers for each, but Aetherplasm is replaced only once")
+    void blockingTwoCreaturesReplacesAetherplasmOnlyOnce() {
+        Permanent firstAttacker = addCreatureReady(player1, new GhostWarden());
+        Permanent secondAttacker = addCreatureReady(player1, new GhostWarden());
+        Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
+        Card unusedCard = new GhostWarden();
+        harness.setHand(player2, List.of(new GhostWarden(), unusedCard));
+        harness.setHand(player1, List.of(new ValorMadeReal()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, aetherplasm.getId());
+
+        declareAttackersAndPrepareBlockers(player1, List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player2, true);
+        }
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player2.getId()))
+                .containsExactlyInAnyOrder(aetherplasm.getCard(), unusedCard);
+        Permanent replacement = findPermanent(player2, "Ghost Warden");
+        assertThat(replacement.getBlockingTargetIds()).hasSize(1);
+        Permanent stillBlocked = replacement.getBlockingTargetIds().contains(firstAttacker.getId())
+                ? secondAttacker : firstAttacker;
+        assertThat(stillBlocked.isBlockedWithoutBlockers()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Flanking of the attacker triggers for the creature put onto the battlefield blocking it")
+    void flankingTriggersForReplacement() {
+        Permanent attacker = addCreatureReady(player1, new BenalishCavalry());
+        Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
+        harness.setHand(player2, List.of(new DriftOfPhantasms()));
+
+        declareBlock(attacker, aetherplasm);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+
+        Permanent replacement = findPermanent(player2, "Drift of Phantasms");
+        assertThat(gqs.getEffectiveToughness(gd, replacement)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Infiltration Lens triggers again for the creature put onto the battlefield blocking the equipped creature")
+    void infiltrationLensTriggersForReplacement() {
+        Permanent attacker = addCreatureReady(player1, new GhostWarden());
+        Permanent lens = harness.addToBattlefieldAndReturn(player1, new InfiltrationLens());
+        lens.setAttachedTo(attacker.getId());
+        Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(
+                new GhostWarden(), new GhostWarden(), new GhostWarden(), new GhostWarden(), new GhostWarden()));
+        harness.setHand(player2, List.of(new DriftOfPhantasms()));
+
+        declareBlock(attacker, aetherplasm);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        // Two cards for Aetherplasm's block and two for its replacement.
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
     }
 
     private void declareBlock(Permanent attacker, Permanent blocker) {
