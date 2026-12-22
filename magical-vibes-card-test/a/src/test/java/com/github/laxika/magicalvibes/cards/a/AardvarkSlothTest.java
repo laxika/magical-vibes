@@ -11,7 +11,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(AardvarkSloth.class)
+@CardUsed({AardvarkSloth.class, AdaptiveAutomaton.class})
 class AardvarkSlothTest extends BaseCardTest {
 
     @Test
@@ -46,5 +46,18 @@ class AardvarkSlothTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Aardvark Sloth");
         harness.assertNotOnBattlefield(player1, "Aardvark Sloth");
         harness.assertNotOnBattlefield(player2, "Aardvark Sloth");
+    }
+
+    @Test
+    @DisplayName("Aardvark Sloth gets the bonus for creatures of the chosen type when Sloth is chosen")
+    @CardUsed({AardvarkSloth.class, AdaptiveAutomaton.class})
+    void getsBonusWhenSlothIsTheChosenCreatureType() {
+        Permanent sloth = harness.addToBattlefieldAndReturn(player1, new AardvarkSloth());
+
+        harness.enterBattlefieldAndReturn(player1, new AdaptiveAutomaton());
+        harness.handleListChoice(player1, "SLOTH");
+
+        assertThat(gqs.getEffectivePower(gd, sloth)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, sloth)).isEqualTo(4);
     }
 }
