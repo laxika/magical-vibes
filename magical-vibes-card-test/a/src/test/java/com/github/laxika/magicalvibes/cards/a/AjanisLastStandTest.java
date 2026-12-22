@@ -150,6 +150,50 @@ class AjanisLastStandTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Avatar")).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("Losing the only Plains before the discard ability resolves means no Avatar")
+    void plainsLostBeforeResolutionCreatesNoAvatar() {
+        harness.addToBattlefield(player2, new Plains());
+        beginDiscardToPlayer2();
+        assertThat(gd.stack).hasSize(1);
+
+        gd.playerBattlefields.get(player2.getId()).clear();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Avatar");
+    }
+
+    @Test
+    @DisplayName("A Plains controlled by the opponent doesn't satisfy the discard ability")
+    void opponentsPlainsDoesNotCount() {
+        harness.addToBattlefield(player1, new Plains());
+        beginDiscardToPlayer2();
+
+        harness.assertInGraveyard(player2, "Ajani's Last Stand");
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Avatar");
+    }
+
+    @Test
+    @DisplayName("No Avatar is created if the enchantment is gone before the death trigger resolves")
+    void enchantmentGoneBeforeDeathTriggerResolves() {
+        harness.addToBattlefield(player1, new AjanisLastStand());
+        harness.addToBattlefield(player1, new GreenwoodSentinel());
+        harness.setHand(player1, List.of(new CleansingNova()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player1, "Avatar");
+    }
+
     private void discardToPlayer2() {
         beginDiscardToPlayer2();
         harness.passBothPriorities();
