@@ -1,20 +1,23 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.ErdwalIlluminator;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Agent13SharonCarter.class, GrizzlyBears.class})
+@CardUsed({Agent13SharonCarter.class, GrizzlyBears.class, ErdwalIlluminator.class})
 class Agent13SharonCarterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Investigates when another creature you control attacks alone")
     void investigatesWhenACreatureAttacksAlone() {
         addCreatureReady(player1, new Agent13SharonCarter());
         addCreatureReady(player1, new GrizzlyBears());
@@ -26,6 +29,7 @@ class Agent13SharonCarterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not investigate when two creatures attack together")
     void doesNotInvestigateWhenMultipleCreaturesAttack() {
         addCreatureReady(player1, new Agent13SharonCarter());
         addCreatureReady(player1, new GrizzlyBears());
@@ -38,6 +42,7 @@ class Agent13SharonCarterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Investigates when Sharon Carter attacks alone")
     void investigatesWhenSharonAttacksAlone() {
         addCreatureReady(player1, new Agent13SharonCarter());
 
@@ -49,6 +54,7 @@ class Agent13SharonCarterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not investigate when an opponent's creature attacks alone")
     void doesNotInvestigateWhenOpponentAttacksAlone() {
         addCreatureReady(player1, new Agent13SharonCarter());
         addCreatureReady(player2, new Agent13SharonCarter());
@@ -61,6 +67,7 @@ class Agent13SharonCarterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not investigate when no creature attacks")
     void doesNotInvestigateWhenNoCreatureAttacks() {
         addCreatureReady(player1, new Agent13SharonCarter());
 
@@ -71,6 +78,7 @@ class Agent13SharonCarterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still investigates if the lone attacker leaves the battlefield before the ability resolves")
     void investigatesEvenIfTheAttackerLeavesBeforeResolution() {
         Permanent sharon = addCreatureReady(player1, new Agent13SharonCarter());
 
@@ -84,6 +92,19 @@ class Agent13SharonCarterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creating the Clue counts as investigating for abilities that trigger on it")
+    void creatingTheClueCountsAsInvestigating() {
+        addCreatureReady(player1, new Agent13SharonCarter());
+        addCreatureReady(player1, new ErdwalIlluminator());
+
+        declareAttackers(player1, List.of(0));
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Clue")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The Clue can be sacrificed for two mana to draw a card")
     void createdClueCanBeSacrificedForTwoManaToDrawACard() {
         addCreatureReady(player1, new Agent13SharonCarter());
         Agent13SharonCarter drawnCard = new Agent13SharonCarter();
