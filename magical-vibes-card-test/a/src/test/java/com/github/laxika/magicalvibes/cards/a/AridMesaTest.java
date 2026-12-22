@@ -170,6 +170,42 @@ class AridMesaTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("A player at 1 life can pay their last life to activate Arid Mesa")
+    void canPayLastLife() {
+        harness.addToBattlefield(player1, new AridMesa());
+        harness.setLife(player1, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        harness.assertLife(player1, 0);
+        harness.assertNotOnBattlefield(player1, "Arid Mesa");
+        harness.assertInGraveyard(player1, "Arid Mesa");
+    }
+
+    @Test
+    @CardUsed({AvenMindcensor.class})
+    @DisplayName("With an opponent's Aven Mindcensor, only a Mountain or Plains among the top four cards can be found")
+    void opponentsMindcensorLimitsSearchToTopFour() {
+        harness.addToBattlefield(player1, new AridMesa());
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        var mountain = new Mountain();
+        var plains = new Plains();
+        harness.setLibrary(player1, List.of(new Forest(), new Island(), new KorDuelist(), mountain, plains));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(mountain);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Mountain");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4).contains(plains);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
     private void activateSearch() {
         harness.addToBattlefield(player1, new AridMesa());
         setupLibrary();
