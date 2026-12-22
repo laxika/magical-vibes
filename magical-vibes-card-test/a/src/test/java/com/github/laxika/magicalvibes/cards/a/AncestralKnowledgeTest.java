@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AncestralKnowledge.class, Abeyance.class, Alms.class, Abjure.class, Abduction.class,
-        AuraOfSilence.class})
+        AuraOfSilence.class, LaeliaTheBladeReforged.class})
 class AncestralKnowledgeTest extends BaseCardTest {
 
     @BeforeEach
@@ -299,6 +300,23 @@ class AncestralKnowledgeTest extends BaseCardTest {
                 .extracting(Card::getId).containsExactly(libraryCard.getId());
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The chosen cards are exiled at the same time, triggering a \"one or more cards\" ability once")
+    void exilesChosenCardsSimultaneously() {
+        Permanent laelia = harness.addToBattlefieldAndReturn(player1, new LaeliaTheBladeReforged());
+        List<Card> cards = castAndLookAt(List.of(new Abeyance(), new Alms(), new Abjure()));
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, -1);
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .extracting(Card::getId)
+                .containsExactlyInAnyOrder(cards.get(0).getId(), cards.get(1).getId());
+        assertThat(laelia.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
