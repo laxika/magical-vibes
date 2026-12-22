@@ -156,6 +156,51 @@ class AuriokSiegeSledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature required twice to block one Siege Sled and once to block another must block the first")
+    void eachResolvedAbilityIsASeparateRequirement() {
+        Permanent firstSled = addCreatureReady(player1, new AuriokSiegeSled());
+        Permanent secondSled = addCreatureReady(player1, new AuriokSiegeSled());
+        Permanent blocker = addCreatureReady(player2, new DrossGolem());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, 0, 0, null, blocker.getId());
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 0, 0, null, blocker.getId());
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 1, 0, null, blocker.getId());
+        harness.passBothPriorities();
+
+        firstSled.setAttacking(true);
+        secondSled.setAttacking(true);
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must block");
+    }
+
+    @Test
+    @DisplayName("Noncreature artifact that became a creature can be targeted and forced to block")
+    void forcesAnimatedArtifactToBlock() {
+        Permanent sled = addCreatureReady(player1, new AuriokSiegeSled());
+        Permanent brute = addCreatureReady(player2, new DarksteelBrute());
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player2, 0, null, null);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, 0, null, brute.getId());
+        harness.passBothPriorities();
+
+        sled.setAttacking(true);
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must block");
+    }
+
+    @Test
     @DisplayName("A blocking requirement does not force a block when its source is not attacking")
     void nonAttackingSourceDoesNotRequireBlocking() {
         addCreatureReady(player1, new AuriokSiegeSled());
