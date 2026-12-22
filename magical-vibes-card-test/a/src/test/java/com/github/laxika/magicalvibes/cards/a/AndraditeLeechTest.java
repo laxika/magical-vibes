@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.Duskwalker;
 import com.github.laxika.magicalvibes.cards.g.GoblinSpy;
+import com.github.laxika.magicalvibes.cards.s.ShivanZombie;
+import com.github.laxika.magicalvibes.cards.y.YawgmothsAgenda;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AndraditeLeech.class, Duskwalker.class, GoblinSpy.class})
+@CardUsed({AndraditeLeech.class, Duskwalker.class, GoblinSpy.class, ShivanZombie.class, YawgmothsAgenda.class})
 class AndraditeLeechTest extends BaseCardTest {
 
     @Test
@@ -92,6 +94,7 @@ class AndraditeLeechTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, leech)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, leech)).isZero();
     }
+
     @Test
     @DisplayName("Multiple Leeches each add one black mana to black spells")
     void multipleLeechesIncreaseCostCumulatively() {
@@ -138,5 +141,48 @@ class AndraditeLeechTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, leech)).isEqualTo(2);
         assertThat(PermanentGrants.toughnessBoostOf(gd, leech)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A multicolored spell that is black costs one more black mana")
+    @CardUsed({AndraditeLeech.class, ShivanZombie.class})
+    void multicoloredBlackSpellIsTaxed() {
+        harness.addToBattlefield(player1, new AndraditeLeech());
+
+        harness.castFromHand(player1, new ShivanZombie(), "{B}{B}{R}");
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A black noncreature spell costs one more black mana")
+    @CardUsed({AndraditeLeech.class, YawgmothsAgenda.class})
+    void blackNoncreatureSpellIsTaxed() {
+        harness.addToBattlefield(player1, new AndraditeLeech());
+
+        harness.castFromHand(player1, new YawgmothsAgenda(), "{3}{B}{B}{B}");
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A kicked black spell costs one more black mana on top of its kicker cost")
+    @CardUsed({AndraditeLeech.class, Duskwalker.class})
+    void kickedBlackSpellIsTaxedOnce() {
+        harness.addToBattlefield(player1, new AndraditeLeech());
+        harness.setHand(player1, List.of(new Duskwalker()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.castKickedCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castKickedCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }
