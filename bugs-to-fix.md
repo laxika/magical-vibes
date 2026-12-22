@@ -17060,3 +17060,30 @@ should be checked for the same omission.
 The failing tests are in BalduvianTradingPostTest: "Entering after the sacrifice triggers landfall abilities (CR
 603.6a)" and "Playing it with the sacrifice triggers abilities that watch a land being played". They were not run during
 the review; the defect was confirmed by reading the code.
+
+---
+
+## 625. Balduvian Warlord and False Orders can't make a creature block an attacker that is attacking a protected battle or whose attacked planeswalker has left the battlefield
+
+**Found:** 2026-12-23, card review of CSP 77 (Balduvian Warlord).
+
+Balduvian Warlord (CSP 77) says the removed creature "blocks an attacking creature of your choice". A creature attacking
+a battle can be blocked by the creatures of the player who protects that battle (CR 509.1a). A creature whose attacked
+planeswalker or battle was removed from combat continues to be an attacking creature and may be blocked (CR 506.4c).
+Both kinds of attacker must therefore be available for the choice.
+
+The engine leaves both out. BalduvianWarlordEffectHandler.legalAttackerIds and completeChoice call the private method
+attacks, which compares the blocker's controller with the attacker's attack target or, when that target isn't a player,
+with the result of GameQueryService.findPermanentController for it. A Siege is controlled by the attacking player and
+protected by the opponent, so the comparison fails. For a planeswalker or battle that has left the battlefield the
+lookup returns null, so it fails as well. If that attacker is the only one, the creature is removed from combat, the
+attacker becomes unblocked and no new block is made. False Orders uses the same handler and is affected in the same way.
+
+The likely fix is to have attacks use GameQueryService.defendingPlayerOfAttackTarget, which already returns a battle's
+protector, and to accept an attacker whose attacked permanent is no longer on the battlefield. In a two-player game such
+an attacker can always be blocked by the attacking player's opponent. With more players, the defending player would have
+to be remembered from when the permanent left.
+
+The failing tests are in BalduvianWarlordTest: "The removed creature can block a creature attacking a battle its
+controller protects" and "The removed creature can block an attacker whose attacked planeswalker has left the
+battlefield". They have not been run yet; the defect was found by reading the code.
