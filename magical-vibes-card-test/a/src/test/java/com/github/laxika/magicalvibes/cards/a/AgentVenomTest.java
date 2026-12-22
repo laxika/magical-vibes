@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FlyingOctobot;
+import com.github.laxika.magicalvibes.cards.i.IntangibleVibes;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.v.VillainousWrath;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
@@ -16,7 +18,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgentVenom.class, Forest.class, FlyingOctobot.class, Shock.class})
+@CardUsed({AgentVenom.class, Forest.class, FlyingOctobot.class, IntangibleVibes.class, Shock.class,
+        VillainousWrath.class})
 class AgentVenomTest extends BaseCardTest {
 
     @Test
@@ -120,6 +123,52 @@ class AgentVenomTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.assertInHand(player1, "Forest");
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
+    }
+
+    @Test
+    @CardUsed({AgentVenom.class, FlyingOctobot.class, Forest.class, VillainousWrath.class})
+    @DisplayName("Agent Venom dying with other creatures triggers once for each other nontoken creature you controlled")
+    void simultaneousDeathsTriggerForEachOtherNontokenAlly() {
+        addCreatureReady(player1, new AgentVenom());
+        addCreatureReady(player1, new FlyingOctobot());
+        addCreatureReady(player1, new FlyingOctobot());
+        Card token = new FlyingOctobot();
+        token.setToken(true);
+        addCreatureReady(player1, token);
+        addCreatureReady(player2, new FlyingOctobot());
+        harness.setHand(player1, List.of(new VillainousWrath()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        int lifeBefore = gd.getLife(player1.getId());
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.assertInGraveyard(player1, "Agent Venom");
+        resolveAllTriggers();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @CardUsed({AgentVenom.class, FlyingOctobot.class, Forest.class, IntangibleVibes.class, Shock.class})
+    @DisplayName("A creature that Intangible Vibes made a token does not trigger Agent Venom when it dies")
+    void creatureMadeTokenByContinuousEffectDoesNotTrigger() {
+        harness.addToBattlefield(player1, new IntangibleVibes());
+        addCreatureReady(player1, new AgentVenom());
+        addCreatureReady(player1, new FlyingOctobot());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        int lifeBefore = gd.getLife(player1.getId());
+
+        killWithShock(player1, "Flying Octobot");
+
+        harness.assertNotOnBattlefield(player1, "Flying Octobot");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
     }
 
     private void killWithShock(Player creatureController, String targetName) {
