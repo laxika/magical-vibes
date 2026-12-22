@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnimalBoneyard.class, Forest.class, GiantSpider.class})
+@CardUsed({AnimalBoneyard.class, DryadArbor.class, Forest.class, GiantSpider.class})
 class AnimalBoneyardTest extends BaseCardTest {
 
     @Test
@@ -199,6 +200,48 @@ class AnimalBoneyardTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(spider);
+    }
+
+    @Test
+    @CardUsed({AnimalBoneyard.class, DryadArbor.class, GiantSpider.class})
+    @DisplayName("An enchanted land creature can be sacrificed to pay for its own granted ability")
+    void enchantedLandCreatureCanSacrificeItself() {
+        Permanent arbor = addCreatureReady(player1, new DryadArbor());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AnimalBoneyard());
+        aura.setAttachedTo(arbor.getId());
+        Permanent spider = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
+        int lifeBefore = gd.getLife(player1.getId());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handlePermanentChosen(player1, arbor.getId());
+        harness.assertInGraveyard(player1, "Dryad Arbor");
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, lifeBefore + 1);
+        harness.assertInGraveyard(player1, "Animal Boneyard");
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(spider);
+    }
+
+    @Test
+    @CardUsed({AnimalBoneyard.class, DryadArbor.class, GiantSpider.class})
+    @DisplayName("A summoning-sick enchanted land creature cannot activate the granted tap ability")
+    void summoningSickLandCreatureCannotActivate() {
+        Permanent arbor = addCreatureReady(player1, new DryadArbor());
+        arbor.setSummoningSick(true);
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AnimalBoneyard());
+        aura.setAttachedTo(arbor.getId());
+        Permanent spider = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(arbor.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(arbor, spider);
     }
 
     private Permanent attachToForest() {
