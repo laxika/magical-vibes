@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BogGnarr;
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.c.Cytoshape;
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.e.ErtaisTrickery;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -16,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Anavolver.class, ErtaisTrickery.class})
+@CardUsed({Anavolver.class, BogGnarr.class, Clone.class, Cytoshape.class, DoubleMajor.class, ErtaisTrickery.class})
 class AnavolverTest extends BaseCardTest {
 
     @Test
@@ -170,6 +174,106 @@ class AnavolverTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getLife(player1.getId())).isEqualTo(2);
         assertThat(gd.regenerationShieldCount(findAnavolver().getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Kicked with blue, Anavolver keeps flying after it becomes a copy of another creature")
+    void keepsFlyingAfterBecomingACopy() {
+        Permanent gnarr = harness.addToBattlefieldAndReturn(player2, new BogGnarr());
+        Permanent anavolver = resolveWithBothKickers();
+
+        becomeCopyWithCytoshape(anavolver, gnarr);
+
+        assertThat(anavolver.getCard().getName()).isEqualTo("Bog Gnarr");
+        assertThat(anavolver.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, anavolver, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Kicked with black, Anavolver keeps its regeneration ability after it becomes a copy of another creature")
+    void keepsRegenerationAfterBecomingACopy() {
+        Permanent gnarr = harness.addToBattlefieldAndReturn(player2, new BogGnarr());
+        Permanent anavolver = resolveWithBothKickers();
+        harness.setLife(player1, 20);
+
+        becomeCopyWithCytoshape(anavolver, gnarr);
+        assertThat(anavolver.getCard().getName()).isEqualTo("Bog Gnarr");
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(17);
+        assertThat(gd.regenerationShieldCount(anavolver.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A Clone of a kicked Anavolver isn't kicked and gets no kicker benefits")
+    void cloneOfKickedAnavolverIsNotKicked() {
+        Permanent anavolver = resolveWithBothKickers();
+
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, anavolver.getId());
+
+        Permanent clone = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent != anavolver)
+                .findFirst()
+                .orElseThrow();
+        assertThat(clone.getCard().getName()).isEqualTo("Anavolver");
+        assertThat(clone.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gqs.hasKeyword(gd, clone, Keyword.FLYING)).isFalse();
+        assertThatThrownBy(() -> harness.activateAbilityOfPermanent(player1, clone, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A copy of an Anavolver spell kicked with both kickers becomes a token with both benefits")
+    void copyOfKickedSpellIsKicked() {
+        Anavolver card = new Anavolver();
+        harness.setHand(player1, List.of(card, new DoubleMajor()));
+        addManaForBothKickers();
+        castWithBothKickers();
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, card.getId());
+        harness.passBothPriorities();
+
+        Permanent token = findAnavolver();
+        assertThat(token.getCard().isToken()).isTrue();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, token, Keyword.FLYING)).isTrue();
+
+        harness.passBothPriorities();
+        harness.setLife(player1, 20);
+        harness.activateAbilityOfPermanent(player1, token, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(17);
+        assertThat(gd.regenerationShieldCount(token.getId())).isEqualTo(1);
+    }
+
+    private Permanent resolveWithBothKickers() {
+        harness.setHand(player1, List.of(new Anavolver()));
+        addManaForBothKickers();
+        castWithBothKickers();
+        harness.passBothPriorities();
+        return findAnavolver();
+    }
+
+    private void addManaForBothKickers() {
+        addBaseMana();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+    }
+
+    private void becomeCopyWithCytoshape(Permanent target, Permanent copied) {
+        harness.setHand(player1, List.of(new Cytoshape()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.handlePermanentChosen(player1, copied.getId());
     }
 
     private Permanent castAnavolver() {
