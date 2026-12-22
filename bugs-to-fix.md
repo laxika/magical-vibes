@@ -3891,3 +3891,35 @@ enters" should be checked for the same relation.
 
 The failing test is in AgentsToolkitTest: "Triggers for its own entry when it enters as a creature, but can't move a
 counter onto itself".
+
+---
+
+## 151. A token that gains the same targeted ability twice from one card, such as a recast Aggressive Biomancy, asks each of those abilities for the targets of both
+
+**Found:** 2026-12-22, card review of M3C 69 (Aggressive Biomancy).
+
+Aggressive Biomancy creates tokens that are copies of target creature you control, except they have "When this token
+enters, it fights up to one target creature you don't control." An ability gained as part of the copying process is part
+of the token's copiable values (CR 707.9a), so copying such a token with Aggressive Biomancy again gives the new token
+that ability twice. Each instance of an ability functions independently (CR 113.2c), so each of the two should trigger
+and choose its own single optional target.
+
+The engine does this correctly only when the two abilities come from different card objects. When the same card is cast
+twice, for example after Regrowth returns it to hand, both abilities hold the same FightEffect instance.
+TokenCopySupport.buildTokenCopyCard first calls Card.copyTargetingFrom, which binds that instance to the copied token's
+target group, and then Card.appendSpellTargetingForEffectsFrom, which adds a second group and binds the same instance to
+it as well. Card.effectTargetIndexMap is keyed by effect identity, so the one key now lists both groups.
+
+When the token enters, TriggeredAbilityStackService.targetGroupsOf returns both groups for each of the two abilities,
+and choosesTargetsGroupByGroup sends them to the multi-group target choice. ETBTokenTargetService then asks each ability
+for two targets. FightEffectHandler reads only the first group's target through StackEntry.targetsForBoundEffectGroup,
+so the creature chosen for the second group is targeted without being fought, and declining the first group while
+choosing in the second gives no fight at all.
+
+The likely fix is to give the added ability its own effect instances whenever the copied card already binds the same
+instance, or to key the target binding by ability rather than by effect identity alone. The same path serves every copy
+effect that adds a targeted ability from its own card, such as Mythos of Illuna.
+
+The failing test is AggressiveBiomancyTest, "Copying a token with the same Aggressive Biomancy again gives two fight
+abilities with one target each". Its counterpart that uses a second, different Aggressive Biomancy card covers the case
+expected to work. Neither test has been run yet; the defect was found by reading the code.
