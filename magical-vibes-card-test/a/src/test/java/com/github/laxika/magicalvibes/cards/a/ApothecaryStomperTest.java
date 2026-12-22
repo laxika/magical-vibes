@@ -1,18 +1,21 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.h.HerosDownfall;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ApothecaryStomper.class})
+@CardUsed({ApothecaryStomper.class, HerosDownfall.class})
 class ApothecaryStomperTest extends BaseCardTest {
 
     @Test
@@ -84,6 +87,49 @@ class ApothecaryStomperTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(9);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @CardUsed({ApothecaryStomper.class, HerosDownfall.class})
+    @DisplayName("Counter mode still resolves on another creature after its source is destroyed in response")
+    void counterModeResolvesAfterSourceIsDestroyed() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new ApothecaryStomper());
+        Permanent stomper = castStomper();
+        harness.handleListChoice(player1, "Put two +1/+1 counters on target creature you control");
+        harness.handlePermanentChosen(player1, target.getId());
+        destroyInResponse(stomper.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(target);
+        harness.passBothPriorities();
+
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({ApothecaryStomper.class, HerosDownfall.class})
+    @DisplayName("Counter mode does nothing when its target is destroyed in response")
+    void counterModeDoesNothingWhenTargetIsDestroyed() {
+        harness.setLife(player1, 5);
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new ApothecaryStomper());
+        Permanent stomper = castStomper();
+        harness.handleListChoice(player1, "Put two +1/+1 counters on target creature you control");
+        harness.handlePermanentChosen(player1, target.getId());
+        destroyInResponse(target.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(stomper);
+        harness.passBothPriorities();
+
+        assertThat(stomper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertLife(player1, 5);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    private void destroyInResponse(UUID targetId) {
+        harness.setHand(player1, List.of(new HerosDownfall()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, targetId);
     }
 
     private void enterWithCounterMode(UUID targetId) {
