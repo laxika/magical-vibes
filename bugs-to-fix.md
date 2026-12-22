@@ -14425,3 +14425,32 @@ card.
 
 The failing test is AugurOfBolasTest, "All looked-at cards are shown to the controller only before they choose". It was
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 531. Printed prowl checks the creature types written in the card class instead of the types the spell currently has
+
+**Found:** 2026-12-22, card review of MMA 72 (Auntie's Snitch).
+
+Auntie's Snitch (MMA 72) has prowl {1}{B}. Prowl lets its controller pay the prowl cost if a player was dealt combat
+damage this turn by a source that, at the time it dealt that damage, was under their control and had any of this spell's
+creature types (CR 702.76a). The Goblin and Rogue named in the reminder text are only the card's usual types. Arcane
+Adaptation gives the chosen type to creature spells you control and to creature cards you own that aren't on the
+battlefield, so with Elf chosen the Snitch is also an Elf, and combat damage from Elvish Warrior must make its prowl
+cost available.
+
+The engine refuses the cast. The AuntiesSnitch constructor passes the fixed set GOBLIN and ROGUE to AlternateHandCast,
+and both SpellCastingService and CastingCostService.canPayAlternateHandCastFrom pass prowlDamageSubtypes() unchanged to
+CastingCostService.prowlConditionMet, which looks only for damage from sources of those types. The spell's current
+creature types are never read. The opposite error follows from the same cause: if Conspiracy has replaced the Snitch's
+types with another type, damage from a Goblin or Rogue still enables prowl. Every card with printed prowl is affected,
+such as Latchkey Faerie, Earwig Squad, Morsel Theft and Notorious Throng, when an effect changes the creature types of
+the spell. Prowl granted by another permanent is not affected, because GameQueryService.findGrantedProwlAlternateCast
+already builds its set from getCardSubtypes.
+
+The likely fix is to have both callers of prowlConditionMet compute the creature types of the card being cast with
+GameQueryService.getCardSubtypes, filtered to creature types as the granted case does, and to treat the printed
+AlternateHandCast only as a marker that the card has prowl.
+
+The failing test is AuntiesSnitchTest, "Prowl is available after combat damage from a creature of a type the Snitch was
+given". It was not run during the review; the defect was confirmed by reading the code.
