@@ -7230,3 +7230,61 @@ transformer doesn't handle.
 
 The failing test is in AnHavvaConstableTest: "Changing green to black in its text makes it count black creatures instead
 of green ones". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 273. A noncreature card put onto the battlefield from the top of the library by Risen Reef, or a land put there by Druid of the Emerald Grove, never triggers enters abilities, neither its own nor those of other permanents
+
+**Found:** 2026-12-22, card review of WWK 121 (Amulet of Vigor).
+
+Risen Reef (M20 217) says "look at the top card of your library. If it's a land card, you may put it onto the
+battlefield tapped." CR 603.6a says that each time an event puts one or more permanents onto the battlefield, all
+permanents on the battlefield, including the newcomers, are checked for enters-the-battlefield triggers that match the
+event. Amulet of Vigor (WWK 121) must therefore trigger and untap that land, and landfall abilities must trigger as
+well.
+
+The engine puts the land onto the battlefield tapped, but no enters ability triggers.
+MayMiscHandlerService.handleLookAtTopCardMayPutMatchingElseToHandChoice calls
+BattlefieldEntryService.putPermanentOntoBattlefield, which does not collect enters triggers, and then calls
+handleCreatureEnteredBattlefield only when the card has the creature type. The same method serves Skyclave Invader,
+Wickerfolk Thresher, Parcelbeast and N'Yami-Class Mother Ship. It also taps the permanent only after placing it, instead
+of having it enter tapped. D20BasicLandPlacementEffectHandler.putAllOntoBattlefield, used by Druid of the Emerald Grove,
+places its lands, taps them afterwards and never collects enters triggers at all. The sibling method
+handleLookAtTopCardPutLandOrCreatureChoice taps first and makes the call for every card.
+
+The likely fix is to tap the permanent before it is placed and to call handleCreatureEnteredBattlefield for every card
+placed, without the creature check. In the Druid's handler the calls should follow once all of its lands are on the
+battlefield. SeekCardToBattlefieldEffectHandler and MayPutSelectedCardOntoBattlefieldEffectHandler have the same
+creature check and should be corrected with them. This resembles the Acquire entry about noncreature permanents from an
+opponent's library, but it is in different methods that a fix there would not reach.
+
+The failing test is AmuletOfVigorTest, "Untaps a land that Risen Reef puts onto the battlefield tapped (CR 603.6a)". It
+has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 274. A shock land put onto the battlefield by a library search triggers enters abilities twice
+
+**Found:** 2026-12-22, card review of WWK 121 (Amulet of Vigor).
+
+Temple Garden (RAV 284) says "As this land enters, you may pay 2 life. If you don't, it enters tapped." CR 614.12a says
+that such a choice is made before the permanent enters the battlefield, and CR 603.2c says that an ability triggers only
+once each time its trigger event occurs. When Farseek puts Temple Garden onto the battlefield tapped, Amulet of Vigor
+(WWK 121) must therefore trigger once, after the payment question has been answered, and so must each landfall ability.
+
+The engine triggers those abilities twice. BattlefieldPlacementService.applyMayPayLifeOrEntersTapped asks the question
+after the land is already on the battlefield. LibraryChoiceHandlerService.placeCardsOnBattlefieldSimultaneously does not
+check whether that question is still open and calls handleCreatureEnteredBattlefield straight away, which reaches
+EtbTriggerService.processCreatureETBEffects and collects the enters triggers. When the player answers,
+MayPayLifeOrEntersTappedHandler.handle calls processLandETBEffects, which collects them all again. A land that is played
+is not affected, because SpellCastingService.playLand skips its own call while an answer is awaited. For a search that
+puts the land onto the battlefield untapped, landfall abilities still trigger twice, although Amulet of Vigor sees the
+land tapped only on the second pass.
+
+The likely fix is to ask the question before the land is placed, as MayHaveItEnterTappedEffect does through
+PreEntryChoiceSupport, so that the entry is processed once with its final state. Otherwise the search path must leave
+the enters processing of a land with an open payment question to the answer handler. RevealSubtypeOrEntersTappedHandler
+also calls processLandETBEffects after its answer and should be checked for the same problem.
+
+The failing test is AmuletOfVigorTest, "Triggers only once for a pay-life land that a search puts onto the battlefield
+tapped (CR 603.2c)". It has not been run; the defect was confirmed by reading the code.
