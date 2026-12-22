@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EerieUltimatum;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgnaQela.class, Forest.class, Island.class})
+@CardUsed({AgnaQela.class, Forest.class, Island.class, EerieUltimatum.class})
 class AgnaQelaTest extends BaseCardTest {
 
     @Test
@@ -102,6 +103,21 @@ class AgnaQelaTest extends BaseCardTest {
 
         playAgnaQela(player1);
 
+        assertThat(findPermanent(player1, "Agna Qel'a").isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({AgnaQela.class, Island.class, EerieUltimatum.class})
+    @DisplayName("A basic land entering at the same time does not let this land enter untapped")
+    void simultaneouslyEnteringBasicLandDoesNotSatisfyCheck() {
+        harness.setGraveyard(player1, List.of(new Island(), new AgnaQela()));
+        harness.castFromHand(player1, new EerieUltimatum(), "{W}{W}{B}{B}{B}{G}{G}");
+        harness.passBothPriorities();
+
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Island").isTapped()).isFalse();
         assertThat(findPermanent(player1, "Agna Qel'a").isTapped()).isTrue();
     }
 
