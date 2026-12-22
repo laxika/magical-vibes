@@ -64,6 +64,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With both modes chosen, each mode affects only its own target")
     void bothModesAffectOnlyTheirRespectiveTargets() {
         Permanent weakened = harness.addToBattlefieldAndReturn(player2, new IguanaParrot());
         Permanent strengthened = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
@@ -79,6 +80,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature with 1 toughness survives when both modes target it")
     void bothModesSaveACreatureWithOneToughness() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new KnowledgeSeeker());
 
@@ -91,6 +93,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first mode alone kills a creature with 1 toughness")
     void firstModeKillsACreatureWithOneToughness() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new KnowledgeSeeker());
 
@@ -101,6 +104,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The -1/-1 wears off at end of turn but the +1/+1 counter stays")
     void temporaryPenaltyExpiresButCounterRemains() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new IguanaParrot());
         cast(new int[]{0, 1}, List.of(creature.getId(), creature.getId()));
@@ -115,6 +119,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter mode can't target a noncreature permanent")
     void counterModeRejectsANoncreaturePermanent() {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new KyoshiBattleFan());
         prepareSpell();
@@ -125,6 +130,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The -1/-1 mode can't target a noncreature permanent")
     void firstModeRejectsANoncreaturePermanent() {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new KyoshiBattleFan());
         prepareSpell();
@@ -135,6 +141,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter is still put on its target when the -1/-1 target has left the battlefield")
     void counterStillResolvesWhenTheOtherTargetLeaves() {
         Permanent weakened = harness.addToBattlefieldAndReturn(player2, new IguanaParrot());
         Permanent strengthened = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
@@ -152,6 +159,7 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The -1/-1 still applies when the counter target has left the battlefield")
     void penaltyStillResolvesWhenTheCounterTargetLeaves() {
         Permanent weakened = harness.addToBattlefieldAndReturn(player2, new IguanaParrot());
         Permanent strengthened = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
@@ -166,6 +174,27 @@ class AzulaAlwaysLiesTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, weakened)).isEqualTo(-1);
         assertThat(weakened.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.assertInGraveyard(player1, "Azula Always Lies");
+    }
+
+    @Test
+    @DisplayName("The -1/-1 mode rejects a player target")
+    void firstModeRejectsAPlayer() {
+        prepareSpell();
+
+        assertThatThrownBy(() -> harness.castModalInstantWithModes(
+                player1, 0, 1, 2, new int[]{0}, List.of(player2.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Choosing both modes requires a target for each mode")
+    void bothModesRequireTwoTargets() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new IguanaParrot());
+        prepareSpell();
+
+        assertThatThrownBy(() -> harness.castModalInstantWithModes(
+                player1, 0, 1, 2, new int[]{0, 1}, List.of(creature.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     private void prepareSpell() {
