@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Fog;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HermeticStudy;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TirelessTracker;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AvengingDruid.class, Shock.class, Forest.class, Island.class, GrizzlyBears.class,
-        TirelessTracker.class, HermeticStudy.class})
+        TirelessTracker.class, HermeticStudy.class, Fog.class})
 class AvengingDruidTest extends BaseCardTest {
 
     @Test
@@ -137,6 +139,55 @@ class AvengingDruidTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
+
+    @Test
+    @DisplayName("Putting the revealed land onto the battlefield does not count as playing a land")
+    void revealedLandIsNotPlayed() {
+        attackAndResolveTrigger(List.of(new Forest()));
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Forest");
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Prevented combat damage does not trigger the reveal ability")
+    void preventedDamageDoesNotTrigger() {
+        addCreatureReady(player1, new AvengingDruid());
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(forest));
+        harness.setHand(player1, List.of(new Fog()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0);
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 20);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
+
+    @Test
+    @DisplayName("Combat damage dealt only to a blocking creature does not trigger the reveal ability")
+    void damageToBlockerDoesNotTrigger() {
+        Permanent druid = addCreatureReady(player1, new AvengingDruid());
+        druid.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(0);
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(forest));
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(blocker.getMarkedDamage()).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
     }
 
