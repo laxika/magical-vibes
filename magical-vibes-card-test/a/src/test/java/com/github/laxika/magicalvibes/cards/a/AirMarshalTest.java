@@ -61,6 +61,29 @@ class AirMarshalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability does nothing if the target stops being a Soldier before it resolves")
+    @CardUsed({ArtificialEvolution.class})
+    void doesNotResolveWhenTargetStopsBeingSoldier() {
+        addReadyAirMarshal(player1);
+        Permanent soldier = addReadySoldier(player1);
+        harness.setHand(player1, List.of(new ArtificialEvolution()));
+        addAbilityMana();
+        harness.activateAbility(player1, 0, null, soldier.getId());
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, soldier.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "SOLDIER");
+        harness.handleListChoice(player1, "ELF");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.hasKeyword(gd, soldier, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Can target itself while tapped and summoning sick")
     void canTargetItselfWhileTappedAndSummoningSick() {
         Permanent marshal = harness.addToBattlefieldAndReturn(player1, new AirMarshal());
         marshal.setSummoningSick(true);
@@ -75,6 +98,7 @@ class AirMarshalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target a Soldier an opponent controls")
     void canTargetOpponentsSoldier() {
         addReadyAirMarshal(player1);
         Permanent soldier = addReadySoldier(player2);
@@ -87,6 +111,7 @@ class AirMarshalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate the ability with only two mana")
     void cannotActivateWithOnlyTwoMana() {
         Permanent marshal = addReadyAirMarshal(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -98,6 +123,7 @@ class AirMarshalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability still resolves after Air Marshal leaves the battlefield")
     void abilityResolvesAfterSourceLeavesBattlefield() {
         Permanent marshal = addReadyAirMarshal(player1);
         Permanent soldier = addReadySoldier(player1);
@@ -111,6 +137,7 @@ class AirMarshalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target a noncreature permanent that is a Soldier")
     @CardUsed({AltarOfTheGoyf.class, ArtificialEvolution.class})
     void canTargetNoncreatureSoldierPermanent() {
         addReadyAirMarshal(player1);
