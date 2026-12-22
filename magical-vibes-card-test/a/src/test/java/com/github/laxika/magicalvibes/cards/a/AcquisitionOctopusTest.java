@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AcquisitionOctopus.class, ArmguardFamiliar.class})
+@CardUsed({AcquisitionOctopus.class, ArmguardFamiliar.class, MarchOfTheMachines.class})
 class AcquisitionOctopusTest extends BaseCardTest {
 
     @Test
@@ -189,6 +192,61 @@ class AcquisitionOctopusTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Armguard Familiar");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
+    }
+
+    @Test
+    @DisplayName("Reconfigure can't target Acquisition Octopus itself")
+    void reconfigureCannotTargetItself() {
+        Permanent octopus = addCreatureReady(player1, new AcquisitionOctopus());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, octopus.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(octopus.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("The unattach ability can't be activated while Acquisition Octopus is unattached")
+    void unattachRequiresTheOctopusToBeAttached() {
+        addCreatureReady(player1, new AcquisitionOctopus());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Attached Acquisition Octopus loses its creature type but remains an Equipment")
+    void attachedOctopusLosesItsCreatureSubtype() {
+        Permanent octopus = addCreatureReady(player1, new AcquisitionOctopus());
+        Permanent creature = addCreatureReady(player1, new ArmguardFamiliar());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(octopus.getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gqs.hasEffectiveSubtype(gd, octopus, CardSubtype.OCTOPUS)).isFalse();
+        assertThat(gqs.hasEffectiveSubtype(gd, octopus, CardSubtype.EQUIPMENT)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Acquisition Octopus becomes unattached when another effect makes it a creature while attached")
+    @CardUsed({AcquisitionOctopus.class, ArmguardFamiliar.class, MarchOfTheMachines.class})
+    void animatedAttachedOctopusBecomesUnattached() {
+        Permanent octopus = addCreatureReady(player1, new AcquisitionOctopus());
+        Permanent creature = addCreatureReady(player1, new ArmguardFamiliar());
+        octopus.setAttachedTo(creature.getId());
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+
+        assertThat(gqs.isCreature(gd, octopus)).isTrue();
+
+        harness.runStateBasedActions();
+
+        harness.assertOnBattlefield(player1, "Acquisition Octopus");
+        assertThat(octopus.getAttachedTo()).isNull();
     }
 
     @Test
