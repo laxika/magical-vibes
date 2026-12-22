@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.e.EkunduCyclops;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.PowerstoneShard;
@@ -19,10 +22,12 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BairdStewardOfArgive.class, BalothGorger.class, Forest.class, Plains.class,
-        LlanowarScout.class, PowerstoneShard.class, HelmOfTheHost.class, TeferiHeroOfDominaria.class})
+        LlanowarScout.class, PowerstoneShard.class, HelmOfTheHost.class, TeferiHeroOfDominaria.class,
+        BloodrockCyclops.class, EkunduCyclops.class, InvasionOfZendikar.class})
 class BairdStewardOfArgiveTest extends BaseCardTest {
 
     @Test
@@ -413,6 +418,82 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         assertThat(baird.isTapped()).isFalse();
         assertThat(gorger.isAttacking()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed(BloodrockCyclops.class)
+    @DisplayName("A creature that attacks if able may stay home even when its controller could pay for Baird")
+    void attacksIfAbleCreatureNeedNotPay() {
+        harness.addToBattlefield(player1, new BairdStewardOfArgive());
+        Permanent cyclops = addCreatureReady(player2, new BloodrockCyclops());
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        assertThatCode(() -> declareAttackers(player2, List.of())).doesNotThrowAnyException();
+
+        assertThat(cyclops.isAttacking()).isFalse();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @CardUsed(InvasionOfZendikar.class)
+    @DisplayName("Attacking a battle protected by Baird's controller requires no payment")
+    void battleAttackIsNotTaxed() {
+        harness.addToBattlefield(player1, new BairdStewardOfArgive());
+        addCreatureReady(player2, new BalothGorger());
+        Permanent battle = addBattleProtectedByPlayer1();
+        beginPlayer2AttackerDeclaration();
+
+        gs.declareAttackers(gd, player2, List.of(0), Map.of(0, battle.getId()));
+
+        assertThat(findPermanent(player2, "Baloth Gorger").isAttacking()).isTrue();
+    }
+
+    @Test
+    @CardUsed({BloodrockCyclops.class, InvasionOfZendikar.class})
+    @DisplayName("A creature that attacks if able must attack when it can attack a battle without paying for Baird")
+    void attacksIfAbleCreatureMustAttackUntaxedBattle() {
+        harness.addToBattlefield(player1, new BairdStewardOfArgive());
+        Permanent cyclops = addCreatureReady(player2, new BloodrockCyclops());
+        Permanent battle = addBattleProtectedByPlayer1();
+        beginPlayer2AttackerDeclaration();
+
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must attack");
+
+        gs.declareAttackers(gd, player2, List.of(0), Map.of(0, battle.getId()));
+
+        assertThat(cyclops.isAttacking()).isTrue();
+    }
+
+    @Test
+    @CardUsed({EkunduCyclops.class, InvasionOfZendikar.class})
+    @DisplayName("Ekundu Cyclops must join an attack when it can attack a battle without paying for Baird")
+    void attackTogetherRequirementAppliesToUntaxedBattle() {
+        harness.addToBattlefield(player1, new BairdStewardOfArgive());
+        addCreatureReady(player2, new BalothGorger());
+        addCreatureReady(player2, new EkunduCyclops());
+        addBattleProtectedByPlayer1();
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        beginPlayer2AttackerDeclaration();
+
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), Map.of(0, player1.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must also attack");
+    }
+
+    private Permanent addBattleProtectedByPlayer1() {
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
+        battle.setProtectorPlayerId(player1.getId());
+        battle.setCounterCount(CounterType.DEFENSE, 3);
+        return battle;
+    }
+
+    private void beginPlayer2AttackerDeclaration() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
     }
 
 }
