@@ -13851,3 +13851,36 @@ GrantKeywordSelfEffectHandler already evaluates the subject against the source, 
 
 The failing test is AssembleTheEntmootTest, "An animated Assemble the Entmoot has reach itself". It was not run during
 the review; the defect was confirmed by reading the code.
+
+---
+
+## 510. When several permanents each let a player cast the same card from the top of their library, the engine picks which once-per-turn permission is spent
+
+**Found:** 2026-12-22, card review of MKM 3 (Assemble the Players).
+
+Assemble the Players (MKM 3) lets its controller cast one creature spell with power 2 or less from the top of their
+library each turn. The Fourth Doctor (WHO 2) lets its controller play one historic land or cast one historic spell from
+there each turn. A ruling on Assemble the Players (2024-02-02) says that if you control several of them, each one has a
+different casting permission that may be used once each turn. The permissions of different permanents are separate in
+the same way, and the player decides which one a cast uses. With both permanents on the battlefield, a player can cast
+Memnite through Assemble the Players and then Thinking Cap, a noncreature artifact, through The Fourth Doctor.
+
+The engine doesn't offer that choice. CastingPermissionService.findTopLibraryCastPermissionInternal returns a single
+permission in a fixed order: the shared land-and-cast permission of PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect
+first, then an unlimited permission, then the first unused once-per-turn AllowCastFromTopOfLibraryEffect in battlefield
+order. SpellCastingService.stampLibraryTopCast then marks that permission used. Casting Memnite therefore always spends
+The Fourth Doctor's permission, whichever permanent entered first, and Thinking Cap can no longer be cast from the
+library that turn even though Assemble the Players' permission is unused. The shared permission is even spent when an
+unlimited one covers the spell. Two once-per-turn AllowCastFromTopOfLibraryEffect permissions with overlapping filters,
+such as those of Cemetery Illuminator and Assemble the Players, have the same problem when the broader one entered
+first.
+
+The likely fix is to list one library-top permission for each granting source, with the source permanent's id as part of
+its identity, to let the cast request name one, and to have checkLibraryTopCast use and mark the named one. The library
+view and the client would then show the permissions separately. When the cast names none, an unlimited permission should
+at least be used before the shared once-per-turn one. Entries 381 and 478 describe the same kind of missing choice for
+graveyard permissions and once-each-turn free casts, but those come from different lookups.
+
+The failing test is AssembleThePlayersTest, "A creature cast through Assemble the Players leaves The Fourth Doctor's own
+permission available for another spell". If the fix makes the player name the permission when several apply, the test's
+first cast must name Assemble the Players. It has not been run yet; the defect was found by reading the code.
