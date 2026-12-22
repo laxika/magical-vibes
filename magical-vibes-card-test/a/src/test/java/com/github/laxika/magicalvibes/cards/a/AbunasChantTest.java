@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.o.OupheVandals;
+import com.github.laxika.magicalvibes.cards.l.LoxodonStalwart;
 import com.github.laxika.magicalvibes.cards.m.MagmaJet;
+import com.github.laxika.magicalvibes.cards.o.OupheVandals;
+import com.github.laxika.magicalvibes.cards.s.SparkElemental;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -11,11 +13,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbunasChant.class, OupheVandals.class, MagmaJet.class})
+@CardUsed({AbunasChant.class, OupheVandals.class, MagmaJet.class, LoxodonStalwart.class, SparkElemental.class})
 class AbunasChantTest extends BaseCardTest {
 
     @Test
@@ -132,6 +135,48 @@ class AbunasChantTest extends BaseCardTest {
 
         harness.assertLife(player1, 10);
         harness.assertInGraveyard(player1, "Abuna's Chant");
+    }
+
+    @Test
+    @DisplayName("The shield prevents combat damage and keeps what it did not use")
+    void shieldPreventsCombatDamage() {
+        Permanent attacker = addCreatureReady(player1, new OupheVandals());
+        Permanent blocker = addCreatureReady(player2, new LoxodonStalwart());
+        cast(new int[]{1}, List.of(attacker.getId()), false);
+        attacker.setAttacking(true);
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(0);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
+        harness.resolveCombatDamage();
+
+        assertThat(attacker.getMarkedDamage()).isZero();
+        assertThat(gd.permanentDamagePreventionShield(attacker.getId())).isEqualTo(2);
+        assertThat(blocker.getMarkedDamage()).isEqualTo(2);
+        harness.assertOnBattlefield(player1, "Ouphe Vandals");
+    }
+
+    @Test
+    @DisplayName("The shielded creature's controller chooses which of two blockers' simultaneous damage is prevented")
+    void controllerChoosesWhichSimultaneousDamageIsPrevented() {
+        Permanent attacker = addCreatureReady(player1, new LoxodonStalwart());
+        Permanent firstBlocker = addCreatureReady(player2, new LoxodonStalwart());
+        Permanent secondBlocker = addCreatureReady(player2, new SparkElemental());
+        cast(new int[]{1}, List.of(attacker.getId()), false);
+        attacker.setAttacking(true);
+        firstBlocker.setBlocking(true);
+        firstBlocker.addBlockingTarget(0);
+        secondBlocker.setBlocking(true);
+        secondBlocker.addBlockingTarget(0);
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0,
+                Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 1));
+
+        // The blockers deal 6 damage at once and the shield prevents 5 of it, so player1 has to choose (CR 615.7).
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(attacker.getMarkedDamage()).isZero();
     }
 
     private void cast(int[] modes, List<java.util.UUID> targetIds, boolean entwined) {
