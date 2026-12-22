@@ -2290,3 +2290,31 @@ credited twice.
 
 The failing test is in AdvancedReconstructionTest: "Level 3's reduction counts when a spree spell cast from exile step
 by step offers its modes".
+
+---
+
+## 93. A permanent that becomes a copy of a preparation card loses its prepare spell and can't become prepared
+
+**Found:** 2026-12-22, card review of SOS 72 (Adventurous Eater // Have a Bite).
+
+Adventurous Eater says "This creature enters prepared." The existence and values of a prepare spell's alternative
+characteristics are part of the object's copiable values (CR 723.2b), and when an object enters as a copy, copied
+abilities that replace the enters-the-battlefield event take effect (CR 707.5). A Clone that enters as a copy of
+Adventurous Eater must therefore enter prepared, with a copy of Have a Bite in exile that its controller may cast. The
+official ruling of 2026-03-20 also says that a permanent that becomes a copy of a prepared creature has the alternative
+characteristics, so another effect can prepare it later.
+
+Instead the Clone enters unprepared and nothing is exiled. PermanentCopierService.applyCloneCopy builds a new Card and
+copies the name, types, abilities and other values of the copied card, but never its back face card, which is where the
+engine keeps the prepare spell. The copied BecomePreparedEffect is still applied as the Clone enters, but
+PreparedSupport.hasPrepareSpell returns false because getBackFaceCard() is null, so PreparedSupport.preparePermanent
+does nothing. For the same reason, later effects such as Skycoach Waypoint can't prepare the copy. Every preparation
+card is affected, as is every copy effect that goes through applyCloneCopy. Token copies are not affected, because
+TokenCopySupport.buildTokenCopyCard keeps an instant or sorcery back face.
+
+The likely fix is for applyCloneCopy to keep the copied card's back face when it is a prepare spell, unchanged by any
+copy exceptions (CR 723.3c). The back faces of transforming and modal double-faced cards should not be carried over by
+that change, so the check has to recognise a prepare spell specifically.
+
+The failing test is AdventurousEaterHaveABiteTest, "A Clone entering as a copy of Adventurous Eater enters prepared and
+may cast Have a Bite". It has not been run; the failure is expected from reading the code.
