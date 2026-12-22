@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.f.FarmerCotton;
+import com.github.laxika.magicalvibes.cards.t.ToughCookie;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BanquetGuests.class, FarmerCotton.class})
+@CardUsed({BanquetGuests.class, Cloudshift.class, FarmerCotton.class, ToughCookie.class})
 class BanquetGuestsTest extends BaseCardTest {
 
     @Test
@@ -143,6 +145,66 @@ class BanquetGuestsTest extends BaseCardTest {
 
         assertThat(PermanentGrants.keywordsOf(gd, guests)).doesNotContain(Keyword.INDESTRUCTIBLE);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Affinity never reduces the colored part of the cost")
+    void affinityDoesNotReduceColoredMana() {
+        createFoods();
+        harness.setHand(player1, List.of(new BanquetGuests()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0, 1))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInHand(player1, "Banquet Guests");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({BanquetGuests.class, ToughCookie.class})
+    @DisplayName("A nontoken Food creature counts for affinity and can be sacrificed by a tapped Banquet Guests")
+    void nontokenFoodCreatureCountsAndCanBeSacrificed() {
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new ToughCookie());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new ToughCookie());
+        harness.setHand(player1, List.of(new BanquetGuests()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castCreature(player1, 0, 2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        resolveAllTriggers();
+
+        Permanent guests = findPermanent(player1, "Banquet Guests");
+        guests.tap();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(guests), null, null);
+        harness.handlePermanentChosen(player1, sacrificed.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Tough Cookie");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept, guests).doesNotContain(sacrificed);
+        assertThat(PermanentGrants.keywordsOf(gd, guests)).contains(Keyword.INDESTRUCTIBLE);
+    }
+
+    @Test
+    @CardUsed({BanquetGuests.class, Cloudshift.class})
+    @DisplayName("Returning from exile without being cast uses X zero, so it enters with no counters and dies")
+    void flickeredGuestsEnterWithoutCounters() {
+        harness.setHand(player1, List.of(new BanquetGuests(), new Cloudshift()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castCreature(player1, 0, 2);
+        resolveAllTriggers();
+        Permanent guests = findPermanent(player1, "Banquet Guests");
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, guests.getId());
+
+        harness.assertNotOnBattlefield(player1, "Banquet Guests");
+        harness.assertInGraveyard(player1, "Banquet Guests");
     }
 
     private void createFoods() {
