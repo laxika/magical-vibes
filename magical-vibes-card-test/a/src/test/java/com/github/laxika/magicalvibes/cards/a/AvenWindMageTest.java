@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Ponder;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvenWindMage.class, Shock.class, Ponder.class, GrizzlyBears.class})
+@CardUsed({AvenWindMage.class, Shock.class, Ponder.class, GrizzlyBears.class, Cancel.class})
 class AvenWindMageTest extends BaseCardTest {
 
     private Permanent addMage() {
@@ -108,6 +109,53 @@ class AvenWindMageTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, mage)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, mage)).isZero();
+    }
+
+    @Test
+    @DisplayName("The ability still resolves when the spell that triggered it is countered")
+    void counteredSpellStillPumps() {
+        Permanent mage = addMage();
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, shock.getId());
+        harness.assertInGraveyard(player1, "Shock");
+        assertThat(PermanentGrants.powerBoostOf(gd, mage)).isZero();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 20);
+        assertThat(PermanentGrants.powerBoostOf(gd, mage)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, mage)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The ability does nothing when the mage dies in response, and the spell still resolves")
+    void mageDiesInResponse() {
+        Permanent mage = addMage();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, mage.getId());
+        harness.assertInGraveyard(player1, "Aven Wind Mage");
+
+        harness.passBothPriorities();
+        harness.assertLife(player2, 20);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 18);
+        harness.assertNotOnBattlefield(player1, "Aven Wind Mage");
     }
 
     @Test
