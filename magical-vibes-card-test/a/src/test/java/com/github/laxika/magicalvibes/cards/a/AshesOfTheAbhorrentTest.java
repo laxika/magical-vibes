@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MagmaPhoenix;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
+import com.github.laxika.magicalvibes.cards.r.RamunapExcavator;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.t.TorrentialGearhulk;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -199,6 +203,67 @@ class AshesOfTheAbhorrentTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Think Twice");
+    }
+
+    @Test
+    @CardUsed({Forest.class, RamunapExcavator.class})
+    @DisplayName("Ashes does not stop a player from playing a land from their graveyard")
+    void landsMayStillBePlayedFromGraveyard() {
+        harness.addToBattlefield(player1, new AshesOfTheAbhorrent());
+        harness.addToBattlefield(player1, new RamunapExcavator());
+        harness.setGraveyard(player1, List.of(new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.playGraveyardLand(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Forest");
+        harness.assertNotInGraveyard(player1, "Forest");
+    }
+
+    @Test
+    @CardUsed(PlanarCleansing.class)
+    @DisplayName("Controller gains 1 life for each creature that dies at the same time as Ashes is destroyed")
+    void gainsLifeForCreaturesDyingTogetherWithAshes() {
+        harness.addToBattlefield(player1, new AshesOfTheAbhorrent());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new PlanarCleansing()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.assertInGraveyard(player1, "Ashes of the Abhorrent");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed(TorrentialGearhulk.class)
+    @DisplayName("Prevents casting a spell from a graveyard while another ability resolves")
+    void preventsGraveyardCastDuringResolution() {
+        Shock shock = new Shock();
+        harness.addToBattlefield(player2, new AshesOfTheAbhorrent());
+        harness.setGraveyard(player1, List.of(shock));
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Shock");
     }
 
     private void setupPlayer2Active() {
