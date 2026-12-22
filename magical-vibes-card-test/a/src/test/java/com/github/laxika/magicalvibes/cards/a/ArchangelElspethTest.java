@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EtchedFamiliar;
+import com.github.laxika.magicalvibes.cards.f.FlywheelRacer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfBelenon;
 import com.github.laxika.magicalvibes.cards.o.OmenHawker;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RealmbreakersGrasp;
@@ -26,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArchangelElspeth.class, GrizzlyBears.class, HillGiant.class, Plains.class, Shock.class,
-        OmenHawker.class, RealmbreakersGrasp.class, SoulWarden.class})
+        OmenHawker.class, RealmbreakersGrasp.class, SoulWarden.class, FlywheelRacer.class,
+        EtchedFamiliar.class, AstralCornucopia.class, InvasionOfBelenon.class})
 class ArchangelElspethTest extends BaseCardTest {
 
     @Test
@@ -202,6 +206,84 @@ class ArchangelElspethTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(own.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(opposing.getId()));
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opposing);
+    }
+
+    @Test
+    @DisplayName("-2 on a crewed Vehicle stops making it an Angel once it is no longer a creature (CR 205.3d)")
+    void minusTwoAngelTypeEndsWhileVehicleIsNotACreature() {
+        Permanent racer = enhanceCrewedRacer();
+
+        assertThat(gqs.isCreature(gd, racer)).isFalse();
+        assertThat(racer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, racer, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, racer, CardSubtype.VEHICLE)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, racer, CardSubtype.ANGEL)).isFalse();
+    }
+
+    @Test
+    @DisplayName("-2 on a crewed Vehicle makes it an Angel again when it is crewed on a later turn")
+    void minusTwoAngelTypeReturnsWhenVehicleIsCrewedAgain() {
+        Permanent racer = enhanceCrewedRacer();
+        addCreatureReady(player1, new EtchedFamiliar());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.activateAbility(player1, indexOf(racer), 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, racer)).isTrue();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, racer)).contains(CardSubtype.ANGEL);
+        assertThat(gqs.hasKeyword(gd, racer, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("-6 treats X as 0 for a card with {X} in its mana cost")
+    void minusSixReturnsCardWithXInManaCost() {
+        Permanent elspeth = addReadyElspeth(6);
+        harness.setGraveyard(player1, List.of(new AstralCornucopia()));
+
+        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Astral Cornucopia");
+        harness.assertNotInGraveyard(player1, "Astral Cornucopia");
+    }
+
+    @Test
+    @DisplayName("-6 returns a battle with its defense counters and its enters ability triggers")
+    void minusSixReturnsBattle() {
+        Permanent elspeth = addReadyElspeth(6);
+        Card battle = new InvasionOfBelenon();
+        harness.setGraveyard(player1, List.of(battle));
+
+        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anySatisfy(permanent -> {
+                    assertThat(permanent.getCard().getId()).isEqualTo(battle.getId());
+                    assertThat(permanent.getCounterCount(CounterType.DEFENSE)).isEqualTo(5);
+                });
+        harness.assertOnBattlefield(player1, "Knight");
+    }
+
+    /** Crews a Flywheel Racer, uses Elspeth's -2 on it and lets the crew animation end with the turn. */
+    private Permanent enhanceCrewedRacer() {
+        Permanent elspeth = addReadyElspeth(4);
+        Permanent racer = addCreatureReady(player1, new FlywheelRacer());
+        addCreatureReady(player1, new EtchedFamiliar());
+        harness.activateAbility(player1, indexOf(racer), 1, null, null);
+        harness.passBothPriorities();
+        harness.activateAbility(player1, indexOf(elspeth), 1, null, racer.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, racer)).contains(CardSubtype.ANGEL);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        return racer;
     }
 
     private Permanent addReadyElspeth(int loyalty) {
