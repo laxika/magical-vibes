@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AxavarFateThief.class, Forest.class, GrizzlyBears.class})
 class AxavarFateThiefTest extends BaseCardTest {
@@ -161,7 +162,82 @@ class AxavarFateThiefTest extends BaseCardTest {
         castForWarpCost(ManaColor.RED);
     }
 
-    private void castForWarpCost(ManaColor color) {
+    @Test
+    @DisplayName("A warped Axavar heists and is exiled at the end step, then can be cast for its mana cost on a later turn")
+    void warpedAxavarHeistsThenIsExiledAndCanBeCastLater() {
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        Card axavar = castForWarpCost(ManaColor.BLACK);
+
+        // Axavar's trigger and warp's delayed exile share the stack, in either order.
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class) == null) {
+            harness.passBothPriorities();
+        }
+        PendingInteraction.HeistCardChoice search = gd.interaction.activeInteraction(
+                PendingInteraction.HeistCardChoice.class);
+        assertThat(search).isNotNull();
+        Card stolen = search.cards().getFirst();
+        harness.handleMultipleCardsChosen(player1, List.of(stolen.getId()));
+        if (!gd.stack.isEmpty()) {
+            harness.passBothPriorities();
+        }
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(axavar);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(stolen);
+        harness.assertNotOnBattlefield(player1, "Axavar, Fate Thief");
+
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castFromExile(player1, axavar.getId());
+        harness.passBothPriorities();
+        enterEndStep();
+
+        harness.assertOnBattlefield(player1, "Axavar, Fate Thief");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The heisted card can still be cast after Axavar leaves the battlefield")
+    void heistedCardCanBeCastAfterAxavarLeaves() {
+        Permanent axavar = harness.addToBattlefieldAndReturn(player1, new AxavarFateThief());
+        enableVoid();
+        Card stolen = new GrizzlyBears();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player2, List.of(stolen));
+        enterEndStep();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(stolen.getId()));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, axavar));
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castFromExile(player1, stolen.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Axavar, Fate Thief");
+    }
+
+    @Test
+    @DisplayName("The trigger can't target Axavar's controller")
+    void cannotTargetItsController() {
+        harness.addToBattlefield(player1, new AxavarFateThief());
+        enableVoid();
+        enterEndStep();
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, player1.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private Card castForWarpCost(ManaColor color) {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -179,6 +255,7 @@ class AxavarFateThiefTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(axavar.getId())
                 && player2.getId().equals(entry.getTargetId()));
+        return axavar;
     }
 
     private void enableVoid() {
