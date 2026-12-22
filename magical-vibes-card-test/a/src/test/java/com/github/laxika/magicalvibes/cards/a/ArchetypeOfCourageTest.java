@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.k.KwendePrideOfFemeref;
 import com.github.laxika.magicalvibes.cards.y.YouthfulKnight;
 import com.github.laxika.magicalvibes.cards.z.ZhalfirinKnight;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchetypeOfCourage.class, YouthfulKnight.class, ZhalfirinKnight.class})
+@CardUsed({ArchetypeOfCourage.class, KwendePrideOfFemeref.class, YouthfulKnight.class,ZhalfirinKnight.class})
 class ArchetypeOfCourageTest extends BaseCardTest {
 
     @Test
@@ -100,5 +101,22 @@ class ArchetypeOfCourageTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(archetype);
 
         assertThat(gqs.hasKeyword(gd, opposingKnight, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A later static first-strike grant that can't apply doesn't let Kwende give double strike")
+    void suppressedStaticGrantDoesNotCountAsFirstStrikeForKwende() {
+        Permanent archetype = addCreatureReady(player1, new ArchetypeOfCourage());
+        addCreatureReady(player2, new ArchetypeOfCourage());
+        Permanent opposingKnight = addCreatureReady(player2, new ZhalfirinKnight());
+        addCreatureReady(player2, new KwendePrideOfFemeref());
+
+        assertThat(gqs.hasKeyword(gd, opposingKnight, Keyword.FIRST_STRIKE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, opposingKnight, Keyword.DOUBLE_STRIKE)).isFalse();
+
+        gd.playerBattlefields.get(player1.getId()).remove(archetype);
+
+        assertThat(gqs.hasKeyword(gd, opposingKnight, Keyword.FIRST_STRIKE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, opposingKnight, Keyword.DOUBLE_STRIKE)).isTrue();
     }
 }
