@@ -369,6 +369,40 @@ class BallistaSquadTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
+
+    @Test
+    @DisplayName("A blocking Ballista Squad can target itself")
+    void blockingSquadCanTargetItself() {
+        Permanent squad = addBallistaReadyToCombat(player1);
+        squad.setBlocking(true);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+
+        harness.activateAbility(player1, 0, 1, squad.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(squad.isTapped()).isTrue();
+        assertThat(squad.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Cannot target a creature outside combat while another creature is attacking")
+    void cannotTargetBystanderDuringCombat() {
+        Permanent squad = addBallistaReadyToCombat(player1);
+        addAttackingCreature(player2);
+        Permanent bystander = addCreatureReady(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, bystander.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("attacking or blocking");
+        assertThat(squad.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
     private Permanent addBallistaReadyToCombat(Player player) {
         return addCreatureReady(player, new BallistaSquad());
     }
