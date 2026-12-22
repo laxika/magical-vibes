@@ -115,4 +115,17 @@ class AtarkaWorldRenderTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, nonDragon, Keyword.DOUBLE_STRIKE)).isFalse();
     }
 
+    @Test
+    @DisplayName("Atarka attacking unblocked deals its damage in both combat damage steps")
+    void attackingAtarkaDealsDamageTwice() {
+        addCreatureReady(player1, new AtarkaWorldRender());
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        resolveCombat();
+
+        harness.assertLife(player2, 8);
+    }
+
 }
