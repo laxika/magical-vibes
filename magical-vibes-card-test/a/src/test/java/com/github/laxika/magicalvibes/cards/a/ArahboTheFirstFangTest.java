@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BearCub;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
+import com.github.laxika.magicalvibes.cards.r.RiseOfTheDarkRealms;
 import com.github.laxika.magicalvibes.cards.r.RiteOfReplication;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArahboTheFirstFang.class, SavannahLions.class, BearCub.class, RiteOfReplication.class})
+@CardUsed({ArahboTheFirstFang.class, SavannahLions.class, BearCub.class, FirdochCore.class,
+        RiseOfTheDarkRealms.class, RiteOfReplication.class})
 class ArahboTheFirstFangTest extends BaseCardTest {
 
     @Test
@@ -84,6 +87,32 @@ class ArahboTheFirstFangTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Cat")).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @DisplayName("Arahbo entering at the same time as nontoken Cats triggers for itself and for each of them")
+    void simultaneousEntryTriggersForEachCat() {
+        harness.setGraveyard(player1, List.of(new SavannahLions(), new ArahboTheFirstFang(),
+                new SavannahLions(), new BearCub()));
+        harness.castFromHand(player1, new RiseOfTheDarkRealms(), "{7}{B}{B}");
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Savannah Lions")).isEqualTo(2);
+        harness.assertOnBattlefield(player1, "Arahbo, the First Fang");
+        harness.assertOnBattlefield(player1, "Bear Cub");
+        assertThat(countPermanents(player1, "Cat")).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A noncreature nontoken Cat entering under your control creates a Cat token")
+    void noncreatureCatEntryCreatesCatToken() {
+        harness.addToBattlefield(player1, new ArahboTheFirstFang());
+        harness.castFromHand(player1, new FirdochCore(), "{3}");
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Firdoch Core"))).isFalse();
+        assertThat(countPermanents(player1, "Cat")).isEqualTo(1);
+    }
+
     @Test
     @DisplayName("The generated Cat receives Arahbo's boost")
     void generatedCatReceivesBoost() {
