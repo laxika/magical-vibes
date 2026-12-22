@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArcRunner.class, Unsummon.class})
+@CardUsed({ArcRunner.class, Unsummon.class, ActOfTreason.class, RayOfCommand.class})
 class ArcRunnerTest extends BaseCardTest {
 
     
@@ -131,6 +132,55 @@ class ArcRunnerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getId).containsExactly(other.getId());
         harness.assertNotInGraveyard(player1, "Arc Runner");
+    }
+
+    @Test
+    @CardUsed(ActOfTreason.class)
+    @DisplayName("A player who gained control sacrifices it at the end step and it goes to its owner's graveyard")
+    void newControllerSacrificesItToOwnersGraveyard() {
+        Permanent arcRunner = harness.addToBattlefieldAndReturn(player2, new ArcRunner());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, arcRunner.getId());
+        harness.assertOnBattlefield(player1, "Arc Runner");
+
+        harness.passUntil(TurnStep.END_STEP);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Arc Runner");
+        harness.assertNotOnBattlefield(player2, "Arc Runner");
+        harness.assertInGraveyard(player2, "Arc Runner");
+        harness.assertNotInGraveyard(player1, "Arc Runner");
+    }
+
+    @Test
+    @CardUsed(RayOfCommand.class)
+    @DisplayName("Is not sacrificed when another player gains control of it in response to the trigger")
+    void controlChangeInResponsePreventsSacrifice() {
+        Permanent arcRunner = harness.addToBattlefieldAndReturn(player2, new ArcRunner());
+        harness.setHand(player1, List.of(new RayOfCommand()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
+
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, arcRunner.getId());
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(arcRunner);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(arcRunner);
+        harness.assertNotInGraveyard(player2, "Arc Runner");
     }
 
     @Test
