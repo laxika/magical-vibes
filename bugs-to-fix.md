@@ -14291,3 +14291,26 @@ rather than revealed, that is, for faceDownPile as well as bothPilesFaceDown.
 
 The failing test is AtrisOracleOfHalfTruthsTest, "Only the targeted opponent is logged as looking at the top three
 cards".
+
+---
+
+## 526. Attended Healer's activated ability can't target a noncreature Cleric
+
+**Found:** 2026-12-22, card review of ZNR 6 (Attended Healer).
+
+Attended Healer (ZNR 6) says "{2}{W}: Another target Cleric gains lifelink until end of turn." It doesn't say "Cleric
+creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype on
+the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred
+Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a
+creature. If it is animated later that turn, it should still have lifelink.
+
+The AttendedHealer constructor declares the target with a PermanentAllOfPredicate that includes
+PermanentIsCreaturePredicate beside the Cleric subtype and the "not the source" check. A Cleric that isn't a creature
+fails that predicate, so the ability can't be activated targeting it. This is the same kind of mistake as entry 370
+(Arahbo, Roar of the World), but in a target filter of a different card class that needs its own correction.
+
+The likely fix is to remove PermanentIsCreaturePredicate from the target filter in the AttendedHealer constructor. The
+normalfx GrantKeywordEffectHandler contains no isCreature check, so no engine change should be needed.
+
+The failing test is AttendedHealerTest, "Can grant lifelink to a noncreature Cleric". It was not run during the review;
+the defect was confirmed by reading the code.
