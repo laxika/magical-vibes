@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GhostlyPrison;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.s.SnowCoveredMountain;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -188,6 +191,78 @@ class AlpineGuideTest extends BaseCardTest {
 
         harness.assertLife(player2, 20);
         harness.assertOnBattlefield(player1, "Alpine Guide");
+    }
+
+    @Test
+    @CardUsed(GhostlyPrison.class)
+    @DisplayName("Alpine Guide's controller isn't forced to pay a cost to attack with it")
+    void needNotPayAttackCost() {
+        addCreatureReady(player1, new AlpineGuide());
+        harness.addToBattlefield(player2, new GhostlyPrison());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        declareAttackers(List.of());
+
+        harness.assertLife(player2, 20);
+        harness.assertOnBattlefield(player1, "Alpine Guide");
+    }
+
+    @Test
+    @CardUsed(SnowCoveredMountain.class)
+    @DisplayName("Alpine Guide can find a land with the Mountain type that isn't named Mountain")
+    void findsSnowCoveredMountain() {
+        harness.setHand(player1, List.of(new AlpineGuide()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.setLibrary(player1, List.of(new SnowCoveredMountain(), new Forest()));
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Snow-Covered Mountain").isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed(Unsummon.class)
+    @DisplayName("Returning Alpine Guide to its owner's hand also makes its controller sacrifice a Mountain")
+    void sacrificesMountainWhenReturnedToHand() {
+        Permanent guide = addCreatureReady(player1, new AlpineGuide());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, guide.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).singleElement()
+                .satisfies(card -> assertThat(card.getName()).isEqualTo("Alpine Guide"));
+        harness.assertNotOnBattlefield(player1, "Mountain");
+        harness.assertInGraveyard(player1, "Mountain");
+    }
+
+    @Test
+    @CardUsed(ActOfTreason.class)
+    @DisplayName("The player who last controlled a stolen Alpine Guide sacrifices the Mountain, not its owner")
+    void lastControllerSacrificesMountain() {
+        AlpineGuide card = new AlpineGuide();
+        card.setOwnerId(player2.getId());
+        Permanent guide = addCreatureReady(player2, card);
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player2, new Mountain());
+        harness.setHand(player1, List.of(new ActOfTreason(), new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        harness.castSorcery(player1, 0, guide.getId());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Alpine Guide");
+        harness.castAndResolveInstant(player1, 0, guide.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Alpine Guide");
+        harness.assertNotOnBattlefield(player1, "Mountain");
+        harness.assertInGraveyard(player1, "Mountain");
+        harness.assertOnBattlefield(player2, "Mountain");
     }
 
     @Test
