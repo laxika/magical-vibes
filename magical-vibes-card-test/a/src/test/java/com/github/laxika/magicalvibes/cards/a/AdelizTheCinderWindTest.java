@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdelizTheCinderWind.class, FugitiveWizard.class, GrizzlyBears.class, Shock.class, WarlordsFury.class})
+@CardUsed({AdelizTheCinderWind.class, FirdochCore.class, FugitiveWizard.class,GrizzlyBears.class, Shock.class, WarlordsFury.class})
 class AdelizTheCinderWindTest extends BaseCardTest {
 
     @Test
@@ -200,6 +201,29 @@ class AdelizTheCinderWindTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, beforeResolution)).isEqualTo(1);
         assertThat(PermanentGrants.powerBoostOf(gd, afterResolution)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, afterResolution)).isZero();
+    }
+
+    @Test
+    @CardUsed({AdelizTheCinderWind.class, FirdochCore.class, Shock.class})
+    @DisplayName("A noncreature Wizard you control gets the boost, which applies once it becomes a creature")
+    void boostsNoncreatureWizardThatLaterBecomesCreature() {
+        addCreatureReady(player1, new AdelizTheCinderWind());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player1, List.of(new Shock()));
+        harness.castInstant(player1, 0, player2.getId());
+        resolveAllTriggers();
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, core)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, core)).isEqualTo(5);
     }
 
     @Test
