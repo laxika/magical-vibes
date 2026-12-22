@@ -12604,3 +12604,33 @@ revealed for each other. AmplifyEffect therefore needs a way to tell the two wor
 No failing test was added, because the affected amplify cards were outside the test files this review could edit; the
 defect was confirmed by reading the code. ArsenalThresherTest, "Two entering from hand at the same time can each be
 revealed for the other", covers the behavior the fix must preserve.
+
+---
+
+## 466. A creature put onto the battlefield attacking from the top of the library never triggers "enters attacking" abilities
+
+**Found:** 2026-12-22, card review of BLC 41 (Arthur, Marigold Knight).
+
+Arthur, Marigold Knight (BLC 41) says "You may put a creature card from among them onto the battlefield tapped and
+attacking." CR 508.4 says the controller of a creature put onto the battlefield attacking chooses what it's attacking as
+it enters, so it is already attacking when enters-the-battlefield abilities are checked (CR 603.6a). If the chosen card
+is Arni Metalbrow, whose ability triggers whenever a creature its controller controls attacks or enters attacking, that
+ability must trigger.
+
+Arthur's LookAtTopCardsEffect makes the creature attacking through a LibrarySelectionFollowUp holding
+MakeChosenPermanentAttackingEffect. LibraryChoiceHandlerService.completeLibraryRevealChoice places the card, taps it and
+calls BattlefieldEntryService.handleCreatureEnteredBattlefield while it isn't attacking. Only afterwards does
+queueLibrarySelectionFollowUp insert the follow-up, and MakeChosenPermanentAttackingEffectHandler.resolve marks the
+creature as attacking when that step resolves. RulesEventPipeline.triggerEnteringObservers has by then judged Arni's
+PermanentIsAttackingPredicate filter against a creature that wasn't attacking, so nothing triggers. Unlike the
+documented defect for creatures put onto the battlefield from hand, which needs more than one legal attack target, this
+happens every time. Winota, Joiner of Forces uses the same follow-up mechanism to make its creature attack.
+
+The likely fix is to make attacking part of the entry on this path. LookAtTopCardsEffect and LibraryRevealChoice could
+carry a tapped-and-attacking destination, so that completeLibraryRevealChoice settles the attack target and marks the
+creature as attacking before it processes the enters abilities. When there are several legal targets, the enters
+abilities should wait until the choice is answered. This could share its solution with the put-from-hand path in
+CardChoiceHandlerService.resolveUntargetedCardChoice.
+
+The failing test is ArthurMarigoldKnightTest, "Arni Metalbrow put onto the battlefield attacking triggers its own
+enters-attacking ability". It has not been run; the defect was confirmed by reading the code.
