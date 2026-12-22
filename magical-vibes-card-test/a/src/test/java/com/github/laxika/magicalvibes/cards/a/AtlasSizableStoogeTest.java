@@ -18,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AtlasSizableStooge.class, GrizzlyBears.class, SerraAngel.class})
+@CardUsed({AtlasSizableStooge.class, AradaraExpress.class,GrizzlyBears.class, SerraAngel.class})
 class AtlasSizableStoogeTest extends BaseCardTest {
 
     @Test
@@ -97,6 +97,32 @@ class AtlasSizableStoogeTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         gd.playerBattlefields.get(player1.getId()).remove(atlas);
         gd.playerGraveyards.get(player1.getId()).add(atlas.getCard());
+        resolveAllTriggers();
+
+        harness.assertLife(player1, startingLife);
+    }
+
+    @Test
+    @DisplayName("An uncrewed Vehicle with power 4 or greater is not counted")
+    void doesNotCountUncrewedVehicle() {
+        addCreatureReady(player1, new AtlasSizableStooge());
+        harness.addToBattlefield(player1, new AradaraExpress());
+        int startingLife = gd.playerLifeTotals.get(player1.getId());
+
+        declareAttackers(player1, List.of(0));
+        resolveAllTriggers();
+
+        harness.assertLife(player1, startingLife + 1);
+    }
+
+    @Test
+    @DisplayName("Another creature attacking without Atlas gains no life")
+    void anotherCreatureAttackingDoesNotTrigger() {
+        addCreatureReady(player1, new AtlasSizableStooge());
+        addCreatureReady(player1, new SerraAngel());
+        int startingLife = gd.playerLifeTotals.get(player1.getId());
+
+        declareAttackers(player1, List.of(1));
         resolveAllTriggers();
 
         harness.assertLife(player1, startingLife);
