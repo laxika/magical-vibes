@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InfernalGrasp;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -20,7 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngelfireIgnition.class, GrizzlyBears.class, Plains.class, InfernalGrasp.class})
+@CardUsed({AngelfireIgnition.class, Counterspell.class, GrizzlyBears.class, Plains.class, InfernalGrasp.class})
 class AngelfireIgnitionTest extends BaseCardTest {
 
     @Test
@@ -187,6 +188,46 @@ class AngelfireIgnitionTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, target, Keyword.INDESTRUCTIBLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Flashback is exiled when it is countered")
+    void flashbackExilesWhenCountered() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        AngelfireIgnition ignition = new AngelfireIgnition();
+        harness.setGraveyard(player1, List.of(ignition));
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castFlashback(player1, 0, bears.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, ignition.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isFalse();
+        harness.assertNotInGraveyard(player1, "Angelfire Ignition");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(c -> c.getName().equals("Angelfire Ignition"));
+    }
+
+    @Test
+    @DisplayName("Flashback can't be cast outside a main phase")
+    void flashbackRequiresSorceryTiming() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new AngelfireIgnition()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceStep(TurnStep.UPKEEP);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInGraveyard(player1, "Angelfire Ignition");
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
