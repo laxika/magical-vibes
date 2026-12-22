@@ -9460,3 +9460,31 @@ in this way.
 
 The failing test is AppleOfEdenIsuRelicTest, "When the ability is copied, casting a card the copy exiled makes its owner
 draw only one card".
+
+---
+
+## 354. April O'Neil, Hacktivist ignores card types granted to spells, so a creature spell that Encroaching Mycosynth makes an artifact counts as only one card type
+
+**Found:** 2026-12-22, card review of TMT 29 (April O'Neil, Hacktivist).
+
+April O'Neil, Hacktivist (TMT 29) says "At the beginning of your end step, draw a card for each card type among spells
+you've cast this turn." Encroaching Mycosynth (ONE 47) makes permanent spells its controller controls artifacts in
+addition to their other types, and such spells keep their prior card types (CR 205.1b). A Grizzly Bears spell cast by a
+player who controls both is therefore an artifact creature spell, and if it is the only spell they cast that turn, April
+should draw two cards.
+
+The engine draws only one. AmountEvaluationService.countCardTypesAmongSpellsCastThisTurn goes through
+GameData.getSpellsCastThisTurn and adds each card's getType() and getAdditionalTypes(), which are only the card's own
+types. The cast record already keeps whether the spell was an artifact spell, printed or by a static grant:
+SpellEvents.asCast fills SpellEvent.AsCast.artifact through GameQueryService.cardHasType, and
+GameData.wasArtifactSpellWhenCastThisTurn reads it. The amount never uses that record. Biotransference, which does the
+same for creature spells, is affected in the same way.
+
+The likely fix is to record the spell's full set of effective card types in SpellEvent.AsCast as it becomes cast and to
+have the amount join those sets, falling back to the card's own types when nothing was recorded. The types should not be
+recalculated as April's ability resolves, because the granting permanent may have left by then. Reading the existing
+artifact flag as well would fix the known artifact grants alone. The entries about Annul and about discarding an
+artifact card describe the same kind of mistake in the stack-target and discard code, which this fix would not touch.
+
+The failing test is in AprilONeilHacktivistTest: "A creature spell that Encroaching Mycosynth makes an artifact
+contributes both card types". It was not run during the review; the defect was confirmed by reading the code.
