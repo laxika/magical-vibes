@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.i.InfernalGrasp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -11,7 +12,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(ArrogantOutlaw.class)
+@CardUsed({ArrogantOutlaw.class, InfernalGrasp.class})
 class ArrogantOutlawTest extends BaseCardTest {
 
     @Test
@@ -77,6 +78,32 @@ class ArrogantOutlawTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @CardUsed({ArrogantOutlaw.class, InfernalGrasp.class})
+    @DisplayName("The ability still drains when Arrogant Outlaw is destroyed in response")
+    void drainsAfterOutlawIsDestroyedInResponse() {
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
+        castOutlaw();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new InfernalGrasp()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, harness.getPermanentId(player1, "Arrogant Outlaw"));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Arrogant Outlaw");
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
     }
 
     private void castOutlaw() {
