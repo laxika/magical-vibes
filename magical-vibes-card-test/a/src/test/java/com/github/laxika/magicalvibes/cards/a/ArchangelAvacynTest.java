@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.e.EssenceFlux;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -18,7 +19,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchangelAvacyn.class, GrizzlyBears.class, Shock.class, AngelicPage.class})
+@CardUsed({ArchangelAvacyn.class, GrizzlyBears.class, Shock.class, AngelicPage.class, EssenceFlux.class})
 class ArchangelAvacynTest extends BaseCardTest {
 
     @Test
@@ -191,6 +192,59 @@ class ArchangelAvacynTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Avacyn, the Purifier");
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("The delayed transform doesn't affect Avacyn if she left the battlefield and returned")
+    void delayedTransformDoesNotAffectReturnedAvacyn() {
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new ArchangelAvacyn());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setLife(player2, 20);
+
+        killWithShock(player2, player1, "Grizzly Bears");
+        harness.passBothPriorities(); // create the delayed ability
+        flickerWithEssenceFlux(original);
+        resolveAllTriggers();
+
+        advanceToUpkeep(player2);
+        resolveAllTriggers();
+
+        Permanent returned = findPermanent(player1, "Archangel Avacyn");
+        assertThat(returned.getId()).isNotEqualTo(original.getId());
+        assertThat(returned.isTransformed()).isFalse();
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Avacyn returned in response to the transform trigger is another creature and is dealt 3 damage")
+    void returnedAvacynIsDamagedByTheEarlierObjectsTrigger() {
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new ArchangelAvacyn());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        killWithShock(player2, player1, "Grizzly Bears");
+        harness.passBothPriorities(); // create the delayed ability
+        advanceToUpkeep(player1);
+        harness.passBothPriorities(); // transform, leaving the damage trigger on the stack
+        assertThat(original.isTransformed()).isTrue();
+        assertThat(gd.stack).hasSize(1);
+
+        flickerWithEssenceFlux(original);
+        resolveAllTriggers();
+
+        Permanent returned = findPermanent(player1, "Archangel Avacyn");
+        assertThat(returned.getId()).isNotEqualTo(original.getId());
+        assertThat(returned.isTransformed()).isFalse();
+        assertThat(returned.getMarkedDamage()).isEqualTo(3);
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 17);
+    }
+
+    private void flickerWithEssenceFlux(Permanent avacyn) {
+        harness.setHand(player1, List.of(new EssenceFlux()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, avacyn.getId());
     }
 
     private void castAvacyn() {
