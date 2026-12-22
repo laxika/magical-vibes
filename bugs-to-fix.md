@@ -15060,3 +15060,34 @@ Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change 
 
 The failing test is in AvatarEnthusiastsTest: "Triggers when a noncreature Ally enters under your control". It was not
 run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 555. Library of Leng wrongly replaces the discard of "sacrifice it unless you discard" on cards built from a MayEffect with an else branch, such as Avatar of Discord
+
+**Found:** 2026-12-22, card review of DIS 140 (Avatar of Discord).
+
+Avatar of Discord (DIS 140) says "When this creature enters, sacrifice it unless you discard two cards." CR 118.12a says
+"[Do something] unless [a player does something else]" means the same as "[A player may do something else]. If [that
+player doesn't], [do something]", and CR 118.12 says that such an action is a cost, paid when the ability resolves.
+Library of Leng only applies if an effect causes you to discard, and its 2004-10-04 ruling says it can't be used when
+you discard a card as a cost, because costs aren't effects. Both discarded cards must therefore go to the graveyard.
+
+The engine instead asks for each card whether to put it on top of the library. The card is a MayEffect around a
+DiscardEffect with SacrificeSelfEffect as its elseEffect. When the choice is accepted, EffectResolutionService resolves
+the wrapped DiscardEffect directly. DiscardEffectHandler.resolve sets GameData.discardPaidAsCost only if
+readByLaterIfTheyDo finds a later ConditionalEffect that reads whether the discard happened, and here there is no later
+step. The mark stays false, so GraveyardService.findDiscardToLibraryReplacementSource finds Library of Leng and
+CardChoiceHandlerService offers its replacement.
+
+Hidden Horror, Mercenary Knight, Balduvian Horde, Pillaging Horde, Razormane Masticore and Mishra's War Machine have the
+same structure and are affected in the same way. Entry 512 has the same symptom for "you may discard your hand. If you
+do", but its cause is in DiscardHandEffectHandler, which never sets the mark, so its fix wouldn't cover these cards.
+
+The likely fix is to build these cards with UnlessPaysEffect.unlessYouPay and a discard cost, here new
+DiscardCardTypeCost(null, null, 2) with SacrificeSelfEffect. ResolutionCostPaymentService already sets discardPaidAsCost
+for such a payment. Alternatively, the engine could set the mark when an accepted MayEffect that has an elseEffect leads
+with a DiscardEffect.
+
+The failing test is in AvatarOfDiscordTest: "Library of Leng doesn't replace the discards, as "unless you discard two
+cards" is a cost". It was not run during the review; the defect was confirmed by reading the code.
