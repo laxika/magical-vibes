@@ -2043,3 +2043,31 @@ and isn't part of this defect.
 
 The failing test is in AdherentsHeirloomTest: "Kindred cards count toward the most prevalent creature type but can't be
 sought". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 84. A copy of a spell or ability loses the power and toughness of the permanent sacrificed to pay the original's costs
+
+**Found:** 2026-12-22, card review of WHO 10 (Adipose Offspring).
+
+A copy of a spell or ability copies all decisions made for it, including alternative costs, and if an effect of the copy
+refers to objects used to pay its costs, it uses the objects used to pay the costs of the original (CR 707.10). When
+Adipose Offspring is cast for its emerge cost by sacrificing Grizzly Bears and the spell is copied with Double Major,
+the token copy's enters ability must therefore also create two Aliens, for four in total.
+
+The engine creates none for the copy. CopySupport.createCopyStackEntry builds a new StackEntry through
+StackEntry.derivedFrom, which doesn't take over the costs paid, and then copies the alternative cost, the sacrificed
+permanent's snapshot and its color count, but not sacrificedToughness or sacrificedPower.
+StackResolutionService.createEnteringPermanent stamps the copy's toughness of 0 on the permanent, and
+EtbTriggerService.ownEntryRecord passes it to the enters ability. As the copy still counts as cast for its alternative
+cost, the ability takes the emerge branch with X equal to 0 instead of creating even one Alien.
+
+The same omission affects a copy of Adipose Offspring's enters ability, and copies of other spells whose amounts are
+SacrificedPermanentPower or SacrificedPermanentToughness, such as Momentous Fall, whose copy draws no cards and gains no
+life.
+
+The likely fix is to copy sacrificedPower and sacrificedToughness from the source entry in
+CopySupport.createCopyStackEntry, next to the sacrificed permanent's snapshot and color count.
+
+The failing test is AdiposeOffspringTest, "A copy of the spell cast for its emerge cost uses the toughness of the
+creature sacrificed for the original".
