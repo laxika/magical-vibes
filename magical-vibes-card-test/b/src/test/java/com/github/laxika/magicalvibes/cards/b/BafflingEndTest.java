@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.e.ExpelFromOrazca;
 import com.github.laxika.magicalvibes.cards.s.SunSentinel;
 import com.github.laxika.magicalvibes.cards.s.StampedingHorncrest;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
@@ -19,7 +20,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BafflingEnd.class, SunSentinel.class, StampedingHorncrest.class, Naturalize.class, FrilledDeathspitter.class})
+@CardUsed({BafflingEnd.class, SunSentinel.class, StampedingHorncrest.class, Naturalize.class, FrilledDeathspitter.class,
+        ExpelFromOrazca.class})
 class BafflingEndTest extends BaseCardTest {
 
     @Test
@@ -138,6 +140,50 @@ class BafflingEndTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Dinosaur");
         harness.assertNotOnBattlefield(player1, "Dinosaur");
+    }
+
+    @Test
+    @DisplayName("Returning Baffling End to its owner's hand also gives the target opponent a Dinosaur")
+    void bouncingBafflingEndCreatesDinosaur() {
+        harness.addToBattlefield(player1, new BafflingEnd());
+        harness.setHand(player1, List.of(new ExpelFromOrazca()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Baffling End"));
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Baffling End");
+        assertThat(countPermanents(player2, "Dinosaur")).isEqualTo(1);
+        harness.assertNotOnBattlefield(player1, "Dinosaur");
+    }
+
+    @Test
+    @DisplayName("Leaving still creates a Dinosaur when the entry ability's target became illegal")
+    void leaveTriggerIsIndependentOfFailedEntryTrigger() {
+        harness.addToBattlefield(player2, new SunSentinel());
+        UUID sentinelId = harness.getPermanentId(player2, "Sun Sentinel");
+        castBafflingEnd(sentinelId);
+        harness.passBothPriorities();
+
+        harness.setHand(player2, List.of(new ExpelFromOrazca()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, sentinelId);
+        resolveAllTriggers();
+
+        harness.assertInHand(player2, "Sun Sentinel");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Dinosaur");
+
+        harness.setHand(player2, List.of(new Naturalize()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Baffling End"));
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player2, "Dinosaur")).isEqualTo(1);
     }
 
     private void castBafflingEnd(UUID targetId) {
