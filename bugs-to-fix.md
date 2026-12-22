@@ -16149,3 +16149,29 @@ because callers read it as "if you do" for the exile.
 
 The failing test is AzusasManyJourneysTest, "Chapter III doesn't return a token copy of the Saga, because an exiled
 token can't come back". It has not been run yet.
+
+---
+
+## 593. Seeking a card directly onto the battlefield, as Back-Alley Gardener does, never triggers "whenever you seek one or more cards" abilities
+
+**Found:** 2026-12-23, card review of YSNC 17 (Back-Alley Gardener).
+
+Back-Alley Gardener (YSNC 17) says "seek a land card, then put it onto the battlefield tapped." Vexyr, Ich-Tekik's Heir
+(YONE 29) says "Whenever you seek one or more cards, create a 3/3 colorless Phyrexian Golem artifact creature token." CR
+603.2 says that whenever a game event matches a triggered ability's trigger event, that ability automatically triggers.
+A player who controls both must therefore get a Golem when the Gardener's ability finds a land.
+
+The engine puts the land onto the battlefield, but Vexyr doesn't trigger. SeekCardToBattlefieldEffectHandler.resolve
+removes the chosen card from the library and places it without ever calling ActionEvents.sought, so no
+ActionEvent.Sought occurs for Triggers.youSeek() to match. The other seek handlers, such as SeekEffectHandler,
+SeekLibraryToHandEffectHandler and SeekCardsToHandEffectHandler, all make that call. Val, Marooned Surveyor and Lurker
+in the Deep watch the same event and miss it as well. Settle the Wilds, Variable Solutions, Nesting Instinct and Gitrog,
+Horror of Zhava use the same effect and handler.
+
+The likely fix is to call ActionEvents.sought(gameData, controllerId, List.of(chosen)) in
+SeekCardToBattlefieldEffectHandler.resolve once a card has been chosen and taken from the library. This is separate from
+the entry about Risen Reef, which names the same handler for its missing enters triggers; processing those triggers
+would not report the seek.
+
+The failing test is in BackAlleyGardenerTest: "Seeking a land triggers "whenever you seek one or more cards" abilities".
+It was not run during the review; the defect was confirmed by reading the code.
