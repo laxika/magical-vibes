@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.ElvishElegy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AgentOfKotis.class, GrizzlyBears.class, Mountain.class})
+@CardUsed({AgentOfKotis.class, ElvishElegy.class, GrizzlyBears.class, Mountain.class})
 class AgentOfKotisTest extends BaseCardTest {
 
     private void readyRenew() {
@@ -39,6 +41,24 @@ class AgentOfKotisTest extends BaseCardTest {
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Renew puts exactly two +1/+1 counters even when Agent of Kotis has 3 power in the graveyard")
+    void renewCounterCountDoesNotDependOnPower() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        readyRenew();
+        harness.setLibrary(player1, List.of());
+        harness.setHand(player1, List.of(new ElvishElegy()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveSorcery(player1, 0, 0);
+        Card agent = gd.playerGraveyards.get(player1.getId()).getFirst();
+        assertThat(gqs.getEffectiveCardPower(gd, agent)).isEqualTo(3);
+
+        harness.activateGraveyardAbility(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
