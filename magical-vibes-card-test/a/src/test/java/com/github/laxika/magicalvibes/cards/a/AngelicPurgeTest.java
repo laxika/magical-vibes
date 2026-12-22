@@ -161,6 +161,42 @@ class AngelicPurgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can sacrifice a land that was tapped for mana to cast the spell")
+    void canSacrificeLandTappedForMana() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AngelicPurge()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.tapPermanent(player1, 0);
+        assertThat(forest.isTapped()).isTrue();
+
+        harness.castSorceryWithSacrifice(player1, 0, target.getId(), forest.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Forest");
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(c -> c.getName().equals("Grizzly Bears"));
+    }
+
+    @Test
+    @DisplayName("An illegal target leaves the sacrifice unpaid and the spell in hand")
+    void illegalTargetDoesNotPaySacrifice() {
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.setHand(player1, List.of(new AngelicPurge()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.castSorceryWithSacrifice(
+                player1, 0, land.getId(), sacrifice.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player2, "Forest");
+        harness.assertInHand(player1, "Angelic Purge");
+    }
+
+    @Test
     @DisplayName("Cannot sacrifice an opponent's permanent to pay the cost")
     void cannotSacrificeOpponentsPermanent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
