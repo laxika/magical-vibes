@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.s.SecludedSteppe;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkromasBlessing.class, GlorySeeker.class, SecludedSteppe.class, Shock.class})
+@CardUsed({AkromasBlessing.class, GlorySeeker.class, Pacifism.class, SecludedSteppe.class, Shock.class})
 class AkromasBlessingTest extends BaseCardTest {
 
     @Test
@@ -139,6 +140,41 @@ class AkromasBlessingTest extends BaseCardTest {
 
         assertThat(PermanentGrants.protectionColorsOf(gd, original)).contains(CardColor.WHITE);
         assertThat(PermanentGrants.protectionColorsOf(gd, later)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Choosing white puts a white Aura attached to your creature into its owner's graveyard")
+    void protectionRemovesAttachedAuraOfChosenColor() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GlorySeeker());
+        harness.setHand(player2, List.of(new Pacifism()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castEnchantment(player2, 0, creature.getId());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Pacifism");
+
+        harness.castFromHand(player1, new AkromasBlessing(), "{2}{W}");
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "WHITE");
+
+        harness.assertOnBattlefield(player1, "Glory Seeker");
+        harness.assertNotOnBattlefield(player2, "Pacifism");
+        harness.assertInGraveyard(player2, "Pacifism");
+    }
+
+    @Test
+    @DisplayName("With no creatures you control, the spell still resolves and grants nothing")
+    void resolvesWithoutCreatures() {
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GlorySeeker());
+        harness.castFromHand(player1, new AkromasBlessing(), "{2}{W}");
+
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLACK");
+
+        harness.assertInGraveyard(player1, "Akroma's Blessing");
+        assertThat(gd.stack).isEmpty();
+        assertThat(PermanentGrants.protectionColorsOf(gd, opposingCreature)).isEmpty();
     }
 
     @Test
