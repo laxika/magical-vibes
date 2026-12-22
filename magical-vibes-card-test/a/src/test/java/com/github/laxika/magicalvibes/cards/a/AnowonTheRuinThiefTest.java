@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BruvacTheGrandiloquent;
+import com.github.laxika.magicalvibes.cards.c.ChangelingOutcast;
 import com.github.laxika.magicalvibes.cards.d.DauthiVoidwalker;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.s.SunTitan;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnowonTheRuinThief.class, BruvacTheGrandiloquent.class, DauthiVoidwalker.class, Island.class})
+@CardUsed({AnowonTheRuinThief.class, BruvacTheGrandiloquent.class, ChangelingOutcast.class, DauthiVoidwalker.class,
+        Island.class, SunTitan.class})
 class AnowonTheRuinThiefTest extends BaseCardTest {
 
     @Test
@@ -201,6 +204,55 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
     }
+
+    @Test
+    @CardUsed({AnowonTheRuinThief.class, ChangelingOutcast.class, Island.class, SunTitan.class})
+    @DisplayName("Anowon dying in combat still triggers for the boosted damage another Rogue deals at the same time")
+    void triggersWhenAnowonDiesInTheSameCombatDamageStep() {
+        Permanent outcast = attackWithOutcastWhileSunTitanBlocksAnowon();
+        Island drawnCard = new Island();
+        setDeck(player1, drawnCard, new Island());
+        setDeck(player2, new Island(), new AnowonTheRuinThief(), new Island(), new Island());
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(outcast);
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1).contains(drawnCard);
+    }
+
+    @Test
+    @CardUsed({AnowonTheRuinThief.class, ChangelingOutcast.class, Island.class, SunTitan.class})
+    @DisplayName("Damage marked on another Rogue becomes lethal when Anowon dies, and the mill ability still resolves")
+    void markedDamageBecomesLethalWhenAnowonDies() {
+        Permanent outcast = attackWithOutcastWhileSunTitanBlocksAnowon();
+        outcast.setMarkedDamage(1);
+        setDeck(player1, new Island(), new Island());
+        setDeck(player2, new Island(), new Island(), new Island(), new Island());
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
+    }
+
+    /** Anowon and Changeling Outcast attack player2, and Sun Titan blocks Anowon; returns the Outcast. */
+    private Permanent attackWithOutcastWhileSunTitanBlocksAnowon() {
+        Permanent anowon = addCreatureReady(player1, new AnowonTheRuinThief());
+        Permanent outcast = addCreatureReady(player1, new ChangelingOutcast());
+        anowon.setAttacking(true);
+        outcast.setAttacking(true);
+        Permanent titan = addCreatureReady(player2, new SunTitan());
+        titan.setBlocking(true);
+        titan.addBlockingTarget(0);
+        return outcast;
+    }
+
     private void setDeck(Player player, Card... cards) {
         harness.setLibrary(player, List.of(cards));
     }
