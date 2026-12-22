@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,7 +22,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AscendantDustspeaker.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AscendantDustspeaker.class, GrizzlyBears.class, GroundSeal.class, Shock.class})
 class AscendantDustspeakerTest extends BaseCardTest {
 
     private void advanceToCombat(Player activePlayer) {
@@ -203,6 +204,75 @@ class AscendantDustspeakerTest extends BaseCardTest {
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst()
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Combat trigger does not exile a target that left the graveyard and came back")
+    void targetLeavesGraveyardAndComesBack() {
+        Card target = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(target));
+        harness.addToBattlefield(player1, new AscendantDustspeaker());
+
+        advanceToCombat(player1);
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        gd.markGraveyardExit(target.getId());
+        gd.markGraveyardEntry(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(target);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Combat trigger goes on the stack without a target while cards in graveyards can't be targeted")
+    void combatTriggerHasNoTargetUnderGroundSeal() {
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(card));
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.addToBattlefield(player1, new AscendantDustspeaker());
+
+        advanceToCombat(player1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(card);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ETB still puts the counter on its target after the source leaves the battlefield")
+    void etbResolvesWithoutSource() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card source = new AscendantDustspeaker();
+        harness.setHand(player1, List.of(source));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+
+        harness.castCreature(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).removeIf(p -> p != bears);
+        harness.setGraveyard(player1, List.of(source));
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("ETB puts no counter on a target that an opponent controls as it resolves")
+    void etbDoesNothingWhenTargetChangesController() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AscendantDustspeaker()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+
+        harness.castCreature(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).remove(bears);
+        gd.playerBattlefields.get(player2.getId()).add(bears);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
