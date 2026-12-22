@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AgonizingRemorseTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles the chosen nonland card from the opponent's hand, then you lose 1 life")
     void choosesANonlandFromHandAndExilesItThenYouLoseLife() {
         Card land = new Forest();
         Card handCard = new GrizzlyBears();
@@ -39,6 +41,7 @@ class AgonizingRemorseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can exile a nonland card from the opponent's graveyard")
     void canChooseANonlandFromTheTargetGraveyard() {
         Card land = new Forest();
         Card graveyardCard = new Peek();
@@ -53,6 +56,7 @@ class AgonizingRemorseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't let you cast the exiled card")
     void doesNotGrantPermissionToCastTheExiledCard() {
         Card exiledCard = new GrizzlyBears();
         harness.setHand(player2, List.of(new Forest()));
@@ -67,6 +71,7 @@ class AgonizingRemorseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target only an opponent")
     void cannotTargetYourself() {
         harness.setHand(player1, List.of(new AgonizingRemorse()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -84,6 +89,7 @@ class AgonizingRemorseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can exile a land card from the graveyard instead of a nonland card from the hand")
     void canChooseALandFromGraveyardInsteadOfANonlandFromHand() {
         Card handCard = new GrizzlyBears();
         Card graveyardLand = new Forest();
@@ -103,6 +109,7 @@ class AgonizingRemorseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty hand, the only graveyard card is exiled even if it is a land")
     void mustExileTheOnlyGraveyardCardEvenWhenItIsALand() {
         Card graveyardLand = new Forest();
         harness.setHand(player2, List.of());
@@ -119,6 +126,7 @@ class AgonizingRemorseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("You still lose 1 life when there is no card to choose")
     void stillLosesLifeWhenOnlyLandsAreInHandAndGraveyardIsEmpty() {
         Card handLand = new Forest();
         harness.setHand(player2, List.of(handLand));
@@ -134,6 +142,42 @@ class AgonizingRemorseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The hand is revealed and no life is lost until a card is chosen")
+    void revealsHandAndLosesLifeOnlyAfterTheChoice() {
+        Card handCard = new GrizzlyBears();
+        harness.setHand(player2, List.of(handCard));
+        harness.setGraveyard(player2, List.of());
+        int lifeBefore = gd.getLife(player1.getId());
+
+        castAgonizingRemorse();
+
+        assertThat(gameLogContains("reveals their hand:")).isTrue();
+        harness.assertLife(player1, lifeBefore);
+        harness.handleMultipleCardsChosen(player1, List.of(handCard.getId()));
+        harness.assertLife(player1, lifeBefore - 1);
+    }
+
+    @Test
+    @DisplayName("Can't choose a card from your own graveyard")
+    void cannotChooseACardFromYourOwnGraveyard() {
+        Card ownCard = new Peek();
+        Card opponentCard = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(ownCard));
+        harness.setHand(player2, List.of());
+        harness.setGraveyard(player2, List.of(opponentCard));
+
+        castAgonizingRemorse();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(ownCard.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(opponentCard.getId()));
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCard);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentCard);
+    }
+
+    @Test
+    @DisplayName("Can't choose a land card from the hand or decline to choose an available card")
     void cannotChooseALandFromHandOrDeclineAnAvailableNonland() {
         Card handLand = new Forest();
         Card handCard = new GrizzlyBears();
