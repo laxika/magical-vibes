@@ -3,12 +3,15 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CaveTiger;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AcidicSoil.class, Forest.class, Mountain.class, CaveTiger.class})
 class AcidicSoilTest extends BaseCardTest {
@@ -77,5 +80,20 @@ class AcidicSoilTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Cave Tiger");
         harness.assertOnBattlefield(player2, "Cave Tiger");
         harness.assertInGraveyard(player1, "Acidic Soil");
+    }
+
+    @Test
+    @DisplayName("The game is a draw when each player's own land count is lethal to them")
+    void lethalDamageToBothPlayersIsADraw() {
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player2, new Forest());
+        harness.addToBattlefield(player2, new Mountain());
+        harness.setLife(player1, 1);
+        harness.setLife(player2, 2);
+
+        harness.castFromHand(player1, new AcidicSoil(), "{2}{R}");
+        harness.passBothPriorities();
+
+        assertThat(gd.gameResult).isEqualTo(GameEventFact.GameResult.DRAW);
     }
 }
