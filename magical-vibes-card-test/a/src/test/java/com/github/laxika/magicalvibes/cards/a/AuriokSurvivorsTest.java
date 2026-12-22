@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.s.SwordOfWarAndPeace;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.s.Sickleslicer;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuriokSurvivors.class, SwordOfWarAndPeace.class, PorcelainLegionnaire.class, Sickleslicer.class})
+@CardUsed({AuriokSurvivors.class, SwordOfWarAndPeace.class, PorcelainLegionnaire.class, Sickleslicer.class,
+        MarchOfTheMachines.class})
 class AuriokSurvivorsTest extends BaseCardTest {
 
     private void castSurvivors() {
@@ -201,6 +203,7 @@ class AuriokSurvivorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target is chosen as the ability is put on the stack, before anyone can respond")
     void targetIsChosenBeforeOpponentsCanRespond() {
         SwordOfWarAndPeace sword = new SwordOfWarAndPeace();
         harness.setGraveyard(player1, List.of(sword));
@@ -213,6 +216,7 @@ class AuriokSurvivorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't resolve or return another Equipment if the target left the graveyard")
     void removedTargetDoesNotAllowReturningAnotherEquipment() {
         SwordOfWarAndPeace sword = new SwordOfWarAndPeace();
         Sickleslicer other = new Sickleslicer();
@@ -230,6 +234,7 @@ class AuriokSurvivorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target an Equipment card in an opponent's graveyard")
     void cannotTargetEquipmentInOpponentsGraveyard() {
         harness.setGraveyard(player2, List.of(new SwordOfWarAndPeace()));
         castSurvivors();
@@ -237,5 +242,37 @@ class AuriokSurvivorsTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player2, "Sword of War and Peace");
+    }
+
+    @Test
+    @DisplayName("A returned living weapon attaches to Auriok Survivors first, then its own trigger moves it to the Germ")
+    void livingWeaponTriggerResolvesAfterAttachment() {
+        harness.setGraveyard(player1, List.of(new Sickleslicer()));
+        castAndAcceptMay();
+        harness.handleMayAbilityChosen(player1, true);
+
+        Permanent survivors = findPermanent(player1, "Auriok Survivors");
+        Permanent sickleslicer = findPermanent(player1, "Sickleslicer");
+        assertThat(sickleslicer.getAttachedTo()).isEqualTo(survivors.getId());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(sickleslicer.getAttachedTo())
+                .isEqualTo(findPermanent(player1, "Phyrexian Germ").getId());
+    }
+
+    @Test
+    @CardUsed({AuriokSurvivors.class, SwordOfWarAndPeace.class, MarchOfTheMachines.class})
+    @DisplayName("An Equipment that returns as a creature can't be attached, so no attach choice is offered (CR 608.2d)")
+    void equipmentThatIsACreatureOffersNoAttachment() {
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        harness.setGraveyard(player1, List.of(new SwordOfWarAndPeace()));
+        castAndAcceptMay();
+
+        Permanent sword = findPermanent(player1, "Sword of War and Peace");
+        assertThat(gqs.isCreature(gd, sword)).isTrue();
+        assertThat(sword.getAttachedTo()).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }
