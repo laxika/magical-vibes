@@ -1683,3 +1683,29 @@ then shares the same set. Goads by different players must still count separately
 
 Failing test: AcquiredMutationTest, "A second Aura of the same player adds no attack requirement, so another goaded
 creature may be the lone attacker". It was added from reading the code and has not been run.
+
+---
+
+## 71. An Equipment with reconfigure that is still a creature while attached never becomes unattached.
+
+**Found:** 2026-12-22, card review of NEO 44 (Acquisition Octopus).
+
+CR 704.5p says that if a creature is attached to an object or player, it becomes unattached and remains on the
+battlefield. The rule makes no exception for reconfigure. The official ruling on Acquisition Octopus (2022-02-18) says
+the same: if a permanent with reconfigure is somehow still a creature after it becomes attached, perhaps due to an
+effect like that of March of the Machines, it immediately becomes unattached from the equipped creature. The permission
+in CR 301.5c only lets a creature Equipment with reconfigure be attached in the first place, because attaching it
+normally makes it stop being a creature (CR 702.151b).
+
+The engine keeps it attached. AuraAttachmentService.illegalAttachmentReason, which the state-based attachment sweep in
+enforceAttachmentLegality uses, reports an Equipment that is a creature as illegal only when
+GameQueryService.hasReconfigure is false. With March of the Machines on the battlefield, layer 4 makes the attached
+Octopus an artifact creature again, but the sweep skips it because it has reconfigure. It stays attached as a creature
+and keeps triggering for the equipped creature's combat damage. Every card with reconfigure is affected.
+
+The likely fix is to drop the hasReconfigure exemption from illegalAttachmentReason, so that any Equipment that is a
+creature while attached becomes unattached. The exemption in EquipSupport.canAttachEquipment should stay, because it
+judges the Equipment before it is attached, when a reconfigure Equipment is normally still a creature.
+
+The failing test is AcquisitionOctopusTest, "Acquisition Octopus becomes unattached when another effect makes it a
+creature while attached".
