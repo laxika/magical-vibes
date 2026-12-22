@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AppendageAmalgam.class})
+@CardUsed({AppendageAmalgam.class, Murder.class})
 class AppendageAmalgamTest extends BaseCardTest {
 
     @Test
@@ -73,6 +76,26 @@ class AppendageAmalgamTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("The attack trigger still surveils when Amalgam is destroyed in response")
+    void surveilsAfterSourceIsDestroyedInResponse() {
+        Permanent amalgam = addCreatureReady(player1, new AppendageAmalgam());
+        Card topCard = new Murder();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player2, List.of(new Murder()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+
+        declareAttackers(List.of(0));
+        harness.castAndResolveInstant(player2, 0, amalgam.getId());
+        harness.assertInGraveyard(player1, "Appendage Amalgam");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .containsExactlyInAnyOrder(amalgam.getCard(), topCard);
     }
 
     @Test
