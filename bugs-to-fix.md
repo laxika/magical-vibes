@@ -902,3 +902,27 @@ drawn.
 
 The failing test is AbominationOfGudulTest, "A player who can't draw another card this turn isn't offered the draw and
 doesn't discard".
+
+---
+
+## 42. A permanent that entered this turn and then became a copy of a power-up creature doesn't get the power-up discount
+
+**Found:** 2026-12-22, card review of MSH 198 (Abomination, Terrifying Titan).
+
+Power-up reduces the ability's cost by the permanent's mana cost if this permanent entered this turn (CR 702.193a). A
+permanent that becomes a copy while on the battlefield is still the same permanent and hasn't entered again (CR 707.4),
+so one that entered this turn still qualifies. When Impossible Man enters and becomes a copy of Abomination, Terrifying
+Titan in the same turn, its copied power-up ability should cost {2}{R/G}.
+
+AbilityActivationService.effectiveAbilityManaCostForPayment applies the reduction only if EntryHistory.entered finds
+permanent.getCard().getId() among the cards that entered this turn. PermanentCopierService.applyCloneCopy gives the
+permanent a newly created Card with its own id, while the turn history keeps the id of the card it entered as. The
+lookup fails, and the engine charges the full {5}{R/G}{R/G}. This affects every power-up card copied this way.
+
+The likely fix is to also check the id of permanent.getOriginalCard(), as
+PredicateEvaluationService.enteredBattlefieldThisTurn already does, or to share that check.
+AttackLegalityService.canAttackAsThoughHaste makes the same lookup by current card id only and should use the shared
+check too.
+
+The failing test is AbominationTerrifyingTitanTest, "A permanent that entered this turn and then became a copy of
+Abomination gets the power-up discount".
