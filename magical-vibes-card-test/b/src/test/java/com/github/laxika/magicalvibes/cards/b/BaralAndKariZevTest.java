@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
+import com.github.laxika.magicalvibes.cards.d.DirgurIslandDragon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CorruptedConviction;
 import com.github.laxika.magicalvibes.cards.e.EssenceScatter;
 import com.github.laxika.magicalvibes.cards.l.LightningStrike;
+import com.github.laxika.magicalvibes.cards.m.MarangRiverRegent;
 import com.github.laxika.magicalvibes.cards.s.StokeTheFlames;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -93,8 +95,100 @@ class BaralAndKariZevTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LightningStrike()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castInstant(player1, 0, player2.getId());
+        resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(countPermanents(player1, "First Mate Ragavan")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("First Mate Ragavan loses haste at end of turn")
+    void ragavanLosesHasteAtEndOfTurn() {
+        setupBaral();
+        harness.setHand(player1, List.of(new LightningStrike()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castInstant(player1, 0, player2.getId());
+        resolveAllTriggers();
+        Permanent ragavan = findPermanent(player1, "First Mate Ragavan");
+        assertThat(gqs.hasKeyword(gd, ragavan, Keyword.HASTE)).isTrue();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, ragavan, Keyword.HASTE)).isFalse();
+        harness.assertOnBattlefield(player1, "First Mate Ragavan");
+    }
+
+    @Test
+    @DisplayName("An opponent's first instant doesn't trigger the ability")
+    void opponentsInstantDoesNotTrigger() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player1, new BaralAndKariZev());
+        harness.setHand(player2, List.of(new LightningStrike()));
+        harness.addMana(player2, ManaColor.RED, 2);
+
+        harness.castInstant(player2, 0, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "First Mate Ragavan");
+        harness.assertNotOnBattlefield(player2, "First Mate Ragavan");
+    }
+
+    @Test
+    @DisplayName("A creature spell neither triggers the ability nor counts as the first instant or sorcery")
+    void creatureSpellIsNotCounted() {
+        setupBaral();
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        harness.assertNotOnBattlefield(player1, "First Mate Ragavan");
+
+        harness.setHand(player1, List.of(new LightningStrike()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castInstant(player1, 0, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "First Mate Ragavan");
+    }
+
+    @Test
+    @CardUsed(DirgurIslandDragon.class)
+    @DisplayName("Offers an Omen whose spell has lesser mana value and shares a card type (CR 721.3a)")
+    void offersAnOmenThatFits() {
+        setupBaral();
+        harness.setHand(player1, List.of(new StokeTheFlames(), new DirgurIslandDragon()));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        PendingInteraction.MayAbilityChoice offer =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(offer).isNotNull();
+        assertThat(offer.description().renderPublic()).contains("Skimming Strike");
+    }
+
+    @Test
+    @CardUsed(MarangRiverRegent.class)
+    @DisplayName("An instant cast as an Omen lets a cheaper instant be cast, not a creature spell (CR 721.3b)")
+    void instantOmenSharesItsTypeWithInstants() {
+        setupBaral();
+        harness.setHand(player1, List.of(new MarangRiverRegent(), new DarkRitual(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.passBothPriorities();
+
+        PendingInteraction.MayAbilityChoice offer =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(offer).isNotNull();
+        assertThat(offer.description().renderPublic()).contains("Dark Ritual");
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        harness.assertOnBattlefield(player1, "First Mate Ragavan");
     }
 
     private void setupBaral() {
