@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AmbergrisCitadelAgent.class, Forest.class, GrizzlyBears.class, Island.class,
         Mountain.class, Plains.class, Swamp.class})
@@ -186,6 +187,98 @@ class AmbergrisCitadelAgentTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A nonland card of the chosen color can be discarded to specialize")
+    void specializesByDiscardingACardOfTheChosenColor() {
+        specialize(CardColor.GREEN, 4, new GrizzlyBears());
+
+        harness.assertOnBattlefield(player1, "Ambergris, Agent of Balance");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A card of another color can't be discarded to specialize")
+    void specializeRejectsACardOfAnotherColor() {
+        addCreatureReady(player1, new AmbergrisCitadelAgent());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Specialize can't be activated outside a main phase")
+    void specializeRequiresSorceryTiming() {
+        addCreatureReady(player1, new AmbergrisCitadelAgent());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new Mountain()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 3, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Mountain");
+    }
+
+    @Test
+    @DisplayName("The white face doesn't boost creatures an opponent controls")
+    void whiteFaceDoesNotBoostOpposingCreatures() {
+        Permanent ambergris = specialize(CardColor.WHITE, 0, new Plains());
+        Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        attackAndAccept(ambergris, true);
+
+        assertThat(gqs.getEffectivePower(gd, opposingCreature)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, opposingCreature)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Declining the red face's attack ability deals no damage")
+    void decliningTheRedFaceAbilityDealsNoDamage() {
+        Permanent ambergris = specialize(CardColor.RED, 3, new Mountain());
+        Card heldCard = new GrizzlyBears();
+        harness.setHand(player1, List.of(heldCard));
+
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(ambergris)));
+        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> harness.handleMayAbilityChosen(player1, false));
+
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(heldCard);
+    }
+
+    @Test
+    @DisplayName("The black face's reflexive ability can target only a creature an opponent controls")
+    void blackFaceTargetsOnlyOpposingCreatures() {
+        Permanent ambergris = specialize(CardColor.BLACK, 2, new Swamp());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
+
+        attackAndAccept(ambergris, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(opposingCreature.getId());
+    }
+
+    @Test
+    @DisplayName("The green face's reflexive ability can target neither Ambergris nor an opponent's creature")
+    void greenFaceTargetsOnlyAnotherCreatureYouControl() {
+        Permanent ambergris = specialize(CardColor.GREEN, 4, new Forest());
+        Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+
+        attackAndAccept(ambergris, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(otherCreature.getId());
     }
 
     private Permanent specialize(CardColor color, int abilityIndex, Card discardedCard) {
