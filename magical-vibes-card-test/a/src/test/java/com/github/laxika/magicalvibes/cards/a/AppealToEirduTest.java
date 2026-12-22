@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.q.QasaliPridemage;
+import com.github.laxika.magicalvibes.cards.s.SpringleafDrum;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +23,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AppealToEirdu.class, GrizzlyBears.class, AngelicWall.class, QasaliPridemage.class})
+@CardUsed({AppealToEirdu.class, GrizzlyBears.class, AngelicWall.class, QasaliPridemage.class,
+        SpringleafDrum.class})
 class AppealToEirduTest extends BaseCardTest {
 
     @Test
@@ -239,6 +241,53 @@ class AppealToEirduTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new SpringleafDrum());
+        harness.setHand(player1, List.of(new AppealToEirdu()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0,
+                List.of(creature.getId(), artifact.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Appeal to Eirdu");
+    }
+
+    @Test
+    @DisplayName("Cannot tap an opponent's creature for convoke")
+    void cannotConvokeWithOpponentsCreature() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AppealToEirdu()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0,
+                List.of(target.getId()), List.of(opposingCreature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(opposingCreature.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Appeal to Eirdu");
+    }
+
+    @Test
+    @DisplayName("A nonwhite creature tapped for convoke cannot pay {W}")
+    void nonwhiteConvokeCreatureCannotPayWhite() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AppealToEirdu()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0,
+                List.of(creature.getId()), List.of(creature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Appeal to Eirdu");
+    }
+
+    @Test
+    @DisplayName("Cannot tap the same creature more than once for convoke")
     void cannotConvokeWithTheSameCreatureMoreThanOnce() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AppealToEirdu()));
@@ -255,6 +304,7 @@ class AppealToEirduTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can boost creatures of both players, and the boosts end at cleanup")
     void boostsCreaturesOfBothPlayersUntilCleanup() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -279,6 +329,7 @@ class AppealToEirduTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot choose the same creature as both targets")
     void cannotSelectTheSameTargetTwice() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AppealToEirdu()));
@@ -292,6 +343,7 @@ class AppealToEirduTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be cast without a target")
     void requiresAtLeastOneTarget() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AppealToEirdu()));
@@ -304,6 +356,7 @@ class AppealToEirduTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target three creatures")
     void cannotTargetThreeCreatures() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
