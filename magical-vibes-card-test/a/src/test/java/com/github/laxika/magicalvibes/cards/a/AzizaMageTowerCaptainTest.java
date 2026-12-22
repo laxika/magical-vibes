@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.b.BrushOff;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -16,10 +17,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AzizaMageTowerCaptain.class, GrizzlyBears.class, LightningBolt.class, AshesToAshes.class})
+@CardUsed({AzizaMageTowerCaptain.class, GrizzlyBears.class, LightningBolt.class, AshesToAshes.class,
+        BrushOff.class})
 class AzizaMageTowerCaptainTest extends BaseCardTest {
-
-    
 
     @Test
     @DisplayName("Casting an instant triggers copy ability on the stack")
@@ -165,6 +165,74 @@ class AzizaMageTowerCaptainTest extends BaseCardTest {
 
         assertThat(gd.stagedCopies).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+    }
+
+    @Test
+    @DisplayName("The copy is still created and resolves when the original spell was countered in response")
+    void copiesSpellCounteredInResponse() {
+        addCreatureReady(player1, new AzizaMageTowerCaptain());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        LightningBolt bolt = new LightningBolt();
+        harness.setHand(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new BrushOff()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bolt.getId());
+        assertThat(gd.stack).singleElement()
+                .satisfies(e -> assertThat(e.getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY));
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.stack).singleElement().satisfies(e -> assertThat(e.isCopy()).isTrue());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("The copy can be given a new target while the original keeps its own, and doesn't trigger Aziza again")
+    void copyCanBeGivenNewTarget() {
+        addCreatureReady(player1, new AzizaMageTowerCaptain());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingBears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, opposingBears.getId());
+
+        assertThat(gd.stack).hasSize(2)
+                .noneMatch(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY);
+        harness.passBothPriorities();
+        assertThat(findPermanents(player2, "Grizzly Bears")).isEmpty();
+        harness.assertLife(player2, 20);
+
+        harness.passBothPriorities();
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Does not trigger when an opponent casts an instant")
+    void doesNotTriggerOnOpponentsInstant() {
+        addCreatureReady(player1, new AzizaMageTowerCaptain());
+        addThreeUntappedCreatures(player1);
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, player1.getId());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(e -> assertThat(e.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL));
     }
 
     private void addThreeUntappedCreatures(com.github.laxika.magicalvibes.model.Player player) {
