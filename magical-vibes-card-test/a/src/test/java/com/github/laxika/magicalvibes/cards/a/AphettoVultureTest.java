@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.d.DiscipleOfMalice;
 import com.github.laxika.magicalvibes.cards.g.GluttonousZombie;
 import com.github.laxika.magicalvibes.cards.s.SliceAndDice;
+import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AphettoVulture.class, GluttonousZombie.class, DiscipleOfMalice.class, SliceAndDice.class})
+@CardUsed({AphettoVulture.class, GluttonousZombie.class, DiscipleOfMalice.class, SliceAndDice.class,
+        Threaten.class})
 class AphettoVultureTest extends BaseCardTest {
 
     @Test
@@ -141,6 +145,54 @@ class AphettoVultureTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(zombie);
         harness.assertNotOnBattlefield(player1, "Aphetto Vulture");
         harness.assertNotOnBattlefield(player1, "Gluttonous Zombie");
+    }
+
+    @Test
+    @CardUsed(Threaten.class)
+    @DisplayName("A stolen Vulture's controller chooses a Zombie from their own graveyard, not the Vulture in its owner's")
+    void stolenVultureTargetsItsControllersGraveyard() {
+        AphettoVulture vulture = new AphettoVulture();
+        Card zombie = new GluttonousZombie();
+        Card opponentZombie = new GluttonousZombie();
+        harness.setGraveyard(player1, List.of(zombie));
+        harness.setGraveyard(player2, List.of(opponentZombie));
+        harness.setLibrary(player1, List.of());
+        stealVulture(vulture);
+
+        destroyVulture();
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validCardIds()).containsExactly(zombie.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(zombie.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(zombie);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactlyInAnyOrder(opponentZombie, vulture);
+    }
+
+    @Test
+    @CardUsed(Threaten.class)
+    @DisplayName("The death trigger is removed when its controller's graveyard has no Zombie card")
+    void deathTriggerIsRemovedWithoutALegalTarget() {
+        AphettoVulture vulture = new AphettoVulture();
+        harness.setGraveyard(player1, List.of(new DiscipleOfMalice()));
+        stealVulture(vulture);
+
+        destroyVulture();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(vulture);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void stealVulture(AphettoVulture vulture) {
+        Permanent permanent = harness.addToBattlefieldAndReturn(player2, vulture);
+        harness.setHand(player1, List.of(new Threaten()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, permanent.getId());
+        harness.assertOnBattlefield(player1, "Aphetto Vulture");
     }
 
     private void destroyVulture() {
