@@ -3502,3 +3502,33 @@ targetableGraveyard does. The existing path for a count of zero then puts the sp
 
 The failing test is in AfterlifeFromTheLoamTest: "Can be cast with no targets while cards in graveyards can't be
 targeted". It has not been run yet.
+
+---
+
+## 137. A creature put onto the battlefield from an opponent's graveyard isn't recorded as having entered from a graveyard
+
+**Found:** 2026-12-22, card review of WWK 48 (Agadeem Occultist).
+
+Agadeem Occultist (WWK 48) puts target creature card from an opponent's graveyard onto the battlefield under your
+control. Breathless Knight says "Whenever this creature or another creature you control enters, if that creature entered
+from a graveyard or you cast it from a graveyard, put a +1/+1 counter on this creature." All permanents on the
+battlefield are checked for matching enters-the-battlefield triggers when a permanent enters (CR 603.6a), and the
+intervening "if" condition is true here (CR 603.4), so Breathless Knight must trigger and get a counter.
+
+The engine doesn't trigger it. PutCardFromOpponentGraveyardOntoBattlefieldEffectHandler.resolve gets the permanent from
+GraveyardReturnSupport.stealFromOpponentGraveyard. That method delegates to stealFromGraveyard, which creates it with
+new Permanent(targetCard) and sets neither enteredFromZone nor enteredFromGraveyardOwnerId. The handler doesn't set them
+either. PredicateEvaluationService evaluates PermanentEnteredOrCastFromZonePredicate for the graveyard by asking whether
+enteredFromGraveyardOwnerId is set, so the condition is false. The other graveyard return paths, such as
+GraveyardReturnSupport.putCardOntoBattlefield, do set both fields.
+
+Other cards using PutCardFromOpponentGraveyardOntoBattlefieldEffect, such as Ashen Powder, Geth, Lord of the Vault and
+Ink-Eyes, Servant of Oni, go through the same code. So does ReturnDyingOpponentCreatureUnderYourControlEffectHandler,
+which also calls stealFromGraveyard. Watchers that use the same predicate, such as Twilight Diviner, read the same
+missing field.
+
+The likely fix is for GraveyardReturnSupport.stealFromGraveyard to call setEnteredFromZone(Zone.GRAVEYARD) and
+setEnteredFromGraveyardOwnerId(graveyardOwnerId) on the permanent it creates, before it is placed.
+
+The failing test is AgadeemOccultistTest, "The creature it puts onto the battlefield counts as having entered from a
+graveyard". It has not been run yet.
