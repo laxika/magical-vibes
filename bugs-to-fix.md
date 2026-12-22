@@ -557,3 +557,29 @@ RevealSubtypeOrEntersTappedEffect in the same placement method should be checked
 
 The failing test is in AbandonedAirTempleTest: "A manifested temple enters untapped even when you control no basic
 land".
+
+---
+
+## 29. A land with "enters tapped unless" that is manifested or otherwise put onto the battlefield face down still applies that ability and enters tapped.
+
+**Found:** 2026-12-22, card review of DSK 255 (Abandoned Campground).
+
+Abandoned Campground says "This land enters tapped unless a player has 13 or less life." When it is manifested it is
+turned face down before it enters, becomes a 2/2 creature with no text (CR 701.40a, 708.2a), and its static
+enters-the-battlefield abilities have no effect (CR 708.3). It must therefore enter untapped whatever the life totals
+are.
+
+The engine taps it when no player has 13 or less life. ManifestService.putManifestedCard sets the permanent face down
+and then places it, but BattlefieldPlacementService.applyConditionalEnterTapped reads the static effects of the
+permanent's card without checking whether the permanent is face down. Its only guard is
+GameQueryService.hasLostPrintedAbilitiesAsEntering, which reports abilities removed by effects and is not true for a
+face-down permanent. The sibling method applySelfEnterTapped, for unconditional "enters tapped", does return early for a
+face-down permanent. Every card using a ConditionalReplacementEffect around EntersTappedEffect is affected, such as the
+other lands with an "enters tapped unless" clause.
+
+The likely fix is to return early from applyConditionalEnterTapped when enteringPermanent.isFaceDown(), as
+applySelfEnterTapped does. BattlefieldPlacementService.applyMayPayLifeOrEntersTapped also lacks a face-down check and
+should be looked at in the same change.
+
+The failing test is AbandonedCampgroundTest, "Enters untapped when manifested face down, even if no player has 13 or
+less life".
