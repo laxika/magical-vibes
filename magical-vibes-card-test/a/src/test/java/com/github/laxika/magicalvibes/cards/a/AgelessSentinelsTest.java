@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
 import com.github.laxika.magicalvibes.cards.s.ScornfulEgotist;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgelessSentinels.class, ScornfulEgotist.class, Clone.class})
+@CardUsed({AgelessSentinels.class, ScornfulEgotist.class, Clone.class, Imagecrafter.class})
 class AgelessSentinelsTest extends BaseCardTest {
 
     @Test
@@ -77,6 +78,30 @@ class AgelessSentinelsTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         harness.passBothPriorities();
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, sentinels))
+                .containsExactlyInAnyOrder(CardSubtype.BIRD, CardSubtype.GIANT);
+        assertThat(gqs.hasKeyword(gd, sentinels, Keyword.DEFENDER)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Becoming a Bird Giant replaces a creature type set by an earlier effect")
+    void becomingBirdGiantReplacesEarlierCreatureType() {
+        addCreatureReady(player1, new ScornfulEgotist());
+        addCreatureReady(player1, new Imagecrafter());
+        Permanent sentinels = addCreatureReady(player2, new AgelessSentinels());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player1, 1, null, sentinels.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
+        assertThat(gqs.effectiveCreatureSubtypes(gd, sentinels)).containsExactly(CardSubtype.GOBLIN);
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveAllTriggers();
 
         assertThat(gqs.effectiveCreatureSubtypes(gd, sentinels))
                 .containsExactlyInAnyOrder(CardSubtype.BIRD, CardSubtype.GIANT);
