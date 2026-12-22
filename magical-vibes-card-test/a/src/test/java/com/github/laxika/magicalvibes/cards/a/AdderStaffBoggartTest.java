@@ -2,9 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.Tarfire;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdderStaffBoggart.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AdderStaffBoggart.class, Forest.class, GrizzlyBears.class, Tarfire.class})
 class AdderStaffBoggartTest extends BaseCardTest {
 
     private Permanent castAdderStaffBoggart() {
@@ -87,6 +91,62 @@ class AdderStaffBoggartTest extends BaseCardTest {
         castAdderStaffBoggart(false);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The active player decides first and both revealed cards move only after both players decided")
+    void revealedCardsMoveTogetherInApnapOrder() {
+        AdderStaffBoggart ownTop = new AdderStaffBoggart();
+        Forest ownNext = new Forest();
+        Forest opposingTop = new Forest();
+        AdderStaffBoggart opposingNext = new AdderStaffBoggart();
+        harness.setLibrary(player1, List.of(ownTop, ownNext));
+        harness.setLibrary(player2, List.of(opposingTop, opposingNext));
+
+        Permanent boggart = castAdderStaffBoggart(false);
+
+        PendingInteraction.Scry first = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(first.playerId()).isEqualTo(player1.getId());
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(), List.of(0)));
+
+        PendingInteraction.Scry second = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(second.playerId()).isEqualTo(player2.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownTop, ownNext);
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.ScryOrder(List.of(), List.of(0)));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownNext, ownTop);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingNext, opposingTop);
+        assertThat(boggart.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AdderStaffBoggart.class, Forest.class, Tarfire.class})
+    @DisplayName("The clash still happens if Adder-Staff Boggart dies before its ability resolves")
+    void clashesAfterBoggartDies() {
+        AdderStaffBoggart ownTop = new AdderStaffBoggart();
+        Forest ownNext = new Forest();
+        Forest opposingTop = new Forest();
+        harness.setLibrary(player1, List.of(ownTop, ownNext));
+        harness.setLibrary(player2, List.of(opposingTop));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new AdderStaffBoggart(), "{1}{R}");
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Tarfire()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Adder-Staff Boggart"));
+        harness.assertInGraveyard(player1, "Adder-Staff Boggart");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(), List.of(0)));
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownNext, ownTop);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingTop);
+        harness.assertNotOnBattlefield(player1, "Adder-Staff Boggart");
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
