@@ -11362,3 +11362,55 @@ checked as well.
 
 The failing test is ArchonsGloryTest, "A bargained spell isn't kicked, so Ertai's Trickery doesn't counter it". It was
 added without being run.
+
+---
+
+## 421. The original controller instead of the player a creature enters under chooses its card type when Gather Specimens takes it
+
+**Found:** 2026-12-22, card review of C20 202 (Archon of Valor's Reach).
+
+Archon of Valor's Reach (C20 202) says "As this creature enters, choose artifact, enchantment, instant, sorcery, or
+planeswalker." That is a replacement effect (CR 614.1c). Gather Specimens (ALA 45) changes under whose control the
+creature enters, and such an effect is applied first (CR 616.1b). Its official ruling of 2008-10-01 says that if Voice
+of All would enter under an opponent's control, you choose the color as it enters under your control. The Gather
+Specimens player must therefore choose the Archon's card type.
+
+The engine asks the player who cast the Archon. StackResolutionService.resolveCreatureSpell computes
+enteringControllerId with GameQueryService.resolveGatherSpecimensController and uses it for the Clone copy choice, but
+then passes the unchanged controllerId to beginChooseCardTypeOnEnter. The permanent is redirected only after the answer,
+when it is placed. The neighboring call to beginChooseCardNameOnEnter passes the same controllerId, and
+GraveyardReturnSupport.putCardOntoBattlefield also begins its card type and card name choices for the original
+controller. EnterChoiceContinuation.enterWithCardType then runs the legend rule check and the enters processing with the
+original controller id too.
+
+The likely fix is to resolve the entering controller before these choices begin, as is already done for Clone, and to
+pass that player to the card type and card name choices in both places and to the processing that follows the answer.
+
+The failing test is ArchonOfValorsReachTest, "The player the Archon enters under because of Gather Specimens chooses the
+type". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 422. A permanent spell that chooses a card type as it enters still makes the choice when an effect such as Humility has removed its abilities
+
+**Found:** 2026-12-22, card review of C20 202 (Archon of Valor's Reach).
+
+Archon of Valor's Reach (C20 202) chooses a card type as it enters, which is a replacement effect (CR 614.1c). CR 614.12
+says to determine which such effects apply by checking the characteristics of the permanent as it would exist on the
+battlefield, including continuous effects that already exist and would apply to it. With Humility on the battlefield the
+Archon would have no abilities there, so no type is chosen. If Humility later leaves, the Archon has no chosen type and
+restricts nothing.
+
+The engine asks for the type anyway. StackResolutionService.beginChooseCardTypeOnEnter looks for
+ChooseCardTypeOnEnterEffect among the card's static effects and never checks whether the entering permanent has lost its
+printed abilities. The answer is stored on the permanent, so the restriction starts to apply once Humility leaves.
+BattlefieldEntryBatchSupport.beginCardTypeChoice has no such check either.
+
+The likely fix is to skip the choice when GameQueryService.hasLostPrintedAbilitiesAsEntering is true for the prepared
+permanent and the player it will enter under, and to let the spell continue through normal resolution. The card name
+choice beside it, beginChooseCardNameOnEnter, should be checked at the same time. Entries 224 and 248 describe the same
+omission for color choices and for enter-as-a-copy choices, but those are made in other methods, so fixing them doesn't
+fix this.
+
+The failing test is ArchonOfValorsReachTest, "Enters without a type choice while Humility removes its abilities". It was
+not run during the review; the defect was confirmed by reading the code.
