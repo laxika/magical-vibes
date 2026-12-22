@@ -10883,3 +10883,57 @@ the log should not say that the creature gained the keyword.
 The failing test is ArchetypeOfAggressionTest, "Trample from Spry and Mighty that was prevented does not appear after
 the restriction leaves". It covers only the Spry and Mighty path; the other two handlers were found by reading the code.
 The test had not been run when this was reported.
+
+---
+
+## 405. Tokens created tapped stay tapped even when an effect makes permanents enter untapped
+
+**Found:** 2026-12-22, card review of DMC 140 (Archelos, Lagoon Mystic).
+
+Archelos, Lagoon Mystic (DMC 140) says "As long as Archelos is untapped, other permanents enter untapped." This is a
+replacement effect (CR 614.1d). Its official ruling of 2020-11-10 says that a permanent simply put onto the battlefield
+tapped, without a replacement effect being applied, always enters untapped if Archelos is untapped. The thirteen Zombies
+of Army of the Damned must therefore enter untapped, and tokens created "tapped and attacking" must enter untapped and
+attacking.
+
+The engine leaves the tokens tapped. PermanentControlSupport.createTokens puts each token onto the battlefield untapped
+with putPermanentOntoBattlefield and calls tokenPermanent.tap() afterwards, for both the tapped and the
+tappedAndAttacking blueprints. BattlefieldPlacementService.place, which applies the enters-untapped effects over an
+instruction to enter tapped, never learns of that instruction. TokenCopySupport.putPreparedTokenCopiesOntoBattlefield
+taps token copies after placement in the same way. MakeCreatedPermanentsAttackingEffectHandler.resolve also taps every
+created permanent that is still untapped, so it would undo a correct untapped entry. Cards put onto the battlefield
+tapped, as by Rampant Growth, are tapped before placement and are correct.
+
+The likely fix is to tap the token before it is passed to putPermanentOntoBattlefield in both token services and to
+remove the later tap() calls. MakeCreatedPermanentsAttackingEffectHandler should then no longer tap permanents that its
+creators already put onto the battlefield with the tapped instruction.
+
+The failing test is ArchelosLagoonMysticTest, "Tokens a spell creates tapped enter untapped while Archelos is untapped".
+It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 406. When several tokens created together each need a tapped-or-untapped choice, only the last one enters the battlefield
+
+**Found:** 2026-12-22, card review of DMC 140 (Archelos, Lagoon Mystic).
+
+When one effect makes permanents enter tapped and another makes them enter untapped, the entering permanent's controller
+chooses which to apply (CR 616.1, 616.1e). The official ruling of 2020-11-10 for Archelos, Lagoon Mystic (DMC 140) says
+the same for two Archelos. With a tapped Archelos and an opponent's untapped Archelos on the battlefield, Raise the
+Alarm must still create two Soldiers, each entering tapped or untapped as its controller chooses.
+
+Only one Soldier enters. PermanentControlSupport.createTokens loops over the tokens and calls
+putPermanentOntoBattlefield for each. BattlefieldPlacementService.place begins a TappedEntryStateChoice and returns
+without placing the token, and the loop goes on to the next token without checking for the open question. The next token
+begins its own question, which replaces the first, because InteractionState.beginInteraction overwrites the active
+interaction outside a nested prompt window. The first token's entry request exists only in the replaced question, so
+that token is lost. The loop also calls notifyEntered for a token that is still waiting, and
+LibraryChoiceHandlerService.completeTappedEntryStateChoice processes its entry again once the question is answered.
+TokenCopySupport.putPreparedTokenCopiesOntoBattlefield has the same kind of loop without a check for a waiting entry.
+
+The likely fix is to send such tokens through BattlefieldEntryBatchSupport.begin, as createTokens already does for
+tokens with devour. That path asks each permanent's entry questions through prepareNativeBatchChoices before any of the
+batch enters, and puts them all onto the battlefield together afterwards.
+
+The failing test is ArchelosLagoonMysticTest, "Both tokens enter when their controller chooses between a tapped and an
+untapped Archelos". It has not been run; the defect was confirmed by reading the code.
