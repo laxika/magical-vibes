@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DoomedTraveler;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GodsWilling;
 import com.github.laxika.magicalvibes.cards.h.HealingSalve;
@@ -21,7 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AngerOfTheGods.class, GrizzlyBears.class, SerraAngel.class,
+@CardUsed({AngerOfTheGods.class, DoomedTraveler.class, GrizzlyBears.class, SerraAngel.class,
         SilentArtisan.class, SipOfHemlock.class, GodsWilling.class,
         HealingSalve.class, PalisadeGiant.class})
 class AngerOfTheGodsTest extends BaseCardTest {
@@ -50,6 +51,21 @@ class AngerOfTheGodsTest extends BaseCardTest {
                 .anyMatch(c -> c.getName().equals("Grizzly Bears"));
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Grizzly Bears"));
+    }
+
+    @Test
+    @DisplayName("A creature exiled instead of dying doesn't trigger its dies ability")
+    void exiledCreatureDoesNotTriggerDiesAbility() {
+        Permanent traveler = harness.addToBattlefieldAndReturn(player2, new DoomedTraveler());
+
+        castAnger();
+
+        harness.assertNotOnBattlefield(player2, "Doomed Traveler");
+        harness.assertNotInGraveyard(player2, "Doomed Traveler");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(c -> c.getId().equals(traveler.getCard().getId()));
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Spirit");
     }
 
     @Test
