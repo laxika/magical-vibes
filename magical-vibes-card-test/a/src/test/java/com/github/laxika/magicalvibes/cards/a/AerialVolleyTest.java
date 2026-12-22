@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AerialVolleyTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Cannot be cast without any target")
+    void cannotBeCastWithoutTargets() {
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new AerialVolley()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addToBattlefield(player2, new AirElemental());
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, Map.of()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Deals all 3 damage to a single creature with flying")
     void deals3DamageToSingleFlyer() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -37,6 +51,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Divides the damage among three creatures with flying")
     void dividesDamageAmongThreeFlyers() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -61,6 +76,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a creature without flying")
     void cannotTargetCreatureWithoutFlying() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -74,6 +90,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The divided damage must total exactly 3")
     void damageAssignmentsMustSumTo3() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -87,6 +104,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals no damage to a target that gains hexproof but still damages the legal target")
     void skipsTargetThatGainsHexproofBeforeResolution() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -106,6 +124,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can divide the damage between its controller's and an opponent's creatures with flying")
     void dividesDamageBetweenOwnAndOpposingFlyers() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -121,6 +140,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each target must be assigned at least 1 damage")
     void cannotAssignZeroDamageToATarget() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -134,6 +154,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a player")
     void cannotTargetAPlayer() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -144,6 +165,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Keeps the original division when a target loses flying before resolution")
     void doesNotRedistributeDamageWhenATargetLosesFlying() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
@@ -160,6 +182,7 @@ class AerialVolleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals no damage and goes to the graveyard when every target becomes illegal")
     void doesNotDealDamageWhenAllTargetsBecomeIllegal() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AerialVolley()));
