@@ -87,6 +87,18 @@ class AkoumHellhoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonland permanent entering under your control does not trigger Akoum Hellhound")
+    void nonlandPermanentDoesNotTrigger() {
+        Permanent hellhound = harness.addToBattlefieldAndReturn(player1, new AkoumHellhound());
+
+        harness.enterBattlefieldAndReturn(player1, new AkoumHellhound());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, hellhound)).isZero();
+        assertThat(gqs.getEffectiveToughness(gd, hellhound)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Landfall boost wears off at end of turn")
     void landfallBoostWearsOff() {
         Permanent hellhound = harness.addToBattlefieldAndReturn(player1, new AkoumHellhound());
