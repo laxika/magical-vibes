@@ -17347,3 +17347,32 @@ a single effect with several recipients, because here the card itself never decl
 
 The failing test is BansheeTest, "Both halves are one instance of damage, so preventing the next damage it would deal
 prevents both". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 635. Myriad creates a token attacking the defending player when the attacked planeswalker changes control before the trigger resolves
+
+**Found:** 2026-12-23, card review of C15 16 (Banshee of the Dread Choir).
+
+Banshee of the Dread Choir (C15 16) has myriad, which creates a token for each opponent other than defending player (CR
+702.116a). CR 506.4 removes a planeswalker from combat when its controller changes, and CR 508.5 says that if the
+creature is no longer attacking it, the defending player is the controller of the planeswalker that creature was
+attacking before it was removed from combat. So if the Banshee attacks an only opponent's planeswalker and its
+controller gains control of that planeswalker with Word of Seizing while the myriad trigger is on the stack, that
+opponent is still the defending player and no token may be created.
+
+The engine offers the token anyway. CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffectHandler.resolve takes
+the attacker's attack target and, while the attacked planeswalker is still on the battlefield, looks up its current
+controller with GameQueryService.findPermanentController. After the control change that is the attacking player, so the
+filter that leaves out the defending player removes nobody and the original defending player is treated as another
+opponent. The stack entry already holds the right player, because AttackTriggers sets StackEntry.defendingPlayerId as
+the ability triggers, but the handler reads it only when the planeswalker has left the battlefield. Every card whose
+ability uses this effect shares the defect.
+
+The likely fix is for the handler to prefer entry.getDefendingPlayerId() and to look the player up from the attack
+target only when it is not set. PermanentRemovalService also overwrites defendingPlayerId with the planeswalker's last
+controller when it leaves the battlefield, so it should not do that once the planeswalker has already been removed from
+combat by a control change.
+
+The failing test is BansheeOfTheDreadChoirTest, "Gaining control of the attacked planeswalker doesn't make myriad copy
+the Banshee for its former controller". It was not run during the review; the defect was confirmed by reading the code.
