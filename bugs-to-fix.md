@@ -5910,3 +5910,29 @@ choices. The entry must then go on to its enters triggers without the choice. Th
 same two methods read the static effects in the same way and should be checked at the same time.
 
 The failing test is in AlloyGolemTest: "Enters colorless without a color choice while Humility removes its abilities".
+
+---
+
+## 225. A static "creatures blocking or blocked by this creature" grant keeps applying after the attacker in that pair is removed from combat.
+
+**Found:** 2026-12-22, card review of GTC 141 (Alms Beast).
+
+Alms Beast says "Creatures blocking or blocked by this creature have lifelink." A creature removed from combat stops
+being an attacking, blocking, blocked or unblocked creature (CR 506.4), and a static ability's continuous effect applies
+at any given moment to whatever its text indicates (CR 611.3a). So when the attacking Alms Beast is removed from combat,
+the creature that blocked it is no longer blocking it and must lose lifelink. Likewise, an attacker blocked by Alms
+Beast must lose lifelink when that attacker is removed from combat.
+
+The engine keeps the lifelink in both cases until combat ends. CombatRemovalSupport.removeFromCombat clears the removed
+attacker's attacking flag and attack target, but leaves its id in the blockingTargetIds of the creatures blocking it.
+PredicateEvaluationService.inCombatWithSourceStatic, which evaluates PermanentInCombatWithSourcePredicate for static
+effects, checks only that the blocker is still blocking and that its blockingTargetIds contain the other creature. It
+never checks that the blocked creature is still attacking. The non-static evaluation of the same predicate does reject a
+source that is neither attacking nor blocking, but the static path has no such check. Entry 51 is related but concerns a
+death trigger's last known combat information in the non-static path.
+
+The likely fix is for inCombatWithSourceStatic to require the source to be attacking when the other creature is blocking
+it, and the other creature to be attacking when the source is blocking it.
+
+The failing tests are in AlmsBeastTest: "A blocker loses lifelink when the attacking Alms Beast is removed from combat"
+and "An attacker blocked by Alms Beast loses lifelink when it is removed from combat". They have not been run yet.
