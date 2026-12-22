@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CrystalVein;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.m.MagusOfTheCoffers;
+import com.github.laxika.magicalvibes.cards.p.Piracy;
 import com.github.laxika.magicalvibes.cards.r.RoamingThrone;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -20,7 +24,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BadgermoleCub.class, ElvishMystic.class, Forest.class, TurnToFrog.class, RoamingThrone.class})
+@CardUsed({BadgermoleCub.class, CrystalVein.class, DryadArbor.class, ElvishMystic.class, Forest.class,
+        MagusOfTheCoffers.class, Piracy.class, RoamingThrone.class, TurnToFrog.class})
 class BadgermoleCubTest extends BaseCardTest {
 
     @Test
@@ -78,6 +83,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land can be tapped at once and adds an additional green mana without using the stack")
     void earthbendedLandProducesBonusManaImmediately() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castBadgermoleCub(land.getId());
@@ -89,6 +95,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping a land that isn't a creature adds no additional mana")
     void ordinaryLandDoesNotProduceBonusMana() {
         harness.addToBattlefield(player1, new BadgermoleCub());
         harness.addToBattlefield(player1, new Forest());
@@ -99,6 +106,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent tapping their creature for mana adds no additional mana for either player")
     void opponentsCreatureDoesNotProduceBonusMana() {
         harness.addToBattlefield(player1, new BadgermoleCub());
         Permanent mystic = harness.addToBattlefieldAndReturn(player2, new ElvishMystic());
@@ -111,6 +119,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Badgermole Cub adds its own additional green mana")
     void multipleCubsEachProduceBonusMana() {
         harness.addToBattlefield(player1, new BadgermoleCub());
         harness.addToBattlefield(player1, new BadgermoleCub());
@@ -124,6 +133,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that dies returns to the battlefield tapped as an ordinary land")
     void earthbendedLandReturnsTappedAfterDying() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castBadgermoleCub(land.getId());
@@ -136,6 +146,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that is exiled returns to the battlefield tapped as an ordinary land")
     void earthbendedLandReturnsTappedAfterExile() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castBadgermoleCub(land.getId());
@@ -148,6 +159,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Badgermole Cub that lost its abilities adds no additional mana")
     void cubWithNoAbilitiesDoesNotProduceBonusMana() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castBadgermoleCub(land.getId());
@@ -161,6 +173,7 @@ class BadgermoleCubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that lost its abilities still returns when it dies")
     void earthbendReturnSurvivesLandLosingAbilities() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castBadgermoleCub(land.getId());
@@ -170,6 +183,57 @@ class BadgermoleCubTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertReturnedLand(land);
+    }
+
+    @Test
+    @DisplayName("Earthbending a land that is already earthbended adds another counter to a 0/0 land creature")
+    void earthbendsTheSameLandTwice() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        castBadgermoleCub(land.getId());
+        castBadgermoleCub(land.getId());
+
+        assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, land)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, land)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Tapping and sacrificing an earthbended land for mana adds an additional green mana")
+    void sacrificedEarthbendedLandProducesBonusMana() {
+        Permanent vein = harness.addToBattlefieldAndReturn(player1, new CrystalVein());
+        castBadgermoleCub(vein.getId());
+
+        harness.activateAbility(player1, 0, 1, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A creature's mana ability that produces no mana adds no additional green mana")
+    void creatureProducingNoManaAddsNoBonusMana() {
+        harness.addToBattlefield(player1, new BadgermoleCub());
+        addCreatureReady(player1, new MagusOfTheCoffers());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 1, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @DisplayName("Tapping an opponent's land creature for mana through Piracy adds an additional green mana")
+    void opponentsLandCreatureTappedThroughPiracyProducesBonusMana() {
+        harness.addToBattlefield(player1, new BadgermoleCub());
+        Permanent arbor = addCreatureReady(player2, new DryadArbor());
+        harness.castFromHand(player1, new Piracy(), "{U}{U}");
+        harness.passBothPriorities();
+
+        harness.tapForeignLandForMana(player1, arbor.getId());
+
+        assertThat(arbor.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
     }
 
     private void turnToFrog(UUID targetId) {
