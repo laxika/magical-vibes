@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AccumulateWisdom.class, AirbendingLesson.class, GranGran.class})
 class AccumulateWisdomTest extends BaseCardTest {
@@ -157,6 +158,31 @@ class AccumulateWisdomTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(top1);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top2, top3);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Without three Lessons, exactly one card must be put into hand")
+    void mustChooseExactlyOneCard() {
+        Card top1 = new GranGran();
+        Card top2 = new AirbendingLesson();
+        Card top3 = new GranGran();
+        harness.setLibrary(player1, List.of(top1, top2, top3));
+        harness.setHand(player1, List.of(new AccumulateWisdom()));
+        addMana();
+
+        harness.castAndResolveInstant(player1, 0);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(top1.getId(), top2.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.handleMultipleCardsChosen(player1, List.of(top3.getId()));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(top3);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top1, top2);
     }
 
     private void addMana() {
