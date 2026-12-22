@@ -80,8 +80,40 @@ class AkoumStonewakerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Forest()));
 
         harness.forceActivePlayer(player2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.RED, 1);
         harness.playLand(player2, 0);
-        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(countPermanents(player1, "Elemental")).isZero();
+    }
+
+    @Test
+    @DisplayName("A land entering without being played during the end step makes an Elemental that stays until the next turn's end step")
+    void elementalMadeDuringEndStepStaysUntilNextTurnsEndStep() {
+        addStonewaker();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new Forest(), new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.enterLandBattlefieldAndReturn(player1, new Forest());
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(countPermanents(player1, "Elemental")).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+
+        harness.passUntil(player2, TurnStep.END_STEP);
+
+        assertThat(countPermanents(player1, "Elemental")).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+
+        resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Elemental")).isZero();
     }
