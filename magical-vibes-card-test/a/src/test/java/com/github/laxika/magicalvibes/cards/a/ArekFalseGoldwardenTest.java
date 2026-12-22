@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -114,5 +115,83 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be an opponent");
+    }
+
+    @Test
+    @DisplayName("A trigger still on the stack intensifies Arek in the graveyard after the drain has used the old intensity")
+    void pendingTriggerIntensifiesArekAfterItIsSacrificed() {
+        Permanent arek = addCreatureReady(player1, new ArekFalseGoldwarden());
+        gd.intensifyCard(arek.getCard(), 2);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 18);
+        assertThat(gd.getCardIntensity(arek.getCard().getId())).isEqualTo(2);
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Arek, False Goldwarden");
+        assertThat(gd.getCardIntensity(arek.getCard().getId())).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A stolen Arek intensifies the copies its controller owns, not itself or its owner's copies")
+    void stolenArekIntensifiesOnlyCardsItsControllerOwns() {
+        ArekFalseGoldwarden stolenCard = new ArekFalseGoldwarden();
+        stolenCard.setOwnerId(player2.getId());
+        Permanent stolenArek = addCreatureReady(player1, stolenCard);
+        gd.stolenCreatures.put(stolenArek.getId(), player2.getId());
+        ArekFalseGoldwarden controllersCopy = new ArekFalseGoldwarden();
+        ArekFalseGoldwarden ownersCopy = new ArekFalseGoldwarden();
+        harness.setGraveyard(player1, List.of(controllersCopy));
+        harness.setGraveyard(player2, List.of(ownersCopy));
+
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.getCardIntensity(controllersCopy.getId())).isEqualTo(1);
+        assertThat(gd.getCardIntensity(stolenCard.getId())).isZero();
+        assertThat(gd.getCardIntensity(ownersCopy.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("The trigger intensifies an owned copy in exile but not a card with another name")
+    void triggerIntensifiesExiledCopyButNotOtherNames() {
+        addCreatureReady(player1, new ArekFalseGoldwarden());
+        ArekFalseGoldwarden exiled = new ArekFalseGoldwarden();
+        harness.setExile(player1, List.of(exiled));
+        GrizzlyBears bears = new GrizzlyBears();
+
+        harness.castFromHand(player1, bears, "{1}{G}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.getCardIntensity(exiled.getId())).isEqualTo(1);
+        assertThat(gd.getCardIntensity(bears.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("The ability can't be activated while Arek is summoning sick, and Arek isn't sacrificed")
+    void abilityCannotBeActivatedWhileSummoningSick() {
+        addCreatureReady(player1, new ArekFalseGoldwarden()).setSummoningSick(true);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("summoning sickness");
+        harness.assertOnBattlefield(player1, "Arek, False Goldwarden");
     }
 }
