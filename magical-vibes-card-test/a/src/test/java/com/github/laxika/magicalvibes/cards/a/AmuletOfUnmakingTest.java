@@ -184,7 +184,24 @@ class AmuletOfUnmakingTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Can target itself, leaving the ability without a legal target after paying costs")
+    @DisplayName("Can exile its controller's own creature during the postcombat main phase")
+    void exilesOwnCreatureInPostcombatMain() {
+        addCreatureReady(player1, new AmuletOfUnmaking());
+        Permanent target = addCreatureReady(player1, new FemerefScouts());
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.WHITE, 5);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Femeref Scouts");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .extracting(c -> c.getName())
+                .containsExactlyInAnyOrder("Amulet of Unmaking", "Femeref Scouts");
+    }
+
+    @Test
+    @DisplayName("Can target itself,leaving the ability without a legal target after paying costs")
     void canTargetItself() {
         Permanent amulet = addCreatureReady(player1, new AmuletOfUnmaking());
         harness.addMana(player1, ManaColor.WHITE, 5);
