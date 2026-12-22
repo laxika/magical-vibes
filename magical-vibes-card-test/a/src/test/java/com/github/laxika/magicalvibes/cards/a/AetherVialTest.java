@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CrazedGoblin;
 import com.github.laxika.magicalvibes.cards.d.DroolingOgre;
+import com.github.laxika.magicalvibes.cards.i.IvyElemental;
 import com.github.laxika.magicalvibes.cards.l.LeoninBola;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AetherVial.class, CrazedGoblin.class, DroolingOgre.class, LeoninBola.class})
+@CardUsed({AetherVial.class, CrazedGoblin.class, DroolingOgre.class, IvyElemental.class, LeoninBola.class,
+        Ornithopter.class})
 class AetherVialTest extends BaseCardTest {
 
     @Test
@@ -110,6 +113,38 @@ class AetherVialTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Leonin Bola");
         harness.assertInHand(player1, "Leonin Bola");
+    }
+
+    @Test
+    @DisplayName("With no charge counters, puts a creature with mana value 0 onto the battlefield")
+    @CardUsed({AetherVial.class, Ornithopter.class})
+    void putsZeroManaValueCreatureWithoutCounters() {
+        harness.addToBattlefield(player1, new AetherVial());
+        harness.setHand(player1, List.of(new Ornithopter()));
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Ornithopter");
+        harness.assertNotInHand(player1, "Ornithopter");
+    }
+
+    @Test
+    @DisplayName("Treats X as 0 in the mana cost of a creature card in hand")
+    @CardUsed({AetherVial.class, IvyElemental.class})
+    void treatsXAsZeroInHand() {
+        Permanent vial = harness.addToBattlefieldAndReturn(player1, new AetherVial());
+        vial.setCounterCount(CounterType.CHARGE, 1);
+        harness.setHand(player1, List.of(new IvyElemental()));
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        // It enters with X = 0, so it is a 0/0 without counters and dies at once.
+        harness.assertNotInHand(player1, "Ivy Elemental");
+        harness.assertInGraveyard(player1, "Ivy Elemental");
     }
 
     @Test
