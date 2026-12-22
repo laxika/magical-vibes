@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DwynensElite;
+import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.h.HerosDownfall;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,8 +16,41 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AffectionateIndrik.class, DwynensElite.class, HerosDownfall.class})
+@CardUsed({AffectionateIndrik.class, DwynensElite.class, HerosDownfall.class, GiantGrowth.class})
 class AffectionateIndrikTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The opposing creature deals damage equal to its power to Affectionate Indrik")
+    void opposingCreatureDealsItsPowerBack() {
+        Permanent target = addCreature(player2);
+        castIndrikAndResolveSpell();
+        Permanent indrik = gd.playerBattlefields.get(player1.getId()).getFirst();
+
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(indrik.getMarkedDamage()).isEqualTo(2);
+        harness.assertInGraveyard(player2, "Dwynen's Elite");
+    }
+
+    @Test
+    @DisplayName("Fight damage uses each creature's power as the ability resolves")
+    void fightUsesPowerAtResolution() {
+        Permanent target = addCreature(player2);
+        castIndrikAndResolveSpell();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.setHand(player1, List.of(new GiantGrowth()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Affectionate Indrik");
+        harness.assertOnBattlefield(player2, "Dwynen's Elite");
+        assertThat(target.getMarkedDamage()).isEqualTo(4);
+    }
 
     @Test
     @DisplayName("Accepting the ETB ability makes Affectionate Indrik fight an opponent's creature")
