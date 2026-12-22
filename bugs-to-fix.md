@@ -16993,3 +16993,34 @@ alternative that also covers the related entries.
 
 The failing test is in BalduvianWarMakersTest: "Rampage gives no bonus if the attacker is removed from combat before it
 resolves". It has not been run yet.
+
+---
+
+## 623. An enchantment that lost its printed cumulative upkeep still counts as having it, so Balduvian Shaman can't target it
+
+**Found:** 2026-12-23, card review of ICE 59 (Balduvian Shaman).
+
+Balduvian Shaman (ICE 59) says "{T}: Change the text of target white enchantment you control that doesn't have
+cumulative upkeep by replacing all instances of one color word with another. That enchantment gains 'Cumulative upkeep
+{1}.'" Ability-removing effects are applied in layer 6 (CR 613.1f), so an enchantment that has lost all abilities
+doesn't have cumulative upkeep and is a legal target. For example, Opalescence (UDS 13) makes Energy Storm (ICE 24) a
+creature, and Ovinize (PLC 57) then makes it lose all abilities until end of turn. It is still a white enchantment and
+must be a legal target for the Shaman.
+
+The engine refuses the target. PredicateEvaluationService evaluates PermanentHasCumulativeUpkeepPredicate with
+GameQueryService.hasCumulativeUpkeep, which returns true as soon as the permanent's card has a printed upkeep trigger
+with a CumulativeUpkeepEffect. It never checks whether the permanent has lost its printed abilities. The same method is
+used when the target is rechecked on resolution, so an enchantment that loses the ability in the meantime is judged
+wrongly there too.
+
+Correcting the target check alone would not be enough. GrantEffectToTargetEffectHandler.grantTo skips the grant when
+alreadyHasGrantedEffect finds an equal effect, and that method also reads the printed trigger effects of the card
+without checking whether they were lost. Energy Storm's printed cost is {1}, the same as the granted one, so the
+enchantment would not gain the new ability. The granted ability has a later timestamp than the removal and must apply.
+
+The likely fix is to look at the printed abilities in GameQueryService.hasCumulativeUpkeep and in
+GrantEffectToTargetEffectHandler.alreadyHasGrantedEffect only when GameQueryService.hasLostPrintedAbilities is false for
+the permanent, while still counting granted abilities that apply.
+
+The failing test is in BalduvianShamanTest: "Can target a white enchantment that lost its printed cumulative upkeep". It
+was not run during the review; the defect was confirmed by reading the code.
