@@ -13999,3 +13999,80 @@ stay the same. Callers that read how much mana of a color was spent on X should 
 
 The failing test is AtalyaSamiteMasterTest, "A generic cost reduction lowers the white mana needed for X". It has not
 been run yet.
+
+---
+
+## 515. At Knifepoint doesn't give first strike to itself while it is an outlaw or to noncreature outlaws
+
+**Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
+
+At Knifepoint (OTJ 193) says "During your turn, outlaws you control have first strike." It says neither "creatures" nor
+"other". CR 700.12 defines an outlaw as an object with the Assassin, Mercenary, Pirate, Rogue and/or Warlock creature
+type, and CR 700.12a says that outlaws a player controls are outlaw permanents. A static ability's continuous effect
+applies at any given moment to whatever its text indicates (CR 611.3a). The enchantment must therefore have first strike
+itself while it is an outlaw, for example with Opalescence and Maskwood Nexus on the battlefield, and so must a
+noncreature kindred with changeling such as Firdoch Core.
+
+The AtKnifepoint constructor registers the GrantKeywordEffect with the subject Subjects.otherCreaturesYouControl(),
+narrowed by the outlaw subtypes. That subject requires a creature and carries the "not the source" restriction, so
+GrantKeywordSelfEffectHandler.apply finds that the grant doesn't name the source and adds nothing, and a noncreature
+outlaw isn't named either. This is the same kind of mistake as entries 186, 228 and 509, but in a different card class
+that needs its own fix.
+
+The likely fix is to use Subjects.permanentsYouControl() with the same outlaw filter in the AtKnifepoint constructor.
+GrantKeywordSelfEffectHandler already evaluates the subject and filter against the source, so no engine change should be
+needed.
+
+The failing tests are in AtKnifepointTest: "At Knifepoint has first strike itself while it is an outlaw creature" and "A
+noncreature outlaw permanent has first strike during your turn". They were not run during the review; the defect was
+confirmed by reading the code.
+
+---
+
+## 516. Targeting an opponent's activated or triggered ability on the stack isn't treated as committing a crime
+
+**Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
+
+CR 700.13 says that a player commits a crime as they cast a spell, activate an ability or put a triggered ability on the
+stack that targets, among other things, at least one spell or ability an opponent controls. Casting Stifle on an
+opponent's activated ability must therefore trigger At Knifepoint (OTJ 193) and every other "whenever you commit a
+crime" ability, and count for effects that ask whether a player committed a crime this turn.
+
+The engine doesn't see the crime. GameData.isCommittedCrime calls targetsOpponentStackObject for a spell or ability
+whose target zone is the stack, and that method looks for a stack entry whose card id equals the target id. An activated
+or triggered ability is targeted by its own stack id, StackEntry.getTargetableId(), which differs from its source card's
+id; TargetLegalityService.findAnyEntryOnStack accepts only that id as a target. No entry matches, so
+ActionEvents.crimeCommitted raises no event. A spell cast face down also has a stack id of its own and is missed in the
+same way.
+
+The likely fix is to compare the target id with StackEntry.getTargetableId(), or use StackEntry.isIdentifiedBy, in
+GameData.targetsOpponentStackObject. The check that the entry has a card should be dropped too, so that abilities
+without a card source are found.
+
+The failing test is AtKnifepointTest, "Targeting an opponent's activated ability on the stack is a crime". It was not
+run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 517. A spell that targets a card in its controller's own graveyard and also an opponent or an opponent's permanent isn't treated as committing a crime
+
+**Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
+
+CR 700.13 says that a player commits a crime as they cast a spell that targets at least one opponent, at least one
+permanent, spell or ability an opponent controls, and/or at least one card in an opponent's graveyard. One such target
+is enough, whatever else the spell targets. Kolaghan's Command cast to return a creature card from its controller's
+graveyard and to deal 2 damage to the opponent targets that opponent, so it must trigger At Knifepoint (OTJ 193).
+
+The engine raises no crime event. SpellCastingService builds the stack entry of a spell with both graveyard and other
+targets with the target zone Zone.GRAVEYARD, the graveyard cards in targetCardIds and all the targets in targetIds.
+GameData.targetsOpponentOrOpponentObject returns early for that zone and checks only whether targetId or targetCardIds
+name a card in an opponent's graveyard, so the player or permanent in targetIds is never examined. The Zone.STACK branch
+returns early in the same way and looks at targets only as stack objects, so a spell that targets its controller's own
+spell and an opponent's permanent would be missed too.
+
+The likely fix is to have GameData.targetsOpponentOrOpponentObject check every target id (targetId, targetIds and
+targetCardIds) as a player, a permanent, a stack object and a graveyard card, whatever the entry's target zone is. The
+ids are unique, so checking each kind should not give false matches.
+
+The failing test is AtKnifepointTest, "A spell that targets a card in your graveyard and an opponent is a crime". It was
+not run during the review; the defect was confirmed by reading the code.
