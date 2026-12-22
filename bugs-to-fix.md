@@ -2397,3 +2397,30 @@ stack entry comes from the suspended card. It will need to resolve the cast abil
 
 The failing test is in AeonChroniclerTest: "Suspend's cast trigger still goes on the stack under an opponent's Teferi
 and works if Teferi leaves first".
+
+---
+
+## 97. Reversing the turn order swaps the players' boards, life totals and names in the game view
+
+**Found:** 2026-12-22, card review of C19 52 (Aeon Engine).
+
+Aeon Engine reverses the game's turn order. Its 2019-08-23 ruling says that in a two-player game, or a multiplayer game
+with only two players left, this has no noticeable effect. Each player's battlefield, life total, graveyard and name
+must stay with that player in any case.
+
+ReverseTurnOrderEffectHandler.resolve reverses GameData.orderedPlayerIds in place, but that list is also the index order
+of every per-player list built by GameViewProjectionFactory (getLifeTotals, getPoisonCounters, the battlefields,
+graveyards, hand sizes and deck sizes). GameStateMessage carries no player ids, and applyGameState in the frontend's
+game.component.ts keeps the playerIds and playerNames received in JoinGame. From the first state update after the
+reversal, each client therefore reads the other player's lists at its own index. On a rejoin,
+GameViewProjectionFactory.getJoinGameWithinQueryScope sends the reversed orderedPlayerIds beside GameData.playerNames,
+which is never reversed, so each id is paired with the other player's name. Time Distortion and Temple of Atropos use
+the same effect and are affected too.
+
+The likely fix is a fixed seating order in GameData, kept apart from the turn order, that GameViewProjectionFactory uses
+for playerIds, playerNames and every per-player list in both JoinGame and GameStateMessage. Reversing playerNames as
+well would only repair the rejoin and would leave connected clients wrong. The change should also get a test that the
+lists in GameStateMessage keep the order sent in JoinGame, because the added card test covers only the JoinGame view.
+
+The failing test is AeonEngineTest, "Each player keeps their own name and life total in the game view after the turn
+order reverses". It was written from reading the code and has not been run.
