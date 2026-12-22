@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BenalishInfantry;
 import com.github.laxika.magicalvibes.cards.r.RedwoodTreefolk;
+import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Abyssal Gatekeeper")
-@CardUsed({AbyssalGatekeeper.class, BenalishInfantry.class, RedwoodTreefolk.class})
+@CardUsed({AbyssalGatekeeper.class, BenalishInfantry.class, RedwoodTreefolk.class, WhiteKnight.class})
 class AbyssalGatekeeperTest extends BaseCardTest {
 
     @Test
@@ -157,6 +158,45 @@ class AbyssalGatekeeperTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Sacrificing another Abyssal Gatekeeper triggers its own death ability")
+    void sacrificedGatekeeperTriggersAgain() {
+        Permanent gatekeeper = addCreatureReady(player1, new AbyssalGatekeeper());
+        gatekeeper.setMarkedDamage(1);
+        harness.addToBattlefield(player1, new AbyssalGatekeeper());
+        harness.addToBattlefield(player2, new BenalishInfantry());
+
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Abyssal Gatekeeper");
+        harness.assertInGraveyard(player2, "Benalish Infantry");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addToBattlefield(player1, new BenalishInfantry());
+        harness.addToBattlefield(player2, new RedwoodTreefolk());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Benalish Infantry");
+        harness.assertInGraveyard(player2, "Redwood Treefolk");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AbyssalGatekeeper.class, WhiteKnight.class})
+    @DisplayName("A creature with protection from black can be sacrificed because the ability doesn't target")
+    void protectionFromBlackDoesNotPreventSacrifice() {
+        Permanent gatekeeper = addCreatureReady(player1, new AbyssalGatekeeper());
+        gatekeeper.setMarkedDamage(1);
+        harness.addToBattlefield(player2, new WhiteKnight());
+
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "White Knight");
+        harness.assertInGraveyard(player2, "White Knight");
     }
 
     /**
