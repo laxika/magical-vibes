@@ -5,6 +5,10 @@ import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.o.OrbsOfWarding;
 import com.github.laxika.magicalvibes.cards.r.RampagingFerocidon;
 import com.github.laxika.magicalvibes.cards.t.TaintedRemedy;
+import com.github.laxika.magicalvibes.cards.f.FlamesOfTheBloodHand;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -20,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AxisOfMortality.class, PlatinumEmperion.class, OrbsOfWarding.class,
-        RampagingFerocidon.class, TaintedRemedy.class})
+        RampagingFerocidon.class, TaintedRemedy.class, FlamesOfTheBloodHand.class, AjanisPridemate.class})
 class AxisOfMortalityTest extends BaseCardTest {
 
     /**
@@ -221,6 +225,58 @@ class AxisOfMortalityTest extends BaseCardTest {
 
         harness.assertLife(player1, 17);
         harness.assertLife(player2, 8);
+    }
+
+    @Test
+    @DisplayName("A player whose life gain is replaced with nothing gains no life while the other player still loses life")
+    void exchangeAppliesGainNoLifeInsteadReplacement() {
+        harness.addToBattlefield(player1, new AxisOfMortality());
+        harness.setLife(player1, 15);
+        harness.setLife(player2, 20);
+        advanceToUpkeep(player1);
+        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
+        harness.setHand(player1, List.of(new FlamesOfTheBloodHand()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0, player1.getId());
+        harness.assertLife(player1, 11);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 11);
+        harness.assertLife(player2, 11);
+    }
+
+    @Test
+    @DisplayName("The life gained in the exchange triggers life-gain abilities once")
+    void exchangeTriggersLifeGainAbility() {
+        harness.addToBattlefield(player1, new AxisOfMortality());
+        Permanent pridemate = harness.addToBattlefieldAndReturn(player1, new AjanisPridemate());
+        harness.setLife(player1, 5);
+        harness.setLife(player2, 20);
+
+        triggerAndTargetBothPlayers(player1, player1, player2, true);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(pridemate.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The ability is removed when two players can't be targeted")
+    void removedWithoutTwoLegalTargets() {
+        harness.addToBattlefield(player1, new AxisOfMortality());
+        harness.addToBattlefield(player2, new OrbsOfWarding());
+        harness.setLife(player1, 5);
+        harness.setLife(player2, 20);
+
+        advanceToUpkeep(player1);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 5);
+        harness.assertLife(player2, 20);
     }
 
     @Test
