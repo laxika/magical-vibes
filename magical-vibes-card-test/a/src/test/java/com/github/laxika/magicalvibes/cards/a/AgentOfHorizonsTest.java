@@ -112,6 +112,31 @@ class AgentOfHorizonsTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
     }
 
+    @Test
+    @DisplayName("Activating the ability after the Agent is blocked does not undo the block")
+    void abilityDoesNotUndoAnExistingBlock() {
+        Permanent agent = addAgent();
+        Permanent blocker = addCreatureReady(player2, new AgentOfHorizons());
+        harness.setLife(player2, 20);
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+            addAbilityMana();
+            harness.activateAbility(player1, 0, 0, null, null);
+            harness.passBothPriorities();
+        });
+
+        assertThat(gqs.hasCantBeBlocked(gd, agent)).isTrue();
+        assertThat(blocker.getBlockingTargetIds()).containsExactly(agent.getId());
+
+        resolveCombat();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Agent of Horizons");
+        harness.assertInGraveyard(player2, "Agent of Horizons");
+    }
+
     private Permanent addAgent() {
         return addCreatureReady(player1, new AgentOfHorizons());
     }
