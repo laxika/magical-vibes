@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CudgelTroll;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.cards.t.TitanicGrowth;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArachnusWeb.class, RuneclawBear.class, LlanowarElves.class, CudgelTroll.class,
-        TitanicGrowth.class, TurnToFrog.class})
+        TitanicGrowth.class, TurnToFrog.class, ArachnusSpinner.class, Spellbook.class})
 class ArachnusWebTest extends BaseCardTest {
 
     @Test
@@ -97,6 +98,40 @@ class ArachnusWebTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
+        harness.setHand(player1, List.of(new ArachnusWeb()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, spellbook.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a creature");
+    }
+
+    @Test
+    @DisplayName("A creature already attacking when the Aura becomes attached keeps attacking and deals combat damage")
+    void alreadyAttackingCreatureContinuesToAttack() {
+        addCreatureReady(player1, new ArachnusSpinner());
+        Permanent bear = addCreatureReady(player2, new RuneclawBear());
+        harness.setGraveyard(player1, List.of(new ArachnusWeb()));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player2, List.of(0));
+            harness.passPriority(player2);
+            harness.activateAbility(player1, 0, null, bear.getId());
+            harness.passBothPriorities();
+            harness.handleListChoice(player1, "Search your graveyard");
+            assertThat(findPermanent(player1, "Arachnus Web").getAttachedTo()).isEqualTo(bear.getId());
+            assertThat(bear.isAttacking()).isTrue();
+        });
+
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Resolves attached to the target creature")
     void resolvesAttachedToTargetCreature() {
         Permanent bear = addCreatureReady(player2, new RuneclawBear());
         harness.setHand(player1, List.of(new ArachnusWeb()));
@@ -113,6 +148,7 @@ class ArachnusWebTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanted creature cannot be declared as a blocker")
     void enchantedCreatureCannotBlock() {
         Permanent blocker = addCreatureReady(player2, new RuneclawBear());
         attachWeb(player1, blocker);
@@ -126,6 +162,7 @@ class ArachnusWebTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanted creature's nonmana activated ability cannot be activated")
     void enchantedCreatureCannotActivateNonManaAbility() {
         Permanent troll = addCreatureReady(player1, new CudgelTroll());
         attachWeb(player2, troll);
@@ -137,6 +174,7 @@ class ArachnusWebTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Survives when the creature's power drops below 4 before the trigger resolves")
     void survivesWhenPowerDropsBeforeTriggerResolves() {
         Permanent troll = addCreatureReady(player2, new CudgelTroll());
         attachWeb(player1, troll);
@@ -157,6 +195,7 @@ class ArachnusWebTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers during an opponent's end step using the creature's modified power")
     void triggersDuringOpponentsEndStepUsingModifiedPower() {
         Permanent bear = addCreatureReady(player2, new RuneclawBear());
         attachWeb(player1, bear);
@@ -178,6 +217,7 @@ class ArachnusWebTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when power reaches 4 only after the end step has begun")
     void increasingPowerAfterEndStepBeginsDoesNotCreateTrigger() {
         Permanent bear = addCreatureReady(player2, new RuneclawBear());
         attachWeb(player1, bear);
