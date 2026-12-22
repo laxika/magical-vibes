@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
+import com.github.laxika.magicalvibes.cards.n.NeurokTransmuter;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuriokTransfixer.class, AuriokBladewarden.class, Ornithopter.class, Bonesplitter.class})
+@CardUsed({AuriokTransfixer.class, AuriokBladewarden.class, Ornithopter.class, Bonesplitter.class,
+        NeurokTransmuter.class})
 class AuriokTransfixerTest extends BaseCardTest {
 
     @Test
@@ -161,6 +163,46 @@ class AuriokTransfixerTest extends BaseCardTest {
 
         assertThat(artifact.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(NeurokTransmuter.class)
+    @DisplayName("Doesn't tap a target that stops being an artifact before resolution")
+    void doesNotTapTargetThatStopsBeingAnArtifact() {
+        addReadyTransfixer(player1);
+        harness.addToBattlefield(player1, new NeurokTransmuter());
+        Permanent artifact = addArtifact(player2);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateAbility(player1, 0, null, artifact.getId());
+        harness.activateAbility(player1, 1, 1, null, artifact.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isArtifact(gd, artifact)).isFalse();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(artifact.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed(NeurokTransmuter.class)
+    @DisplayName("Can tap a creature that became an artifact this turn")
+    void tapsCreatureThatBecameAnArtifact() {
+        addReadyTransfixer(player1);
+        harness.addToBattlefield(player1, new NeurokTransmuter());
+        Permanent creature = addCreatureReady(player2, new AuriokBladewarden());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateAbility(player1, 1, 0, null, creature.getId());
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 0, null, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(creature.isTapped()).isTrue();
     }
 
     private Permanent addReadyTransfixer(Player player) {
