@@ -12144,3 +12144,34 @@ Eel. The block side of the same effect in BlockLegalityService should be checked
 
 The failing test is in ArmoredGalleonTest: "Changing Island to Swamp in its text lets Armored Galleon attack a player
 who controls a Swamp". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 449. Changing the creature type or color word in an ability that has a player choose a card, such as Armored Kincaller's reveal, doesn't change which cards can be chosen
+
+**Found:** 2026-12-22, card review of LCI 174 (Armored Kincaller).
+
+Armored Kincaller (LCI 174) says "When this creature enters, you may reveal a Dinosaur card from your hand. If you do or
+if you control another Dinosaur, you gain 3 life." Artificial Evolution (ONS 67) says "Change the text of target spell
+or permanent by replacing all instances of one creature type with another." A text-changing effect can apply to the
+words of an object's rules text (CR 612.1), and it changes a creature type word used as a creature type (CR 612.2). A
+change made to the creature spell continues to apply to the permanent it becomes (CR 400.7a). If Artificial Evolution
+changes Dinosaur to Spider on the Armored Kincaller spell, the enters ability must let its controller reveal a Spider
+card, and a Dinosaur card must no longer qualify.
+
+The engine still asks for a Dinosaur card. The change is carried onto the permanent, and
+ZoneChangeRequests.watchedAbility reads the enters ability through TextChangeTransformer.transformTriggeredAbility. The
+MayEffect and SequenceEffect cases there go into the steps, but the private TextChangeTransformer.apply(CardEffect,
+Substitution) has no case for ChooseCardEffect, so that step reaches the default branch and is returned unchanged with
+its CardSubtypePredicate(DINOSAUR). With only a Spider card in hand, MayEffectHandler then finds no card to choose and
+doesn't offer the reveal at all. Other abilities that choose a card by creature type or color through ChooseCardEffect
+have the same gap.
+
+The likely fix is a ChooseCardEffect case in TextChangeTransformer.apply(CardEffect, Substitution) that rewrites the
+card filter of its card subject with the existing apply(CardPredicate, Substitution) and returns the same instance when
+nothing changes. The existing applyReach helper only handles cards outside the battlefield and in libraries, so it needs
+to cover the subjects for cards in hands and other zones too. The entry about Arctic Aven covers the
+ControlsAnotherPermanent condition of the same card, but that is about conditions, not about the card choice.
+
+The failing test is in ArmoredKincallerTest: "Changing Dinosaur to Spider in its text lets its controller reveal a
+Spider card to gain life". It was not run during the review; the defect was confirmed by reading the code.
