@@ -6778,3 +6778,31 @@ enteredFromGraveyardSelfCount.
 
 The failing test, added from reading the code and not run, is AmbitiousDragonbornTest, "Counts a creature card that
 leaves your graveyard for the battlefield at the same time".
+
+---
+
+## 257. "Forests you control are 1/1 green Elf creatures" leaves out Ambush Commander itself when it is a Forest
+
+**Found:** 2026-12-22, card review of SCG 111 (Ambush Commander).
+
+Ambush Commander (SCG 111, DD1 1, EVG 1) reads "Forests you control are 1/1 green Elf creatures that are still lands".
+The wording is not "other Forests", so the ability also applies to the Commander whenever it is itself a Forest, for
+example while its controller has Ashaya, Soul of the Wild, which makes nontoken creatures Forest lands in addition to
+their other types. The type change is applied in layer 4 (CR 613.1d), the Commander's effect depends on Ashaya's because
+that effect changes what it applies to (CR 613.8a), and its base power and toughness are then set to 1/1 in layer 7b (CR
+613.4b).
+
+The engine leaves the Commander 2/2. The AmbushCommander constructor registers AnimatePermanentsEffect with
+Subjects.otherPermanents(), which excludes the source. Changing the subject alone is not enough:
+LayerSystemService.applyStaticInstanceViaHandlers, which collects the layer 5 color and the layer 7b power and
+toughness, skips the source for the ordinary static handler and only reaches it through a self handler, and the static
+AnimatePermanentsEffectHandler has no self counterpart. LifeAndLimb (PLC 133, TSR 215) uses the same subject for "All
+Forests and all Saprolings" and would leave itself out in the same way if it became a Forest.
+
+The likely fix is to use Subjects.permanentsYouControl() with the Forest filter in AmbushCommander and
+Subjects.allPermanents() in LifeAndLimb, and to register a static self handler for AnimatePermanentsEffect that
+evaluates a group subject and its filter against the source. This is the same kind of mistake as the "Land creatures you
+control have vigilance" and "Vehicles you control have" entries, but on another effect that also lacks the self handler
+those grants already have.
+
+Failing test: AmbushCommanderTest, "Ambush Commander is itself a 1/1 while it is a Forest".
