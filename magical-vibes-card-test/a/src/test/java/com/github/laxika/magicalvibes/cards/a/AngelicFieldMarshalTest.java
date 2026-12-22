@@ -89,6 +89,69 @@ class AngelicFieldMarshalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("After a control change, lieutenant checks the new controller's commander")
+    void controlChangeChecksNewControllersCommander() {
+        Card ownersCommander = new KembaKhaRegent();
+        gd.makeCommander(player1.getId(), ownersCommander);
+        harness.addToBattlefieldAndReturn(player1, ownersCommander);
+        Permanent ownersBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent marshal = harness.addToBattlefieldAndReturn(player1, new AngelicFieldMarshal());
+        Permanent newControllersBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        assertThat(gqs.getEffectivePower(gd, marshal)).isEqualTo(5);
+
+        gd.playerBattlefields.get(player1.getId()).remove(marshal);
+        gd.playerBattlefields.get(player2.getId()).add(marshal);
+
+        assertThat(gqs.getEffectivePower(gd, marshal)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, ownersBears, Keyword.VIGILANCE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, newControllersBears, Keyword.VIGILANCE)).isFalse();
+
+        Card newControllersCommander = new KembaKhaRegent();
+        gd.makeCommander(player2.getId(), newControllersCommander);
+        harness.addToBattlefieldAndReturn(player2, newControllersCommander);
+
+        assertThat(gqs.getEffectivePower(gd, marshal)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, marshal)).isEqualTo(5);
+        assertThat(gqs.hasKeyword(gd, newControllersBears, Keyword.VIGILANCE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, ownersBears, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A damaged Marshal is destroyed when losing control of your commander makes the damage lethal")
+    void losingCommanderMakesMarkedDamageLethal() {
+        Card commander = new KembaKhaRegent();
+        gd.makeCommander(player1.getId(), commander);
+        Permanent commanderPermanent = harness.addToBattlefieldAndReturn(player1, commander);
+        Permanent marshal = harness.addToBattlefieldAndReturn(player1, new AngelicFieldMarshal());
+        marshal.setMarkedDamage(4);
+
+        harness.runStateBasedActions();
+        harness.assertOnBattlefield(player1, "Angelic Field Marshal");
+
+        gd.playerBattlefields.get(player1.getId()).remove(commanderPermanent);
+        gd.playerBattlefields.get(player2.getId()).add(commanderPermanent);
+        harness.runStateBasedActions();
+
+        harness.assertNotOnBattlefield(player1, "Angelic Field Marshal");
+        harness.assertInGraveyard(player1, "Angelic Field Marshal");
+    }
+
+    @Test
+    @DisplayName("Other creatures lose vigilance when Angelic Field Marshal leaves the battlefield")
+    void vigilanceEndsWhenMarshalLeaves() {
+        Card commander = new KembaKhaRegent();
+        gd.makeCommander(player1.getId(), commander);
+        harness.addToBattlefieldAndReturn(player1, commander);
+        Permanent ally = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent marshal = harness.addToBattlefieldAndReturn(player1, new AngelicFieldMarshal());
+        assertThat(gqs.hasKeyword(gd, ally, Keyword.VIGILANCE)).isTrue();
+
+        gd.playerBattlefields.get(player1.getId()).remove(marshal);
+
+        assertThat(gqs.hasKeyword(gd, ally, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
     @DisplayName("Lieutenant grants vigilance to your commander and creatures entering later")
     void lieutenantAppliesToCommanderAndLaterCreatures() {
         Card commander = new KembaKhaRegent();
