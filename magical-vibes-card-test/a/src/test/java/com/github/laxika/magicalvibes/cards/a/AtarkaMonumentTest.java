@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.Diminish;
+import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,10 +14,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(AtarkaMonument.class)
+@CardUsed({AtarkaMonument.class, Diminish.class, GiantGrowth.class})
 class AtarkaMonumentTest extends BaseCardTest {
 
     @Test
@@ -74,6 +79,7 @@ class AtarkaMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A newly entered noncreature Monument can tap for green mana")
     void newlyEnteredNoncreatureCanProduceGreenMana() {
         Permanent monument = harness.addToBattlefieldAndReturn(player1, new AtarkaMonument());
         monument.setSummoningSick(true);
@@ -88,6 +94,7 @@ class AtarkaMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Monument can animate using its own mana and stays tapped")
     void tappedMonumentCanAnimateWithoutUntapping() {
         Permanent monument = addReadyMonument();
         harness.activateAbility(player1, 0, 0, null, null);
@@ -110,6 +117,7 @@ class AtarkaMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A newly entered Monument can animate but can't then tap for mana")
     void newlyEnteredMonumentCanAnimateButCannotTapForManaAsCreature() {
         Permanent monument = harness.addToBattlefieldAndReturn(player1, new AtarkaMonument());
         monument.setSummoningSick(true);
@@ -128,6 +136,7 @@ class AtarkaMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An animated Monument controlled since the turn began can still tap for mana")
     void establishedAnimatedMonumentRetainsItsManaAbility() {
         Permanent monument = addReadyMonument();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -145,9 +154,67 @@ class AtarkaMonumentTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
-    private Permanent addReadyMonument() {
+    @Test
+    @DisplayName("An animated Monument can't attack on the turn it entered")
+    void newlyEnteredAnimatedMonumentCannotAttack() {
         Permanent monument = harness.addToBattlefieldAndReturn(player1, new AtarkaMonument());
-        monument.setSummoningSick(false);
-        return monument;
+        monument.setSummoningSick(true);
+        animateMonument();
+
+        assertThat(gqs.isCreature(gd, monument)).isTrue();
+        assertThatThrownBy(() -> declareAttackers(List.of(0)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
+    @Test
+    @CardUsed({AtarkaMonument.class, Diminish.class, GiantGrowth.class})
+    @DisplayName("Animating the Monument again overrides an effect that set its power and toughness but keeps a boost")
+    void animatingAgainOverridesSetPowerAndToughnessButKeepsBoost() {
+        Permanent monument = addReadyMonument();
+        animateMonument();
+        harness.setHand(player1, List.of(new GiantGrowth(), new Diminish()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0, monument.getId());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, monument.getId());
+
+        assertThat(gqs.getEffectivePower(gd, monument)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, monument)).isEqualTo(4);
+
+        animateMonument();
+
+        assertThat(gqs.getEffectivePower(gd, monument)).isEqualTo(7);
+        assertThat(gqs.getEffectiveToughness(gd, monument)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("+1/+1 counters apply while the Monument is a creature and stay on it afterwards")
+    void plusOneCountersApplyWhileAnimatedAndRemainAfterwards() {
+        Permanent monument = addReadyMonument();
+        monument.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        animateMonument();
+
+        assertThat(gqs.getEffectivePower(gd, monument)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, monument)).isEqualTo(6);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, monument)).isFalse();
+        assertThat(monument.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    private void animateMonument() {
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+    }
+
+    private Permanent addReadyMonument() {
+        return addCreatureReady(player1, new AtarkaMonument());
     }
 }
