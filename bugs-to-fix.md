@@ -7757,3 +7757,30 @@ them.
 
 The failing test is in AngelOfCondemnationTest: "Two creatures exiled by the same Angel return together and see each
 other enter". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 292. Angel of Destiny gives its controller two separate life gains instead of one doubled life gain when combat damage is redirected to that player
+
+**Found:** 2026-12-22, card review of ZNR 2 (Angel of Destiny).
+
+Angel of Destiny says "Whenever a creature you control deals combat damage to a player, you and that player each gain
+that much life." Its official ruling (2020-09-25) says that if a creature you control somehow deals combat damage to
+you, most likely because the damage was redirected, you gain twice that much life as a single life-gaining event. An
+ability that triggers whenever you gain life must therefore trigger once (CR 603.2c, 119.9), and a replacement effect
+that modifies life gain must apply once, to the doubled amount.
+
+The constructor of AngelOfDestiny builds the ability as a plain SequenceEffect of two GainLifeEffects, one for you and
+one for Subjects.triggeringPlayer(). When both are the same player, GainLifeEffectHandler.resolve runs twice and each
+run calls LifeSupport.applyGainLife for that player. The total is right, but it is made of two life-gain events. With
+Reflect Damage choosing an attacking Marauding Blight-Priest as the source, the redirected 3 damage makes the Angel's
+controller gain 3 life twice. Marauding Blight-Priest's "whenever you gain life" ability then triggers twice and the
+opponent loses 2 life instead of 1.
+
+The likely fix is to resolve "you and that player each gain that much life" as one step that adds up the amounts for
+each player before gaining any life, so a player named twice gains the sum in one applyGainLife call.
+Subjects.allOf(you, triggeringPlayer) alone isn't enough, because it names each player only once and would give the
+single amount instead of twice that amount.
+
+The failing test is in AngelOfDestinyTest: "Combat damage redirected to its controller gains that player twice that much
+life as one event".
