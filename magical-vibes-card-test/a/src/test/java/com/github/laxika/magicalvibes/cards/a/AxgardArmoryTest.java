@@ -18,8 +18,49 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AxgardArmory.class, SpectralSteel.class, GoldveinPick.class, StalwartValkyrie.class})
+@CardUsed({AxgardArmory.class, SpectralSteel.class, GoldveinPick.class, StalwartValkyrie.class,
+        ArchivistOfOghma.class, AvenMindcensor.class})
 class AxgardArmoryTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Finding both an Aura and an Equipment is one search for an opponent's search trigger")
+    void searchingForBothTriggersSearchAbilityOnlyOnce() {
+        harness.addToBattlefield(player2, new ArchivistOfOghma());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new StalwartValkyrie(), new StalwartValkyrie(), new StalwartValkyrie()));
+        prepareSearch(List.of(new SpectralSteel(), new GoldveinPick()));
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Spectral Steel");
+        harness.assertInHand(player1, "Goldvein Pick");
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 21);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("With an opponent's Aven Mindcensor, finding the Aura does not bring the fifth card into the search")
+    void mindcensorLimitsBothPicksToTheSameTopFourCards() {
+        Card equipment = new GoldveinPick();
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        prepareSearch(List.of(new SpectralSteel(), new StalwartValkyrie(), new StalwartValkyrie(),
+                new StalwartValkyrie(), equipment));
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Spectral Steel");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4).contains(equipment);
+    }
 
     @Test
     @DisplayName("Enters tapped and taps for white mana")
