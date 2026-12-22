@@ -13797,3 +13797,35 @@ disturb, harmonize and other permissions that are themselves alternative costs, 
 
 The failing test is in AsmoranomardicadaistinaculdacarTest: "Can be cast from the graveyard for {B/R} with Chainer's
 permission after being discarded to it". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 508. A Copy Enchantment that was a copy of Aspect of Mongoose stays in the graveyard instead of returning to its owner's hand
+
+**Found:** 2026-12-22, card review of TSP 191 (Aspect of Mongoose).
+
+Aspect of Mongoose (TSP 191) says "When this Aura is put into a graveyard from the battlefield, return it to its owner's
+hand." A Copy Enchantment that entered as a copy of it has this ability (CR 707.2). An ability that triggers when an
+object moves to a public zone can find the new object it became there (CR 400.7e), so "it" is the physical Copy
+Enchantment card in its owner's graveyard, and that card must return to its owner's hand.
+
+Instead the ability triggers and resolves without doing anything. PermanentCopierService.applyCloneCopy gives the
+copying permanent a new Card with a fresh id, while the physical card stays in Permanent.getOriginalCard().
+TriggerIndex.departedPermanentCandidates names the temporary copied card as the source of the printed ability, but
+TriggeredAbilityStackService.ownZoneChangeRecord records the graveyard stay of the physical card.
+ReturnCardFromGraveyardEffectHandler.returnCard then compares that stay with
+gameData.graveyardEntryVersion(entry.getCard().getId()), which is 0 for the temporary card, takes the difference to mean
+the card has left the graveyard, and returns early. GraveyardReturnSupport.resolveReturnAll repeats the same comparison,
+and its CardIsSelfPredicate filter would also look for the temporary card's id and find nothing.
+
+This has the same origin as the Academy Rector, Alabaster Dragon and Arashin Sovereign entries about copied death
+abilities, but this handler does its own lookup and would stay wrong after those fixes. Other permanents whose own
+graveyard trigger uses ReturnCardFromGraveyardEffect with CardIsSelfPredicate are affected in the same way when copied.
+
+The likely fix is for ReturnCardFromGraveyardEffectHandler and GraveyardReturnSupport to use the original card of the
+source permanent snapshot when the ability triggered as its own permanent left the battlefield, falling back to the
+entry's card otherwise, as SubjectResolutionService.sourceObjectCard does. That card's id should be used for both the
+graveyard stay comparison and the source card id given to the CardIsSelfPredicate filter.
+
+The failing test is in AspectOfMongooseTest: "A Copy Enchantment that was a copy of Aspect of Mongoose returns to its
+owner's hand". It was not run during the review; the defect was confirmed by reading the code.
