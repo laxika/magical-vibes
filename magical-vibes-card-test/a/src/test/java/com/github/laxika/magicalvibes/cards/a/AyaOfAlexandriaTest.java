@@ -51,6 +51,7 @@ class AyaOfAlexandriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another legendary creature creates one Assassin however much damage it deals")
     void anotherLegendaryCreatureCreatesOneAssassinRegardlessOfDamageAmount() {
         addCreatureReady(player1, new AyaOfAlexandria());
         Permanent ezio = addCreatureReady(player1, new EzioBrashNovice());
@@ -64,6 +65,7 @@ class AyaOfAlexandriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonlegendary artifact creature is historic and creates an Assassin")
     void nonLegendaryArtifactCreatureCreatesAssassin() {
         addCreatureReady(player1, new AyaOfAlexandria());
         Permanent juggernaut = addCreatureReady(player1, new Juggernaut());
@@ -77,6 +79,7 @@ class AyaOfAlexandriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each historic creature dealing combat damage creates its own untapped black Assassin")
     void eachHistoricCreatureDealingDamageCreatesItsOwnAssassin() {
         Permanent aya = addCreatureReady(player1, new AyaOfAlexandria());
         Permanent ezio = addCreatureReady(player1, new EzioBrashNovice());
@@ -97,6 +100,7 @@ class AyaOfAlexandriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's historic creature does not trigger Aya")
     void opponentsHistoricCreatureDoesNotTriggerAya() {
         addCreatureReady(player1, new AyaOfAlexandria());
         Permanent ezio = addCreatureReady(player2, new EzioBrashNovice());
@@ -111,6 +115,7 @@ class AyaOfAlexandriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unblocked historic creature with 0 power does not create an Assassin")
     void historicCreatureWithZeroPowerDoesNotTrigger() {
         addCreatureReady(player1, new AyaOfAlexandria());
         Permanent ornithopter = addCreatureReady(player1, new Ornithopter());
@@ -124,6 +129,45 @@ class AyaOfAlexandriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Aya triggers for a creature dealing damage in the same combat damage step in which she dies")
+    void triggersWhenAyaDiesInTheSameDamageStep() {
+        Permanent aya = addCreatureReady(player1, new AyaOfAlexandria());
+        Permanent ezio = addCreatureReady(player1, new EzioBrashNovice());
+        aya.setAttacking(true);
+        ezio.setAttacking(true);
+        Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
+        firstBlocker.setBlocking(true);
+        firstBlocker.addBlockingTarget(0);
+        secondBlocker.setBlocking(true);
+        secondBlocker.addBlockingTarget(0);
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0,
+                Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 2));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aya of Alexandria");
+        harness.assertLife(player2, 19);
+        assertThat(findPermanents(player1, "Assassin")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A face-down legendary creature is not historic and does not create an Assassin")
+    void faceDownLegendaryCreatureDoesNotTrigger() {
+        addCreatureReady(player1, new AyaOfAlexandria());
+        Permanent ezio = faceDown(player1, new EzioBrashNovice());
+        ezio.setAttacking(true);
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
+        assertThat(findPermanents(player1, "Assassin")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Combat damage dealt only to blocking creatures does not create an Assassin")
     void combatDamageToCreaturesDoesNotCreateAssassin() {
         Permanent aya = addCreatureReady(player1, new AyaOfAlexandria());
         aya.setAttacking(true);
