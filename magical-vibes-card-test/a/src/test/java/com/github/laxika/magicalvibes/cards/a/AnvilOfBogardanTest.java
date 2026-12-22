@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
+import com.github.laxika.magicalvibes.cards.n.NullProfusion;
 import com.github.laxika.magicalvibes.cards.p.Python;
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnvilOfBogardan.class, Python.class})
+@CardUsed({AnvilOfBogardan.class, Python.class, IvoryMask.class, NullProfusion.class,
+        SpiritOfTheLabyrinth.class})
 class AnvilOfBogardanTest extends BaseCardTest {
 
     private void advanceToDraw(Player activePlayer) {
@@ -191,6 +195,81 @@ class AnvilOfBogardanTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(normalDraw);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(additionalDraw);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
+    }
+
+    @Test
+    @CardUsed(NullProfusion.class)
+    @DisplayName("A later Null Profusion sets its controller's maximum hand size to two despite an earlier Anvil")
+    void laterNullProfusionOverridesAnvil() {
+        harness.enterBattlefieldAndReturn(player1, new AnvilOfBogardan());
+        harness.enterBattlefieldAndReturn(player1, new NullProfusion());
+        harness.setHand(player1, List.of(new Python(), new Python(), new Python()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+
+        harness.getGameService().advanceStep(gd);
+
+        PendingInteraction.DiscardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.remainingCount()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed(NullProfusion.class)
+    @DisplayName("A later Anvil removes the maximum hand size set by an earlier Null Profusion")
+    void laterAnvilOverridesNullProfusion() {
+        harness.enterBattlefieldAndReturn(player1, new NullProfusion());
+        harness.enterBattlefieldAndReturn(player1, new AnvilOfBogardan());
+        harness.setHand(player1, List.of(new Python(), new Python(), new Python()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+
+        harness.getGameService().advanceStep(gd);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @CardUsed(IvoryMask.class)
+    @DisplayName("A player with shroud still draws and discards because Anvil does not target")
+    void shroudedPlayerStillDrawsAndDiscards() {
+        harness.addToBattlefield(player1, new AnvilOfBogardan());
+        harness.addToBattlefield(player2, new IvoryMask());
+        harness.setHand(player2, List.of(new Python()));
+        int deckBefore = gd.playerDecks.get(player2.getId()).size();
+
+        advanceToDraw(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckBefore - 2);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(SpiritOfTheLabyrinth.class)
+    @DisplayName("A player who can't draw the additional card still discards a card")
+    void discardsEvenWhenAdditionalDrawIsImpossible() {
+        harness.addToBattlefield(player1, new AnvilOfBogardan());
+        harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
+        harness.setHand(player2, List.of(new Python()));
+        int deckBefore = gd.playerDecks.get(player2.getId()).size();
+
+        advanceToDraw(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckBefore - 1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
     }
 
     @Test
