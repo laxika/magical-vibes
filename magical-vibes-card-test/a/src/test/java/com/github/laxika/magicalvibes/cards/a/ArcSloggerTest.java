@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.t.Terror;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,13 +10,14 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcSlogger.class, AlphaMyr.class, Island.class})
+@CardUsed({ArcSlogger.class, AlphaMyr.class, Island.class, Terror.class})
 @DisplayName("Arc-Slogger")
 class ArcSloggerTest extends BaseCardTest {
 
@@ -179,5 +181,55 @@ class ArcSloggerTest extends BaseCardTest {
 
         harness.assertLife(player2, 16);
         assertThat(slogger.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({ArcSlogger.class, Island.class, Terror.class})
+    @DisplayName("Still deals 2 damage when Arc-Slogger is destroyed in response")
+    void dealsDamageAfterSourceIsDestroyedInResponse() {
+        var slogger = harness.addToBattlefieldAndReturn(player1, new ArcSlogger());
+        harness.setLibrary(player1, IntStream.range(0, 11).mapToObj(i -> new Island()).toList());
+        harness.setHand(player1, List.of(new Terror()));
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.activateAbility(player1, 0, null, player2.getId());
+
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castInstant(player1, 0, slogger.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Arc-Slogger");
+        harness.assertLife(player2, 20);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The exiled cards stay exiled when the target is gone before the ability resolves")
+    void exileCostIsNotRefundedWhenTargetIsGone() {
+        harness.addToBattlefield(player1, new ArcSlogger());
+        var target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
+        var library = IntStream.range(0, 21).mapToObj(i -> new Island()).toList();
+        harness.setLibrary(player1, library);
+        harness.setLife(player2, 20);
+        int exileBefore = gd.exiledCards.size();
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.activateAbility(player1, 0, null, target.getId());
+
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Alpha Myr");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(library.get(20));
+        assertThat(gd.exiledCards).hasSize(exileBefore + 20);
+        harness.assertLife(player2, 20);
     }
 }
