@@ -738,3 +738,29 @@ should leave the blocked card in the library.
 
 The failing test is in AbhorrentOculusTest: "With Grafdigger's Cage on the battlefield, nothing is manifested and both
 cards go to the graveyard".
+
+---
+
+## 36. A player can choose a creature token protected by The Master, Multiplied for their own "sacrifice a creature" trigger and sacrifice nothing
+
+**Found:** 2026-12-22, card review of THS 75 (Abhorrent Overlord).
+
+The Master, Multiplied says that triggered abilities its controller controls can't cause that player to sacrifice or
+exile creature tokens they control. Under CR 608.2d a player can't choose an illegal or impossible option while an
+effect is applied, so when Abhorrent Overlord's upkeep trigger makes that player sacrifice a creature, they must
+sacrifice a nontoken creature if they control one that can be sacrificed.
+
+SacrificePermanentsEffectHandler.resolveSinglePlayer sends a bare creature filter for one player to
+DestructionSupport.performSacrificeCreatureForPlayer. That method collects the candidates with
+GameQueryService.cantBeChosenToSacrifice only. It never checks isCreatureTokenProtectedFromResolvingTriggeredAbility,
+which every other candidate list in SacrificePermanentsEffectHandler does check. The Harpy tokens are therefore offered
+beside the nontoken creatures. If one is chosen, DepartureService treats it as unaffected and keeps it on the
+battlefield, so nothing is sacrificed.
+
+The likely fix is to add the isCreatureTokenProtectedFromResolvingTriggeredAbility check to the candidate filter in
+DestructionSupport.performSacrificeCreatureForPlayer, so that the prompt, the automatic sacrifice of a lone candidate
+and the case with no candidates all leave protected tokens out. Triggers controlled by an opponent must still be able to
+take the tokens, which that check already allows.
+
+The failing test is AbhorrentOverlordTest, "Harpies protected by The Master, Multiplied can't be chosen for the upkeep
+sacrifice".
