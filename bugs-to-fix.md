@@ -3111,3 +3111,64 @@ characteristics before its own land check, so that check should not reject the c
 
 The failing test is AetherfluxConduitTest, "A land card with an Adventure in hand may be cast for free as its Adventure
 (CR 716.3a)". It has not been run yet.
+
+---
+
+## 123. Doubling each kind of counter on a permanent or player triggers "whenever you put one or more counters" abilities once per kind instead of once
+
+**Found:** 2026-12-22, card review of DRC 18 (Aetheric Amplifier).
+
+Aetheric Amplifier says "Double the number of each kind of counter on target permanent" or "Double the number of each
+kind of counter you have." Under CR 701.10e, doubling a kind of counter gives the permanent or player as many of those
+counters as it already has. The single instruction covers every kind, so all the counters are put at the same time. An
+ability triggers only once each time its trigger event occurs (CR 603.2c), so Generous Patron's "Whenever you put one or
+more counters on a creature you don't control, draw a card" must trigger once for a creature that has both a +1/+1
+counter and a charge counter. All Will Be One must likewise trigger once, for the total number of counters put.
+
+The engine makes a separate placement for each kind. DoubleCountersOnTargetPermanentEffectHandler.doubleCounters loops
+over CounterType.values() and calls PermanentCounterSupport.placeCounterOnPermanent for each kind the permanent has.
+Each call raises its own events through emitCountersPut, and CounterTriggers.placed then puts the "you put one or more
+counters" abilities on the stack again, so Generous Patron draws two cards.
+DoubleCountersOnControllerEffectHandler.resolve has the same problem: it calls LifeSupport.givePlayerCounters for each
+PlayerCounterType, and each call raises its own CounterChangeEvent of kind YOU_PUT_COUNTERS. All Will Be One therefore
+triggers once per kind, each time with only that kind's number. Other cards that double every kind of counter with
+DoubleCountersOnTargetPermanentEffect share the first path.
+
+The likely fix is to place all the kinds as one batch. The replacement effects and the abilities that watch a particular
+kind still apply to each kind, while the abilities that watch "one or more counters" of any kind are raised once per
+permanent or player afterwards, with the summed number. The existing placeCounterInBatch and firePlacementBatchEvents
+only hold back the Hero and loyalty events of one kind, so they need to be extended.
+
+The failing test is AethericAmplifierTest, "Doubling several kinds of counters on one creature triggers Generous Patron
+only once".
+
+---
+
+## 124. Doubling the counters on a permanent doesn't let its controller choose the order of the replacement effects that change how many are put
+
+**Found:** 2026-12-22, card review of DRC 18 (Aetheric Amplifier).
+
+Doubling the counters on a permanent puts that many more counters on it (CR 701.10e), and Aetheric Amplifier's official
+ruling (2025-02-07) says that other cards that interact with putting counters on it interact with the doubling
+accordingly. When two or more replacement effects would modify that placement, CR 616.1 has the affected permanent's
+controller choose one to apply, and CR 616.1f repeats the process for the rest. With Doubling Season and Winding
+Constrictor on the battlefield, doubling one +1/+1 counter on a creature puts one more counter. Applying Winding
+Constrictor first makes that four counters, and applying Doubling Season first makes it three.
+
+The engine never asks. DoubleCountersOnTargetPermanentEffectHandler.doubleCounters calls
+PermanentCounterSupport.placeCounterOnPermanent, which calls GameQueryService.replaceCounters. That method applies the
+replacements from counterReplacementsFor in the order the permanents are on the battlefield, so if Doubling Season
+entered first the creature always gets three counters. Only PutCountersEffectHandler checks
+GameQueryService.counterReplacementOrderMatters and opens a ChoiceContext.CounterReplacementOrder choice for a permanent
+already on the battlefield. Every card that uses DoubleCountersOnTargetPermanentEffect is affected. This is separate
+from the entry about a player getting energy, which concerns counters on players and goes through
+GameQueryService.replaceEnergyCounters.
+
+The likely fix is for the doubling handler to make the same check for each permanent and kind before it places anything,
+ask the permanent's controller when the order matters, and then continue with the remaining kinds and permanents through
+placeCounterOnPermanentAfterReplacements. ChoiceContext.CounterReplacementOrder currently carries a PutCountersEffect,
+so it has to be generalized, or the doubling has to be routed through the PutCountersEffectHandler placement with the
+calculated number.
+
+The failing test is AethericAmplifierTest, "The target's controller chooses the order of Doubling Season and Winding
+Constrictor".
