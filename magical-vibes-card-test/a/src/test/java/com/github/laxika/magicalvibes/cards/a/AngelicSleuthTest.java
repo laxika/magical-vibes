@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Scar;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AngelicSleuth.class, GrizzlyBears.class, Unsummon.class, WrathOfGod.class})
+@CardUsed({AngelicSleuth.class, GrizzlyBears.class, Scar.class, Unsummon.class, WrathOfGod.class})
 class AngelicSleuthTest extends BaseCardTest {
 
     @Test
@@ -95,6 +96,41 @@ class AngelicSleuthTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Angelic Sleuth")).isEmpty();
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
         assertThat(findPermanents(player1, "Clue")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Two Sleuths with counters that die together each see the other leave")
+    void twoCounteredSleuthsDyingTogetherSeeEachOther() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AngelicSleuth());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new AngelicSleuth());
+        first.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        second.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setHand(player1, List.of(new WrathOfGod()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Angelic Sleuth")).isEmpty();
+        assertThat(findPermanents(player1, "Clue")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Investigates when a creature dies in the same check that would cancel its +1/+1 and -1/-1 counters")
+    void investigatesWhenCountersWouldCancelAsCreatureDies() {
+        harness.addToBattlefield(player1, new AngelicSleuth());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        bears.setMarkedDamage(2);
+        harness.setHand(player1, List.of(new Scar()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
+        assertThat(findPermanents(player1, "Clue")).hasSize(1);
     }
 
     @Test
