@@ -19,6 +19,7 @@ class ArmorerGuildmageTest extends BaseCardTest {
 
     @ParameterizedTest
     @CsvSource({"0, BLACK, 2, 1", "1, GREEN, 1, 2"})
+    @DisplayName("Each ability can target Armorer Guildmage itself and applies only on resolution")
     void canTargetItself(int abilityIndex, ManaColor manaColor, int power, int toughness) {
         Permanent guildmage = addCreatureReady(player1, new ArmorerGuildmage());
         harness.addMana(player1, manaColor, 1);
@@ -35,6 +36,7 @@ class ArmorerGuildmageTest extends BaseCardTest {
 
     @ParameterizedTest
     @CsvSource({"0, BLACK", "1, GREEN"})
+    @DisplayName("Neither ability can be activated while Armorer Guildmage has summoning sickness")
     void cannotActivateWhileSummoningSick(int abilityIndex, ManaColor manaColor) {
         Permanent guildmage = harness.addToBattlefieldAndReturn(player1, new ArmorerGuildmage());
         guildmage.setSummoningSick(true);
@@ -49,6 +51,7 @@ class ArmorerGuildmageTest extends BaseCardTest {
 
     @ParameterizedTest
     @CsvSource({"0, BLACK", "1, GREEN"})
+    @DisplayName("Neither ability can be activated while Armorer Guildmage is tapped")
     void cannotActivateWhileTapped(int abilityIndex, ManaColor manaColor) {
         Permanent guildmage = addCreatureReady(player1, new ArmorerGuildmage());
         guildmage.tap();
@@ -62,6 +65,7 @@ class ArmorerGuildmageTest extends BaseCardTest {
 
     @ParameterizedTest
     @CsvSource({"0, GREEN", "1, BLACK"})
+    @DisplayName("Neither ability can be paid for with the other ability's color of mana")
     void cannotPayWithWrongColor(int abilityIndex, ManaColor wrongColor) {
         Permanent guildmage = addCreatureReady(player1, new ArmorerGuildmage());
         harness.addMana(player1, wrongColor, 1);
@@ -75,6 +79,7 @@ class ArmorerGuildmageTest extends BaseCardTest {
 
     @ParameterizedTest
     @CsvSource({"0, BLACK, 2, 1", "1, GREEN, 1, 2"})
+    @DisplayName("Each ability still resolves after Armorer Guildmage leaves the battlefield")
     void abilityResolvesAfterSourceLeavesBattlefield(int abilityIndex, ManaColor manaColor, int power, int toughness) {
         Permanent guildmage = addCreatureReady(player1, new ArmorerGuildmage());
         Permanent target = addCreatureReady(player2, new ArmorerGuildmage());
