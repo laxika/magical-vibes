@@ -81,6 +81,45 @@ class AdaptiveGemguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player chooses which two permanents to tap and can leave Adaptive Gemguard untapped")
+    void playerChoosesWhichPermanentsToTap() {
+        Permanent gemguard = addReady(player1, new AdaptiveGemguard());
+        Permanent artifact = addReady(player1, new TinkersTote());
+        Permanent creature = addReady(player1, new IronpawAspirant());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gemguard.isTapped()).isFalse();
+        assertThat(artifact.isTapped()).isTrue();
+        assertThat(creature.isTapped()).isTrue();
+        assertThat(gemguard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Can be activated more than once in a turn while enough untapped permanents remain")
+    void canActivateRepeatedlyInOneTurn() {
+        Permanent gemguard = addReady(player1, new AdaptiveGemguard());
+        Permanent artifact = addReady(player1, new TinkersTote());
+        Permanent firstCreature = addReady(player1, new IronpawAspirant());
+        Permanent secondCreature = addReady(player1, new IronpawAspirant());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, gemguard.getId());
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.passBothPriorities();
+        activate(gemguard);
+
+        assertThat(firstCreature.isTapped()).isTrue();
+        assertThat(secondCreature.isTapped()).isTrue();
+        assertThat(gemguard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Summoning-sick creatures, including Adaptive Gemguard itself, can be tapped for the cost")
     void summoningSickCreaturesCanPayTheCost() {
         Permanent gemguard = harness.addToBattlefieldAndReturn(player1, new AdaptiveGemguard());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new IronpawAspirant());
@@ -95,6 +134,7 @@ class AdaptiveGemguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Adaptive Gemguard can be activated by tapping two other permanents")
     void tappedSourceCanActivateUsingTwoOtherPermanents() {
         Permanent gemguard = addReady(player1, new AdaptiveGemguard());
         gemguard.tap();
@@ -109,6 +149,7 @@ class AdaptiveGemguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An already tapped permanent can't be used to pay the cost")
     void cannotUseAnAlreadyTappedPermanent() {
         Permanent gemguard = addReady(player1, new AdaptiveGemguard());
         Permanent artifact = addReady(player1, new TinkersTote());
@@ -122,6 +163,7 @@ class AdaptiveGemguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's permanent can't be used to pay the cost")
     void cannotUseAnOpponentsPermanent() {
         Permanent gemguard = addReady(player1, new AdaptiveGemguard());
         Permanent artifact = addReady(player2, new TinkersTote());
@@ -134,6 +176,7 @@ class AdaptiveGemguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated during its controller's upkeep")
     void cannotActivateOutsideMainPhase() {
         Permanent gemguard = addReady(player1, new AdaptiveGemguard());
         Permanent artifact = addReady(player1, new TinkersTote());
@@ -147,6 +190,7 @@ class AdaptiveGemguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated again while its ability is still on the stack")
     void cannotActivateWithAnAbilityOnTheStack() {
         Permanent gemguard = addReady(player1, new AdaptiveGemguard());
         Permanent artifact = addReady(player1, new TinkersTote());
@@ -165,6 +209,7 @@ class AdaptiveGemguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No counter is put on Adaptive Gemguard if it left and returned before the ability resolves")
     void abilityDoesNotPutCountersOnAReplacementSource() {
         Permanent gemguard = addReady(player1, new AdaptiveGemguard());
         Permanent artifact = addReady(player1, new TinkersTote());
