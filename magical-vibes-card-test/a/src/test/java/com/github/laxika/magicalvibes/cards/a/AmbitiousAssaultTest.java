@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.c.ContainmentConstruct;
+import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NinjasKunai;
 import com.github.laxika.magicalvibes.cards.t.TamiyosCompleation;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AmbitiousAssault.class, GrizzlyBears.class, ContainmentConstruct.class,
-        NinjasKunai.class, TamiyosCompleation.class})
+        NinjasKunai.class, TamiyosCompleation.class, BludgeonBrawl.class, DarksteelRelic.class})
 class AmbitiousAssaultTest extends BaseCardTest {
 
     @Test
@@ -186,6 +188,25 @@ class AmbitiousAssaultTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Ambitious Assault");
+    }
+
+    @Test
+    @DisplayName("Draws if your creature is equipped by an artifact that Bludgeon Brawl made an Equipment")
+    void artifactThatBecameEquipmentModifiesCreature() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
+        Permanent creature = addCreatureReady(player1, new ContainmentConstruct());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, 1, null, creature.getId());
+        harness.passBothPriorities();
+        assertThat(relic.getAttachedTo()).isEqualTo(creature.getId());
+        prepareAssault();
+
+        harness.castAndResolveInstant(player1, 0);
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
     private void prepareAssault() {
