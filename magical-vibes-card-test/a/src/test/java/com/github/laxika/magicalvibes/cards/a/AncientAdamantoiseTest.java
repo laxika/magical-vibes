@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.OneWithTheStars;
+import com.github.laxika.magicalvibes.cards.r.RealityRipple;
+import com.github.laxika.magicalvibes.cards.r.Regenerate;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Tonberry;
@@ -17,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AncientAdamantoise.class, GrizzlyBears.class, Shock.class, Tonberry.class})
+@CardUsed({AncientAdamantoise.class, GrizzlyBears.class, Shock.class, Tonberry.class, RealityRipple.class,
+        Regenerate.class, OneWithTheStars.class})
 class AncientAdamantoiseTest extends BaseCardTest {
 
     @Test
@@ -62,6 +66,90 @@ class AncientAdamantoiseTest extends BaseCardTest {
 
         assertThat(ancient.getMarkedDamage()).isEqualTo(3);
         assertThat(bears.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed({RealityRipple.class})
+    @DisplayName("Damage marked on a phased-out Ancient Adamantoise is removed during cleanup")
+    void damageIsRemovedDuringCleanupWhilePhasedOut() {
+        Permanent ancient = addCreatureReady(player1, new AncientAdamantoise());
+        ancient.setMarkedDamage(3);
+        harness.setHand(player1, List.of(new RealityRipple()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, ancient.getId());
+        harness.assertNotOnBattlefield(player1, "Ancient Adamantoise");
+
+        harness.inMutationScope(() ->
+                GameTestEngineContext.get().getBean(TurnCleanupService.class).resetEndOfTurnModifiers(gd));
+
+        assertThat(ancient.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed({Regenerate.class})
+    @DisplayName("Regenerating Ancient Adamantoise removes its marked damage")
+    void regenerationRemovesMarkedDamage() {
+        Permanent ancient = addCreatureReady(player1, new AncientAdamantoise());
+        harness.setHand(player1, List.of(new Regenerate()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, ancient.getId());
+        ancient.setMarkedDamage(20);
+
+        harness.runStateBasedActions();
+
+        harness.assertOnBattlefield(player1, "Ancient Adamantoise");
+        assertThat(ancient.getMarkedDamage()).isZero();
+        assertThat(ancient.isTapped()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({OneWithTheStars.class})
+    @DisplayName("Damage to another permanent isn't redirected while Ancient Adamantoise isn't a creature")
+    void noncreatureDoesNotAbsorbDamageToOtherPermanents() {
+        Permanent ancient = addCreatureReady(player2, new AncientAdamantoise());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new OneWithTheStars());
+        aura.setAttachedTo(ancient.getId());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        assertThat(ancient.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({OneWithTheStars.class})
+    @DisplayName("Damage to its controller isn't redirected while Ancient Adamantoise isn't a creature")
+    void noncreatureDoesNotAbsorbDamageToController() {
+        Permanent ancient = addCreatureReady(player2, new AncientAdamantoise());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new OneWithTheStars());
+        aura.setAttachedTo(ancient.getId());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        assertThat(ancient.getMarkedDamage()).isZero();
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Each of two Ancient Adamantoises redirects the same damage only once")
+    void twoAncientAdamantoisesEachRedirectOnce() {
+        Permanent first = addCreatureReady(player1, new AncientAdamantoise());
+        Permanent second = addCreatureReady(player1, new AncientAdamantoise());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, first.getId());
+
+        // The second's ability moves the damage to the second, then the first's moves it back (CR 614.5).
+        assertThat(first.getMarkedDamage()).isEqualTo(2);
+        assertThat(second.getMarkedDamage()).isZero();
+        harness.assertLife(player1, 20);
     }
 
     @Test
