@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Bayou;
+import com.github.laxika.magicalvibes.cards.e.EvilPresence;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArborElf.class, Forest.class, Island.class})
+@CardUsed({ArborElf.class, Bayou.class, EvilPresence.class, Forest.class, Island.class})
 class ArborElfTest extends BaseCardTest {
 
     @Test
@@ -132,6 +134,48 @@ class ArborElfTest extends BaseCardTest {
 
         assertThat(elf.isTapped()).isTrue();
         assertThat(otherForest.isTapped()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can untap a nonbasic land with the Forest type")
+    void untapsNonbasicForest() {
+        addCreatureReady(player1, new ArborElf());
+        Permanent bayou = harness.addToBattlefieldAndReturn(player1, new Bayou());
+        bayou.tap();
+
+        harness.activateAbility(player1, 0, null, bayou.getId());
+        harness.passBothPriorities();
+
+        assertThat(bayou.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cannot target a Forest that has become a Swamp")
+    void cannotTargetForestTurnedIntoSwamp() {
+        addCreatureReady(player1, new ArborElf());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        forest.tap();
+        harness.addToBattlefieldAndReturn(player2, new EvilPresence()).setAttachedTo(forest.getId());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, forest.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a Forest");
+    }
+
+    @Test
+    @DisplayName("Does not untap its target if it is no longer a Forest on resolution")
+    void doesNotUntapTargetThatStopsBeingForest() {
+        Permanent elf = addCreatureReady(player1, new ArborElf());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        forest.tap();
+
+        harness.activateAbility(player1, 0, null, forest.getId());
+        harness.addToBattlefieldAndReturn(player2, new EvilPresence()).setAttachedTo(forest.getId());
+        harness.passBothPriorities();
+
+        assertThat(elf.isTapped()).isTrue();
+        assertThat(forest.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
     }
 }
