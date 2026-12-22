@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -100,6 +101,85 @@ class AjaniUnrelentingTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Cadet")).isEmpty();
         assertThat(findPermanents(player2, "Cadet")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The Cadet is a 2/2 colorless Wizard Soldier that enters before the loyalty ability resolves")
+    void cadetEntersBeforeLoyaltyAbilityResolves() {
+        Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
+
+        harness.activateAbility(player1, indexOf(player1, ajani), 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        Permanent cadet = findPermanent(player1, "Cadet");
+        assertThat(gqs.getEffectivePower(gd, cadet)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, cadet)).isEqualTo(2);
+        assertThat(gqs.getEffectiveColors(gd, cadet)).isEmpty();
+        assertThat(gqs.getEffectiveSubtypes(gd, cadet))
+                .containsExactlyInAnyOrder(CardSubtype.WIZARD, CardSubtype.SOLDIER);
+        assertThat(gqs.hasKeyword(gd, cadet, Keyword.HASTE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("+1 doesn't affect a creature that comes under your control after it resolves")
+    void plusOneDoesNotAffectLaterCreatures() {
+        Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
+        harness.activateAbility(player1, indexOf(player1, ajani), 0, null, null);
+        resolveAllTriggers();
+
+        Permanent lateBears = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        assertThat(gqs.getEffectivePower(gd, lateBears)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, lateBears, Keyword.HASTE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("−2 with an empty hand still draws, and counts only creatures you control")
+    void minusTwoWithEmptyHandStillDraws() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock()));
+
+        harness.activateAbility(player1, indexOf(player1, ajani), 1, null, null);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("−3 deals damage to tokens an opponent controls")
+    void minusThreeDamagesOpposingTokens() {
+        Permanent opposingAjani = addReadyPlaneswalker(player2, new AjaniUnrelenting(), 5);
+        harness.activateAbility(player2, indexOf(player2, opposingAjani), 0, null, null);
+        resolveAllTriggers();
+        assertThat(findPermanents(player2, "Cadet")).hasSize(1);
+        Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
+
+        harness.activateAbility(player1, indexOf(player1, ajani), 2, null, null);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player2, "Cadet")).isEmpty();
+        assertThat(findPermanents(player1, "Cadet")).hasSize(1);
+        assertThat(opposingAjani.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("−3 with the last loyalty counters still creates a Cadet and spares your tokens after Ajani is gone")
+    void minusThreeWithLastLoyaltyStillWorks() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 3);
+
+        harness.activateAbility(player1, indexOf(player1, ajani), 2, null, null);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ajani Unrelenting");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(findPermanent(player1, "Cadet").getMarkedDamage()).isZero();
     }
 
     private int indexOf(Player player, Permanent permanent) {
