@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.StinkweedImp;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -9,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalefulForce.class})
+@CardUsed({BalefulForce.class, StinkweedImp.class, SwordsToPlowshares.class})
 class BalefulForceTest extends BaseCardTest {
 
     @Test
@@ -89,5 +94,54 @@ class BalefulForceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         harness.assertLife(player1, playerLifeBefore);
         harness.assertLife(player2, opponentLifeBefore - 1);
+    }
+
+    @Test
+    @CardUsed({BalefulForce.class, SwordsToPlowshares.class})
+    @DisplayName("Exiling the Force in response to its trigger doesn't stop the draw or the life loss")
+    void triggerResolvesAfterForceLeaves() {
+        Permanent force = harness.addToBattlefieldAndReturn(player1, new BalefulForce());
+        BalefulForce drawn = new BalefulForce();
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setLife(player1, 20);
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, force.getId());
+
+        harness.assertNotOnBattlefield(player1, "Baleful Force");
+        harness.assertLife(player1, 27);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        harness.assertLife(player1, 26);
+    }
+
+    @Test
+    @CardUsed({BalefulForce.class, StinkweedImp.class})
+    @DisplayName("Replacing the draw with dredge still makes you lose 1 life")
+    void dredgingInsteadOfDrawingStillLosesLife() {
+        harness.addToBattlefield(player1, new BalefulForce());
+        StinkweedImp imp = new StinkweedImp();
+        List<Card> milled = List.of(new BalefulForce(), new BalefulForce(), new BalefulForce(),
+                new BalefulForce(), new BalefulForce());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, milled);
+        harness.setLibrary(player2, List.of(new BalefulForce()));
+        harness.setLife(player1, 20);
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
+        harness.assertLife(player1, 19);
     }
 }
