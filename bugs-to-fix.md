@@ -8194,3 +8194,29 @@ type, so they and similar cards should be changed the same way.
 
 The failing test is AngelsTombTest, "Becoming an Angel artifact creature makes a Tomb that lost the artifact type an
 artifact again". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 309. Animal Friend doesn't count an attached artifact that became an Equipment through an effect, such as Bludgeon Brawl's
+
+**Found:** 2026-12-22, card review of PIP 72 (Animal Friend).
+
+Animal Friend (PIP 72) gives the enchanted creature "Whenever this creature attacks, create a 1/1 green Squirrel
+creature token. Put a +1/+1 counter on that token for each Aura and Equipment attached to this creature other than
+Animal Friend." Effects that change an object's subtypes apply in layer 4 (CR 613.1d), so a noncreature artifact that
+Bludgeon Brawl makes an Equipment must be counted while it is attached to the creature.
+
+CreateTokenWithAttachedCountCountersEffectHandler.countAttachedAurasAndEquipment tests permanent.getCard().getSubtypes()
+for Aura or Equipment. That reads only the subtypes on the card and misses a granted Equipment subtype, so the Squirrel
+gets no counter for the artifact. PermanentRemovalService.attachedAurasAndEquipment, which records the attachments for
+when the attacking creature has left the battlefield (CR 608.2h), makes the same check.
+
+AmountEvaluationService.countAttachmentsOnSource reads the card's subtypes in the same way for the AttachmentsOnSource
+amount, so cards that use it, such as Champion of the Flame and Goblin Gaveleer, should be checked with the same fix.
+This is separate from the entry about modified creatures, which is in GameQueryService.isModified.
+
+The likely fix is to use GameQueryService.hasEffectiveSubtype in these places, as GameQueryService.isEquipped already
+does, judging the attachments before the creature is removed in the last known information case.
+
+The failing test is AnimalFriendTest, "Counts an attached artifact that Bludgeon Brawl made an Equipment". It has not
+been run yet.
