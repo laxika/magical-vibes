@@ -4852,3 +4852,27 @@ one source.
 
 The failing test is in AlabasterHostIntercessorTest: "Creatures exiled by two Intercessors that die together return at
 the same time and see each other enter". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 186. Alacrian Armory doesn't give itself +0/+1 and vigilance while it is a creature
+
+**Found:** 2026-12-22, card review of DFT 2 (Alacrian Armory).
+
+Alacrian Armory (DFT 2) says "Creatures you control get +0/+1 and have vigilance." The wording is not "other creatures
+you control", and a static ability's continuous effect applies at any given moment to whatever its text indicates (CR
+611.3a), so the Armory gets the bonus itself while it is a creature. After Tezzeret, Agent of Bolas makes it an artifact
+creature with base power and toughness 5/5, it must be 5/6 (the +0/+1 applies in layer 7c, CR 613.4c, after the base
+values are set in layer 7b, CR 613.4b) and have vigilance.
+
+The engine leaves it 5/5 without vigilance. The AlacrianArmory constructor registers its StaticBoostEffect with the
+subject Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
+StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same kind
+of mistake as entry 91, but in a different card class and with a different effect.
+
+The likely fix is to use Subjects.creaturesYouControl() in the AlacrianArmory constructor, as Spidersilk Armor and
+Glorious Anthem already do. StaticBoostSelfEffectHandler already evaluates the subject against the source, so no engine
+change should be needed.
+
+The failing test is AlacrianArmoryTest, "Armory gives itself +0/+1 and vigilance while it is a creature". It was not run
+during the review; the defect was confirmed by reading the code.
