@@ -72,6 +72,40 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The fight mode can't be chosen when the opponent controls no creature")
+    void fightModeNotOfferedWithoutOpposingCreature() {
+        harness.addToBattlefield(player1, new AyulaQueenAmongBears());
+
+        castBear();
+
+        assertThat(harness.optionLabels(player1))
+                .containsExactly("Put two +1/+1 counters on target Bear.");
+    }
+
+    @Test
+    @DisplayName("A noncreature Bear can be targeted by the fight mode, but no damage is dealt")
+    void noncreatureBearDoesNotFight() {
+        harness.addToBattlefield(player1, new AyulaQueenAmongBears());
+        Permanent kindredBear = harness.addToBattlefieldAndReturn(player1, new Bitterblossom());
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        changeFaerieToBear(kindredBear.getId());
+        harness.castFromHand(player1, new UniversalAutomaton(), "{1}");
+        harness.passBothPriorities();
+
+        harness.handleListChoice(player1,
+                "Target Bear you control fights target creature you don't control.");
+        harness.handlePermanentChosen(player1, kindredBear.getId());
+        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(opposingCreature.getMarkedDamage()).isZero();
+        assertThat(kindredBear.getMarkedDamage()).isZero();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(kindredBear);
+    }
+
+    @Test
+    @DisplayName("Ayula entering does not trigger her own ability")
     void ayulaDoesNotTriggerForHerOwnEntry() {
         harness.castFromHand(player1, new AyulaQueenAmongBears(), "{1}{G}");
         harness.passBothPriorities();
@@ -82,6 +116,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Bear entering under an opponent's control does not trigger Ayula")
     void opponentsBearDoesNotTrigger() {
         harness.addToBattlefield(player1, new AyulaQueenAmongBears());
         harness.forceActivePlayer(player2);
@@ -95,6 +130,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A changeling entering triggers Ayula, who can target herself with the counters")
     void changelingEntryCanPutCountersOnAyula() {
         Permanent ayula = harness.addToBattlefieldAndReturn(player1, new AyulaQueenAmongBears());
         harness.castFromHand(player1, new UniversalAutomaton(), "{1}");
@@ -108,6 +144,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The changeling that triggered Ayula can receive the counters")
     void enteringChangelingCanReceiveCounters() {
         harness.addToBattlefield(player1, new AyulaQueenAmongBears());
         harness.castFromHand(player1, new UniversalAutomaton(), "{1}");
@@ -122,6 +159,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ayula can be the Bear that fights, dealing damage equal to her own power")
     void ayulaCanFightAndUsesHerOwnPower() {
         Permanent ayula = harness.addToBattlefieldAndReturn(player1, new AyulaQueenAmongBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new UniversalAutomaton());
@@ -141,6 +179,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No fight damage is dealt if one of the targets leaves before resolution")
     void neitherCreatureDealsFightDamageIfOneTargetLeaves() {
         Permanent ayula = harness.addToBattlefieldAndReturn(player1, new AyulaQueenAmongBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new UniversalAutomaton());
@@ -159,6 +198,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counters are still put on the target after Ayula leaves the battlefield")
     void countersResolveAfterAyulaLeaves() {
         Permanent ayula = harness.addToBattlefieldAndReturn(player1, new AyulaQueenAmongBears());
         harness.castFromHand(player1, new UniversalAutomaton(), "{1}");
@@ -174,6 +214,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature kindred Bear can receive the counters")
     void noncreatureKindredBearCanReceiveCounters() {
         harness.addToBattlefield(player1, new AyulaQueenAmongBears());
         Permanent kindredBear = harness.addToBattlefieldAndReturn(player1, new Bitterblossom());
@@ -189,6 +230,7 @@ class AyulaQueenAmongBearsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature kindred Bear entering triggers Ayula")
     void noncreatureKindredBearEnteringTriggersAyula() {
         Permanent ayula = harness.addToBattlefieldAndReturn(player1, new AyulaQueenAmongBears());
         harness.castFromHand(player1, new Bitterblossom(), "{1}{B}");
