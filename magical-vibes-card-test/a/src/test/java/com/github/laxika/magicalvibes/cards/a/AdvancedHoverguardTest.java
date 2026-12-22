@@ -47,6 +47,21 @@ class AdvancedHoverguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the Hoverguard whose ability was activated gains shroud")
+    void onlyActivatedHoverguardGainsShroud() {
+        Permanent activated = addCreatureReady(player1, new AdvancedHoverguard());
+        Permanent other = addCreatureReady(player1, new AdvancedHoverguard());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        assertThat(gqs.hasKeyword(gd, activated, Keyword.SHROUD)).isFalse();
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, activated, Keyword.SHROUD)).isTrue();
+        assertThat(gqs.hasKeyword(gd, other, Keyword.SHROUD)).isFalse();
+    }
+
+    @Test
     @DisplayName("The ability requires one blue mana")
     void requiresBlueMana() {
         addCreatureReady(player1, new AdvancedHoverguard());
