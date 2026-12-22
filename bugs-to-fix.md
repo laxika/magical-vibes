@@ -15955,3 +15955,30 @@ already uses in laterRequiredGroupWithoutTargets would keep the mode choice and 
 
 The failing test is AyulaQueenAmongBearsTest, "The fight mode can't be chosen when the opponent controls no creature".
 It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 586. Azlask, the Swelling Scourge doesn't give indestructible and annihilator 1 to noncreature Scions and Spawns
+
+**Found:** 2026-12-23, card review of M3C 5 (Azlask, the Swelling Scourge).
+
+Azlask, the Swelling Scourge (M3C 5) says "Scions and Spawns you control gain indestructible and annihilator 1 until end
+of turn." Unlike the sentence before it, this one doesn't say "creatures". CR 109.2 says that a description using a
+subtype without the word "card" means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the
+same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes it every creature
+type (CR 702.73a), so it gains both abilities even while it isn't a creature. The set of affected objects is fixed when
+the effect begins (CR 611.2c), so if Firdoch Core's own ability makes it a creature later that turn, it must be
+indestructible and its annihilator must trigger when it attacks.
+
+The AzlaskTheSwellingScourge constructor registers both grants, a GrantKeywordEffect and a GrantEffectToTargetEffect,
+with Subjects.creaturesYouControl() narrowed by the Scion or Spawn filter. That subject requires a creature, so
+GrantKeywordEffectHandler.resolveSet and GrantEffectToTargetEffectHandler.resolve both skip a noncreature Scion or
+Spawn. This is the same kind of mistake as the Along the Crooked Way entry, but in a different card class.
+
+The likely fix is to use Subjects.permanentsYouControl() with the same Scion or Spawn filter for both grants in the
+AzlaskTheSwellingScourge constructor. The +X/+X boost must keep Subjects.creaturesYouControl(). Both handlers already
+accept any set of permanents, so no engine change should be needed.
+
+The failing test is in AzlaskTheSwellingScourgeTest: "A noncreature Scion and Spawn gains indestructible and annihilator
+1, which it keeps when it becomes a creature". It was not run during the review; the defect was confirmed by reading the
+code.
