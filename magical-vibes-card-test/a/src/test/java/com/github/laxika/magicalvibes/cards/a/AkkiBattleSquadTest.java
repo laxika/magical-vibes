@@ -224,6 +224,61 @@ class AkkiBattleSquadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A stun counter makes a creature modified but is removed instead of untapping it")
+    void stunCounterIsRemovedInsteadOfUntapping() {
+        addCreatureReady(player1, new AkkiBattleSquad());
+        Permanent attacker = addCreatureReady(player1, new ShimmerMyr());
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        Permanent stunned = addCreatureReady(player1, new ShimmerMyr());
+        stunned.setCounterCount(CounterType.STUN, 1);
+        stunned.tap();
+
+        declareAkkiAttackers(List.of(1));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
+
+        assertThat(attacker.isTapped()).isFalse();
+        assertThat(stunned.isTapped()).isTrue();
+        assertThat(stunned.getCounterCount(CounterType.STUN)).isZero();
+    }
+
+    @Test
+    @DisplayName("Two Battle Squads each trigger and each add a combat phase")
+    void twoBattleSquadsEachAddCombatPhase() {
+        addCreatureReady(player1, new AkkiBattleSquad());
+        addCreatureReady(player1, new AkkiBattleSquad());
+        Permanent attacker = addCreatureReady(player1, new ShimmerMyr());
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        declareAkkiAttackers(List.of(2));
+        assertThat(gd.stack).hasSize(2);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+        });
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(attacker.isTapped()).isFalse();
+        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The turn continues to the postcombat main phase after exactly one additional combat")
+    void postcombatMainFollowsAdditionalCombat() {
+        addCreatureReady(player1, new AkkiBattleSquad());
+        Permanent attacker = addCreatureReady(player1, new ShimmerMyr());
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        declareAkkiAttackers(List.of(1));
+        harness.passBothPriorities();
+        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
+
+        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Isshin cannot make an ability limited to once each turn trigger twice")
     void isshinDoesNotBypassOncePerTurnLimit() {
         Permanent squad = addCreatureReady(player1, new AkkiBattleSquad());
