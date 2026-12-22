@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.b.BurnishedHart;
 import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
+import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +22,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AminatousAugury.class, Forest.class, ElvishMystic.class, PropheticPrism.class})
+@CardUsed({AminatousAugury.class, Forest.class, ElvishMystic.class, PropheticPrism.class, BurnishedHart.class,
+        Mulldrifter.class, ZanarkandAncientMetropolis.class})
 class AminatousAuguryTest extends BaseCardTest {
 
     @Test
@@ -142,6 +148,139 @@ class AminatousAuguryTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(oldForest, oldMystic, forest);
+    }
+
+    @Test
+    @DisplayName("Two artifact creatures can be cast, one as the artifact and one as the creature, but nothing more")
+    void multiTypeCardsUseEitherOfTheirTypes() {
+        BurnishedHart firstHart = new BurnishedHart();
+        BurnishedHart secondHart = new BurnishedHart();
+        BurnishedHart thirdHart = new BurnishedHart();
+        ElvishMystic mystic = new ElvishMystic();
+        PropheticPrism prism = new PropheticPrism();
+        cast(List.of(firstHart, secondHart, thirdHart, mystic, prism));
+
+        castFromExileAndResolve(firstHart);
+        castFromExileAndResolve(secondHart);
+
+        assertThat(countPermanents(player1, "Burnished Hart")).isEqualTo(2);
+        for (Card card : List.of(thirdHart, mystic, prism)) {
+            assertThatThrownBy(() -> harness.castFromExile(player1, card.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .containsExactlyInAnyOrder(thirdHart, mystic, prism);
+    }
+
+    @Test
+    @DisplayName("An artifact creature cast first counts as the artifact when another creature is cast later")
+    void earlierMultiTypeSpellLeavesTheOtherTypeOpen() {
+        BurnishedHart hart = new BurnishedHart();
+        ElvishMystic mystic = new ElvishMystic();
+        PropheticPrism prism = new PropheticPrism();
+        cast(List.of(hart, mystic, prism));
+
+        castFromExileAndResolve(hart);
+        castFromExileAndResolve(mystic);
+
+        harness.assertOnBattlefield(player1, "Burnished Hart");
+        harness.assertOnBattlefield(player1, "Elvish Mystic");
+        assertThatThrownBy(() -> harness.castFromExile(player1, prism.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The exiled cards still follow their normal timing")
+    void exiledSpellsFollowNormalTiming() {
+        ElvishMystic mystic = new ElvishMystic();
+        PropheticPrism prism = new PropheticPrism();
+        cast(List.of(mystic, prism));
+
+        harness.castFromExile(player1, mystic.getId());
+        assertThatThrownBy(() -> harness.castFromExile(player1, prism.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
+
+        harness.castFromExile(player1, prism.getId());
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == prism);
+    }
+
+    @Test
+    @DisplayName("A land that wasn't put onto the battlefield can't be played later in the turn")
+    void declinedLandCannotBePlayedLater() {
+        Forest forest = new Forest();
+        cast(List.of(forest));
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
+                () -> harness.handleMultipleCardsChosen(player1, List.of()));
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, forest.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertNotOnBattlefield(player1, "Forest");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(forest);
+    }
+
+    @Test
+    @DisplayName("The permission to cast the exiled cards ends with the turn")
+    void permissionEndsWithTheTurn() {
+        ElvishMystic mystic = new ElvishMystic();
+        cast(List.of(mystic));
+
+        harness.passUntil(player2, TurnStep.UPKEEP);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, mystic.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("No permission");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(mystic);
+    }
+
+    @Test
+    @DisplayName("A land card with an Adventure can be cast as its Adventure for the sorcery type (CR 716.3a)")
+    void adventureOfExiledLandCanBeCast() {
+        ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
+        cast(List.of(zanarkand));
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
+                () -> harness.handleMultipleCardsChosen(player1, List.of()));
+
+        harness.castAdventureFromExile(player1, zanarkand.getId());
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
+
+        assertThat(countPermanents(player1, "Hero")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An exiled card can't be cast for its evoke cost, only without paying its mana cost")
+    void exiledCardCannotBeEvoked() {
+        Mulldrifter mulldrifter = new Mulldrifter();
+        cast(List.of(mulldrifter));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.PRINTED_ID,
+                () -> harness.castFromExile(player1, mulldrifter.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(mulldrifter);
+    }
+
+    @Test
+    @DisplayName("After a creature spell is cast, the other exiled creature cards are no longer offered as castable")
+    void usedCardTypeIsNoLongerOffered() {
+        ElvishMystic firstMystic = new ElvishMystic();
+        ElvishMystic secondMystic = new ElvishMystic();
+        PropheticPrism prism = new PropheticPrism();
+        cast(List.of(firstMystic, secondMystic, prism));
+
+        castFromExileAndResolve(firstMystic);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .extracting(view -> view.id())
+                .containsExactly(prism.getId());
+    }
+
+    private void castFromExileAndResolve(Card card) {
+        harness.castFromExile(player1, card.getId());
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
     }
 
     private PendingInteraction.AminatousAuguryChoice activeChoice() {
