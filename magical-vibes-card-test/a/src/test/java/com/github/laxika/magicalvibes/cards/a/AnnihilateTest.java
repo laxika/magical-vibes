@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.ShivanZombie;
+import com.github.laxika.magicalvibes.cards.t.TidalVisionary;
 import com.github.laxika.magicalvibes.cards.y.YavimayaBarbarian;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Annihilate.class, Forest.class, ShivanZombie.class, YavimayaBarbarian.class})
+@CardUsed({Annihilate.class, Forest.class, ShivanZombie.class, TidalVisionary.class, YavimayaBarbarian.class})
 class AnnihilateTest extends BaseCardTest {
 
     @Test
@@ -89,6 +90,26 @@ class AnnihilateTest extends BaseCardTest {
         harness.getGameData().playerBattlefields.get(player2.getId()).clear();
         harness.passBothPriorities();
 
+        harness.assertNotInHand(player1, "Forest");
+        harness.assertInGraveyard(player1, "Annihilate");
+    }
+
+    @Test
+    @DisplayName("Neither destroys nor draws if the target becomes black before resolution")
+    void doesNothingWhenTargetBecomesBlack() {
+        addCreatureReady(player1, new TidalVisionary());
+        Permanent barbarian = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of(new Annihilate()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+
+        harness.castInstant(player1, 0, barbarian.getId());
+        harness.activateAbility(player1, 0, 0, null, barbarian.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLACK");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Yavimaya Barbarian");
         harness.assertNotInHand(player1, "Forest");
         harness.assertInGraveyard(player1, "Annihilate");
     }
