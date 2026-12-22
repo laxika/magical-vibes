@@ -142,6 +142,41 @@ class AvaraxTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, source)).isZero();
     }
 
+    @Test
+    @DisplayName("Avarax's search takes only one of several copies in the library")
+    void searchTakesOnlyOneCopy() {
+        setupAndCast();
+        Avarax first = new Avarax();
+        Avarax second = new Avarax();
+        ElvishWarrior other = new ElvishWarrior();
+        harness.setLibrary(player1, List.of(first, other, second));
+
+        resolveToMayPrompt();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(second, other);
+    }
+
+    @Test
+    @DisplayName("Avarax's search still resolves after Avarax leaves the battlefield")
+    void searchResolvesAfterSourceLeaves() {
+        setupAndCast();
+        Avarax libraryCard = new Avarax();
+        harness.setLibrary(player1, List.of(libraryCard, new ElvishWarrior()));
+
+        harness.passBothPriorities();
+        harness.sacrifice(findPermanent(player1, "Avarax"));
+        harness.assertInGraveyard(player1, "Avarax");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(libraryCard);
+    }
+
     private void setupAndCast() {
         harness.castFromHand(player1, new Avarax(), "{3}{R}{R}");
     }
