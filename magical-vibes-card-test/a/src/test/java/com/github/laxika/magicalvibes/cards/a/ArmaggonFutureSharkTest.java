@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarksteelMyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmaggonFutureShark.class, GrizzlyBears.class, Island.class})
+@CardUsed({ArmaggonFutureShark.class, DarksteelMyr.class, GrizzlyBears.class, Island.class})
 class ArmaggonFutureSharkTest extends BaseCardTest {
 
     @Test
@@ -141,6 +143,50 @@ class ArmaggonFutureSharkTest extends BaseCardTest {
                 List.of(first.getId(), second.getId(), third.getId(), fourth.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("Can target and destroy itself along with another creature when it enters without being cast")
+    void canDestroyItself() {
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        Permanent armaggon = harness.enterBattlefieldAndReturn(player1, new ArmaggonFutureShark());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(armaggon.getId(), other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(armaggon.getId(), other.getId()));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Armaggon, Future Shark");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Armaggon, Future Shark");
+    }
+
+    @Test
+    @DisplayName("An indestructible target survives while the other target is destroyed")
+    void indestructibleTargetSurvives() {
+        Permanent indestructible = harness.addToBattlefieldAndReturn(player2, new DarksteelMyr());
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castArmaggon(List.of(indestructible.getId(), other.getId()));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(indestructible);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("The enters trigger still destroys its targets after Armaggon leaves the battlefield")
+    void triggerResolvesAfterArmaggonLeaves() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent armaggon = harness.enterBattlefieldAndReturn(player1, new ArmaggonFutureShark());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, armaggon);
+
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Armaggon, Future Shark");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
     private void castArmaggon(List<java.util.UUID> targetIds) {
         harness.setHand(player1, List.of(new ArmaggonFutureShark()));
         addMana();
