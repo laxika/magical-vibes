@@ -14076,3 +14076,29 @@ ids are unique, so checking each kind should not give false matches.
 
 The failing test is AtKnifepointTest, "A spell that targets a card in your graveyard and an opponent is a crime". It was
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 518. Atla Palani, Nest Tender doesn't trigger when a noncreature Egg its controller controls dies
+
+**Found:** 2026-12-22, card review of SLD 1397 (Atla Palani, Nest Tender).
+
+Atla Palani, Nest Tender says "Whenever an Egg you control dies, reveal cards from the top of your library until you
+reveal a creature card. Put that card onto the battlefield and the rest on the bottom of your library in a random
+order." The ability doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card"
+means a permanent of that subtype on the battlefield, CR 700.4 defines dies as "is put into a graveyard from the
+battlefield", and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with
+changeling, which makes it every creature type (CR 702.73a), so Atla should trigger when it is destroyed while it isn't
+a creature.
+
+The AtlaPalaniNestTender constructor builds the trigger with Triggers.creatureDies(new
+PermanentHasSubtypePredicate(CardSubtype.EGG), ObjectRelation.YOU_CONTROL). That factory combines the filter with
+Triggers.CREATURE, so an Egg that isn't a creature as it leaves the battlefield never matches, and nothing is revealed
+or put onto the battlefield. This is the same kind of mistake as the Aatchik, Emerald Radian entry (27), but in a
+different card class that needs its own correction.
+
+The likely fix is to use Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.EGG), ObjectRelation.YOU_CONTROL)
+instead. No engine change should be needed.
+
+The failing test is in AtlaPalaniNestTenderTest: "A noncreature Egg you control being put into the graveyard triggers
+Atla". It was not run during the review; the defect was confirmed by reading the code.
