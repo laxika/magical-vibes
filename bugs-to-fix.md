@@ -15544,3 +15544,28 @@ queued skip only when no static ability already skips the step. In advanceTurn t
 so it has to run after the new active player is set, or take the player as a parameter.
 
 The failing test is AvizoaTest, "The skip waits for an untap step that Stasis isn't already skipping".
+
+---
+
+## 572. Awaken the Sleeper and other effects that destroy all Equipment attached to a creature leave an artifact that became an Equipment through an effect, such as Bludgeon Brawl's
+
+**Found:** 2026-12-23, card review of ONE 119 (Awaken the Sleeper).
+
+Awaken the Sleeper (ONE 119) says "If it's equipped, you may destroy all Equipment attached to that creature." Effects
+that change an object's subtype apply in layer 4 (CR 613.1d), so a noncreature artifact that Bludgeon Brawl makes an
+Equipment is an Equipment, and the creature it is attached to is the equipped creature (CR 301.5a). Accepting the choice
+must destroy that artifact.
+
+The engine offers the choice, because PermanentIsEquippedPredicate goes through GameQueryService.isEquipped, which uses
+hasEffectiveSubtype. Accepting it then destroys nothing. DestroyAttachmentsOnTargetCreatureEffectHandler.resolve decides
+whether an attached permanent is an Equipment with p.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT), which
+reads only the subtypes on the card and misses a granted Equipment subtype. The same handler serves Turn to Slag, Strip
+Bare, Corrosive Ooze and the other cards that use DestroyAttachmentsOnTargetCreatureEffect, so they miss such an
+Equipment as well while it is attached. This is separate from the entries about modified creatures, Animal Friend and
+Armed and Armored, which have the same kind of printed-subtype check in other classes.
+
+The likely fix is to inject GameQueryService into the handler and test attached permanents with
+hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT), and the same for the Aura subtype.
+
+The failing test is AwakenTheSleeperTest, "Destroys an attached artifact that Bludgeon Brawl made an Equipment". It was
+not run during the review; the defect was confirmed by reading the code.
