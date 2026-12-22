@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DragonScarredBear;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +19,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AncestralStatue.class, DragonScarredBear.class, Island.class})
+@CardUsed({AncestralStatue.class, DragonScarredBear.class, Island.class, Naturalize.class})
 class AncestralStatueTest extends BaseCardTest {
 
     @Test
@@ -99,6 +100,50 @@ class AncestralStatueTest extends BaseCardTest {
         harness.assertInHand(player1, "Ancestral Statue");
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(1).noneMatch(permanent -> permanent.getId().equals(existing.getId()));
+    }
+
+    @Test
+    @CardUsed({AncestralStatue.class, DragonScarredBear.class, Naturalize.class})
+    @DisplayName("Another nonland permanent must still be returned if the Statue is destroyed in response")
+    void returnsAnotherPermanentAfterStatueIsDestroyed() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new DragonScarredBear());
+
+        destroyStatueInResponseToItsTrigger();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(bear.getId());
+        harness.handlePermanentChosen(player1, bear.getId());
+
+        harness.assertInHand(player1, "Dragon-Scarred Bear");
+        harness.assertInGraveyard(player1, "Ancestral Statue");
+    }
+
+    @Test
+    @CardUsed({AncestralStatue.class, Island.class, Naturalize.class})
+    @DisplayName("Nothing is returned if the Statue is destroyed in response and only lands remain")
+    void returnsNothingWhenOnlyLandsRemain() {
+        harness.addToBattlefield(player1, new Island());
+
+        destroyStatueInResponseToItsTrigger();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Island");
+        harness.assertInGraveyard(player1, "Ancestral Statue");
+        harness.assertNotInHand(player1, "Ancestral Statue");
+    }
+
+    private void destroyStatueInResponseToItsTrigger() {
+        harness.setHand(player1, List.of(new AncestralStatue(), new Naturalize()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Ancestral Statue"));
+        harness.assertInGraveyard(player1, "Ancestral Statue");
+        resolveAllTriggers();
     }
 
     private void castAncestralStatue() {
