@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbzanAscendancy.class, GrizzlyBears.class, WrathOfGod.class})
+@CardUsed({AbzanAscendancy.class, ActOfTreason.class, GrizzlyBears.class, PlanarCleansing.class, WrathOfGod.class})
 class AbzanAscendancyTest extends BaseCardTest {
 
     @Test
@@ -118,6 +120,40 @@ class AbzanAscendancyTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Spirit")).hasSize(2);
         assertThat(findPermanents(player2, "Spirit")).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A creature destroyed at the same time as Abzan Ascendancy still creates a Spirit")
+    void creatureDyingAlongsideAscendancyCreatesSpirit() {
+        harness.addToBattlefield(player1, new AbzanAscendancy());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        harness.forceActivePlayer(player2);
+        harness.castFromHand(player2, new PlanarCleansing(), "{3}{W}{W}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Abzan Ascendancy")).isEmpty();
+        assertThat(findPermanents(player1, "Spirit")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An opponent's creature dying while you control it creates a Spirit for you")
+    void stolenCreatureDeathCreatesSpiritForItsController() {
+        harness.addToBattlefield(player1, new AbzanAscendancy());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, stolen.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(stolen);
+
+        destroyCreaturesWithWrath(player1);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        assertThat(findPermanents(player1, "Spirit")).hasSize(1);
+        assertThat(findPermanents(player2, "Spirit")).isEmpty();
     }
 
     @Test
