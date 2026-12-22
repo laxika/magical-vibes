@@ -4573,3 +4573,29 @@ abilities.
 
 The failing test, added from reading the code and not run, is AkrasanSquireTest, "A Squire that gains exalted after
 losing all abilities gives the exalted bonus".
+
+---
+
+## 176. Casting the front face of a modal double-faced card counts as casting a modal spell
+
+**Found:** 2026-12-22, card review of ZNR 134 (Akoum Warrior // Akoum Teeth).
+
+A spell is modal only if it has two or more options in a bulleted list preceded by an instruction to choose a number of
+them (CR 700.2). Choosing which face of a modal double-faced card to cast is a separate choice made before the card is
+put onto the stack (CR 712.8b), and on the stack the spell has only the characteristics of the face that's up (CR
+712.6e). Casting Akoum Warrior, a creature whose only ability is trample, must therefore not trigger Riku of Many
+Paths's "Whenever you cast a modal spell".
+
+The card classes represent the face choice as a ChooseOneEffect among the front face's spell effects. When the front
+face is cast, the choices step of SpellCastingService computes wasModal and modalModeCount from every ChooseOneEffect
+the caster chooses, without excluding the face selector. SpellCastingService.stampCast then calls
+StackEntry.setModalModeCount(1). StackEntryIsModalSpellPredicate, evaluated in PredicateEvaluationService and
+TargetLegalityService, only checks that this count is not null, so Riku triggers, and TriggeringSpellModeCount lets its
+controller choose one mode. Every modal double-faced card with such a face-selecting ChooseOneEffect is affected.
+
+The likely fix is for the cast not to record a mode count when CastAnnouncer.selectsFace is true for the card being
+cast. That check already keeps the face selector from gaining an additional mode when the card is cast from outside the
+game. The unwrapping of the selector and the validation that uses wasModal can stay as they are, so only the stamp in
+stampCast needs the distinction.
+
+The failing test is AkoumWarriorTest, "Casting the creature face is not casting a modal spell".
