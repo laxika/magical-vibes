@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -74,6 +75,43 @@ class AresGodOfWarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ares with summoning sickness doesn't have to attack")
+    void summoningSickAresDoesNotHaveToAttack() {
+        Permanent ares = harness.addToBattlefieldAndReturn(player1, new AresGodOfWar());
+        ares.setSummoningSick(true);
+        addReady(new GrizzlyBears(), player1);
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(1));
+        resolveCombat();
+
+        assertThat(ares.isTapped()).isFalse();
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Attackers that die with Ares in combat all return, but creatures blocking for another Ares don't")
+    void returnsAllAttackersDyingInTheSameCombatDamage() {
+        Permanent ares = addReady(new AresGodOfWar(), player1);
+        Permanent attacker = addReady(new GrizzlyBears(), player1);
+        Permanent blockingAres = addReady(new AresGodOfWar(), player2);
+        Permanent blocker = addReady(new GrizzlyBears(), player2);
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0),
+                new BlockerAssignment(1, 1)));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(ares.getCard(), attacker.getCard());
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(ares.getCard(), attacker.getCard());
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(blockingAres.getCard(), blocker.getCard());
+        assertThat(gd.playerHands.get(player2.getId())).doesNotContain(blockingAres.getCard(), blocker.getCard());
+    }
+
+    @Test
+    @DisplayName("Does not return Ares when it dies without attacking")
     void doesNotReturnNonattackingAres() {
         Permanent ares = addReady(new AresGodOfWar(), player1);
 
@@ -85,6 +123,7 @@ class AresGodOfWarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not return an opponent's attacking creature")
     void doesNotReturnOpponentsAttackingCreature() {
         addReady(new AresGodOfWar(), player1);
         Permanent attacker = addReady(new GrizzlyBears(), player2);
@@ -98,6 +137,7 @@ class AresGodOfWarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns an attacking creature you control but don't own to its owner's hand")
     void returnsStolenAttackingCreatureToItsOwner() {
         addReady(new AresGodOfWar(), player1);
         Permanent attacker = addReady(new GrizzlyBears(), player1);
@@ -113,6 +153,7 @@ class AresGodOfWarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not return an attacker whose card left the graveyard before the ability resolves")
     void doesNotReturnAttackerThatLeavesGraveyardBeforeResolution() {
         addReady(new AresGodOfWar(), player1);
         Permanent attacker = addReady(new GrizzlyBears(), player1);
@@ -134,6 +175,7 @@ class AresGodOfWarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not return an attacker's card that came back and died again without attacking")
     void oldAllyTriggerDoesNotReturnCardThatDiedAgainWithoutAttacking() {
         addReady(new AresGodOfWar(), player1);
         Permanent attacker = addReady(new GrizzlyBears(), player1);
@@ -151,6 +193,7 @@ class AresGodOfWarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not return Ares when its card came back and died again without attacking")
     void oldSelfTriggerDoesNotReturnAresThatDiedAgainWithoutAttacking() {
         Permanent ares = addReady(new AresGodOfWar(), player1);
         ares.setAttacking(true);
