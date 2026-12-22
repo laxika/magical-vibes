@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.m.MycosynthWellspring;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -9,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdelbertSteiner.class, LeoninScimitar.class})
+@CardUsed({AdelbertSteiner.class, BludgeonBrawl.class, LeoninScimitar.class, MycosynthWellspring.class})
 class AdelbertSteinerTest extends BaseCardTest {
 
     @Test
@@ -35,6 +37,22 @@ class AdelbertSteinerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact counts only while another effect makes it an Equipment")
+    void countsArtifactMadeEquipmentByAnotherEffect() {
+        Permanent steiner = harness.addToBattlefieldAndReturn(player1, new AdelbertSteiner());
+        harness.addToBattlefield(player1, new MycosynthWellspring());
+
+        assertThat(gqs.getEffectivePower(gd, steiner)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, steiner)).isEqualTo(1);
+
+        harness.addToBattlefield(player2, new BludgeonBrawl());
+
+        assertThat(gqs.getEffectivePower(gd, steiner)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, steiner)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The boost shrinks when an Equipment leaves the battlefield")
     void boostUpdatesWhenEquipmentLeavesTheBattlefield() {
         Permanent steiner = harness.addToBattlefieldAndReturn(player1, new AdelbertSteiner());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
@@ -50,6 +68,7 @@ class AdelbertSteinerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equipment counts for its current controller, regardless of its owner or what it is attached to")
     void boostUsesCurrentEquipmentControllerRatherThanOwnerOrAttachment() {
         Permanent steiner = harness.addToBattlefieldAndReturn(player1, new AdelbertSteiner());
         Permanent opposingSteiner = harness.addToBattlefieldAndReturn(player2, new AdelbertSteiner());
@@ -73,6 +92,7 @@ class AdelbertSteinerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lifelink gains life equal to the Equipment-boosted combat damage")
     void lifelinkGainsLifeEqualToEquipmentBoostedCombatDamage() {
         Permanent steiner = addCreatureReady(player1, new AdelbertSteiner());
         harness.addToBattlefield(player1, new LeoninScimitar());
