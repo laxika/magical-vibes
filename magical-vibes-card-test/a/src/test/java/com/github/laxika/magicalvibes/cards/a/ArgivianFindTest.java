@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BenalishInfantry;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.j.JanglingAutomaton;
 import com.github.laxika.magicalvibes.cards.k.KithkinArmor;
 import com.github.laxika.magicalvibes.model.Card;
@@ -83,6 +84,41 @@ class ArgivianFindTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Returns only the targeted card when several cards could be targeted")
+    void returnsOnlyTheTargetedCard() {
+        Card artifact = new JanglingAutomaton();
+        Card enchantment = new KithkinArmor();
+        Card spell = new ArgivianFind();
+        harness.setGraveyard(player1, List.of(artifact, enchantment));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, enchantment.getId());
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(enchantment);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(artifact, spell);
+    }
+
+    @Test
+    @CardUsed(GroundSeal.class)
+    @DisplayName("Doesn't return the target if cards in graveyards can't be targeted anymore as it resolves")
+    void doesNotResolveWhenGraveyardCardsCannotBeTargeted() {
+        Card target = new JanglingAutomaton();
+        Card spell = new ArgivianFind();
+        harness.setGraveyard(player1, List.of(target));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(target, spell);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
