@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.RiseOfTheDarkRealms;
 import com.github.laxika.magicalvibes.cards.u.UltimatePrice;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AmbuscadeShaman.class, GrizzlyBears.class, FugitiveWizard.class, UltimatePrice.class})
+@CardUsed({AmbuscadeShaman.class, GrizzlyBears.class, FugitiveWizard.class, UltimatePrice.class,
+        RiseOfTheDarkRealms.class, Clone.class})
 class AmbuscadeShamanTest extends BaseCardTest {
 
     @Test
@@ -61,6 +64,7 @@ class AmbuscadeShamanTest extends BaseCardTest {
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
 
+        assertThat(gd.stack).isEmpty();
         Permanent wizard = findPermanent(player2, "Fugitive Wizard");
         assertThat(gqs.getEffectivePower(gd, wizard)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, wizard)).isEqualTo(1);
@@ -209,6 +213,78 @@ class AmbuscadeShamanTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, entering)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, entering)).isEqualTo(6);
         harness.assertInGraveyard(player1, "Ambuscade Shaman");
+    }
+
+    @Test
+    @DisplayName("It triggers for itself and for each creature entering at the same time")
+    void boostsEachCreatureEnteringSimultaneously() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new AmbuscadeShaman()));
+
+        harness.castFromHand(player1, new RiseOfTheDarkRealms(), "{7}{B}{B}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        Permanent bears = findPermanent(player1, "Grizzly Bears");
+        Permanent shaman = findPermanent(player1, "Ambuscade Shaman");
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
+        assertThat(gqs.getEffectivePower(gd, shaman)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, shaman)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A dashed Shaman that dies before the end step stays in the graveyard")
+    void dashedShamanThatDiedIsNotReturned() {
+        harness.setHand(player1, List.of(new AmbuscadeShaman()));
+        harness.setHand(player2, List.of(new UltimatePrice()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castWithAlternateCost(player1, 0, (java.util.UUID) null);
+        resolveAllTriggers();
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Ambuscade Shaman"));
+        harness.assertInGraveyard(player1, "Ambuscade Shaman");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ambuscade Shaman");
+        harness.assertNotInHand(player1, "Ambuscade Shaman");
+    }
+
+    @Test
+    @DisplayName("A copy of a dashed Shaman has no haste and is not returned at the end step")
+    void copyOfDashedShamanIsNotDashed() {
+        harness.setHand(player1, List.of(new AmbuscadeShaman()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castWithAlternateCost(player1, 0, (java.util.UUID) null);
+        resolveAllTriggers();
+        Permanent dashed = findPermanent(player1, "Ambuscade Shaman");
+
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, dashed.getId());
+        resolveAllTriggers();
+
+        Permanent copy = findPermanents(player1, "Ambuscade Shaman").stream()
+                .filter(permanent -> !permanent.getId().equals(dashed.getId()))
+                .findFirst().orElseThrow();
+        assertThat(gqs.hasKeyword(gd, dashed, Keyword.HASTE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, copy, Keyword.HASTE)).isFalse();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Ambuscade Shaman")).containsExactly(copy);
+        harness.assertInHand(player1, "Ambuscade Shaman");
     }
 
     private void addManaForNormalCast() {
