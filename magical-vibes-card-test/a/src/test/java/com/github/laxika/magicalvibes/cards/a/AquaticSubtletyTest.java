@@ -20,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AquaticSubtlety.class, GrizzlyBears.class, Mulldrifter.class, Unsummon.class, ZephyrSprite.class})
+@CardUsed({AphettoAlchemist.class, AquaticSubtlety.class, GrizzlyBears.class, Mulldrifter.class, Unsummon.class, ZephyrSprite.class})
 class AquaticSubtletyTest extends BaseCardTest {
 
     @Test
@@ -94,6 +94,7 @@ class AquaticSubtletyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Granted Evoke makes a creature playable without mana when another blue card can be exiled")
     void grantedEvokeIsPlayableWithoutManaWhenBluePaymentIsAvailable() {
         GrizzlyBears firstBottom = new GrizzlyBears();
         GrizzlyBears secondBottom = new GrizzlyBears();
@@ -113,6 +114,7 @@ class AquaticSubtletyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature with its own Evoke can be cast for the granted one instead")
     void grantedEvokeCanBeChosenInsteadOfNativeEvoke() {
         GrizzlyBears firstBottom = new GrizzlyBears();
         GrizzlyBears secondBottom = new GrizzlyBears();
@@ -138,6 +140,7 @@ class AquaticSubtletyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A blue noncreature card can be exiled for Evoke but doesn't gain Evoke itself")
     void blueNoncreatureCanPayForEvokeButDoesNotGainIt() {
         GrizzlyBears firstBottom = new GrizzlyBears();
         GrizzlyBears secondBottom = new GrizzlyBears();
@@ -161,6 +164,7 @@ class AquaticSubtletyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature with granted Evoke that is cast for its mana cost isn't sacrificed")
     void normalCastingDoesNotSacrificeCreatureWithGrantedEvoke() {
         GrizzlyBears firstBottom = new GrizzlyBears();
         GrizzlyBears secondBottom = new GrizzlyBears();
@@ -181,6 +185,7 @@ class AquaticSubtletyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A blue creature card put on the bottom of the library doesn't gain Evoke")
     void bottomedBlueCreatureDoesNotGainEvoke() {
         ZephyrSprite bottomed = new ZephyrSprite();
         GrizzlyBears otherBottom = new GrizzlyBears();
@@ -199,6 +204,7 @@ class AquaticSubtletyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Granted Evoke can't be paid by exiling the creature itself or a nonblue card")
     void evokeCannotExileItselfOrANonblueCard() {
         GrizzlyBears firstBottom = new GrizzlyBears();
         GrizzlyBears secondBottom = new GrizzlyBears();
@@ -220,6 +226,49 @@ class AquaticSubtletyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A blue morph creature cast face up for granted Evoke is sacrificed when it enters")
+    void morphCreatureCastForGrantedEvokeIsSacrificed() {
+        GrizzlyBears firstBottom = new GrizzlyBears();
+        GrizzlyBears secondBottom = new GrizzlyBears();
+        AphettoAlchemist evoked = new AphettoAlchemist();
+        AquaticSubtlety payment = new AquaticSubtlety();
+        harness.setHand(player1, List.of(new AquaticSubtlety(), firstBottom, secondBottom, evoked, payment));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(firstBottom.getId(), secondBottom.getId()));
+        harness.ensurePriority(player1);
+        harness.castNaming(HandAlternativeCost.Source.PERPETUAL.id() + "-0",
+                () -> castForEvoke(0, 1));
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(payment);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Aphetto Alchemist");
+        harness.assertInGraveyard(player1, "Aphetto Alchemist");
+    }
+
+    @Test
+    @DisplayName("With no other cards in hand, both drawn cards go to the bottom in the chosen order")
+    void bothDrawnCardsAreBottomedWhenHandIsOtherwiseEmpty() {
+        ZephyrSprite firstDrawn = new ZephyrSprite();
+        ZephyrSprite secondDrawn = new ZephyrSprite();
+        GrizzlyBears undrawn = new GrizzlyBears();
+        harness.setHand(player1, List.of(new AquaticSubtlety()));
+        harness.setLibrary(player1, List.of(firstDrawn, secondDrawn, undrawn));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(secondDrawn.getId(), firstDrawn.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(undrawn, secondDrawn, firstDrawn);
+        harness.assertInGraveyard(player1, "Aquatic Subtlety");
+    }
+
+    @Test
+    @DisplayName("Granted Evoke stays with the card after it was on the battlefield and returned to hand")
     void grantedEvokePersistsAfterBattlefieldAndReturnToHand() {
         GrizzlyBears firstBottom = new GrizzlyBears();
         GrizzlyBears secondBottom = new GrizzlyBears();
