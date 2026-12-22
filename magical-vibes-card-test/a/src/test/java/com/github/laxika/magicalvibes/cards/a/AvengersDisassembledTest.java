@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.NaturesRevolt;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,10 +20,89 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvengersDisassembled.class, Forest.class, GrizzlyBears.class, Plains.class})
+@CardUsed({AvengersDisassembled.class, AirElemental.class, DarksteelCitadel.class, Forest.class, GrizzlyBears.class,
+        NaturesRevolt.class, Plains.class})
 class AvengersDisassembledTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The creature mode deals exactly 3 damage to a creature and leaves noncreature lands alone")
+    void creatureModeDealsExactlyThreeDamage() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.addToBattlefield(player2, new Forest());
+        cast(new int[]{0}, List.of());
+
+        harness.assertOnBattlefield(player2, "Air Elemental");
+        assertThat(elemental.getMarkedDamage()).isEqualTo(3);
+        harness.assertOnBattlefield(player2, "Forest");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("An indestructible land survives, but its controller may still search")
+    void indestructibleLandStillAllowsSearch() {
+        Permanent citadel = harness.addToBattlefieldAndReturn(player2, new DarksteelCitadel());
+        harness.setLibrary(player2, List.of(new Plains()));
+        cast(new int[]{1}, List.of(citadel.getId()));
+
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Darksteel Citadel");
+        assertThat(findPermanent(player2, "Plains").isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The caster may destroy their own land and search their own library")
+    void casterCanTargetOwnLand() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setLibrary(player1, List.of(new Plains()));
+        cast(new int[]{1}, List.of(forest.getId()));
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInGraveyard(player1, "Forest");
+        assertThat(findPermanent(player1, "Plains").isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The search can find only a basic land card")
+    void searchWithoutBasicLandFindsNothing() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.setLibrary(player2, List.of(new DarksteelCitadel()));
+        cast(new int[]{1}, List.of(forest.getId()));
+
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertNotOnBattlefield(player2, "Darksteel Citadel");
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("With both modes, a land creature dealt lethal damage is still destroyed and replaced by an undamaged land")
+    void bothModesOnLandCreatureStillAllowSearch() {
+        harness.addToBattlefield(player1, new NaturesRevolt());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setLibrary(player2, List.of(new Plains()));
+        cast(new int[]{0, 1}, List.of(forest.getId()));
+
+        // The damaged creature isn't destroyed until the spell has finished resolving.
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        Permanent plains = findPermanent(player2, "Plains");
+        assertThat(plains.isTapped()).isTrue();
+        assertThat(plains.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("The creature mode deals 3 damage to each creature and none to players")
     void creatureModeDealsThreeDamageToEachCreature() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -32,6 +115,7 @@ class AvengersDisassembledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land mode destroys the land and its controller may put a basic land onto the battlefield tapped")
     void landModeDestroysLandAndOffersTappedBasicLandSearch() {
         harness.addToBattlefield(player2, new Forest());
         UUID targetId = harness.getPermanentId(player2, "Forest");
@@ -53,6 +137,7 @@ class AvengersDisassembledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both modes can be chosen and both resolve")
     void bothModesResolveAndLandModeStillTargetsOnlyLands() {
         harness.addToBattlefield(player2, new Forest());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -66,6 +151,7 @@ class AvengersDisassembledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land mode can't target a nonland permanent")
     void landModeRejectsNonlandTarget() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID creatureId = harness.getPermanentId(player2, "Grizzly Bears");
@@ -78,6 +164,7 @@ class AvengersDisassembledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land's controller may decline to search, and then doesn't shuffle")
     void landControllerCanDeclineSearchingWithoutShuffling() {
         harness.addToBattlefield(player2, new Forest());
         UUID landId = harness.getPermanentId(player2, "Forest");
@@ -101,6 +188,7 @@ class AvengersDisassembledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With both modes chosen, the spell does nothing when its only target is illegal")
     void illegalLandTargetPreventsBothModesFromResolving() {
         harness.addToBattlefield(player2, new Forest());
         harness.addToBattlefield(player2, new GrizzlyBears());
