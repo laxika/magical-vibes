@@ -85,6 +85,7 @@ class AspectOfLampreyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent with only one card in hand discards it and the ability finishes resolving")
     void opponentWithOneCardDiscardsItAndResolutionCompletes() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         harness.setHand(player2, List.of(new NyxbornCourser()));
@@ -104,6 +105,7 @@ class AspectOfLampreyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enters ability can target an opponent with an empty hand, and the Aura still grants lifelink")
     void emptyHandDoesNotPreventAuraFromResolving() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         harness.setHand(player2, List.of());
@@ -121,6 +123,7 @@ class AspectOfLampreyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("If the target creature is gone on resolution, the Aura doesn't enter and nothing is discarded")
     void missingAuraTargetPreventsEntryAndDiscardTrigger() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         harness.setHand(player2, List.of(new NyxbornCourser(), new NyxbornCourser()));
@@ -139,6 +142,7 @@ class AspectOfLampreyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The discard still happens if the Aura leaves the battlefield before its enters ability resolves")
     void discardTriggerResolvesAfterAuraLeavesBattlefield() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         harness.setHand(player2, List.of(new NyxbornCourser(), new NyxbornCourser()));
@@ -159,6 +163,25 @@ class AspectOfLampreyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Aspects of Lamprey on one creature gain life only once for its combat damage")
+    void multipleLifelinkInstancesAreRedundant() {
+        Permanent creature = addCreatureReady(player1, new NyxbornCourser());
+        Permanent firstAura = harness.addToBattlefieldAndReturn(player1, new AspectOfLamprey());
+        firstAura.setAttachedTo(creature.getId());
+        Permanent secondAura = harness.addToBattlefieldAndReturn(player1, new AspectOfLamprey());
+        secondAura.setAttachedTo(creature.getId());
+        harness.setLife(player1, 10);
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(12);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Combat damage dealt by the enchanted creature gains its controller that much life")
     void enchantedCreatureCombatDamageGainsLife() {
         Permanent creature = addCreatureReady(player1, new NyxbornCourser());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new AspectOfLamprey());
@@ -174,6 +197,7 @@ class AspectOfLampreyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Aura is put into its owner's graveyard when an opponent gains control of the enchanted creature")
     void auraFallsOffWhenCreatureIsNoLongerControlledByAuraController() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new AspectOfLamprey());
