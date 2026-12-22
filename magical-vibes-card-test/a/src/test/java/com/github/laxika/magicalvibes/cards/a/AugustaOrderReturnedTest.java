@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.r.RhysticCave;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AugustaOrderReturned.class, GrizzlyBears.class, HillGiant.class,
-        Abolish.class, RhysticCave.class})
+        Abolish.class, RhysticCave.class, SwordsToPlowshares.class})
 class AugustaOrderReturnedTest extends BaseCardTest {
 
     @Test
@@ -141,6 +143,55 @@ class AugustaOrderReturnedTest extends BaseCardTest {
         assertThat(augusta.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Removing Augusta in response still exiles cards and lets another attacker get the counters")
+    void anotherAttackerGetsCountersWhenAugustaLeavesInResponse() {
+        Permanent augusta = addCreatureReady(player1, new AugustaOrderReturned());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        SwordsToPlowshares swords = new SwordsToPlowshares();
+        RhysticCave opponentLand = new RhysticCave();
+        harness.setHand(player1, List.of(swords));
+        harness.setGraveyard(player1, List.of());
+        harness.setGraveyard(player2, List.of(opponentLand));
+
+        declareAttackers(List.of(0, 1));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, augusta.getId());
+        harness.assertNotOnBattlefield(player1, "Augusta, Order Returned");
+
+        // The spell cast in response is in the graveyard by now, so it is the card its owner exiles.
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.passBothPriorities();
+
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(swords);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentLand);
+    }
+
+    @Test
+    @DisplayName("No creature gets counters when the reflexive ability's target leaves in response")
+    void putsNoCountersWhenTheTargetLeavesInResponse() {
+        Permanent augusta = addCreatureReady(player1, new AugustaOrderReturned());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Abolish opponentSpell = new Abolish();
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+        harness.setGraveyard(player1, List.of());
+        harness.setGraveyard(player2, List.of(opponentSpell));
+
+        declareAttackers(List.of(0, 1));
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, attacker.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(augusta.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentSpell);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
