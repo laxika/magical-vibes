@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
+import com.github.laxika.magicalvibes.cards.s.SinisterStrength;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbzanRunemark.class, GrizzlyBears.class, ScatheZombies.class, FountainOfYouth.class})
+@CardUsed({AbzanRunemark.class, GrizzlyBears.class, ScatheZombies.class, FountainOfYouth.class,
+        EliteVanguard.class, SinisterStrength.class})
 class AbzanRunemarkTest extends BaseCardTest {
 
     @Test
@@ -139,6 +142,35 @@ class AbzanRunemarkTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isTrue();
         declareAttackers(List.of(0));
         assertThat(creature.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A white permanent that an effect turned black satisfies the vigilance condition")
+    void permanentTurnedBlackQualifies() {
+        Permanent creature = addCreatureReady(player2, new EliteVanguard());
+        attach(player1, creature);
+        Permanent vanguard = addCreatureReady(player1, new EliteVanguard());
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isFalse();
+
+        Permanent sinisterStrength = harness.addToBattlefieldAndReturn(player2, new SinisterStrength());
+        sinisterStrength.setAttachedTo(vanguard.getId());
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, vanguard, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A black noncreature permanent satisfies the vigilance condition")
+    void blackNoncreaturePermanentQualifies() {
+        Permanent creature = addCreatureReady(player2, new EliteVanguard());
+        attach(player1, creature);
+        Permanent opposingCreature = addCreatureReady(player2, new EliteVanguard());
+
+        Permanent sinisterStrength = harness.addToBattlefieldAndReturn(player1, new SinisterStrength());
+        sinisterStrength.setAttachedTo(opposingCreature.getId());
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isTrue();
     }
 
     private Permanent attach(Player controller, Permanent creature) {
