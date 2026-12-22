@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HolyDay;
+import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,10 +16,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AngelsFeather.class, GrizzlyBears.class, SuntailHawk.class})
+@CardUsed({AngelsFeather.class, GrizzlyBears.class, HolyDay.class, Shatter.class, SuntailHawk.class})
 class AngelsFeatherTest extends BaseCardTest {
 
     @Test
@@ -205,6 +208,44 @@ class AngelsFeatherTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
+    }
+
+    @Test
+    @DisplayName("Casting a white instant triggers Angel's Feather")
+    void whiteInstantTriggers() {
+        harness.addToBattlefield(player1, new AngelsFeather());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new HolyDay()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 21);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isInstanceOf(HolyDay.class);
+    }
+
+    @Test
+    @DisplayName("Life can still be gained after Angel's Feather is destroyed in response to its trigger")
+    void triggerResolvesAfterFeatherIsDestroyed() {
+        UUID featherId = harness.addToBattlefieldAndReturn(player1, new AngelsFeather()).getId();
+        harness.setLife(player1, 20);
+        harness.castFromHand(player1, new SuntailHawk(), "{W}");
+
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, featherId);
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Angel's Feather");
+        harness.assertLife(player1, 20);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 21);
     }
 
 }
