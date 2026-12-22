@@ -5,9 +5,16 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
 import com.github.laxika.magicalvibes.cards.c.ConsulateSkygate;
 import com.github.laxika.magicalvibes.cards.d.DukharaPeafowl;
+import com.github.laxika.magicalvibes.cards.i.IncendiarySabotage;
+import com.github.laxika.magicalvibes.cards.l.LastingFayth;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
+import com.github.laxika.magicalvibes.cards.s.ScaleTheHeights;
+import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
+import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -22,10 +29,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BonecrusherGiant.class, AetherworksMarvel.class, CatharticReunion.class, ConsulateSkygate.class,
-        DukharaPeafowl.class, Forest.class, Mountain.class})
+        DukharaPeafowl.class, Forest.class, IncendiarySabotage.class, LastingFayth.class, Mountain.class,
+        PlanarCleansing.class, ScaleTheHeights.class, WalkingBallista.class, ZanarkandAncientMetropolis.class})
 class AetherworksMarvelTest extends BaseCardTest {
 
     @Test
+    @DisplayName("A token you control put into a graveyard gives you one energy")
     void givesEnergyWhenYourTokenIsPutIntoGraveyard() {
         addMarvel();
         Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCreature());
@@ -37,6 +46,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A permanent an opponent controls put into a graveyard gives you no energy")
     void doesNotGiveEnergyForAnOpponentsPermanent() {
         addMarvel();
         gd.playerEnergyCounters.put(player1.getId(), 0);
@@ -49,6 +59,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Looks at six cards and casts a nonland card among them for free")
     void looksAtSixCardsAndOffersAnyNonlandSpellForFree() {
         Permanent marvel = addMarvel();
         gd.playerEnergyCounters.put(player1.getId(), 6);
@@ -74,6 +85,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated with only five energy")
     void cannotActivateWithoutSixEnergy() {
         addMarvel();
         gd.playerEnergyCounters.put(player1.getId(), 5);
@@ -84,6 +96,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Aetherworks Marvel itself put into a graveyard gives you one energy")
     void givesEnergyWhenMarvelItselfIsPutIntoGraveyard() {
         Permanent marvel = addMarvel();
         gd.playerEnergyCounters.put(player1.getId(), 0);
@@ -96,6 +109,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land you control put into a graveyard gives you one energy")
     void givesEnergyForANoncreaturePermanent() {
         addMarvel();
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -107,6 +121,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the cast bottoms the six cards and leaves the seventh on top")
     void mayDeclineToCastAndKeepsUnlookedCardsOnTop() {
         addMarvel();
         gd.playerEnergyCounters.put(player1.getId(), 6);
@@ -130,6 +145,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A short library of only lands stays in the library with no cast offered")
     void allLandShortLibraryIsReturnedWithoutOfferingACast() {
         addMarvel();
         gd.playerEnergyCounters.put(player1.getId(), 6);
@@ -145,6 +161,7 @@ class AetherworksMarvelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature can be cast during an opponent's upkeep from a short library")
     void canCastACreatureDuringAnOpponentsTurnFromAShortLibrary() {
         addMarvel();
         harness.forceActivePlayer(player2);
@@ -177,6 +194,132 @@ class AetherworksMarvelTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).contains(reunion).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Permanents put into a graveyard at the same time as Aetherworks Marvel each give energy")
+    void givesEnergyForPermanentsDestroyedTogetherWithMarvel() {
+        addMarvel();
+        gd.playerEnergyCounters.put(player1.getId(), 0);
+        harness.addToBattlefield(player1, new DukharaPeafowl());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player2, new ConsulateSkygate());
+        harness.setHand(player1, List.of(new PlanarCleansing()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aetherworks Marvel");
+        harness.assertInGraveyard(player1, "Dukhara Peafowl");
+        harness.assertInGraveyard(player2, "Consulate Skygate");
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A permanent you control but don't own gives energy as it goes to its owner's graveyard")
+    void givesEnergyForAControlledPermanentAnOpponentOwns() {
+        addMarvel();
+        gd.playerEnergyCounters.put(player1.getId(), 0);
+        Permanent skygate = harness.addToBattlefieldAndReturn(player2, new ConsulateSkygate());
+        setOwnerAndController(skygate, player2, player1);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, skygate));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Consulate Skygate");
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Can't be activated while tapped, and no energy is paid")
+    void cannotActivateWhileTapped() {
+        Permanent marvel = addMarvel();
+        marvel.tap();
+        gd.playerEnergyCounters.put(player1.getId(), 6);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(6);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A mandatory additional cost is still paid, and Aetherworks Marvel can be sacrificed for it")
+    void paysAdditionalSacrificeCostWithMarvelItself() {
+        Permanent marvel = addMarvel();
+        gd.playerEnergyCounters.put(player1.getId(), 6);
+        harness.setLibrary(player1, List.of(new IncendiarySabotage(), new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, marvel.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aetherworks Marvel");
+        harness.assertInGraveyard(player1, "Incendiary Sabotage");
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("X is 0 for a spell cast without paying its mana cost (CR 107.3b)")
+    void castsSpellWithXEqualToZero() {
+        addMarvel();
+        gd.playerEnergyCounters.put(player1.getId(), 6);
+        harness.setLibrary(player1, List.of(new WalkingBallista(), new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Walking Ballista");
+        harness.assertInGraveyard(player1, "Walking Ballista");
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A land card with an Adventure may be cast as its Adventure (CR 716.3a)")
+    void castsTheAdventureOfALandCard() {
+        addMarvel();
+        gd.playerEnergyCounters.put(player1.getId(), 6);
+        ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
+        harness.setLibrary(player1, List.of(zanarkand, new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(zanarkand);
+    }
+
+    @Test
+    @DisplayName("A spell with up to one target may be cast with no targets when there is no legal target (CR 601.2c)")
+    void castsSpellWithOptionalTargetWhenNoTargetExists() {
+        addMarvel();
+        gd.playerEnergyCounters.put(player1.getId(), 6);
+        harness.setLife(player1, 20);
+        ScaleTheHeights scale = new ScaleTheHeights();
+        harness.setLibrary(player1, List.of(scale, new Forest(), new Mountain()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(scale);
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Scale the Heights");
+        harness.assertLife(player1, 22);
     }
 
     private Permanent addMarvel() {
