@@ -5319,3 +5319,33 @@ total straight afterwards must then handle a pending choice.
 
 The failing test is AlhammarretsArchiveTest, "When a set life total would gain life, the controller can double the gain
 before Nefarious Lich replaces it".
+
+---
+
+## 203. An activated ability on the stack rechecks its target through its source permanent's current text changes instead of the text it was activated with.
+
+**Found:** 2026-12-22, card review of 4ED 175 (Ali Baba).
+
+Ali Baba (4ED 175) says "{R}: Tap target Wall." Artificial Evolution (ONS 67) says "Change the text of target spell or
+permanent by replacing all instances of one creature type with another." An activated ability is created on the stack
+with the text of the ability that created it (CR 602.2a) and exists there independently of its source (CR 113.7a).
+Changing Ali Baba's text after activation must therefore not change what the ability on the stack may target, and an
+ability activated while Ali Baba says "Bear" must keep saying "Bear" after Ali Baba leaves the battlefield. The target
+check on resolution (CR 608.2b) has to use that text.
+
+The engine stores the printed filter on the stack entry: AbilityStackEntryFactory.forPermanent calls
+entry.setTargetFilter(ability.getTargetFilter()) without applying the source's text changes. On resolution,
+TargetLegalityService.resolutionTextReplacements sends every activated ability to abilitySourceTextReplacements, which
+looks up the source on the battlefield and reads the text changes it has at that moment. If Wall becomes Bear on Ali
+Baba in response to its ability, the recheck demands a Bear and the ability does not resolve, so the targeted Wall stays
+untapped. If Wall became Bear before the activation and Ali Baba dies in response, the source is no longer found, the
+filter goes back to Wall, and the ability does not tap the targeted Bear. Both the single-target recheck and
+isBattlefieldTargetLegalOnResolution use this method, so any activated ability of a permanent with a text-changeable
+target restriction is affected.
+
+The likely fix is to record the source's text replacements on the stack entry as the ability is activated, or to store
+target filters already transformed by them, and to have resolutionTextReplacements use that record plus the global
+color-word changes instead of reading the live source permanent.
+
+The failing tests are in AliBabaTest: "Changing Ali Baba's text does not change an ability already on the stack" and "An
+ability activated with changed text keeps that text after Ali Baba dies".
