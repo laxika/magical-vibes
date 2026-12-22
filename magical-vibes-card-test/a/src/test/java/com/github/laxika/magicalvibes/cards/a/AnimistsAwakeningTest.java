@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LeafGilder;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.v.ValakutTheMoltenPinnacle;
+import com.github.laxika.magicalvibes.cards.z.ZendikarsRoil;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AnimistsAwakening.class, Forest.class, Mountain.class, LeafGilder.class, FieryImpulse.class,
-        ValakutTheMoltenPinnacle.class})
+        ValakutTheMoltenPinnacle.class, ZendikarsRoil.class})
 class AnimistsAwakeningTest extends BaseCardTest {
 
     @Test
@@ -102,6 +103,40 @@ class AnimistsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Instants and sorceries in an opponent's graveyard don't count for spell mastery")
+    void opponentsGraveyardDoesNotCountForSpellMastery() {
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setGraveyard(player1, List.of(new FieryImpulse()));
+        harness.setGraveyard(player2, List.of(new FieryImpulse(), new AnimistsAwakening()));
+        harness.setHand(player1, List.of(new AnimistsAwakening()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 1);
+
+        assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A landfall ability triggers once for each land put onto the battlefield")
+    void landfallTriggersOncePerLand() {
+        harness.addToBattlefield(player1, new ZendikarsRoil());
+        harness.setLibrary(player1, List.of(new Forest(), new LeafGilder(), new Mountain()));
+        harness.setHand(player1, List.of(new AnimistsAwakening()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 3);
+
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Elemental"))
+                .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("An instant and a sorcery enable spell mastery, which untaps only the lands put onto the battlefield")
     void mixedInstantAndSorceryUntapOnlyNewLands() {
         Permanent existing = harness.addToBattlefieldAndReturn(player1, new Forest());
         existing.tap();
@@ -121,6 +156,7 @@ class AnimistsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creature and land cards in the graveyard don't count for spell mastery")
     void creaturesAndLandsInGraveyardDoNotCountForSpellMastery() {
         harness.setLibrary(player1, List.of(new Mountain()));
         harness.setGraveyard(player1, List.of(new FieryImpulse(), new LeafGilder(), new Forest()));
@@ -134,6 +170,7 @@ class AnimistsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Revealed nonland cards go below the cards that weren't revealed")
     void unrevealedCardsStayAboveRevealedNonlands() {
         Card first = new LeafGilder();
         Card second = new FieryImpulse();
@@ -152,6 +189,7 @@ class AnimistsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library the spell resolves without revealing anything")
     void emptyLibraryRevealsNothing() {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new AnimistsAwakening()));
@@ -166,6 +204,7 @@ class AnimistsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Mountain put onto the battlefield triggers Valakut when its controller has five other Mountains")
     void enteringMountainTriggersValakut() {
         harness.addToBattlefield(player1, new ValakutTheMoltenPinnacle());
         for (int i = 0; i < 5; i++) {
@@ -186,6 +225,7 @@ class AnimistsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Mountains that enter together count each other for Valakut's five other Mountains")
     void simultaneouslyEnteringMountainsBothMeetValakutThreshold() {
         harness.addToBattlefield(player1, new ValakutTheMoltenPinnacle());
         for (int i = 0; i < 4; i++) {
