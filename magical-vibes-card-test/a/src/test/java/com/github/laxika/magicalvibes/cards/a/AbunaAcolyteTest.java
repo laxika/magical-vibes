@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.l.LeadenMyr;
+import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
 import com.github.laxika.magicalvibes.cards.m.Myrsmith;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,12 +22,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AbunaAcolyte.class, Myrsmith.class, LeadenMyr.class, GalvanicBlast.class,
-        OriginSpellbomb.class, KothOfTheHammer.class})
+        OriginSpellbomb.class, KothOfTheHammer.class, LiquimetalCoating.class})
 class AbunaAcolyteTest extends BaseCardTest {
 
     private void addAcolyteReady() {
-        Permanent acolyte = harness.addToBattlefieldAndReturn(player1, new AbunaAcolyte());
-        acolyte.setSummoningSick(false);
+        addCreatureReady(player1, new AbunaAcolyte());
     }
 
     @Test
@@ -130,6 +130,7 @@ class AbunaAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability 2 cannot target a player")
     void ability2CannotTargetPlayer() {
         addAcolyteReady();
 
@@ -138,6 +139,7 @@ class AbunaAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability 2 cannot target a noncreature artifact")
     void ability2CannotTargetNoncreatureArtifact() {
         addAcolyteReady();
         Permanent spellbomb = harness.addToBattlefieldAndReturn(player2, new OriginSpellbomb());
@@ -147,6 +149,7 @@ class AbunaAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability 1 cannot target a noncreature artifact")
     void ability1CannotTargetNoncreatureArtifact() {
         addAcolyteReady();
         Permanent spellbomb = harness.addToBattlefieldAndReturn(player2, new OriginSpellbomb());
@@ -156,6 +159,7 @@ class AbunaAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability 1 prevents only 1 damage in total across successive spells")
     void ability1PreventsOnlyOneDamageAcrossSuccessiveSpells() {
         addAcolyteReady();
         harness.setLife(player2, 20);
@@ -172,6 +176,7 @@ class AbunaAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability 2 prevents 2 damage to an opponent's artifact creature and is then used up")
     void ability2PreventsTwoDamageToOpponentsArtifactCreature() {
         addAcolyteReady();
         Permanent myr = harness.addToBattlefieldAndReturn(player2, new LeadenMyr());
@@ -189,6 +194,7 @@ class AbunaAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability 1 prevents 1 damage to a target planeswalker")
     void ability1PreventsDamageToPlaneswalker() {
         addAcolyteReady();
         Permanent koth = harness.enterBattlefieldAndReturn(player2, new KothOfTheHammer());
@@ -203,6 +209,62 @@ class AbunaAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability 1 still resolves after Abuna Acolyte dies in response")
+    void ability1ResolvesAfterSourceDies() {
+        Permanent acolyte = addCreatureReady(player1, new AbunaAcolyte());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new GalvanicBlast(), new GalvanicBlast()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.castAndResolveInstant(player1, 0, acolyte.getId());
+        harness.assertInGraveyard(player1, "Abuna Acolyte");
+        harness.passBothPriorities();
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Ability 2 can target a creature that has become an artifact")
+    void ability2ProtectsCreatureThatBecameArtifact() {
+        addAcolyteReady();
+        harness.addToBattlefield(player1, new LiquimetalCoating());
+        Permanent myrsmith = harness.addToBattlefieldAndReturn(player2, new Myrsmith());
+        harness.activateAbility(player1, 1, null, myrsmith.getId());
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 0, 1, null, myrsmith.getId());
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new GalvanicBlast()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, myrsmith.getId());
+
+        harness.assertOnBattlefield(player2, "Myrsmith");
+        assertThat(myrsmith.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Shields from two Abuna Acolytes on the same artifact creature add up")
+    void shieldsFromTwoAcolytesAddUp() {
+        addAcolyteReady();
+        addAcolyteReady();
+        Permanent myr = harness.addToBattlefieldAndReturn(player2, new LeadenMyr());
+        harness.activateAbility(player1, 0, null, myr.getId());
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 1, 1, null, myr.getId());
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new GalvanicBlast()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, myr.getId());
+
+        harness.assertOnBattlefield(player2, "Leaden Myr");
+        assertThat(gd.permanentDamagePreventionShield(myr.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An unused prevention shield on a player expires at end of turn")
     void unusedPlayerShieldExpiresAtEndOfTurn() {
         addAcolyteReady();
         harness.setLife(player2, 20);
