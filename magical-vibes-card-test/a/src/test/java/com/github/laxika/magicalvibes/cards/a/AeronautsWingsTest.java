@@ -70,6 +70,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Re-equipping costs two mana and moves the boost and flying to the new creature")
     void reequippingMovesBothBenefitsAndPaysTwoMana() {
         Permanent wings = addWingsReady(player1);
         Permanent first = addCreatureReady(player1, new ArgothianSprite());
@@ -93,6 +94,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stays on the original creature when the new equip target leaves before resolution")
     void failedReequipLeavesOriginalCreatureEquipped() {
         Permanent wings = addWingsReady(player1);
         Permanent first = addCreatureReady(player1, new ArgothianSprite());
@@ -111,6 +113,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot equip a creature an opponent controls")
     void cannotEquipOpponentsCreature() {
         addWingsReady(player1);
         Permanent creature = addCreatureReady(player2, new ArgothianSprite());
@@ -124,6 +127,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equipped creature keeps the boost and flying after an opponent gains control of it")
     void attachedEquipmentStillBenefitsCreatureAfterItsControllerChanges() {
         Permanent wings = addWingsReady(player1);
         Permanent creature = addCreatureReady(player1, new ArgothianSprite());
@@ -141,6 +145,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip does nothing if Aeronaut's Wings leaves the battlefield before resolution")
     void equipDoesNothingIfEquipmentLeavesBeforeResolution() {
         Permanent wings = addWingsReady(player1);
         Permanent creature = addCreatureReady(player1, new ArgothianSprite());
@@ -156,6 +161,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot equip a noncreature permanent")
     void cannotEquipNoncreature() {
         Permanent wings = addWingsReady(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -168,6 +174,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot equip during an opponent's turn")
     void cannotEquipDuringOpponentsTurn() {
         addWingsReady(player1);
         Permanent creature = addCreatureReady(player1, new ArgothianSprite());
@@ -182,6 +189,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot equip outside a main phase")
     void cannotEquipOutsideMainPhase() {
         addWingsReady(player1);
         Permanent creature = addCreatureReady(player1, new ArgothianSprite());
@@ -194,6 +202,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot equip while the stack is not empty")
     void cannotEquipWhileStackIsNonempty() {
         addWingsReady(player1);
         Permanent creature = addCreatureReady(player1, new ArgothianSprite());
@@ -207,6 +216,7 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot equip with only one mana available")
     void cannotEquipWithOnlyOneMana() {
         Permanent wings = addWingsReady(player1);
         Permanent creature = addCreatureReady(player1, new ArgothianSprite());
