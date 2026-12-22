@@ -2901,3 +2901,33 @@ omission.
 
 The failing test is in AetherShockwaveTest: "Changing Spirit to Samurai in the spell's text makes the first mode tap
 Samurai instead of Spirits". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 116. "If you discard a [quality] card this way" still reads the characteristics of a card Library of Leng put into the library unrevealed
+
+**Found:** 2026-12-22, card review of INV 227 (Aether Rift).
+
+Aether Rift says "If you discard a creature card this way, return it from your graveyard to the battlefield unless any
+player pays 5 life." CR 701.9c says that if a card is discarded, but an effect causes it to be put into a hidden zone
+instead of into its owner's graveyard without being revealed, all values of that card's characteristics are considered
+to be undefined. Library of Leng's ruling confirms that the card goes directly to the library and is not revealed unless
+the spell or ability requiring the discard says it is. Such a card is therefore not a creature card discarded this way,
+and no player should be offered the payment.
+
+The engine offers it anyway. ConditionEvaluationService.isMet, in its HappenedThisWay case with a card filter, looks up
+each card recorded by the DISCARD step with GameQueryService.findCardById, which also searches libraries, and matches
+the filter against the card's real characteristics. With Library of Leng's replacement accepted, Aether Rift asks each
+player to pay 5 life, a player can pay for nothing, and the prompt reveals that the hidden card is a creature. The same
+condition, HappenedThisWay.toACard(StepKind.DISCARD, ...), is used by about thirty cards, such as Lumengrid Augur,
+Civilized Scholar and Seasoned Cryomancer. Discard triggers already follow the rule through
+LibraryTriggers.isDiscardedToLibraryUnrevealed.
+
+The likely fix is to leave out, for a DISCARD step with a card filter, every recorded card that a discard replacement
+put into a library unrevealed, sharing the check LibraryTriggers uses. The unfiltered "if you discarded a card this way"
+must keep counting such a card, because it was still discarded. twoCardsShareTypes in the same class looks up discarded
+cards the same way and needs the same exclusion.
+
+The failing test is AetherRiftTest, "A creature card discarded unrevealed onto the library by Library of Leng isn't a
+creature card discarded this way: no payment is offered". It replaces an earlier test that expected the payment to be
+offered.
