@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FloweringField;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +13,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuraFracture.class, AngelicChorus.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AuraFracture.class, AngelicChorus.class, FloweringField.class, Forest.class, GrizzlyBears.class})
 class AuraFractureTest extends BaseCardTest {
 
     @Test
@@ -101,6 +102,50 @@ class AuraFractureTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Aura Fracture");
         harness.assertInGraveyard(player1, "Forest");
     }
+
+    @Test
+    @DisplayName("An activation on the stack still resolves after Aura Fracture destroys itself in response")
+    void abilityResolvesAfterSourceIsDestroyed() {
+        var source = harness.addToBattlefieldAndReturn(player1, new AuraFracture());
+        var firstLand = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        var target = harness.addToBattlefieldAndReturn(player2, new AngelicChorus());
+
+        harness.activateAbility(player1, 0, 0, null, target.getId());
+        harness.handlePermanentChosen(player1, firstLand.getId());
+        harness.activateAbility(player1, 0, 0, null, source.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Aura Fracture");
+        harness.assertOnBattlefield(player2, "Angelic Chorus");
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Angelic Chorus");
+    }
+
+    @Test
+    @CardUsed({AuraFracture.class, FloweringField.class, Forest.class})
+    @DisplayName("Sacrificing the land the targeted Aura enchants puts that Aura into its owner's graveyard before resolution")
+    void sacrificingLandEnchantedByTarget() {
+        harness.addToBattlefield(player1, new AuraFracture());
+        var land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        var aura = harness.addToBattlefieldAndReturn(player2, new FloweringField());
+        aura.setAttachedTo(land.getId());
+
+        harness.activateAbility(player1, 0, 0, null, aura.getId());
+
+        harness.assertInGraveyard(player1, "Forest");
+        harness.assertNotOnBattlefield(player2, "Flowering Field");
+        harness.assertInGraveyard(player2, "Flowering Field");
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
+        harness.assertOnBattlefield(player1, "Aura Fracture");
+    }
+
     @Test
     @DisplayName("A tapped land is sacrificed immediately as a cost, before destruction resolves")
     void tappedLandIsSacrificedBeforeResolution() {
