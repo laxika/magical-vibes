@@ -1127,3 +1127,53 @@ GraveyardService.addCardsFromLibraryToGraveyard does for cards coming from a lib
 
 The failing test is AbstractPerformanceTest, "The chosen pile is put into the graveyard as one event, triggering a "one
 or more" ability once (CR 603.2c)".
+
+---
+
+## 51. "Blocking or blocked by it" still counts a creature that was removed from combat before the source died
+
+**Found:** 2026-12-22, card review of CHR 1 (Abu Ja'far).
+
+Abu Ja'far says "When this creature dies, destroy all creatures blocking or blocked by it." A creature that is removed
+from combat, for example because it regenerates, stops being an attacking, blocking, blocked or unblocked creature (CR
+506.4). If it left combat before Abu Ja'far died, it was no longer blocking or blocked by Abu Ja'far as Abu Ja'far last
+existed, so the ability must not destroy it.
+
+The engine destroys it. In PredicateEvaluationService, the PermanentInCombatWithSourcePredicate case checks only that
+the source is still attacking or blocking, never that the other creature is still in combat. When Abu Ja'far was
+attacking, the last fallback reads GameData.combatBlockOpponentIdsThisCombat, which
+CombatBlockService.recordCombatOpponent fills as blocks are declared and which nothing updates when a creature leaves
+combat, so a blocker that regenerated still matches. When Abu Ja'far was blocking, its snapshot's blocking target ids
+still hold the id of the attacker that regenerated, because GraveyardService.performRegeneration and
+CombatRemovalSupport.removeFromCombat don't remove an attacker's id from the creatures blocking it.
+
+The likely fix is to record which creatures were blocking or blocked by the source as it left the battlefield and have
+the predicate read that record for a source that is gone. A smaller fix is to require the other creature to still be
+attacking for the "blocked by it" half and still be blocking for the "blocking it" half and the fallback. The fallback
+itself has to stay, because combat damage cleanup removes a dead attacker's id from its surviving blockers.
+
+The failing tests are in AbuJafarTest: "Does not destroy a blocker that regenerated out of combat before it died" and
+"Does not destroy an attacker it blocked that regenerated out of combat before it died".
+
+---
+
+## 52. A "blocking or blocked by it" death trigger does nothing if the source returned to the battlefield before the trigger resolved
+
+**Found:** 2026-12-22, card review of CHR 1 (Abu Ja'far).
+
+Abu Ja'far says "When this creature dies, destroy all creatures blocking or blocked by it." The ability needs
+information about the Abu Ja'far that died, so it uses that object's last known information (CR 608.2h). A card that
+returns to the battlefield is a new object with no relation to its previous existence (CR 400.7), so returning Abu
+Ja'far with Shallow Grave in response to the trigger must not change which creatures are destroyed.
+
+The engine destroys nothing in that case. In PredicateEvaluationService, the PermanentInCombatWithSourcePredicate case
+first looks for the source with findPermanentByOriginalCardId, which compares card ids only, and uses the filter
+context's source snapshot only if that search finds nothing. The returned card keeps its card id, so the search finds
+the new permanent. That permanent is neither attacking nor blocking, and the predicate returns false for every creature.
+
+The likely fix is to identify the source by permanent id. When the filter context has a source permanent id, look up the
+permanent with that id, and use the source snapshot if it is no longer on the battlefield. The card id lookup should
+remain only for callers that give no source permanent id.
+
+The failing test is in AbuJafarTest: "Still destroys its blocker if it is returned to the battlefield in response to the
+trigger".
