@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AyaraWidowOfTheRealmTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Deals damage to target opponent and gains life equal to the sacrificed permanent's mana value")
     void sacrificeAbilityUsesSacrificedManaValueForDamageAndLife() {
         Permanent ayara = addCreatureReady(player1, new AyaraWidowOfTheRealm());
         harness.addToBattlefield(player1, new SwordswornCavalier());
@@ -40,6 +42,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The damage ability can target a battle but not a creature")
     void damageAbilityCanTargetBattleButNotCreature() {
         Permanent ayara = addCreatureReady(player1, new AyaraWidowOfTheRealm());
         harness.addToBattlefield(player1, new SwordswornCavalier());
@@ -63,6 +66,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforms during its controller's main phase")
     void transformAbilityUsesSorceryTiming() {
         Permanent ayara = harness.addToBattlefieldAndReturn(player1, new AyaraWidowOfTheRealm());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -76,6 +80,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Furnace Queen returns a creature card with haste and exiles it at the next end step")
     void furnaceQueenReturnsUpToOneArtifactOrCreatureWithHasteAndExilesItAtEndStep() {
         Card target = new SwordswornCavalier();
         harness.setGraveyard(player1, List.of(target));
@@ -105,6 +110,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can sacrifice a noncreature artifact without paying mana")
     void canSacrificeANoncreatureArtifactWithoutManaPayment() {
         Permanent ayara = addCreatureReady(player1, new AyaraWidowOfTheRealm());
         harness.addToBattlefield(player1, new FlywheelRacer());
@@ -119,6 +125,73 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The damage ability can target a battle its controller controls")
+    void damageAbilityCanTargetOwnBattle() {
+        addCreatureReady(player1, new AyaraWidowOfTheRealm());
+        harness.addToBattlefield(player1, new FlywheelRacer());
+        Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfGobakhan());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+
+        harness.activateAbility(player1, 0, null, battle.getId());
+        harness.passBothPriorities();
+
+        assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(3);
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Gains no life if the targeted battle is gone as the ability resolves")
+    void gainsNoLifeWhenTargetIsGone() {
+        addCreatureReady(player1, new AyaraWidowOfTheRealm());
+        harness.addToBattlefield(player1, new FlywheelRacer());
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfGobakhan());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+
+        harness.activateAbility(player1, 0, null, battle.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(battle);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Flywheel Racer");
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Cannot use the tap ability while summoning sick")
+    void cannotUseTapAbilityWhileSummoningSick() {
+        harness.addToBattlefield(player1, new AyaraWidowOfTheRealm());
+        harness.addToBattlefield(player1, new FlywheelRacer());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Flywheel Racer");
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Furnace Queen offers only artifact and creature cards from its controller's graveyard")
+    void furnaceQueenOffersOnlyOwnArtifactAndCreatureCards() {
+        Card artifact = new FlywheelRacer();
+        Card creature = new SwordswornCavalier();
+        harness.setGraveyard(player1, List.of(artifact, creature, new Stifle()));
+        harness.setGraveyard(player2, List.of(new SwordswornCavalier()));
+        harness.addToBattlefield(player1, new AyaraFurnaceQueen());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction())
+                .isInstanceOfSatisfying(PendingInteraction.MultiGraveyardChoice.class, choice -> {
+                    assertThat(choice.cards()).containsExactlyInAnyOrder(artifact, creature);
+                    assertThat(choice.maxCount()).isEqualTo(1);
+                });
+    }
+
+    @Test
+    @DisplayName("Cannot sacrifice Ayara to its own ability")
     void cannotSacrificeItselfWhenThereIsNoOtherCreatureOrArtifact() {
         Permanent ayara = addCreatureReady(player1, new AyaraWidowOfTheRealm());
 
@@ -132,6 +205,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The damage ability cannot target its controller")
     void cannotTargetItsController() {
         addCreatureReady(player1, new AyaraWidowOfTheRealm());
         harness.addToBattlefield(player1, new FlywheelRacer());
@@ -143,6 +217,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sacrificed transformed permanent counts its front face's mana value")
     void sacrificedTransformedPermanentUsesItsFrontFaceManaValue() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new AyaraWidowOfTheRealm());
         harness.forceActivePlayer(player1);
@@ -164,6 +239,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The transform cost can be paid with 2 life instead of red mana")
     void transformCanPayTwoLifeInsteadOfRedMana() {
         Permanent ayara = harness.addToBattlefieldAndReturn(player1, new AyaraWidowOfTheRealm());
         harness.forceActivePlayer(player1);
@@ -178,6 +254,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot transform outside a main phase")
     void cannotTransformOutsideAMainPhase() {
         Permanent ayara = harness.addToBattlefieldAndReturn(player1, new AyaraWidowOfTheRealm());
         harness.forceActivePlayer(player1);
@@ -192,6 +269,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Furnace Queen can return a noncreature artifact card and exiles it at the next end step")
     void furnaceQueenCanReturnANoncreatureArtifact() {
         Card target = new FlywheelRacer();
         harness.setGraveyard(player1, List.of(target));
@@ -214,6 +292,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Furnace Queen's controller may choose no target")
     void furnaceQueenCanChooseNoTargetEvenWithAnEligibleCard() {
         Card target = new FlywheelRacer();
         harness.setGraveyard(player1, List.of(target));
@@ -231,6 +310,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Furnace Queen does not trigger on an opponent's turn")
     void furnaceQueenDoesNotTriggerOnAnOpponentsTurn() {
         harness.setGraveyard(player1, List.of(new FlywheelRacer()));
         harness.addToBattlefield(player1, new AyaraFurnaceQueen());
@@ -246,6 +326,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Furnace Queen does not return a target that left the graveyard in response")
     void furnaceQueenCannotReturnATargetThatLeavesTheGraveyardInResponse() {
         Card target = new FlywheelRacer();
         harness.setGraveyard(player1, List.of(target));
@@ -265,6 +346,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The returned permanent keeps haste after the turn if the delayed exile is countered")
     void hastePersistsAfterCleanupIfTheDelayedExileIsCountered() {
         Card target = new FlywheelRacer();
         harness.setGraveyard(player1, List.of(target));
