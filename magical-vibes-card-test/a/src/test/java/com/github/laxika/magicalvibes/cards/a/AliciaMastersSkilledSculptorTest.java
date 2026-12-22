@@ -4,17 +4,14 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Threaten;
+import com.github.laxika.magicalvibes.cards.z.ZidaneTantalusThief;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AliciaMastersSkilledSculptor.class, Shock.class, GrizzlyBears.class, Forest.class, Threaten.class})
+@CardUsed({AliciaMastersSkilledSculptor.class, Shock.class, GrizzlyBears.class, Forest.class, Threaten.class,
+        ZidaneTantalusThief.class})
 class AliciaMastersSkilledSculptorTest extends BaseCardTest {
 
     @Test
@@ -139,6 +137,53 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
     }
 
+    @Test
+    @DisplayName("A noncreature spell cast during the beginning of combat step is too late to create a Treasure")
+    void spellCastAfterCombatBeginsDoesNotCreateTreasure() {
+        harness.addToBattlefield(player1, new AliciaMastersSkilledSculptor());
+        advanceToBeginningOfCombat(player1);
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Shock");
+        assertThat(findPermanents(player1, "Treasure")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Does not create a Treasure at the beginning of combat on an opponent's turn")
+    void doesNotCreateTreasureOnOpponentsTurn() {
+        harness.addToBattlefield(player1, new AliciaMastersSkilledSculptor());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        advanceToBeginningOfCombat(player2);
+
+        assertThat(findPermanents(player1, "Treasure")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Creatures return to their owner simultaneously, so a returning Zidane sees the other creature leave")
+    void creaturesReturnToTheirOwnersSimultaneously() {
+        harness.addToBattlefield(player1, new AliciaMastersSkilledSculptor());
+        Permanent zidane = addStolenPermanent(player1, player2, new ZidaneTantalusThief());
+        Permanent bears = addStolenPermanent(player1, player2, new GrizzlyBears());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(zidane, bears);
+        assertThat(findPermanents(player1, "Treasure")).hasSize(2);
+        assertThat(findPermanents(player2, "Treasure")).isEmpty();
+    }
+
     private void advanceToBeginningOfCombat(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -150,11 +195,7 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
     private Permanent addStolenPermanent(Player controller, Player owner, Card card) {
         card.setOwnerId(owner.getId());
         Permanent permanent = harness.addToBattlefieldAndReturn(owner, card);
-        gd.stolenCreatures.put(permanent.getId(), owner.getId());
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CreatureControlService.class)
-                .applyControlEffect(gd, controller.getId(), permanent,
-                        new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT,
-                        null, "Test setup"));
+        setOwnerAndController(permanent, owner, controller);
         return permanent;
     }
 }
