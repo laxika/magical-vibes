@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GalvanicIteration;
 import com.github.laxika.magicalvibes.cards.p.PersistentSpecimen;
+import com.github.laxika.magicalvibes.cards.u.UginsNexus;
+import com.github.laxika.magicalvibes.cards.w.WashAway;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
-@CardUsed({AlchemistsGambit.class, PersistentSpecimen.class})
+@CardUsed({AlchemistsGambit.class, PersistentSpecimen.class, WashAway.class, GalvanicIteration.class,
+        UginsNexus.class})
 class AlchemistsGambitTest extends BaseCardTest {
 
     /**
@@ -155,6 +159,64 @@ class AlchemistsGambitTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+    }
+
+    @Test
+    @CardUsed({AlchemistsGambit.class, WashAway.class, PersistentSpecimen.class})
+    @DisplayName("Countered, it goes to the graveyard and gives neither an extra turn nor a delayed loss")
+    void counteredSpellGoesToGraveyardWithoutAnyEffect() {
+        AlchemistsGambit card = new AlchemistsGambit();
+        harness.setHand(player2, List.of(new WashAway()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromHand(player1, card, "{1}{R}{R}");
+        harness.passPriority(player1);
+        harness.castInstantWithAlternateCost(player2, 0, card.getId(), List.of());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Alchemist's Gambit");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.extraTurns).isEmpty();
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AlchemistsGambit.class, GalvanicIteration.class, PersistentSpecimen.class})
+    @DisplayName("A copy of the cleaved spell also gives an extra turn without a delayed loss")
+    void copyOfCleavedSpellHasNoDelayedLoss() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new GalvanicIteration(), "{U}{R}");
+        harness.passBothPriorities();
+
+        AlchemistsGambit card = castCleaved(); // also resolves the copy trigger
+        harness.passBothPriorities(); // the copy
+        harness.passBothPriorities(); // the original
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
+    }
+
+    @Test
+    @CardUsed({AlchemistsGambit.class, UginsNexus.class, PersistentSpecimen.class})
+    @DisplayName("If the extra turn is skipped, its controller never loses and damage stays preventable")
+    void skippedExtraTurnCausesNoLossAndKeepsDamagePreventable() {
+        enableAutoStop();
+        harness.addToBattlefield(player1, new UginsNexus());
+        castNormally();
+
+        advanceTurn();
+
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        assertThat(gd.extraTurns).isEmpty();
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
+        assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 
     private void advanceTurn() {
