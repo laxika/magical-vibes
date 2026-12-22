@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.h.Hammerheim;
+import com.github.laxika.magicalvibes.cards.h.Humble;
+import com.github.laxika.magicalvibes.cards.r.RimeDryad;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredSwamp;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -22,6 +25,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({
         BarbarianGuides.class,
         BalduvianBears.class,
+        Hammerheim.class,
+        Humble.class,
+        RimeDryad.class,
         SnowCoveredForest.class,
         SnowCoveredSwamp.class,
         Swamp.class
@@ -206,6 +212,73 @@ class BarbarianGuidesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Balduvian Bears");
         harness.assertInHand(player1, "Balduvian Bears");
+    }
+
+    @Test
+    @DisplayName("Barbarian Guides can target itself and is returned to hand at the next end step")
+    void canTargetItself() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Permanent guides = addCreatureReady(player1, new BarbarianGuides());
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.activateAbility(player1, indexOf(player1, guides), 0, null, guides.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "SWAMP");
+
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Barbarian Guides");
+        harness.assertInHand(player1, "Barbarian Guides");
+    }
+
+    @Test
+    @CardUsed({Humble.class})
+    @DisplayName("A creature that loses all abilities after gaining snow landwalk can be blocked")
+    void laterLossOfAllAbilitiesRemovesSnowLandwalk() {
+        harness.addToBattlefield(player2, new SnowCoveredSwamp());
+        addCreatureReady(player2, new BalduvianBears());
+        Permanent attacker = readyAttacker(player1);
+
+        grantSnowLandwalk(attacker, "SWAMP");
+        assertThat(blockableAttackers()).doesNotContain(indexOf(player1, attacker));
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new Humble()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, attacker.getId());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isZero();
+        assertThat(blockableAttackers()).contains(indexOf(player1, attacker));
+    }
+
+    @Test
+    @CardUsed({Hammerheim.class, RimeDryad.class})
+    @DisplayName("Gaining snow swampwalk doesn't give back the snow forestwalk that Hammerheim removed")
+    void grantDoesNotRestoreRemovedLandwalk() {
+        Permanent hammerheim = harness.addToBattlefieldAndReturn(player1, new Hammerheim());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
+        addCreatureReady(player2, new BalduvianBears());
+        Permanent dryad = addCreatureReady(player1, new RimeDryad());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player1, indexOf(player1, hammerheim), 1, null, dryad.getId());
+        harness.passBothPriorities();
+
+        grantSnowLandwalk(dryad, "SWAMP");
+
+        assertThat(blockableAttackers()).contains(indexOf(player1, dryad));
+    }
+
+    private List<Integer> blockableAttackers() {
+        return harness.getCombatBlockService()
+                .getBlockableAttackerIndices(gd, player1.getId(), player2.getId());
     }
 
     /**
