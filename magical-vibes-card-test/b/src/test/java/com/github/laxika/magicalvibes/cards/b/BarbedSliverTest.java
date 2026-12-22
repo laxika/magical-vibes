@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.CanyonWildcat;
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
 import com.github.laxika.magicalvibes.cards.m.MetallicSliver;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -12,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarbedSliver.class, MetallicSliver.class, CanyonWildcat.class})
+@CardUsed({BarbedSliver.class, MetallicSliver.class, CanyonWildcat.class, Imagecrafter.class})
 class BarbedSliverTest extends BaseCardTest {
 
     @Test
@@ -83,6 +85,36 @@ class BarbedSliverTest extends BaseCardTest {
         Permanent nonSliver = addCreatureReady(player1, new CanyonWildcat());
 
         assertThat(gs.getEffectiveActivatedAbilities(gd, nonSliver)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two Barbed Slivers each give every Sliver an instance of the ability")
+    void abilitiesFromTwoBarbedSliversAreCumulative() {
+        Permanent firstBarbed = addCreatureReady(player1, new BarbedSliver());
+        Permanent secondBarbed = addCreatureReady(player2, new BarbedSliver());
+        Permanent otherSliver = addCreatureReady(player1, new MetallicSliver());
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, firstBarbed)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, secondBarbed)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, otherSliver)).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({BarbedSliver.class, MetallicSliver.class, Imagecrafter.class})
+    @DisplayName("Barbed Sliver loses its own ability when it stops being a Sliver but still affects other Slivers")
+    void nonSliverBarbedSliverStillGrantsToOtherSlivers() {
+        addCreatureReady(player1, new Imagecrafter());
+        Permanent barbedSliver = addCreatureReady(player1, new BarbedSliver());
+        Permanent otherSliver = addCreatureReady(player1, new MetallicSliver());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, 0, null, barbedSliver.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, barbedSliver)).isEmpty();
+        assertThat(gs.getEffectiveActivatedAbilities(gd, otherSliver)).hasSize(1);
     }
 
     @Test
