@@ -9,18 +9,22 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BalefulBeholder.class, GloriousAnthem.class, GrizzlyBears.class})
 class BalefulBeholderTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Antimagic Cone has the opponent choose which of their enchantments to sacrifice")
     void antimagicConeHasEachOpponentSacrificeAnEnchantment() {
         Permanent firstEnchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         Permanent secondEnchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
@@ -48,6 +52,7 @@ class BalefulBeholderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fear Ray gives only creatures you control menace, until end of turn")
     void fearRayGrantsMenaceToYourCreaturesUntilEndOfTurn() {
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -71,6 +76,7 @@ class BalefulBeholderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Antimagic Cone does nothing when only you control an enchantment")
     void antimagicConeDoesNotSacrificeYourEnchantmentWhenOpponentHasNone() {
         harness.addToBattlefield(player1, new GloriousAnthem());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -87,6 +93,7 @@ class BalefulBeholderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Antimagic Cone takes the opponent's only enchantment and leaves yours")
     void antimagicConeSacrificesOpponentsOnlyEnchantmentAndLeavesYours() {
         harness.addToBattlefield(player1, new GloriousAnthem());
         harness.addToBattlefield(player2, new GloriousAnthem());
@@ -102,6 +109,7 @@ class BalefulBeholderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fear Ray affects creatures you control as it resolves, not ones that arrive later")
     void fearRayOnlyGrantsMenaceToCreaturesPresentWhenItResolves() {
         castBeholder();
         harness.handleListChoice(player1,
@@ -114,6 +122,30 @@ class BalefulBeholderTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, beforeResolution, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, afterResolution, Keyword.MENACE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("After Fear Ray, your creature can't be blocked by one creature but can be blocked by two")
+    void fearRayMenaceRequiresTwoBlockers() {
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
+
+        castBeholder();
+        harness.handleListChoice(player1,
+                "Fear Ray — Creatures you control gain menace until end of turn");
+        harness.passBothPriorities();
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("two or more creatures");
+        assertThat(firstBlocker.isBlocking()).isFalse();
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> gs.declareBlockers(gd, player2,
+                List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0))));
+        assertThat(firstBlocker.isBlocking()).isTrue();
+        assertThat(secondBlocker.isBlocking()).isTrue();
     }
 
     private void castBeholder() {
