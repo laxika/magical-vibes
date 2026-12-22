@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
+import com.github.laxika.magicalvibes.cards.c.CrimsonWisps;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalefireLiege.class, HillGiant.class, SuntailHawk.class, GrizzlyBears.class, ChandraNalaar.class})
+@CardUsed({BalefireLiege.class, HillGiant.class, SuntailHawk.class, GrizzlyBears.class, ChandraNalaar.class,
+        CrimsonWisps.class, CeruleanWisps.class})
 class BalefireLiegeTest extends BaseCardTest {
 
     @Test
@@ -45,6 +48,40 @@ class BalefireLiegeTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A red instant triggers the damage, and the green creature it turns red then gets the red bonus")
+    void creatureThatBecomesRedGetsBonus() {
+        harness.addToBattlefield(player1, new BalefireLiege());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new CrimsonWisps()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, bears.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(17);
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A red and white creature that becomes blue loses both bonuses")
+    void creatureThatBecomesBlueLosesBothBonuses() {
+        harness.addToBattlefield(player1, new BalefireLiege());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new BalefireLiege());
+        harness.setHand(player1, List.of(new CeruleanWisps()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castInstant(player1, 0, other.getId());
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(4);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
     }
 
     @Test
