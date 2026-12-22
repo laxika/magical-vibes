@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Convolute;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HeraldOfKozilek;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -15,8 +18,101 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbundantMaw.class, GrizzlyBears.class})
+@CardUsed({AbundantMaw.class, AlexiosDeimosOfKosmos.class, Convolute.class, GrizzlyBears.class,
+        HeraldOfKozilek.class, Swamp.class})
 class AbundantMawTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Emerge keeps the cost reduction of the creature sacrificed to pay for it")
+    void emergeKeepsReductionFromSacrificedCreature() {
+        UUID heraldId = harness.addToBattlefieldAndReturn(player1, new HeraldOfKozilek()).getId();
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new AbundantMaw()));
+        // Emerge {6}{B}, less 3 for the Herald's mana value and 1 for its ability: {2}{B}
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castCreatureWithAlternateCost(player1, 0, List.of(heraldId));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.assertInGraveyard(player1, "Herald of Kozilek");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 23);
+        harness.assertLife(player2, 17);
+        harness.assertOnBattlefield(player1, "Abundant Maw");
+    }
+
+    @Test
+    @DisplayName("Emerge isn't offered for a reduction only a creature that can't be sacrificed would give")
+    void emergeOfferIgnoresCreatureThatCantBeSacrificed() {
+        harness.addToBattlefield(player1, new AlexiosDeimosOfKosmos());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AbundantMaw()));
+        // Sacrificing the Bears leaves {4}{B}; only sacrificing Alexios would leave {2}{B}
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
+    }
+
+    @Test
+    @DisplayName("Emerge is offered when the mana covers its cost after sacrificing a creature")
+    void emergeIsOfferedWhenAffordable() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AbundantMaw()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableCardIndices(gd, player1.getId())).contains(0);
+    }
+
+    @Test
+    @DisplayName("Emerge cannot sacrifice a noncreature permanent")
+    void emergeCannotSacrificeNoncreature() {
+        UUID swampId = harness.addToBattlefieldAndReturn(player1, new Swamp()).getId();
+        harness.setHand(player1, List.of(new AbundantMaw()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        assertThatThrownBy(() ->
+                harness.castCreatureWithAlternateCost(player1, 0, List.of(swampId)))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player1, "Swamp");
+        harness.assertInHand(player1, "Abundant Maw");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cast trigger still drains life when the creature spell is countered")
+    void castTriggerResolvesWhenSpellIsCountered() {
+        AbundantMaw maw = new AbundantMaw();
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(maw));
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+        harness.setHand(player2, List.of(new Convolute()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.castCreature(player1, 0);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, maw.getId());
+
+        harness.assertInGraveyard(player1, "Abundant Maw");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 23);
+        harness.assertLife(player2, 17);
+        harness.assertNotOnBattlefield(player1, "Abundant Maw");
+    }
 
     @Test
     @DisplayName("Hardcast: when cast, target opponent loses 3 life and controller gains 3")
