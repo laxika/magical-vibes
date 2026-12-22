@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ArdentElementalistTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Entering returns a targeted instant card from your graveyard to your hand")
     void etbReturnsInstantToHand() {
         LightningBolt lightningBolt = new LightningBolt();
         harness.setGraveyard(player1, List.of(lightningBolt));
@@ -34,6 +36,7 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering returns a targeted sorcery card from your graveyard to your hand")
     void etbReturnsSorceryToHand() {
         Divination divination = new Divination();
         harness.setGraveyard(player1, List.of(divination));
@@ -48,6 +51,7 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature card in your graveyard")
     void creatureIsNotALegalTarget() {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
@@ -58,6 +62,7 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Asks for no target when your graveyard is empty")
     void emptyGraveyardProducesNoChoice() {
         castArdentElementalist();
 
@@ -65,6 +70,7 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target an instant card in an opponent's graveyard")
     void opponentsGraveyardCannotSupplyATarget() {
         harness.setGraveyard(player2, List.of(new LightningBolt()));
 
@@ -76,6 +82,7 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns only the targeted card and leaves the others in the graveyard")
     void returnsOnlyTheChosenCardFromMixedGraveyard() {
         LightningBolt lightningBolt = new LightningBolt();
         harness.setGraveyard(player1, List.of(lightningBolt, new Divination(), new GrizzlyBears()));
@@ -91,6 +98,27 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target both an instant and a sorcery card")
+    void cannotTargetTwoCards() {
+        LightningBolt lightningBolt = new LightningBolt();
+        Divination divination = new Divination();
+        harness.setGraveyard(player1, List.of(lightningBolt, divination));
+
+        castArdentElementalist();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(lightningBolt.getId(), divination.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(divination.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Divination");
+        harness.assertNotInHand(player1, "Lightning Bolt");
+        harness.assertInGraveyard(player1, "Lightning Bolt");
+    }
+
+    @Test
+    @DisplayName("Must target a card when a legal one is in your graveyard")
     void cannotDeclineMandatoryTargetSelection() {
         LightningBolt lightningBolt = new LightningBolt();
         harness.setGraveyard(player1, List.of(lightningBolt));
@@ -106,6 +134,7 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still returns the targeted card if the Elementalist dies in response")
     void abilityStillReturnsCardAfterElementalistDies() {
         Divination divination = new Divination();
         harness.setGraveyard(player1, List.of(divination));
@@ -126,6 +155,7 @@ class ArdentElementalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns nothing if the targeted card left the graveyard before resolution")
     void targetLeavingGraveyardDoesNotReturnAnotherCard() {
         LightningBolt lightningBolt = new LightningBolt();
         Divination divination = new Divination();
