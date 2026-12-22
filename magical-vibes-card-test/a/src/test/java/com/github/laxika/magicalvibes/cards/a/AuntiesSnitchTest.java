@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.FuneralCharm;
 import com.github.laxika.magicalvibes.cards.l.LatchkeyFaerie;
 import com.github.laxika.magicalvibes.cards.m.MudbuttonClanger;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AuntiesSnitch.class, MudbuttonClanger.class, LatchkeyFaerie.class, ElvishWarrior.class,
-        FuneralCharm.class})
+        FuneralCharm.class, ArcaneAdaptation.class})
 class AuntiesSnitchTest extends BaseCardTest {
 
     private Card putSnitchInGraveyard() {
@@ -125,6 +126,41 @@ class AuntiesSnitchTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithProwl(player1, 0, null))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Prowl is available after combat damage from a creature of a type the Snitch was given")
+    void prowlUsesCreatureTypeGivenToTheSpell() {
+        Permanent adaptation = harness.addToBattlefieldAndReturn(player1, new ArcaneAdaptation());
+        adaptation.setChosenSubtype(CardSubtype.ELF);
+        addReadyAttacker(new ElvishWarrior());
+
+        resolveCombat();
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.setHand(player1, List.of(new AuntiesSnitch()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castWithProwl(player1, 0, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Auntie's Snitch");
+    }
+
+    @Test
+    @DisplayName("A Snitch returned from the graveyard can be cast for its prowl cost that turn")
+    void returnedSnitchCanBeCastForProwl() {
+        putSnitchInGraveyard();
+        addReadyAttacker(new MudbuttonClanger());
+        harness.setHand(player1, List.of());
+
+        runCombatDamage();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.assertInHand(player1, "Auntie's Snitch");
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castWithProwl(player1, 0, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Auntie's Snitch");
     }
 
     @Test
