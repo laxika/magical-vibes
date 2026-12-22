@@ -16428,3 +16428,32 @@ StateBasedActionService and SpellCastingService, so the flag must survive or be 
 
 The failing test is BackslideTest, "A creature cast with Illusionary Mask that was turned face up once stays face down
 when it becomes tapped after Backslide". It has not been run; the failure is expected from reading the code.
+
+---
+
+## 603. A split card granted flashback at its mana cost is always charged its first half's mana cost, even when the second half is cast
+
+**Found:** 2026-12-23, card review of 2X2 103 (Backdraft Hellkite).
+
+Backdraft Hellkite (2X2 103) gives each instant and sorcery card in its controller's graveyard flashback until end of
+turn, with a flashback cost equal to the card's mana cost. A ruling on the card (2021-03-19) says that if a split card
+gains flashback, you pay only the cost of the half you're casting. This fits CR 709.3a, under which only the chosen half
+is evaluated to see if it can be cast. Ice from Fire // Ice must therefore cost {1}{U}, and Fire {1}{R}.
+
+The engine charges {1}{R} for either half. SpellCastingService.graveyardFlashbackManaCost takes the whole card from
+GameData.castSourceGraveyardCard and passes it to CastingPermissionService.grantedFlashbackManaCost, which returns
+GameData.baseManaCostOf(card). For a split card that is the stored cost of the first half. The result becomes the
+FLASHBACK alternative cost and replaces the mana cost of the half chosen by applyModeManaCost, so Ice can't be cast with
+two blue mana and can be cast with {1}{R}. CastLegality.graveyardSpellFaces does judge each half separately, so the card
+is offered as playable for {1}{U} and the cast is then refused.
+
+Every effect that grants flashback at the card's mana cost through GrantAbilityToGraveyardCardsEffect is affected, such
+as Past in Flames. The STATIC_FLASHBACK branch of the same method has the same problem, because
+findStaticGrantedFlashback and flashbackOption also read the whole card's stored cost.
+
+The likely fix is for graveyardFlashbackManaCost to use the characteristics of the half the cast chooses, from
+selectedSplitModeCharacteristics with the announced mode, when the granted flashback cost is the card's mana cost. Fixed
+granted costs, free grants and printed flashback costs should stay as they are.
+
+The failing test is BackdraftHellkiteTest, "A split card cast with the granted flashback pays only the mana cost of the
+half being cast". It has not been run yet; the defect was found by reading the code.
