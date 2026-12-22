@@ -141,6 +141,43 @@ class AlchemistsVialTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability cannot target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        harness.addToBattlefield(player1, new AlchemistsVial());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new AlchemistsVial());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, artifact.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a creature");
+
+        harness.assertOnBattlefield(player1, "Alchemist's Vial");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A creature that is already attacking keeps attacking and deals its combat damage")
+    void alreadyAttackingCreatureKeepsAttacking() {
+        harness.setLife(player2, 20);
+        harness.addToBattlefield(player1, new AlchemistsVial());
+        Permanent attacker = addCreatureReady(player1, new TimberpackWolf());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(1));
+            harness.activateAbility(player1, 0, null, attacker.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.hasFloatingEffectOnPermanent(attacker.getId(), CantAttackThisTurnEffect.class)).isTrue();
+            assertThat(attacker.isAttacking()).isTrue();
+        });
+        resolveCombat();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
     @DisplayName("Both restrictions expire when the turn ends")
     void restrictionsExpireAtEndOfTurn() {
         harness.addToBattlefield(player1, new AlchemistsVial());
