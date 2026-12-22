@@ -4743,3 +4743,32 @@ getCastCostModifierFromCurrentState does, and to pass it from each of those call
 
 The failing test is in AlabasterLeechTest: "A white morph card cast face down is a colorless spell, so it doesn't cost
 {W} more".
+
+---
+
+## 182. Abilities and spells limited to "before attackers are declared" become usable again in an additional upkeep or draw step after the turn's first combat
+
+**Found:** 2026-12-22, card review of P02 5 (Alaborn Veteran).
+
+Alaborn Veteran says "Activate only during your turn, before attackers are declared." Its official ruling (2013-09-20)
+says that if a turn has multiple combat phases, the ability can only be activated before the beginning of the declare
+attackers step of the first combat phase in that turn. Once that step has begun, the window is closed for the rest of
+the turn. Effects can add phases later in the turn (CR 500.8): Sphinx of the Second Sun and Temple of Atropos add a
+beginning phase after the postcombat main phase, and Cyclonus, Cybertronian Fighter adds one after combat.
+
+ActivationLegality tests ONLY_BEFORE_ATTACKERS_DECLARED and BEFORE_ATTACKERS_DECLARED with
+step.isBeforeAttackersDeclared() && gameData.combatPhasesThisTurn <= 1. TurnStep.isBeforeAttackersDeclared only compares
+step ordinals, and combatPhasesThisTurn is still 1 after the first combat. When TurnProgressionService.advanceStep
+inserts an additional beginning phase after that combat, currentStep is UPKEEP or DRAW again, both tests pass, and the
+ability can be activated although the first declare attackers step is over. Every card using these restrictions is
+affected, for example Apprentice Sorcerer, Stern Marshal and King's Assassin.
+CastingPermissionService.canCastWithSpellTimingRestriction has the same check for BEFORE_ATTACKERS_DECLARED and
+OPPONENTS_TURN_BEFORE_ATTACKERS, and the BEFORE_BLOCKERS_DECLARED checks in both classes, and the BEFORE_COMBAT_DAMAGE
+check in ActivationLegality, share the pattern.
+
+The likely fix is to record in GameData that the turn's first declare attackers step has begun (and likewise the later
+combat steps), reset it with the other per-turn state and copy it with the game data, and have both services read it
+instead of inferring it from the step ordinal and the combat count. GameData.firstCombatDamageTimingClosed already does
+this for spells limited to before combat damage.
+
+The failing test is AlabornVeteranTest, "Cannot activate during an additional upkeep after combat".
