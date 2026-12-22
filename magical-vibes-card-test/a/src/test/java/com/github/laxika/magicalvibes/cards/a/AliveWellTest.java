@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.k.KraulWarrior;
+import com.github.laxika.magicalvibes.cards.r.RikuOfManyPaths;
 import com.github.laxika.magicalvibes.cards.s.StaffOfTheSunMagus;
 import com.github.laxika.magicalvibes.cards.s.StaffOfTheWildMagus;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -16,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AliveWell.class, KraulWarrior.class, StaffOfTheSunMagus.class, StaffOfTheWildMagus.class})
+@CardUsed({AliveWell.class, KraulWarrior.class, RikuOfManyPaths.class, StaffOfTheSunMagus.class,
+        StaffOfTheWildMagus.class})
 class AliveWellTest extends BaseCardTest {
 
     private static final int ALIVE = 0;
@@ -180,5 +182,39 @@ class AliveWellTest extends BaseCardTest {
 
         harness.assertLife(player1, lifeBefore + 4);
         assertThat(countPermanents(player1, "Centaur")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Casting one half is not casting a modal spell")
+    void castingOneHalfIsNotAModalSpell() {
+        addCreatureReady(player1, new RikuOfManyPaths());
+        harness.setHand(player1, List.of(new AliveWell()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        harness.castSorcery(player1, 0, WELL);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, lifeBefore + 2);
+    }
+
+    @Test
+    @DisplayName("Casting both halves fused is not casting a modal spell")
+    void castingFusedIsNotAModalSpell() {
+        addCreatureReady(player1, new RikuOfManyPaths());
+        harness.setHand(player1, List.of(new AliveWell()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        harness.castSorcery(player1, 0, FUSE);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, lifeBefore + 4);
     }
 }
