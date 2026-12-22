@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredPlains;
 import com.github.laxika.magicalvibes.cards.b.BorealGriffin;
+import com.github.laxika.magicalvibes.cards.j.Jump;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,10 +15,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdarkarWindform.class, SnowCoveredPlains.class, BorealGriffin.class})
+@CardUsed({AdarkarWindform.class, SnowCoveredPlains.class, BorealGriffin.class, Jump.class})
 class AdarkarWindformTest extends BaseCardTest {
 
     @Test
@@ -122,6 +125,39 @@ class AdarkarWindformTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A creature that lost flying regains it from a later effect that grants flying")
+    void laterFlyingGrantOverridesRemoval() {
+        addWindformReady(player1);
+        Permanent target = addCreatureReady(player2, new BorealGriffin());
+        payAbilityCost(player1);
+        harness.activateAbility(player1, 0, 0, null, target.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isFalse();
+
+        harness.setHand(player1, List.of(new Jump()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Ability removes flying granted by an earlier effect")
+    void removesEarlierFlyingGrant() {
+        addWindformReady(player1);
+        Permanent target = addCreatureReady(player2, new BorealGriffin());
+        harness.setHand(player1, List.of(new Jump()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        payAbilityCost(player1);
+        harness.activateAbility(player1, 0, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isFalse();
     }
 
     private Permanent addWindformReady(Player player) {
