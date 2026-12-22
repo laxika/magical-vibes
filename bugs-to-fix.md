@@ -6295,3 +6295,28 @@ method does.
 
 The failing test is in AltanakTheThriceCalledTest: "Draws only one card when one opponent's ability targets Altanak
 twice". It has not been run yet.
+
+---
+
+## 239. Altar of the Goyf doesn't give itself trample while it is a Lhurgoyf creature
+
+**Found:** 2026-12-22, card review of MH2 220 (Altar of the Goyf).
+
+Altar of the Goyf (MH2 220) is a Kindred Artifact with the subtype Lhurgoyf and says "Lhurgoyf creatures you control
+have trample." The wording is not "other Lhurgoyf creatures", and a static ability's continuous effect applies at any
+given moment to whatever its text indicates (CR 611.3a). The official ruling of 2021-06-18 says that if the Altar
+somehow becomes a creature and the effect lets it keep its other types, it will give itself trample. Rise and Shine
+makes it an artifact creature, and an effect worded that way lets the object retain its prior card types and subtypes
+(CR 205.1b), so the Altar must then have trample.
+
+The engine leaves it without trample. The AltarOfTheGoyf constructor registers its GrantKeywordEffect with the subject
+Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
+GrantKeywordSelfEffectHandler.apply finds that the grant doesn't name the source and adds no keyword. This is the same
+kind of mistake as entries 91, 186 and 228, but in a different card class.
+
+The likely fix is to use Subjects.creaturesYouControl() with the same Lhurgoyf filter in the AltarOfTheGoyf constructor.
+GrantKeywordSelfEffectHandler already evaluates the subject and filter against the source, so no engine change should be
+needed.
+
+The failing test is AltarOfTheGoyfTest, "Altar gives itself trample while it is a creature". It was not run during the
+review; the defect was confirmed by reading the code.
