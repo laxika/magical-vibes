@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.c.Compost;
 import com.github.laxika.magicalvibes.cards.m.MaskOfLawAndGrace;
 import com.github.laxika.magicalvibes.cards.m.MetathranSoldier;
 import com.github.laxika.magicalvibes.cards.r.RecklessAbandon;
+import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AcademyRector.class, Compost.class, MaskOfLawAndGrace.class, MetathranSoldier.class, RecklessAbandon.class})
+@CardUsed({AcademyRector.class, Clone.class, Compost.class, MaskOfLawAndGrace.class, MetathranSoldier.class,
+        RecklessAbandon.class, Threaten.class})
 class AcademyRectorTest extends BaseCardTest {
 
     @Test
@@ -197,6 +200,55 @@ class AcademyRectorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);
         harness.assertNotOnBattlefield(player1, "Mask of Law and Grace");
         harness.assertNotInGraveyard(player1, "Mask of Law and Grace");
+    }
+
+    @Test
+    @DisplayName("A stolen Rector's last controller exiles it from its owner's graveyard and searches their own library")
+    void stolenRectorSearchesForItsLastController() {
+        Permanent rector = harness.addToBattlefieldAndReturn(player2, new AcademyRector());
+        Card rectorCard = rector.getCard();
+        harness.setHand(player1, List.of(new Threaten()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, rector.getId());
+        castRecklessAbandonAt(player1, rector);
+        setupLibrary(player1);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Academy Rector");
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(c -> c.getId().equals(rectorCard.getId()));
+        harness.assertNotInGraveyard(player2, "Academy Rector");
+        harness.assertOnBattlefield(player1, "Compost");
+    }
+
+    @Test
+    @DisplayName("A Clone that died as a copy of Rector may be exiled to search for an enchantment")
+    void cloneOfRectorMayBeExiledToSearch() {
+        harness.addToBattlefield(player2, new AcademyRector());
+        Clone cloneCard = new Clone();
+        harness.castFromHand(player1, cloneCard, "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Academy Rector"));
+        castRecklessAbandonAt(player1, findPermanent(player1, "Academy Rector"));
+        setupLibrary(player1);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Clone");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(c -> c.getId().equals(cloneCard.getId()));
+        harness.assertNotInGraveyard(player1, "Clone");
+        harness.assertOnBattlefield(player1, "Compost");
     }
 
     private void castRecklessAbandonAt(com.github.laxika.magicalvibes.model.Player player, Permanent rector) {
