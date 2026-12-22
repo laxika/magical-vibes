@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DjinniWindseer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArcaneInvestigator.class, HillGiantHerdgorger.class, SilverRaven.class, DjinniWindseer.class})
 class ArcaneInvestigatorTest extends BaseCardTest {
@@ -74,6 +76,7 @@ class ArcaneInvestigatorTest extends BaseCardTest {
     }
 
     @ParameterizedTest
+    @DisplayName("A result of 1-9 draws only the top card")
     @ValueSource(ints = {1, 9})
     void lowRollDrawsOnlyTheTopCard(int roll) {
         Card top = new SilverRaven();
@@ -88,6 +91,7 @@ class ArcaneInvestigatorTest extends BaseCardTest {
     }
 
     @ParameterizedTest
+    @DisplayName("A result of 10-20 puts one of the top three cards into hand and the rest on the bottom in the chosen order")
     @ValueSource(ints = {10, 19, 20})
     void highRollChoosesOneAndOrdersTheRestBelowUntouchedCards(int roll) {
         Card top = new SilverRaven();
@@ -111,6 +115,57 @@ class ArcaneInvestigatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A high result must put one card into hand and can't be declined")
+    void highRollChoiceIsMandatory() {
+        Card top = new SilverRaven();
+        Card second = new HillGiantHerdgorger();
+        Card third = new DjinniWindseer();
+        harness.setLibrary(player1, List.of(top, second, third));
+
+        activateWithRoll(10);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(top.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
+    }
+
+    @Test
+    @DisplayName("Can be activated while tapped and summoning sick because its cost has no tap symbol")
+    void canBeActivatedWhileTappedAndSummoningSick() {
+        Card top = new SilverRaven();
+        harness.setLibrary(player1, List.of(top));
+        fixRoll(9);
+        Permanent investigator = harness.addToBattlefieldAndReturn(player1, new ArcaneInvestigator());
+        investigator.setSummoningSick(true);
+        investigator.tap();
+
+        activate();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(top);
+    }
+
+    @Test
+    @DisplayName("The ability still resolves after Arcane Investigator leaves the battlefield")
+    void resolvesAfterSourceLeavesTheBattlefield() {
+        Card top = new SilverRaven();
+        harness.setLibrary(player1, List.of(top));
+        fixRoll(9);
+        harness.addToBattlefield(player1, new ArcaneInvestigator());
+
+        activate();
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(top);
+    }
+
+    @Test
+    @DisplayName("A high result with one card in the library puts it into hand without drawing")
     void highRollWithOneCardPutsItIntoHandWithoutDrawing() {
         Card only = new SilverRaven();
         harness.setLibrary(player1, List.of(only));
@@ -123,17 +178,25 @@ class ArcaneInvestigatorTest extends BaseCardTest {
     }
 
     private void activateWithRoll(int roll) {
+        fixRoll(roll);
+        harness.addToBattlefield(player1, new ArcaneInvestigator());
+        activate();
+        harness.passBothPriorities();
+    }
+
+    private void fixRoll(int roll) {
         ReflectionTestUtils.setField(rollHandler, "d20RollService", new D20RollService() {
             @Override
             public int roll() {
                 return roll;
             }
         });
-        harness.addToBattlefield(player1, new ArcaneInvestigator());
+    }
+
+    private void activate() {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.activateAbility(player1, 0, null, null);
-        harness.passBothPriorities();
     }
 
 }
