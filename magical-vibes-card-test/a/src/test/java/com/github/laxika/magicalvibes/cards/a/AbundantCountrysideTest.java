@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.cards.i.IncandescentSoulstoke;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -69,8 +71,43 @@ class AbundantCountrysideTest extends BaseCardTest {
         assertThat(token.getCard().getKeywords()).contains(Keyword.CHANGELING);
     }
 
+    @Test
+    @DisplayName("Restricted mana can pay the evoke cost of a creature spell")
+    @CardUsed(Mulldrifter.class)
+    void restrictedManaPaysEvokeCost() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new AbundantCountryside());
+        harness.setHand(player1, List.of(new Mulldrifter()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        harness.castCreatureWithEvoke(player1, 0, null);
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(land.isTapped()).isTrue();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isZero();
+    }
 
     @Test
+    @DisplayName("The Shapeshifter token counts as an Elemental because of changeling")
+    @CardUsed(IncandescentSoulstoke.class)
+    void tokenHasOtherCreatureTypes() {
+        harness.addToBattlefield(player1, new AbundantCountryside());
+        harness.addToBattlefield(player1, new IncandescentSoulstoke());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        Permanent token = findPermanent(player1, "Shapeshifter");
+        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Restricted mana cannot cast a noncreature spell")
     void restrictedManaCannotCastNoncreatureSpell() {
         harness.addToBattlefield(player1, new AbundantCountryside());
         harness.activateAbility(player1, 0, 1, null, null);
@@ -87,6 +124,7 @@ class AbundantCountrysideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Restricted mana cannot pay for the token ability")
     void restrictedManaCannotPayForTokenAbility() {
         harness.addToBattlefield(player1, new AbundantCountryside());
         harness.addToBattlefield(player1, new AbundantCountryside());
@@ -103,6 +141,7 @@ class AbundantCountrysideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The token ability taps the land, spends six mana and uses the stack")
     void tokenAbilityUsesStackAndPaysManaAndTapCosts() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new AbundantCountryside());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
@@ -122,6 +161,7 @@ class AbundantCountrysideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The token ability still resolves after the land leaves the battlefield")
     void tokenAbilityResolvesAfterSourceLeavesBattlefield() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new AbundantCountryside());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
