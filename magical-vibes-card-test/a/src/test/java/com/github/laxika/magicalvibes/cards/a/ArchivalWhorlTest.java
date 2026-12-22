@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
+import com.github.laxika.magicalvibes.cards.j.JollyGerbils;
 import com.github.laxika.magicalvibes.cards.r.RhysticStudy;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchivalWhorl.class, RhysticStudy.class, GrizzlyBears.class, ThayanEvokers.class})
+@CardUsed({ArchivalWhorl.class, RhysticStudy.class, GrizzlyBears.class, ThayanEvokers.class, JollyGerbils.class,
+        Twincast.class})
 class ArchivalWhorlTest extends BaseCardTest {
 
     @Test
@@ -121,5 +124,52 @@ class ArchivalWhorlTest extends BaseCardTest {
         assertThat(countPermanents(player2, "Rhystic Study")).isEqualTo(1);
         assertThat(opponentEvokers.getPlusOnePlusOneCounters()).isEqualTo(1);
         assertThat(ownEvokers.getPlusOnePlusOneCounters()).isZero();
+    }
+
+    @Test
+    @DisplayName("Jolly Gerbils draws for the given gift after the seven cards are drawn")
+    void jollyGerbilsDrawsAfterSpellResolves() {
+        harness.addToBattlefield(player1, new JollyGerbils());
+        harness.setHand(player1, List.of(new ArchivalWhorl()));
+        setLibraries(20);
+
+        cast(true);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(12);
+    }
+
+    @Test
+    @DisplayName("A copy keeps the promised gift, so the opponent gets a second Rhystic Study and keeps their hand")
+    void copyKeepsPromisedGift() {
+        ArchivalWhorl whorl = new ArchivalWhorl();
+        GrizzlyBears opponentCard = new GrizzlyBears();
+        harness.setHand(player1, List.of(whorl, new Twincast()));
+        harness.setHand(player2, List.of(opponentCard));
+        setLibraries(20);
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castSorceryWithGift(player1, 0, List.of(), true);
+        harness.castInstant(player1, 0, whorl.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player2, "Rhystic Study")).isEqualTo(1);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
+
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player2, "Rhystic Study")).isEqualTo(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentCard);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(20);
     }
 }
