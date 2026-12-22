@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HeartOfKiran;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlertHeedbonder.class, GrizzlyBears.class, SerraAngel.class})
+@CardUsed({AlertHeedbonder.class, GrizzlyBears.class, HeartOfKiran.class, SerraAngel.class})
 class AlertHeedbonderTest extends BaseCardTest {
 
     @Test
@@ -118,6 +120,34 @@ class AlertHeedbonderTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player1.getId())).isEqualTo(10);
     }
+
+    @Test
+    @DisplayName("A creature with vigilance from a vigilance counter counts")
+    void creatureWithVigilanceCounterCounts() {
+        harness.addToBattlefield(player1, new AlertHeedbonder());
+        var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setCounterCount(CounterType.VIGILANCE, 1);
+        harness.setLife(player1, 10);
+
+        advanceToEndStep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(12);
+    }
+
+    @Test
+    @DisplayName("An uncrewed Vehicle with vigilance is not a creature and does not count")
+    void uncrewedVehicleWithVigilanceDoesNotCount() {
+        harness.addToBattlefield(player1, new AlertHeedbonder());
+        harness.addToBattlefield(player1, new HeartOfKiran());
+        harness.setLife(player1, 10);
+
+        advanceToEndStep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(11);
+    }
+
     private void advanceToEndStep(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
