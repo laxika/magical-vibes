@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CeruleanDrake;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SoulfireGrandMaster;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Arcbond.class, AirElemental.class, Shock.class, Forest.class,
-        CeruleanDrake.class, SoulfireGrandMaster.class})
+        CeruleanDrake.class, SoulfireGrandMaster.class, Ornithopter.class})
 class ArcbondTest extends BaseCardTest {
 
     @Test
@@ -131,5 +133,48 @@ class ArcbondTest extends BaseCardTest {
         assertThat(other.getMarkedDamage()).isEqualTo(2);
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 24);
+    }
+
+    @Test
+    @DisplayName("Lethal combat damage from two blockers is dealt in full to each other creature and each player")
+    void dealsTotalCombatDamageFromTwoBlockers() {
+        Permanent watched = addCreatureReady(player1, new Ornithopter());
+        addCreatureReady(player2, new AirElemental());
+        addCreatureReady(player2, new AirElemental());
+        harness.setHand(player1, List.of(new Arcbond()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveInstant(player1, 0, watched.getId());
+
+        watched.setAttacking(true);
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ornithopter");
+        harness.assertNotOnBattlefield(player2, "Air Elemental");
+        harness.assertLife(player1, 12);
+        harness.assertLife(player2, 12);
+    }
+
+    @Test
+    @DisplayName("Two watched creatures keep triggering each other until both have died")
+    void twoWatchedCreaturesTriggerEachOther() {
+        Permanent first = addCreatureReady(player2, new AirElemental());
+        Permanent second = addCreatureReady(player1, new AirElemental());
+        harness.setHand(player1, List.of(new Arcbond(), new Arcbond(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 7);
+        harness.castAndResolveInstant(player1, 0, first.getId());
+        harness.castAndResolveInstant(player1, 0, second.getId());
+
+        harness.castAndResolveInstant(player1, 0, first.getId());
+        resolveAllTriggers();
+
+        // Each creature is dealt 2 damage twice, so each deals 2 damage to each player twice.
+        harness.assertInGraveyard(player1, "Air Elemental");
+        harness.assertInGraveyard(player2, "Air Elemental");
+        harness.assertLife(player1, 12);
+        harness.assertLife(player2, 12);
     }
 }
