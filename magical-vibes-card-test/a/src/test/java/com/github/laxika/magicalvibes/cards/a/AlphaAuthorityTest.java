@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.MadcapSkills;
 import com.github.laxika.magicalvibes.cards.p.PitFight;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlphaAuthority.class, AdaptiveSnapjaw.class, PitFight.class})
+@CardUsed({AlphaAuthority.class, AdaptiveSnapjaw.class, MadcapSkills.class, PitFight.class})
 class AlphaAuthorityTest extends BaseCardTest {
 
     private Permanent enchant(Permanent creature) {
@@ -26,23 +26,100 @@ class AlphaAuthorityTest extends BaseCardTest {
     }
 
     private Permanent addAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new AdaptiveSnapjaw());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new AdaptiveSnapjaw());
         attacker.setAttacking(true);
         return attacker;
     }
 
     private Permanent addBlocker() {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new AdaptiveSnapjaw());
-        blocker.setSummoningSick(false);
-        return blocker;
+        return addCreatureReady(player2, new AdaptiveSnapjaw());
     }
 
-    private void beginBlocks() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
+    @Test
+    @DisplayName("The blocker limit applies only to the enchanted attacker")
+    void blockerLimitIsPerEnchantedAttacker() {
+        Permanent enchanted = addAttacker();
+        addAttacker();
+        enchant(enchanted);
+        Permanent first = addBlocker();
+        Permanent second = addBlocker();
+        Permanent third = addBlocker();
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0),
+                new BlockerAssignment(1, 1),
+                new BlockerAssignment(2, 1)));
+
+        assertThat(List.of(first, second, third)).allMatch(Permanent::isBlocking);
+    }
+
+    @Test
+    @DisplayName("An enchanted creature with menace can't be blocked by one creature or by two")
+    void menaceMakesEnchantedCreatureUnblockable() {
+        Permanent attacker = addAttacker();
+        enchant(attacker);
+        Permanent skills = harness.addToBattlefieldAndReturn(player1, new MadcapSkills());
+        skills.setAttachedTo(attacker.getId());
+        addBlocker();
+        addBlocker();
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked except by two or more creatures");
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0),
+                new BlockerAssignment(1, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked by more than 1 creature");
+    }
+
+    @Test
+    @DisplayName("On an opponent's creature, hexproof stops the Aura's controller from targeting it")
+    void auraControllerCannotTargetEnchantedOpponentCreature() {
+        Permanent ownCreature = addCreatureReady(player1, new AdaptiveSnapjaw());
+        Permanent opponentCreature = addCreatureReady(player2, new AdaptiveSnapjaw());
+        harness.setHand(player1, List.of(new AlphaAuthority(), new PitFight()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castEnchantment(player1, 0, opponentCreature.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Alpha Authority").getAttachedTo()).isEqualTo(opponentCreature.getId());
+        assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.HEXPROOF)).isFalse();
+        assertThatThrownBy(() -> harness.castInstant(player1, 0,
+                List.of(ownCreature.getId(), opponentCreature.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("hexproof");
+    }
+
+    @Test
+    @DisplayName("Can't target a noncreature permanent")
+    void cannotTargetNoncreature() {
+        Permanent creature = addCreatureReady(player1, new AdaptiveSnapjaw());
+        Permanent aura = enchant(creature);
+        harness.setHand(player1, List.of(new AlphaAuthority()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, aura.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a creature");
+    }
+
+    @Test
+    @DisplayName("Goes to the graveyard when its target leaves before it resolves")
+    void targetLeavesBeforeResolution() {
+        Permanent creature = addCreatureReady(player1, new AdaptiveSnapjaw());
+        harness.setHand(player1, List.of(new AlphaAuthority()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castEnchantment(player1, 0, creature.getId());
+
+        gd.playerBattlefields.get(player1.getId()).remove(creature);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Alpha Authority");
+        harness.assertNotOnBattlefield(player1, "Alpha Authority");
     }
 
     @Test
@@ -75,7 +152,7 @@ class AlphaAuthorityTest extends BaseCardTest {
         enchant(attacker);
         addBlocker();
 
-        beginBlocks();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -90,7 +167,7 @@ class AlphaAuthorityTest extends BaseCardTest {
         addBlocker();
         addBlocker();
 
-        beginBlocks();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -107,7 +184,7 @@ class AlphaAuthorityTest extends BaseCardTest {
         addBlocker();
         addBlocker();
 
-        beginBlocks();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -173,7 +250,7 @@ class AlphaAuthorityTest extends BaseCardTest {
         addBlocker();
         addBlocker();
         gd.playerBattlefields.get(player1.getId()).remove(aura);
-        beginBlocks();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
