@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.j.JustTheWind;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.cards.s.SeagrafSkaab;
 import com.github.laxika.magicalvibes.cards.t.TrueFaithCenser;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvacynianMissionaries.class, TrueFaithCenser.class, SeagrafSkaab.class, JustTheWind.class})
+@CardUsed({AvacynianMissionaries.class, TrueFaithCenser.class, SeagrafSkaab.class, JustTheWind.class, Moonmist.class})
 class AvacynianMissionariesTest extends BaseCardTest {
 
     @Test
@@ -190,6 +191,87 @@ class AvacynianMissionariesTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Avacynian Missionaries");
         harness.assertOnBattlefield(player2, "Seagraf Skaab");
+    }
+
+    @Test
+    @CardUsed({AvacynianMissionaries.class, TrueFaithCenser.class, SeagrafSkaab.class})
+    @DisplayName("Equipment stays on Inquisitors after transforming and stays on the battlefield unattached when its creature is exiled")
+    void equipmentStaysOnBattlefield() {
+        Permanent missionaries = addMissionaries();
+        Permanent ownEquipment = attachEquipment(missionaries);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new SeagrafSkaab());
+        Permanent targetEquipment = harness.addToBattlefieldAndReturn(player2, new TrueFaithCenser());
+        targetEquipment.setAttachedTo(target.getId());
+
+        resolveEndStepTransform();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(ownEquipment.getAttachedTo()).isEqualTo(missionaries.getId());
+        harness.assertNotOnBattlefield(player2, "Seagraf Skaab");
+        harness.assertOnBattlefield(player2, "True-Faith Censer");
+        assertThat(targetEquipment.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @CardUsed({AvacynianMissionaries.class, TrueFaithCenser.class, Moonmist.class})
+    @DisplayName("The end step trigger does not transform it back if it already transformed in response")
+    void doesNotTransformBackIfTransformedInResponse() {
+        Permanent missionaries = addMissionaries();
+        attachEquipment(missionaries);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        castMoonmist();
+        assertThat(missionaries.isTransformed()).isTrue();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(missionaries.isTransformed()).isTrue();
+    }
+
+    @Test
+    @CardUsed({AvacynianMissionaries.class, TrueFaithCenser.class, SeagrafSkaab.class, Moonmist.class, JustTheWind.class})
+    @DisplayName("The creature stays exiled when Inquisitors transforms back and returns once Missionaries leaves")
+    void creatureStaysExiledAfterTransformingBack() {
+        Permanent missionaries = addMissionaries();
+        attachEquipment(missionaries);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new SeagrafSkaab());
+
+        resolveEndStepTransform();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        castMoonmist();
+
+        assertThat(missionaries.isTransformed()).isFalse();
+        harness.assertNotOnBattlefield(player2, "Seagraf Skaab");
+
+        harness.setHand(player2, List.of(new JustTheWind()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, missionaries.getId());
+
+        harness.assertInHand(player1, "Avacynian Missionaries");
+        harness.assertOnBattlefield(player2, "Seagraf Skaab");
+    }
+
+    private void castMoonmist() {
+        harness.setHand(player1, List.of(new Moonmist()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.ensurePriority(player1);
+        harness.castAndResolveInstant(player1, 0);
     }
 
     private Permanent addMissionaries() {
