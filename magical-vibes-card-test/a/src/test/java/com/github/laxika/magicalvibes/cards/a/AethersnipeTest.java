@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.OblivionRing;
 import com.github.laxika.magicalvibes.cards.w.Wispmare;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -137,5 +138,106 @@ class AethersnipeTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Oblivion Ring");
         harness.assertInHand(player1, "Oblivion Ring");
         harness.assertOnBattlefield(player1, "Aethersnipe");
+    }
+
+    @Test
+    @DisplayName("Aethersnipe must return itself when it is the only nonland permanent")
+    void returnsItselfWhenOnlyNonlandPermanent() {
+        harness.addToBattlefield(player2, new Island());
+        harness.castFromHand(player1, new Aethersnipe(), "{5}{U}");
+        harness.passBothPriorities();
+
+        UUID aethersnipeId = harness.getPermanentId(player1, "Aethersnipe");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(aethersnipeId);
+        harness.handlePermanentChosen(player1, aethersnipeId);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Aethersnipe");
+        harness.assertNotOnBattlefield(player1, "Aethersnipe");
+        harness.assertOnBattlefield(player2, "Island");
+    }
+
+    @Test
+    @DisplayName("The target returns to its owner's hand rather than its controller's")
+    void returnsTargetToItsOwner() {
+        Wispmare target = new Wispmare();
+        target.setOwnerId(player1.getId());
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, target).getId();
+        harness.setHand(player1, List.of(new Aethersnipe()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0, targetId);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Wispmare");
+        harness.assertNotInHand(player2, "Wispmare");
+        harness.assertNotOnBattlefield(player2, "Wispmare");
+    }
+
+    @Test
+    @DisplayName("Evoked Aethersnipe can return itself to hand before the evoke sacrifice resolves")
+    void evokedReturnsItselfBeforeSacrifice() {
+        evokeTargetingItself();
+        chooseFirstOnStack("sacrifice");
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Aethersnipe");
+        harness.assertNotOnBattlefield(player1, "Aethersnipe");
+        harness.assertNotInGraveyard(player1, "Aethersnipe");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Evoked Aethersnipe stays in the graveyard when the sacrifice resolves before it returns itself")
+    void evokedSacrificedBeforeReturningItself() {
+        evokeTargetingItself();
+        chooseFirstOnStack("ETB ability");
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aethersnipe");
+        harness.assertNotInHand(player1, "Aethersnipe");
+        harness.assertNotOnBattlefield(player1, "Aethersnipe");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The return ability still resolves after the evoke sacrifice resolves first")
+    void returnsTargetAfterSacrifice() {
+        harness.setAutoOrderTriggers(player1, false);
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new Wispmare()).getId();
+        harness.setHand(player1, List.of(new Aethersnipe()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castCreatureWithEvoke(player1, 0, targetId);
+        harness.passBothPriorities();
+        chooseFirstOnStack("ETB ability");
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Aethersnipe");
+        harness.assertOnBattlefield(player2, "Wispmare");
+
+        resolveAllTriggers();
+
+        harness.assertInHand(player2, "Wispmare");
+        harness.assertNotOnBattlefield(player2, "Wispmare");
+    }
+
+    private void evokeTargetingItself() {
+        harness.setAutoOrderTriggers(player1, false);
+        harness.setHand(player1, List.of(new Aethersnipe()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castCreatureWithEvoke(player1, 0, null);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Aethersnipe"));
+    }
+
+    /** Puts the trigger whose option contains {@code text} on the stack first, so it resolves last. */
+    private void chooseFirstOnStack(String text) {
+        var order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(order).isNotNull();
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.contains(text)).findFirst().orElseThrow());
     }
 }
