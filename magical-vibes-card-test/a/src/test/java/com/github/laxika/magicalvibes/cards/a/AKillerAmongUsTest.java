@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CribSwap;
+import com.github.laxika.magicalvibes.cards.s.StealEnchantment;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(AKillerAmongUs.class)
+@CardUsed({AKillerAmongUs.class, CribSwap.class, StealEnchantment.class})
 class AKillerAmongUsTest extends BaseCardTest {
 
     @Test
@@ -124,6 +126,82 @@ class AKillerAmongUsTest extends BaseCardTest {
 
         assertThat(merfolk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasKeyword(gd, merfolk, Keyword.DEATHTOUCH)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A player who gains control of the enchantment can't reveal the type its former controller chose")
+    void newControllerCannotActivate() {
+        Permanent killer = castAndChoose(CardSubtype.GOBLIN);
+        Permanent goblin = findPermanent(player1, "Goblin");
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new StealEnchantment()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castEnchantment(player2, 0, killer.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(killer);
+        goblin.setAttacking(true);
+        int killerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(killer);
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, killerIndex, 0, null, goblin.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(killer);
+        assertThat(gameLogContains("reveals the chosen creature type")).isFalse();
+    }
+
+    @Test
+    @DisplayName("The ability can't be activated when no creature type was chosen")
+    void cannotActivateWithoutChosenType() {
+        castAndChoose(CardSubtype.GOBLIN);
+        Permanent goblin = findPermanent(player1, "Goblin");
+        goblin.setAttacking(true);
+        Permanent withoutChoice = harness.addToBattlefieldAndReturn(player1, new AKillerAmongUs());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(withoutChoice),
+                0, null, goblin.getId())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(withoutChoice);
+    }
+
+    @Test
+    @DisplayName("An attacking changeling token made by another card is the chosen type")
+    void changelingTokenFromAnotherCardGetsBonus() {
+        Permanent killer = castAndChoose(CardSubtype.MERFOLK);
+        harness.setHand(player1, List.of(new CribSwap()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Human").getId());
+        Permanent shapeshifter = findPermanent(player1, "Shapeshifter");
+        shapeshifter.setAttacking(true);
+
+        harness.activateAbility(player1, battlefieldIndex(killer), 0, null, shapeshifter.getId());
+        harness.passBothPriorities();
+
+        assertThat(shapeshifter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, shapeshifter, Keyword.DEATHTOUCH)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Two copies keep their own chosen types")
+    void copiesKeepSeparateChoices() {
+        Permanent goblinKiller = castAndChoose(CardSubtype.GOBLIN);
+        castAndChoose(CardSubtype.HUMAN);
+        Permanent humanKiller = findPermanents(player1, "A Killer Among Us").stream()
+                .filter(permanent -> permanent != goblinKiller)
+                .findFirst().orElseThrow();
+        Permanent goblin = findPermanents(player1, "Goblin").getFirst();
+        goblin.setAttacking(true);
+
+        harness.activateAbility(player1, battlefieldIndex(humanKiller), 0, null, goblin.getId());
+        harness.passBothPriorities();
+        assertThat(goblin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        harness.activateAbility(player1, battlefieldIndex(goblinKiller), 0, null, goblin.getId());
+        harness.passBothPriorities();
+        assertThat(goblin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, goblin, Keyword.DEATHTOUCH)).isTrue();
     }
 
     private Permanent castAndChoose(CardSubtype subtype) {
