@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ClamorousIronclad;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.j.JibbirikOmnivore;
 import com.github.laxika.magicalvibes.cards.l.LocustSpray;
+import com.github.laxika.magicalvibes.cards.l.LumberingWorldwagon;
 import com.github.laxika.magicalvibes.cards.v.VenomsacLagac;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BackOnTrack.class, JibbirikOmnivore.class, ClamorousIronclad.class,
-        LocustSpray.class, VenomsacLagac.class})
+        LocustSpray.class, VenomsacLagac.class, LumberingWorldwagon.class, GrafdiggersCage.class})
 class BackOnTrackTest extends BaseCardTest {
 
     @Test
@@ -141,6 +143,42 @@ class BackOnTrackTest extends BaseCardTest {
         assertThat(mount.isSaddled()).isTrue();
         assertThat(pilot.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, pilot)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The Pilot counts as only 3 power, so it cannot pay crew 4 alone")
+    void pilotCannotCrewFourAlone() {
+        Card creature = new JibbirikOmnivore();
+        Permanent wagon = harness.addToBattlefieldAndReturn(player1, new LumberingWorldwagon());
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new BackOnTrack()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castAndResolveSorcery(player1, 0, creature.getId());
+        findPermanent(player1, "Jibbirik Omnivore").tap();
+
+        int wagonIndex = gd.playerBattlefields.get(player1.getId()).indexOf(wagon);
+        assertThatThrownBy(() -> harness.activateAbility(player1, wagonIndex, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(findPilot().isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Still creates a Pilot when the legal target can't enter the battlefield from a graveyard")
+    void createsPilotWhenReturnIsPrevented() {
+        Card creature = new JibbirikOmnivore();
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new BackOnTrack()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castAndResolveSorcery(player1, 0, creature.getId());
+
+        harness.assertInGraveyard(player1, "Jibbirik Omnivore");
+        harness.assertNotOnBattlefield(player1, "Jibbirik Omnivore");
+        assertThat(countPermanents(player1, "Pilot")).isEqualTo(1);
     }
 
     private Permanent findPilot() {
