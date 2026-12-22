@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
+import com.github.laxika.magicalvibes.cards.c.Cremate;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GoblinInstigator;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MomentOfHeroism;
@@ -18,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BailOut.class, DoomBlade.class, Forest.class, GrafdiggersCage.class, GrizzlyBears.class, MomentOfHeroism.class})
+@CardUsed({BailOut.class, ActOfTreason.class, Cremate.class, DoomBlade.class, Forest.class, GoblinInstigator.class,
+        GrafdiggersCage.class, GrizzlyBears.class, MomentOfHeroism.class})
 class BailOutTest extends BaseCardTest {
 
     @Test
@@ -195,6 +199,71 @@ class BailOutTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertLife(player1, 21);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A stolen creature returns tapped to its owner and still damages the opponents of the player who controlled it")
+    void stolenCreatureReturnsToItsOwnerAndDamagesThatOwner() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, creature.getId());
+
+        castNormally(creature);
+        destroy(player1, creature);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(findPermanent(player2, "Grizzly Bears").isTapped()).isTrue();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A creature token doesn't return, but still deals the damage as it last existed")
+    void tokenDoesNotReturnButDealsDamage() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(player1, new GoblinInstigator(), "{1}{R}");
+        resolveAllTriggers();
+        Permanent token = findPermanent(player1, "Goblin");
+
+        castNormally(token);
+        destroy(player2, token);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Goblin");
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A creature card exiled from the graveyard in response doesn't return, but the damage is still dealt")
+    void exiledInResponseDoesNotReturnButDealsDamage() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        castNormally(creature);
+        destroy(player2, creature);
+
+        harness.setHand(player2, List.of(new Cremate()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.castAndResolveInstant(player2, 0, creature.getCard().getId());
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
     }
 
