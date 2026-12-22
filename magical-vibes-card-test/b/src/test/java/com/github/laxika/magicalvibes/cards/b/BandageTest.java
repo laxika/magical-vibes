@@ -8,7 +8,11 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.d.DisciplesOfTheInferno;
+import com.github.laxika.magicalvibes.cards.f.FlaringPain;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfRegatha;
+import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -23,8 +27,54 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Bandage.class, BallistaSquad.class, GrizzlyBears.class, BlackKnight.class,
-        GarrukWildspeaker.class, Shock.class})
+        GarrukWildspeaker.class, Shock.class, RodOfRuin.class, FlaringPain.class,
+        InvasionOfRegatha.class, DisciplesOfTheInferno.class})
 class BandageTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Cannot target a noncreature artifact")
+    void cannotTargetNoncreatureArtifact() {
+        Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfRuin());
+        harness.setHand(player1, List.of(new Bandage()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, rod.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Bandage");
+    }
+
+    @Test
+    @DisplayName("Prevents 1 damage to a target battle")
+    void preventsDamageToBattle() {
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfRegatha());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+        harness.setHand(player1, List.of(new Bandage(), new Shock()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, battle.getId());
+        harness.castAndResolveInstant(player1, 0, battle.getId());
+
+        assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Damage that can't be prevented is dealt in full and doesn't use up the shield")
+    void unpreventableDamageDoesNotReduceShield() {
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new Bandage(), new FlaringPain(), new Shock()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.castAndResolveInstant(player1, 0);
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Casting Bandage puts it on the stack")
