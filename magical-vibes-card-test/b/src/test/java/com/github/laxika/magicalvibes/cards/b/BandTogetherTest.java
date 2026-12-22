@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JayaVeneratedFiremage;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -203,5 +204,69 @@ class BandTogetherTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         harness.assertInGraveyard(player2, "Paladin en-Vec");
+    }
+
+    @Test
+    @DisplayName("One shield counter prevents the damage both sources deal at the same time")
+    void oneShieldCounterPreventsBothSourcesDamage() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new CentaurNurturer());
+        target.setCounterCount(CounterType.SHIELD, 1);
+        harness.setHand(player1, List.of(new BandTogether()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castAndResolveInstant(player1, 0, List.of(target.getId(), first.getId(), second.getId()));
+
+        assertThat(target.getCounterCount(CounterType.SHIELD)).isZero();
+        assertThat(target.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("With both sources gone the remaining target is dealt no damage")
+    void bothSourcesGoneDealNoDamage() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new CentaurNurturer());
+        harness.setHand(player1, List.of(new BandTogether()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castInstant(player1, 0, List.of(target.getId(), first.getId(), second.getId()));
+        gd.playerBattlefields.get(player1.getId()).remove(first);
+        gd.playerBattlefields.get(player1.getId()).remove(second);
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Band Together");
+    }
+
+    @Test
+    @DisplayName("A source deals damage equal to its power as the spell resolves")
+    void usesPowerOnResolution() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new CentaurNurturer());
+        harness.setHand(player1, List.of(new BandTogether()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castInstant(player1, 0, List.of(target.getId(), source.getId()));
+        source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("At most two source creatures can be chosen")
+    void rejectsThreeSources() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent third = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new CentaurNurturer());
+        harness.setHand(player1, List.of(new BandTogether()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0,
+                List.of(target.getId(), first.getId(), second.getId(), third.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 }
