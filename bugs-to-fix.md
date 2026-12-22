@@ -3051,3 +3051,35 @@ one way to pay is possible.
 
 Failing test: AetherbladeAgentTest, "Can choose to pay 2 life for the Phyrexian mana while blue mana is available". It
 expects the same number prompt that spells use.
+
+---
+
+## 121. A player moving counters onto a permanent doesn't choose the order of the replacement effects that change how many are put
+
+**Found:** 2026-12-22, card review of KLD 71 (Aetherborn Marauder).
+
+Aetherborn Marauder (KLD 71) says "When this creature enters, move any number of +1/+1 counters from other permanents
+you control onto this creature." CR 122.5 says that moving a counter means removing it from one object and putting it
+onto another, so effects that replace putting counters apply to the second half. Corpsejack Menace puts twice that many
++1/+1 counters instead, and Hardened Scales puts that many plus one. When both apply, CR 616.1 has the controller of the
+affected permanent choose which to apply first, and CR 616.1f repeats the process for the rest. For one moved counter,
+applying Hardened Scales first gives 4 and applying Corpsejack Menace first gives 3.
+
+The engine never asks. PermanentCounterSupport.putMovedCounters, which finishes an "any number" or "all" move, and
+PermanentCounterSupport.moveCounters, which makes a move of a fixed amount, both call placeCounterOnPermanent directly.
+That method calls GameQueryService.replaceCounters, which applies the replacements in the order the permanents are on
+the battlefield. If Corpsejack Menace is listed first, the Marauder always gets 3 counters.
+PutCountersEffectHandler.placeOnTarget does offer the choice for ordinary placements, through
+GameQueryService.counterReplacementOrderMatters and ChoiceContext.CounterReplacementOrder, but that context is tied to
+PutCountersEffect and the move code doesn't use it.
+
+The defect is in the shared code of MoveCounterFromSourceToTargetCreatureEffectHandler, so it also covers other cards
+using that effect, such as Bioshift, Forgotten Ancient, Fate Transfer, Simic Guildmage and Scrounging Bandar.
+
+The likely fix is to check counterReplacementsFor and counterReplacementOrderMatters before the moved counters are put
+on each destination, and to ask the destination's controller when the order matters. The remaining destinations and
+kinds have to wait for the answer, so the replacement-order context needs to work for a placement that doesn't come from
+a PutCountersEffect. The chosen total is then placed with the replacements marked as already applied.
+
+The failing test is in AetherbornMarauderTest: "Controller chooses the order of Corpsejack Menace and Hardened Scales
+for the moved counters".
