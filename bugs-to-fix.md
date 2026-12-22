@@ -2539,3 +2539,24 @@ corrected.
 
 The failing test is AerialModificationTest, "An enchanted uncrewed Vehicle gets the bonus of another effect that boosts
 artifact creatures you control". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 102. Heartwood tokens are created without the artifact subtype Heartwood.
+
+**Found:** 2026-12-22, card review of FRA 121 (Aerid Konstrari).
+
+Aerid Konstrari creates Heartwood tokens when it enters or dies and with its {6} ability. CR 111.10x defines a Heartwood
+token as a red and green Heartwood artifact token with "{T}: Add {R} or {G}.", CR 205.3g lists Heartwood among the
+artifact types, and the card's official ruling says each token has the artifact subtype Heartwood.
+
+CreateTokenEffect.ofHeartwoodToken passes an empty subtype list, and the CardSubtype enum has no HEARTWOOD constant, so
+the created token is an artifact with no subtype. Every effect that reads the token's subtypes sees none. The same
+factory is used by Hungering Puppetbeast, Tenured Tethermage and Soul Tether, so their tokens are wrong too.
+
+The likely fix is to add HEARTWOOD("Heartwood") to CardSubtype, list it among the noncreature types there so it isn't
+offered or granted as a creature type, and pass List.of(CardSubtype.HEARTWOOD) in CreateTokenEffect.ofHeartwoodToken.
+Adding a CardSubtype constant also requires a bump of StoredSet.CONVERSION_VERSION.
+
+The failing test is in AeridKonstrariTest, with the display name "The created token has the artifact subtype Heartwood".
+It was not run during the review; the defect was confirmed by reading the code.
