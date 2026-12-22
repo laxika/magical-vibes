@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.s.SafePassage;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -10,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AcolyteOfXathrid.class})
+@CardUsed({AcolyteOfXathrid.class, SafePassage.class})
 class AcolyteOfXathridTest extends BaseCardTest {
 
     @Test
@@ -94,6 +96,38 @@ class AcolyteOfXathridTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @CardUsed({AcolyteOfXathrid.class, SafePassage.class})
+    @DisplayName("Preventing all damage to the target does not stop the life loss")
+    void damagePreventionDoesNotStopLifeLoss() {
+        addCreatureReady(player1, new AcolyteOfXathrid());
+        harness.setLife(player1, 20);
+        harness.castFromHand(player1, new SafePassage(), "{2}{W}");
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @DisplayName("A player at 1 life loses the game when the ability resolves")
+    void lastLifePointLostEndsGame() {
+        addCreatureReady(player1, new AcolyteOfXathrid());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.setLife(player2, 1);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
     }
 
     @Test
