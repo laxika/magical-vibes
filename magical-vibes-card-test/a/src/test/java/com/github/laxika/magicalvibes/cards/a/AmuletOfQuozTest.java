@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.p.PlatinumAngel;
 import com.github.laxika.magicalvibes.cards.t.TheWarDoctor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -11,13 +12,20 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
-@CardUsed({AmuletOfQuoz.class, TheWarDoctor.class})
+@CardUsed({AmuletOfQuoz.class, PlatinumAngel.class, TheWarDoctor.class})
 class AmuletOfQuozTest extends BaseCardTest {
 
     /** Puts the Amulet onto player1's battlefield and moves the game to player1's upkeep. */
@@ -136,6 +144,7 @@ class AmuletOfQuozTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Amulet is sacrificed as a cost before the opponent decides whether to ante")
     void sacrificeIsPaidBeforeOpponentDecides() {
         Permanent amulet = amuletInUpkeep();
         AmuletOfQuoz topCard = new AmuletOfQuoz();
@@ -156,6 +165,7 @@ class AmuletOfQuozTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Anteing removes only the top card and keeps the rest of the library in order")
     void anteRemovesOnlyTopCardAndPreservesLibraryOrder() {
         amuletInUpkeep();
         AmuletOfQuoz topCard = new AmuletOfQuoz();
@@ -175,6 +185,7 @@ class AmuletOfQuozTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The other player can activate their own Amulet during their upkeep")
     void otherPlayerCanActivateDuringTheirOwnUpkeep() {
         Permanent amulet = harness.addToBattlefieldAndReturn(player2, new AmuletOfQuoz());
         advanceToUpkeep(player2);
@@ -195,6 +206,7 @@ class AmuletOfQuozTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Anteing a card does not trigger abilities that watch for cards being exiled")
     void anteDoesNotTriggerAbilitiesForCardsBeingExiled() {
         amuletInUpkeep();
         Permanent doctor = harness.addToBattlefieldAndReturn(player1, new TheWarDoctor());
@@ -208,5 +220,51 @@ class AmuletOfQuozTest extends BaseCardTest {
 
         assertThat(gd.antedCardIds).contains(topCard.getId());
         assertThat(doctor.getCounterCount(CounterType.TIME)).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("After a declined ante the opponent loses on a won flip and the controller loses on a lost flip")
+    void flipResultDecidesWhoLoses(boolean wonFlip) {
+        amuletInUpkeep();
+        harness.setLibrary(player2, List.of(new AmuletOfQuoz()));
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        try (var coins = mockFlip(wonFlip)) {
+            harness.handleMayAbilityChosen(player2, false);
+        }
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(wonFlip ? player1.getId() : player2.getId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("A player who can't lose the game survives losing to the coin flip")
+    void playerWhoCantLoseSurvivesFlip(boolean wonFlip) {
+        amuletInUpkeep();
+        harness.addToBattlefield(wonFlip ? player2 : player1, new PlatinumAngel());
+        harness.setLibrary(player2, List.of(new AmuletOfQuoz()));
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        try (var coins = mockFlip(wonFlip)) {
+            harness.handleMayAbilityChosen(player2, false);
+        }
+
+        assertThat(gameLogContains(wonFlip ? "wins the coin flip for Amulet of Quoz"
+                : "loses the coin flip for Amulet of Quoz")).isTrue();
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isNull();
+    }
+
+    /** Makes every coin flip come up heads (won) or tails (lost) until the returned mock is closed. */
+    private MockedStatic<ThreadLocalRandom> mockFlip(boolean heads) {
+        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
+        when(random.nextBoolean()).thenReturn(heads);
+        MockedStatic<ThreadLocalRandom> coins = mockStatic(ThreadLocalRandom.class);
+        coins.when(ThreadLocalRandom::current).thenReturn(random);
+        return coins;
     }
 }
