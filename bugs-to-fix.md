@@ -2668,3 +2668,25 @@ of mistake as the "Land creatures you control have vigilance" entry, but on othe
 
 Failing test: AeronautAdmiralTest, "Aeronaut Admiral grants flying to itself while it is a Vehicle, after an older
 effect removed flying".
+
+---
+
+## 107. Aether Charge doesn't trigger when a noncreature Beast its controller controls enters
+
+**Found:** 2026-12-22, card review of ONS 184 (Aether Charge).
+
+Aether Charge says "Whenever a Beast you control enters, you may have it deal 4 damage to target opponent or
+planeswalker." It doesn't say "Beast creature". CR 109.2 says that a description using a subtype without the word "card"
+means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
+Firdoch Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so Aether Charge
+should trigger when it enters even though it isn't a creature.
+
+The AetherCharge constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of Triggers.CREATURE
+and PermanentHasSubtypePredicate(CardSubtype.BEAST). A Beast that isn't a creature as it enters fails the first
+predicate, so no ability triggers and no damage can be dealt.
+
+The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.BEAST) as the filter, as WirewoodSavage
+already does for "Whenever a Beast enters". Other cards that combine Triggers.CREATURE with a creature type in
+Triggers.enters should be checked against their Oracle text for the same mistake.
+
+The failing test is in AetherChargeTest: "A noncreature Beast entering under your control triggers Aether Charge".
