@@ -10187,3 +10187,58 @@ CombatRemovalSupport.removeFromCombat and the other places that take an attacker
 
 The failing tests are in ArcSpitterTest: "Cannot target the former blocker after the equipped attacker is removed from
 combat" and "Deals no damage if the equipped attacker is removed from combat in response". They have not been run yet.
+
+---
+
+## 380. A graveyard permission limited by counters on its source refuses every spell cast with X greater than 0
+
+**Found:** 2026-12-22, card review of PIP 92 (Arcade Gannon).
+
+Arcade Gannon (PIP 92) says "Once during each of your turns, you may cast an artifact or Human spell from your graveyard
+with mana value less than or equal to the number of quest counters on Arcade Gannon." While a spell is on the stack, X
+in its mana cost counts as the chosen number for its mana value (CR 202.3e). With two quest counters, Walking Ballista
+({X}{X}) may therefore be cast from the graveyard with X = 1, because its mana value is 2.
+
+The engine refuses that cast. The first check, CastingPermissionService.findFilteredGraveyardPermission, passes the
+granting permanent's card id to the filter and allows the card with X as 0.
+SpellCastingService.checkFilteredPermissionCosts then repeats the filter for an announced X above 0, but passes null as
+the source card id to PredicateEvaluationService.matchesCardPredicate. The CardManaValueAtMostSourceCountersPredicate
+case returns false whenever the source card id is null, so the cast always fails with "The announced X makes the spell
+ineligible for this graveyard permission", however many quest counters there are. Any other filter that reads the source
+would fail the same way in this check.
+
+The likely fix is to pass the granting permanent to that second check. The cast source already carries its id as
+grantSourceId, so the permanent can be looked up and its original card id and permanent id given to
+matchesCardPredicate.
+
+The failing test is ArcadeGannonTest, "An artifact with X in its cost can be cast when its mana value with the chosen X
+equals the quest counters". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 381. When two permanents each let a player cast the same card from their graveyard, the engine picks which once-per-turn permission is spent
+
+**Found:** 2026-12-22, card review of PIP 92 (Arcade Gannon).
+
+Arcade Gannon (PIP 92) and Lurrus of the Dream-Den each let their controller cast one matching spell from their
+graveyard during each of their turns. A ruling on Arcade Gannon (2024-03-08) says that if you cast an artifact or Human
+spell from your graveyard using another permission, Arcade Gannon's effect doesn't apply and you can still cast another
+such spell. The permissions are therefore separate, and the player decides which one a cast uses. With Lurrus and an
+Arcade Gannon with one quest counter, a player can cast Elite Vanguard through Arcade Gannon and then Grizzly Bears
+through Lurrus.
+
+The engine doesn't offer that choice. CastingPermissionService.findFilteredGraveyardPermission returns the first
+matching permission in battlefield order, and graveyardCastPermissions adds only one entry of the kind
+FILTERED_PERMISSION, whose id is the same for every source. A cast therefore can't name the permanent it uses, and
+SpellCastingService.graveyardCastPermission doesn't see that several permissions apply. If Lurrus entered first, casting
+Elite Vanguard marks Lurrus's permission as used, and Grizzly Bears, which only Lurrus allows, can no longer be cast
+that turn. All cards using CastSpellFromGraveyardOncePerYourTurnEffect are affected, and so are other filtered graveyard
+permissions with different costs or riders.
+
+The likely fix is to list one filtered permission for each granting source, with the source's id as part of the
+permission's identity, and to have graveyardCastSource use the named one. The graveyard view and the client would then
+show the permissions separately.
+
+The failing test is ArcadeGannonTest, "A Human cast through Arcade Gannon leaves Lurrus's own permission available for
+another spell". If the fix makes the player name the permission when several apply, the test's first cast must name
+Arcade Gannon's. It has not been run yet; the defect was found by reading the code.
