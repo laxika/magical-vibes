@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.ThornOfAmethyst;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AerialBoost.class, Forest.class, GrizzlyBears.class, AlabasterHostSanctifier.class})
+@CardUsed({AerialBoost.class, Forest.class, GrizzlyBears.class, AlabasterHostSanctifier.class,
+        ThornOfAmethyst.class})
 class AerialBoostTest extends BaseCardTest {
 
     @Test
@@ -75,6 +77,29 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Convoke can pay a cost increase as well as the mana cost")
+    void convokePaysForCostIncrease() {
+        harness.addToBattlefield(player2, new ThornOfAmethyst());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
+        Permanent firstHelper = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
+        Permanent secondHelper = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
+        harness.setHand(player1, List.of(new AerialBoost()));
+
+        harness.castInstantWithConvoke(player1, 0, List.of(target.getId()),
+                List.of(target.getId(), firstHelper.getId(), secondHelper.getId()));
+
+        assertThat(target.isTapped()).isTrue();
+        assertThat(firstHelper.isTapped()).isTrue();
+        assertThat(secondHelper.isTapped()).isTrue();
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Summoning-sick creatures, including the target, can convoke the whole cost")
     void convokesUsingSummoningSickCreaturesIncludingTheTargetWithoutMana() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
         Permanent helper = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
@@ -98,6 +123,7 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The same creature cannot be tapped twice for convoke")
     void cannotConvokeTheSameCreatureTwice() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
         harness.setHand(player1, List.of(new AerialBoost()));
@@ -108,14 +134,14 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target a creature an opponent controls")
     void canTargetAnOpponentsCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AlabasterHostSanctifier());
         harness.setHand(player1, List.of(new AerialBoost()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castInstant(player1, 0, target.getId());
-        harness.passBothPriorities();
+        harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
@@ -123,6 +149,7 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Green creatures cannot pay the white mana through convoke")
     void greenCreaturesCannotConvokeTheWhiteManaRequirement() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent helper = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -134,6 +161,7 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An already tapped creature cannot convoke")
     void cannotConvokeAnAlreadyTappedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
         target.tap();
@@ -146,6 +174,7 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature an opponent controls cannot convoke")
     void cannotConvokeAnOpponentsCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AlabasterHostSanctifier());
         harness.setHand(player1, List.of(new AerialBoost()));
@@ -157,6 +186,7 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when its target left the battlefield before resolution")
     void doesNotAffectAnotherCreatureWhenTargetLeavesBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
@@ -182,8 +212,7 @@ class AerialBoostTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AerialBoost()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castInstant(player1, 0, target.getId());
-        harness.passBothPriorities();
+        harness.castAndResolveInstant(player1, 0, target.getId());
         return target;
     }
 }
