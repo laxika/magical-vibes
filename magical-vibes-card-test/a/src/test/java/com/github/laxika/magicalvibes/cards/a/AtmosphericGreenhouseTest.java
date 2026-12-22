@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.t.TapestryWarden;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AtmosphericGreenhouse.class, GrizzlyBears.class, TapestryWarden.class})
+@CardUsed({AtmosphericGreenhouse.class, GrizzlyBears.class, Humility.class, TapestryWarden.class})
 class AtmosphericGreenhouseTest extends BaseCardTest {
 
     @Test
@@ -63,6 +64,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Station can tap a summoning-sick creature and unlocks the 8+ ability with more than eight counters")
     void stationCanTapASummoningSickCreatureAndUnlockAtMoreThanEightCounters() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -84,6 +86,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Station can't tap the Spacecraft itself or an opponent's creature")
     void stationCannotTapItselfOrAnOpponentsCreature() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         greenhouse.setCounterCount(CounterType.CHARGE, 8);
@@ -98,6 +101,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Station can't use a creature that is already tapped")
     void stationCannotUseAnAlreadyTappedCreature() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -109,6 +113,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Station can't be activated outside a main phase")
     void stationCannotBeActivatedOutsideAMainPhase() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -120,6 +125,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Station can't be activated while the enters trigger is on the stack")
     void stationCannotBeActivatedWhileTheStackIsNotEmpty() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent entering = harness.enterBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
@@ -132,6 +138,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Station can't be activated during an opponent's turn")
     void stationCannotBeActivatedDuringAnOpponentsTurn() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -144,6 +151,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Station uses the last known power of a tapped creature that left the battlefield")
     void stationUsesLastKnownPowerWhenTheTappedCreatureLeaves() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -158,6 +166,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtmosphericGreenhouse.class, TapestryWarden.class})
+    @DisplayName("Tapestry Warden makes station use the tapped creature's greater toughness")
     void tapestryWardenMakesStationUseTheTappedCreaturesToughness() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent warden = addCreatureReady(player1, new TapestryWarden());
@@ -170,6 +179,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Falling below eight charge counters ends the creature type, flying and trample")
     void fallingBelowEightCountersRemovesCreatureStatusFlyingAndTrample() {
         Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         greenhouse.setCounterCount(CounterType.CHARGE, 8);
@@ -183,6 +193,7 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enters trigger counts creatures present as it resolves, even after the Spacecraft left")
     void enteringTriggerUsesCreaturesPresentAtResolutionAndSurvivesSourceRemoval() {
         Permanent greenhouse = harness.enterBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -191,6 +202,44 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The 8+ ability sets base power and toughness 5/4 over an earlier Humility")
+    void stationBasePowerAndToughnessOverrideEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
+        greenhouse.setCounterCount(CounterType.CHARGE, 8);
+
+        assertThat(gqs.isCreature(gd, greenhouse)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, greenhouse)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, greenhouse)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The 8+ ability still grants flying and trample under an earlier Humility")
+    void stationKeywordsApplyAfterEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
+        greenhouse.setCounterCount(CounterType.CHARGE, 8);
+
+        assertThat(gqs.isCreature(gd, greenhouse)).isTrue();
+        assertThat(gqs.hasKeyword(gd, greenhouse, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, greenhouse, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A later Humility makes the stationed Spacecraft a 1/1 without flying or trample")
+    void laterHumilityOverridesStationAbility() {
+        Permanent greenhouse = harness.addToBattlefieldAndReturn(player1, new AtmosphericGreenhouse());
+        greenhouse.setCounterCount(CounterType.CHARGE, 8);
+        harness.addToBattlefield(player2, new Humility());
+
+        assertThat(gqs.isCreature(gd, greenhouse)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, greenhouse)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, greenhouse)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, greenhouse, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, greenhouse, Keyword.TRAMPLE)).isFalse();
     }
 
     private int battlefieldIndex(Permanent permanent) {
