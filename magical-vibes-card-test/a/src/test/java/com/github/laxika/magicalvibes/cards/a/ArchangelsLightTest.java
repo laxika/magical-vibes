@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.d.DawntreaderElk;
@@ -15,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchangelsLight.class, GrizzlyBears.class, GiantSpider.class, DawntreaderElk.class})
+@CardUsed({ArchangelsLight.class, GrizzlyBears.class, GiantSpider.class, DawntreaderElk.class,
+        PsychogenicProbe.class})
 class ArchangelsLightTest extends BaseCardTest {
 
     @Test
@@ -48,6 +50,25 @@ class ArchangelsLightTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore);
+    }
+
+    @Test
+    @DisplayName("Still shuffles the library when the graveyard is empty")
+    void shufflesLibraryWithEmptyGraveyard() {
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setGraveyard(player1, List.of());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new ArchangelsLight()));
+        harness.addMana(player1, ManaColor.WHITE, 8);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 18);
     }
 
     @Test
