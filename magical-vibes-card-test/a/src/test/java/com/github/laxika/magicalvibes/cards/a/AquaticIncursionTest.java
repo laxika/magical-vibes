@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MerrowCommerce;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AquaticIncursion.class, CoralMerfolk.class, GrizzlyBears.class})
+@CardUsed({AquaticIncursion.class, CoralMerfolk.class, GrizzlyBears.class, MerrowCommerce.class})
 class AquaticIncursionTest extends BaseCardTest {
 
     @Test
@@ -86,6 +87,20 @@ class AquaticIncursionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, merfolk)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The ability can target a noncreature Merfolk permanent")
+    void canTargetNoncreatureMerfolk() {
+        Permanent incursion = harness.addToBattlefieldAndReturn(player1, new AquaticIncursion());
+        Permanent commerce = harness.addToBattlefieldAndReturn(player1, new MerrowCommerce());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, battlefieldIndex(player1, incursion), null, commerce.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasCantBeBlocked(gd, commerce)).isTrue();
     }
 
     @Test
