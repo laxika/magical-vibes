@@ -2260,3 +2260,33 @@ and filter against the source.
 
 The failing test is in AdventurersGuildhouseTest: "Adventurers' Guildhouse grants itself bands with other when it
 becomes a green legendary creature".
+
+---
+
+## 92. A spree spell cast step by step from outside the hand isn't offered modes that a cost reduction makes payable.
+
+**Found:** 2026-12-22, card review of SOC 30 (Advanced Reconstruction).
+
+Advanced Reconstruction's level 3 ability makes spells its controller casts from anywhere other than their hand cost {2}
+less. Spree's mode costs are additional costs (CR 702.172a), and the total cost is the mana cost plus additional costs
+and increases, minus all reductions (CR 601.2f). Explosive Derailment costs {R}, with {2} for each mode, so cast from
+exile with one mode under a level 3 Advanced Reconstruction it costs {R}, and a player with only {R} available may
+choose either mode that has a legal target.
+
+Instead, no mode is offered and the cast is refused with "No mode of the spell can be chosen".
+CastAnnouncer.modeQuestion asks ExileFreeCastQueueSupport.legalNextModeIndices for the legal modes, and that method
+judges the mode's cost by itself. It first calls SpellCastingService.canPayFreeCastAdditionalMana, which reads
+CastingCostService.getCastCostModifier without a source zone, so ReduceNonHandSpellCastCostEffectHandler sees a null
+zone and gives no reduction. Its fallback, CastPayability.manaPayableWithManaAbilities, is given the bare mode cost with
+no cost changes at all. The same check serves tiered costs and spells cast without paying their mana cost, and the
+fallback likewise ignores every cost reduction for mana that untapped sources could still make. The free-cast count of
+escalate modes in ExileFreeCastQueueSupport.canPayEscalate uses the same two calls. This was found by reading the code;
+the test has not been run.
+
+The likely fix is to pass the zone the spell is cast from into legalNextModeIndices and canPayFreeCastAdditionalMana,
+and to apply the resulting cost modifier in the mana-ability fallback too, as CastAnnouncer.escalatePayable already does
+for escalate. The check should also count the spell's own mana cost when the cast pays it, so that a reduction is not
+credited twice.
+
+The failing test is in AdvancedReconstructionTest: "Level 3's reduction counts when a spree spell cast from exile step
+by step offers its modes".
