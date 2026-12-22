@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
+import com.github.laxika.magicalvibes.cards.m.ManOWar;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
+import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,12 +17,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AntiMagicAura.class, GrizzlyBears.class, HolyStrength.class, Incinerate.class,
-        ProdigalSorcerer.class, DressDown.class, Disenchant.class})
+        ProdigalSorcerer.class, DressDown.class, Disenchant.class, ManOWar.class, SpoilsOfWar.class})
 class AntiMagicAuraTest extends BaseCardTest {
 
     private Permanent enchantedBears() {
@@ -149,6 +152,55 @@ class AntiMagicAuraTest extends BaseCardTest {
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Anti-Magic Aura");
+    }
+
+    @Test
+    @DisplayName("A triggered ability can target the enchanted creature")
+    void canBeTargetedByTriggeredAbility() {
+        Permanent bears = enchantedBears();
+
+        harness.castFromHand(player1, new ManOWar(), "{2}{U}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInHand(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Man-o'-War");
+    }
+
+    @Test
+    @DisplayName("A spell that distributes counters can't target the enchanted creature")
+    void cannotBeTargetedByCounterDistributingSpell() {
+        Permanent bears = enchantedBears();
+        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+
+        harness.setHand(player1, List.of(new SpoilsOfWar()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, Map.of(bears.getId(), 1)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be the target of spells");
+    }
+
+    @Test
+    @DisplayName("A spell already targeting the creature doesn't resolve once Anti-Magic Aura is attached")
+    void spellTargetBecomesIllegalBeforeResolution() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        harness.setHand(player1, List.of(new Incinerate()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, bears.getId());
+
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new AntiMagicAura());
+        aura.setAttachedTo(bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(bears.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Incinerate");
     }
 
     @Test
