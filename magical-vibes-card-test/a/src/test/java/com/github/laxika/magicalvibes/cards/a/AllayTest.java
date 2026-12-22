@@ -111,6 +111,46 @@ class AllayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Buyback can be declined when enough mana is available")
+    void buybackIsOptionalWithEnoughMana() {
+        var target = harness.addToBattlefieldAndReturn(player2, new HighGround());
+        harness.setHand(player1, List.of(new Allay()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.assertInGraveyard(player2, "High Ground");
+        harness.assertInGraveyard(player1, "Allay");
+        harness.assertNotInHand(player1, "Allay");
+    }
+
+    @Test
+    @DisplayName("Allay returned by buyback can be cast again and goes to the graveyard when buyback is not paid")
+    void returnedAllayCanBeCastAgainWithoutBuyback() {
+        var first = harness.addToBattlefieldAndReturn(player1, new HighGround());
+        var second = harness.addToBattlefieldAndReturn(player2, new HighGround());
+        harness.setHand(player1, List.of(new Allay()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castInstantWithBuyback(player1, 0, first.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "High Ground");
+        harness.assertOnBattlefield(player2, "High Ground");
+        harness.assertInHand(player1, "Allay");
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, second.getId());
+
+        harness.assertInGraveyard(player2, "High Ground");
+        harness.assertInGraveyard(player1, "Allay");
+        harness.assertNotInHand(player1, "Allay");
+    }
+
+    @Test
     @DisplayName("Countering Allay prevents its paid buyback from returning it")
     void counteredBuybackSpellGoesToGraveyard() {
         var target = harness.addToBattlefieldAndReturn(player2, new HighGround());
