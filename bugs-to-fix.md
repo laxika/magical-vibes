@@ -1411,3 +1411,36 @@ the same call. The as-enters choices made in that processing should be checked o
 
 The failing test is AcademyResearchersTest, "An Aura put onto the battlefield triggers its own enters ability (CR
 603.6a)".
+
+---
+
+## 61. A Clone that dies as a copy of Academy Rector can't be exiled, so its death trigger never offers the search
+
+**Found:** 2026-12-22, card review of UDS 1 (Academy Rector).
+
+Academy Rector says "When this creature dies, you may exile it. If you do, search your library for an enchantment card,
+put that card onto the battlefield, then shuffle." A Clone that entered as a copy of it has this ability (CR 707.2). An
+ability that triggers when an object moves to a public zone can find the new object it became there (CR 400.7e), so "it"
+is the Clone card in its owner's graveyard. The Clone's controller must be offered the exile and, after accepting, the
+search.
+
+Instead the ability resolves without doing anything. PermanentCopierService.applyCloneCopy gives the copying permanent a
+new Card with a fresh id, while the physical Clone card stays in Permanent.getOriginalCard(). When the permanent dies,
+TriggerIndex.departedPermanentCandidates names that temporary copied card as the source of the printed abilities, and
+TriggeredAbilityStackService.abilityEntry puts it on the stack entry. On resolution,
+ConditionEvaluationService.isSourceCardInGraveyard searches the graveyards for the id of the entry's card. Only the
+Clone card with its own id is there, so SourceCardInGraveyard is false and the MayEffect is skipped.
+
+SubjectResolutionService.sourceCard, which resolves Subjects.sourceCard() for the exile step, has the same defect: it
+looks up entry.getCard().getId() and would find nothing even without the condition.
+SubjectResolutionService.sourceObjectCard already handles this case by using the source permanent snapshot's original
+card, and StackEntry.sourceCardGraveyardEntryVersion also recognises the original card. Other dies triggers that exile
+Subjects.sourceCard(), such as those of Gamekeeper, Undead Butler and Cavalier of Thorns, are affected in the same way
+when copied.
+
+The likely fix is to have both the SourceCardInGraveyard check and SubjectResolutionService.sourceCard use the original
+card of the source permanent snapshot when the ability triggered as its own permanent left the battlefield, falling back
+to the entry's card otherwise, and to keep comparing the recorded graveyard stay for that card.
+
+The failing test is AcademyRectorTest, "A Clone that died as a copy of Rector may be exiled to search for an
+enchantment". It was not run during the review; the defect was confirmed by reading the code.
