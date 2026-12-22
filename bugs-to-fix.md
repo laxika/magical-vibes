@@ -869,3 +869,36 @@ Demise returns both cards; it would need to record them for the object's own die
 
 The failing test is AbnormalEnduranceTest, "When a melded creature dies, both cards that represented it return tapped".
 It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 41. "You may draw a card. If you do, discard a card" is still offered to a player who can't draw, and accepting it makes them discard without drawing
+
+**Found:** 2026-12-22, card review of KTK 159 (Abomination of Gudul).
+
+Abomination of Gudul says "Whenever this creature deals combat damage to a player, you may draw a card. If you do,
+discard a card." CR 121.3 says that if an effect says a player can't draw cards and another effect offers that player
+the choice to draw a card, the player can't choose to do so, and CR 608.2d says a player can't choose an impossible
+option. With Spirit of the Labyrinth on the battlefield and a card already drawn this turn, the draw can't be chosen, so
+there is no discard either.
+
+The card is built as a MayEffect around SequenceEffect.of(DrawCardEffect, DiscardEffect), with nothing linking the
+discard to the draw. MayEffectHandler checks DrawService.isDrawPrevented before offering an optional draw, but both of
+its checks are skipped when the local drawThenDiscard is true, which is the case whenever a DiscardEffect is a direct
+step of the sequence. The comment there treats the discard as a separate instruction that is followed even though the
+draw is impossible. That reasoning was written for "you may draw a card, then discard a card" (Visitor from Planet Q),
+and it is wrong for the "If you do" wording. The choice is offered, the draw does nothing and the discard still happens.
+
+The same composition is used by other cards with this wording, including Duelist of the Mind, Sage of the Falls,
+Skyswimmer Koi, Transplant Theorist, Projektor Inspector and Rook Turret. The agent-docs entries for loot effects
+recommend it for the "If you do" wording too. Baral, Chief of Compliance avoids the problem by wrapping the discard in a
+ConditionalEffect on HappenedThisWay.drew(), which also makes the handler's draw check apply.
+
+The likely fix is to let the handler tell the two wordings apart, so that an "if you do" sequence is not offered when
+the draw is prevented, and to correct the affected cards and the docs. Copying Baral's condition as it stands needs
+care: CR 118.12 makes "if you do" depend on whether the player chose the action, whatever events actually occurred, so a
+player who chooses to draw and dredges instead must still discard, while HappenedThisWay.drew() reads the cards actually
+drawn.
+
+The failing test is AbominationOfGudulTest, "A player who can't draw another card this turn isn't offered the draw and
+doesn't discard".
