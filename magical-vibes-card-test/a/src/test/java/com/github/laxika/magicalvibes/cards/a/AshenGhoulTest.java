@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
+import com.github.laxika.magicalvibes.cards.j.Jokulhaups;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AshenGhoul.class, BalduvianBears.class, Counterspell.class})
+@CardUsed({AshenGhoul.class, BalduvianBears.class, Counterspell.class, Jokulhaups.class})
 class AshenGhoulTest extends BaseCardTest {
 
     private void setupUpkeep() {
@@ -239,5 +242,61 @@ class AshenGhoulTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(ghoul.getId()));
+    }
+
+    @Test
+    @DisplayName("Does not return an Ashen Ghoul that left and reentered the graveyard after activation")
+    void doesNotReturnNewGraveyardObject() {
+        AshenGhoul ghoul = new AshenGhoul();
+        harness.setGraveyard(player1, List.of(ghoul,
+                new BalduvianBears(), new BalduvianBears(), new BalduvianBears()));
+        gd.markGraveyardEntry(ghoul);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        setupUpkeep();
+
+        harness.activateGraveyardAbility(player1, 0);
+        // The card leaves the graveyard and comes back as a new object.
+        harness.setGraveyard(player1, List.of(new BalduvianBears(), ghoul));
+        gd.markGraveyardEntry(ghoul);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Ashen Ghoul");
+        harness.assertInGraveyard(player1, "Ashen Ghoul");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Owner may put Ashen Ghoul below the creatures destroyed at the same time and then return it")
+    void ownerArrangesGhoulBelowCreaturesDestroyedTogether() {
+        AshenGhoul ghoul = new AshenGhoul();
+        harness.addToBattlefield(player1, new BalduvianBears());
+        harness.addToBattlefield(player1, new BalduvianBears());
+        harness.addToBattlefield(player1, new BalduvianBears());
+        harness.addToBattlefield(player1, ghoul);
+        harness.setHand(player1, List.of(new Jokulhaups()));
+        harness.addMana(player1, ManaColor.RED, 6);
+        harness.castSorcery(player1, 0);
+        harness.passBothPriorities();
+
+        PendingInteraction.ColorChoice prompt =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(prompt).isNotNull();
+        assertThat(prompt.context()).isInstanceOf(ChoiceContext.GraveyardArrangement.class);
+        assertThat(prompt.playerId()).isEqualTo(player1.getId());
+        // The first card chosen goes to the bottom.
+        harness.handleListChoice(player1, prompt.options().stream()
+                .filter(option -> option.endsWith("Ashen Ghoul")).findFirst().orElseThrow());
+        for (int i = 0; i < 2; i++) {
+            harness.handleListChoice(player1, gd.interaction
+                    .activeInteraction(PendingInteraction.ColorChoice.class).options().getFirst());
+        }
+        assertThat(gd.playerGraveyards.get(player1.getId()).getFirst().getId()).isEqualTo(ghoul.getId());
+
+        setupUpkeep();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Ashen Ghoul");
     }
 }
