@@ -80,6 +80,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can enter without airbending a creature")
     void mayEnterWithoutAirbendingACreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new TurtleDuck());
 
@@ -90,6 +91,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creature entering doesn't add a quest counter")
     void opponentCreatureEnteringDoesNotAddQuestCounter() {
         Permanent ascension = addAscension();
         harness.forceActivePlayer(player2);
@@ -104,6 +106,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The owner of the airbent creature may cast it from exile for two generic mana")
     void airbentCreatureOwnerMayCastItForTwoGenericMana() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new TurtleDuck());
         castAscension(creature.getId());
@@ -120,6 +123,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A flickered creature owned by an opponent returns under its owner's control")
     void flickeredStolenCreatureReturnsToItsOwner() {
         Permanent ascension = addAscension();
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new TurtleDuck());
@@ -139,6 +143,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger at your end step with fewer than four quest counters")
     void fewerThanFourCountersDoesNotTriggerAtEndStep() {
         Permanent ascension = addAscension();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
@@ -152,6 +157,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger at an opponent's end step")
     void opponentEndStepDoesNotTriggerFlicker() {
         Permanent ascension = addAscension();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
@@ -166,6 +172,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The end step ability does nothing if fewer than four quest counters remain as it resolves")
     void counterThresholdIsCheckedAgainOnResolution() {
         Permanent ascension = addAscension();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
@@ -181,6 +188,7 @@ class AirbenderAscensionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The flickered creature returning adds another quest counter")
     void flickeredCreatureEnteringAddsAnotherQuestCounter() {
         Permanent ascension = addAscension();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
@@ -192,6 +200,55 @@ class AirbenderAscensionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(6);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
+        harness.assertOnBattlefield(player1, "Turtle-Duck");
+    }
+
+    @Test
+    @DisplayName("The end step ability can be put on the stack with no target chosen")
+    void endStepAbilityMayChooseNoTarget() {
+        Permanent ascension = addAscension();
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
+        ascension.setCounterCount(CounterType.QUEST, 4);
+        harness.passUntil(player1, TurnStep.END_STEP);
+
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+        assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The end step ability can target only a creature you control")
+    void endStepAbilityTargetsOnlyOwnCreatures() {
+        Permanent ascension = addAscension();
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new TurtleDuck());
+        ascension.setCounterCount(CounterType.QUEST, 4);
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(creature.getId())
+                .doesNotContain(opposingCreature.getId(), island.getId(), ascension.getId());
+    }
+
+    @Test
+    @DisplayName("The end step ability still flickers its target if the enchantment left with four quest counters on it")
+    void endStepAbilityUsesLastKnownCounters() {
+        Permanent ascension = addAscension();
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
+        ascension.setCounterCount(CounterType.QUEST, 4);
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.sacrifice(ascension);
+
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Airbender Ascension");
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
         harness.assertOnBattlefield(player1, "Turtle-Duck");
     }
