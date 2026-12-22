@@ -40,6 +40,7 @@ class AuguryRavenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be cast from exile on the turn it was foretold")
     void cannotCastOnTheTurnItWasForetold() {
         AuguryRaven raven = new AuguryRaven();
         harness.setHand(player1, List.of(raven));
@@ -54,6 +55,7 @@ class AuguryRavenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be foretold with less than two mana")
     void cannotForetellWithoutPayingTwoMana() {
         AuguryRaven raven = new AuguryRaven();
         harness.setHand(player1, List.of(raven));
@@ -66,6 +68,7 @@ class AuguryRavenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be foretold in your end step, without using the stack")
     void foretellIsAllowedOutsideMainPhaseAndDoesNotUseTheStack() {
         AuguryRaven raven = new AuguryRaven();
         harness.setHand(player1, List.of(raven));
@@ -80,6 +83,7 @@ class AuguryRavenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Once foretold, can't be cast from exile outside a main phase")
     void foretoldCreatureStillRequiresMainPhaseTiming() {
         AuguryRaven raven = new AuguryRaven();
         harness.setHand(player1, List.of(raven));
@@ -97,6 +101,44 @@ class AuguryRavenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be foretold during an opponent's turn")
+    void cannotForetellDuringOpponentsTurn() {
+        AuguryRaven raven = new AuguryRaven();
+        harness.setHand(player1, List.of(raven));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player2);
+
+        assertThatThrownBy(() -> harness.foretell(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(raven);
+        assertThat(gd.findExiledCard(raven.getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("Can be foretold while another Augury Raven cast for its mana cost is on the stack")
+    void foretellsWithASpellOnTheStack() {
+        AuguryRaven cast = new AuguryRaven();
+        AuguryRaven foretold = new AuguryRaven();
+        harness.setHand(player1, List.of(cast, foretold));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castCreature(player1, 0);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.foretell(player1, 0);
+
+        assertThat(gd.findExiledCard(foretold.getId()).faceDown()).isTrue();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Augury Raven");
+        assertThat(gd.findExiledCard(foretold.getId())).isNotNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Casting for the foretell cost still requires blue mana")
     void foretellCastingRequiresBlueMana() {
         AuguryRaven raven = new AuguryRaven();
         harness.setHand(player1, List.of(raven));
