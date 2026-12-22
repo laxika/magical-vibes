@@ -3255,3 +3255,33 @@ the battlefield blocking (CR 509.3a, CR 509.3b).
 
 The failing test is AetherplasmTest, "Infiltration Lens triggers again for the creature put onto the battlefield
 blocking the equipped creature".
+
+---
+
+## 128. Choosing new targets for a single-target spell with X in its target restriction treats X as 0
+
+**Found:** 2026-12-22, card review of C15 9 (Aethersnatch).
+
+Aethersnatch gains control of target spell and lets its new controller choose new targets for it. Any new target must be
+legal (CR 115.7d), and while a spell is on the stack the X in its mana cost equals the value announced for it (CR
+107.3a). When Repeal ("Return target nonland permanent with mana value X to its owner's hand") is cast with X = 2 and
+Aethersnatch takes control of it, the new target may therefore be any other nonland permanent with mana value 2.
+
+The engine judges the new target with X = 0. MayCopyHandlerService.handleRedirectRetargetChoice hands the choice to
+PsychicBattleSupport.beginPermanentChoice, which collects the legal targets through collectLegalAlternatives. A spell
+with one target keeps it in targetId, so usesTargetGroups is false and isLegalReplacement decides. For a spell that
+targets a permanent or player, that method ends in the TargetLegalityService.checkSpellTargeting overload that takes no
+X and passes a fixed 0, although the stack entry holds the right value. With only mana value 2 permanents available
+nothing is offered and Repeal keeps its original target. A permanent with mana value 0 would be offered although it is
+illegal, and Repeal would then not resolve. Killing Glare's "creature with power X or less" goes through the same check,
+and so do the other effects that let a player choose new targets this way, such as Commandeer, Redirect and Deflecting
+Swat.
+
+The likely fix is to pass entry.getXValue() from isLegalReplacement into a checkSpellTargeting overload that accepts it,
+and to add the X to the FilterContext used there for the entry's own target filter. The branch of the same method for
+spells that target a spell on the stack also leaves X out, so a restriction such as Spell Blast's should be corrected
+with it. Spells whose targets are a target-group list already pass their X through groupLegality. This is a different
+code path from the entry about copied abilities, which concerns ValidTargetService.computeValidTargetsForAbility.
+
+The failing test is AethersnatchTest, "A new target for a controlled spell with X must be legal for the X it was cast
+with". It was not run during the review; the defect was confirmed by reading the code.
