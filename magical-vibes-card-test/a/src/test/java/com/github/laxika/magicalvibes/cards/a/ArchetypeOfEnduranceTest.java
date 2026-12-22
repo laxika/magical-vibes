@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.h.HorrorOfTheDim;
+import com.github.laxika.magicalvibes.cards.r.RangersGuile;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.x.XathridSlyblade;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -10,9 +13,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchetypeOfEndurance.class, HorrorOfTheDim.class, XathridSlyblade.class})
+@CardUsed({ArchetypeOfEndurance.class, HorrorOfTheDim.class, XathridSlyblade.class, Asceticism.class,
+        Shock.class, TurnToFrog.class, RangersGuile.class})
 class ArchetypeOfEnduranceTest extends BaseCardTest {
 
     @Test
@@ -84,6 +90,50 @@ class ArchetypeOfEnduranceTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.HEXPROOF)).isFalse();
         assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.HEXPROOF)).isTrue();
+    }
+
+    @Test
+    @DisplayName("You can target an opposing creature with printed hexproof")
+    void canTargetOpposingCreatureWithPrintedHexproof() {
+        addCreatureReady(player1, new ArchetypeOfEndurance());
+        addCreatureReady(player2, new XathridSlyblade());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Xathrid Slyblade"));
+
+        harness.assertInGraveyard(player2, "Xathrid Slyblade");
+    }
+
+    @Test
+    @DisplayName("An opposing creature can be targeted despite its controller's Asceticism")
+    void suppressesHexproofGrantedByAsceticism() {
+        addCreatureReady(player1, new ArchetypeOfEndurance());
+        Permanent opposingCreature = addCreatureReady(player2, new HorrorOfTheDim());
+        harness.addToBattlefield(player2, new Asceticism());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, opposingCreature.getId());
+
+        assertThat(opposingCreature.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An opposing creature that loses all abilities still can't gain hexproof")
+    void losingAllAbilitiesDoesNotLiftRestriction() {
+        addCreatureReady(player1, new ArchetypeOfEndurance());
+        Permanent opposingCreature = addCreatureReady(player2, new HorrorOfTheDim());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, opposingCreature.getId());
+
+        harness.setHand(player2, List.of(new RangersGuile()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player2, 0, opposingCreature.getId());
+
+        assertThat(gqs.getEffectivePower(gd, opposingCreature)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.HEXPROOF)).isFalse();
     }
 
     @Test
