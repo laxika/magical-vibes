@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.d.DuskLegionDreadnought;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MagitekArmor;
+import com.github.laxika.magicalvibes.cards.s.SwiftReconfiguration;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,8 +18,38 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalthierAndFran.class, DuskLegionDreadnought.class, GrizzlyBears.class, MagitekArmor.class})
+@CardUsed({BalthierAndFran.class, DuskLegionDreadnought.class, GrizzlyBears.class, MagitekArmor.class,
+        SwiftReconfiguration.class})
 class BalthierAndFranTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Balthier and Fran boosts itself while it is a Vehicle")
+    void boostsItselfWhileItIsAVehicle() {
+        Permanent balthier = addCreatureReady(player1, new BalthierAndFran());
+        harness.setHand(player1, List.of(new SwiftReconfiguration()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castEnchantment(player1, 0, balthier.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, balthier)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, balthier)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, balthier, Keyword.REACH)).isTrue();
+        assertThat(gqs.hasKeyword(gd, balthier, Keyword.VIGILANCE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The crewed Vehicle attacking does not trigger once Balthier and Fran has left the battlefield")
+    void doesNotTriggerAfterLeavingTheBattlefield() {
+        Permanent vehicle = crewVehicle();
+        gd.playerBattlefields.get(player1.getId())
+                .removeIf(permanent -> permanent.getCard() instanceof BalthierAndFran);
+
+        declareAttackers(player1, List.of(indexOf(player1, vehicle)), 1);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Balthier and Fran"));
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.additionalCombatPhasesOnly).isZero();
+    }
 
     @Test
     @DisplayName("Balthier and Fran boosts Vehicles and grants them reach and vigilance")
