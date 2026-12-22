@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BronzeSable;
+import com.github.laxika.magicalvibes.cards.c.ChosenByHeliod;
 import com.github.laxika.magicalvibes.cards.d.DauntlessOnslaught;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.Redirect;
+import com.github.laxika.magicalvibes.cards.r.Reverberate;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnaxAndCymede.class, GrizzlyBears.class, Shock.class, BronzeSable.class, DauntlessOnslaught.class})
+@CardUsed({AnaxAndCymede.class, GrizzlyBears.class, Shock.class, BronzeSable.class, DauntlessOnslaught.class,
+        ChosenByHeliod.class, Reverberate.class, Redirect.class})
 class AnaxAndCymedeTest extends BaseCardTest {
 
     @Test
@@ -161,6 +165,78 @@ class AnaxAndCymedeTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, anax)).isZero();
         assertThat(gqs.hasKeyword(gd, anax, Keyword.TRAMPLE)).isFalse();
         assertThat(PermanentGrants.powerBoostOf(gd, sable)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, sable, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("An Aura spell targeting Anax and Cymede triggers heroic before the Aura resolves")
+    void auraSpellTriggersHeroic() {
+        Permanent anax = harness.addToBattlefieldAndReturn(player1, new AnaxAndCymede());
+        Permanent sable = harness.addToBattlefieldAndReturn(player1, new BronzeSable());
+        harness.setHand(player1, List.of(new ChosenByHeliod()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castEnchantment(player1, 0, anax.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Chosen by Heliod");
+        assertThat(PermanentGrants.powerBoostOf(gd, sable)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, sable)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, sable, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A copy you control of a spell targeting Anax and Cymede does not trigger heroic")
+    void copiedSpellDoesNotTriggerHeroic() {
+        Permanent anax = harness.addToBattlefieldAndReturn(player1, new AnaxAndCymede());
+        Permanent sable = harness.addToBattlefieldAndReturn(player1, new BronzeSable());
+        Shock shock = new Shock();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.setHand(player1, List.of(new Reverberate()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castInstant(player2, 0, anax.getId());
+        harness.passPriority(player2);
+        harness.castAndResolveInstant(player1, 0, shock.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().isCopy()).isTrue();
+        assertThat(gd.stack.getLast().getControllerId()).isEqualTo(player1.getId());
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Anax and Cymede");
+        assertThat(PermanentGrants.powerBoostOf(gd, sable)).isZero();
+        assertThat(gqs.hasKeyword(gd, sable, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Changing your spell's target to Anax and Cymede does not trigger heroic")
+    void changedTargetDoesNotTriggerHeroic() {
+        Permanent anax = harness.addToBattlefieldAndReturn(player1, new AnaxAndCymede());
+        Permanent sable = harness.addToBattlefieldAndReturn(player1, new BronzeSable());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Redirect()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, shock.getId());
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handlePermanentChosen(player2, anax.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(anax.getId());
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Anax and Cymede");
+        assertThat(PermanentGrants.powerBoostOf(gd, sable)).isZero();
         assertThat(gqs.hasKeyword(gd, sable, Keyword.TRAMPLE)).isFalse();
     }
 
