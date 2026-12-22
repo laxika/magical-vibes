@@ -4516,3 +4516,34 @@ must not be carried over, since a Clone of one can't transform. This needs flip 
 double-faced ones.
 
 The failing test is AkkiLavarunnerTest, "A Clone that copied it flips after dealing damage to an opponent".
+
+---
+
+## 174. An amount that depends on the triggering permanent's subtype, such as Akoum Hellkite's damage, reads the printed subtypes of a permanent that has left the battlefield instead of its last known ones
+
+**Found:** 2026-12-22, card review of BFZ 139 (Akoum Hellkite).
+
+Akoum Hellkite's landfall ability deals 1 damage to any target, or 2 damage instead if the land that entered is a
+Mountain. That is judged as the ability resolves. If the land is no longer on the battlefield by then, its last known
+information is used (CR 608.2h). A Canopy Vista that entered under Blood Moon and was exiled in response was a Mountain
+as it last existed, so the ability should deal 2 damage.
+
+The engine deals 1 damage. The card's amount is a FixedIfCondition on TriggeringPermanentHasSubtype, evaluated by
+AmountEvaluationService. Its conditionContext method fills the triggering card with gameQueryService.findCardById for
+the entry's triggering card id, which returns the printed card in its new zone. When the permanent is gone, the
+TriggeringPermanentHasSubtype branch of ConditionEvaluationService checks that card's subtypes, so type-changing effects
+that applied on the battlefield are lost. The opposite error also happens: a land with a printed Mountain type that had
+lost it when it left still counts as a Mountain.
+
+PermanentRemovalService.rememberLastKnownTriggeringPermanent already stores the right card on the stack entry.
+EffectResolutionService uses it, but only when readsTriggeringPermanentSubtype finds the condition in a
+ConditionalEffect, a ConditionalReplacementEffect or a MayEffect around one. That is why Oran-Rief Hydra, which uses
+ConditionalReplacementEffect, is written to handle the same situation. A condition inside a DynamicAmount never gets it.
+Emiel the Blessed uses the same amount with Unicorn and shares the code path.
+
+A likely fix is for AmountEvaluationService.conditionContext to use the stack entry's
+getTriggeringPermanentLastKnownCard as the triggering card when the triggering permanent is no longer on the battlefield
+and that card is set, falling back to the current lookup otherwise.
+
+The failing test is AkoumHellkiteTest, "A nonbasic land that was a Mountain under Blood Moon when it was exiled still
+deals 2 damage".
