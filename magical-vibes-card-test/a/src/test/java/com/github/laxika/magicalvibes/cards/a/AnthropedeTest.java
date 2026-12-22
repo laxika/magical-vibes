@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DazzlingTheaterPropRoom;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.p.PatchworkBeastie;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Anthropede.class, DazzlingTheaterPropRoom.class, Forest.class, PatchworkBeastie.class})
+@CardUsed({Anthropede.class, DazzlingTheaterPropRoom.class, Forest.class, Murder.class, PatchworkBeastie.class})
 class AnthropedeTest extends BaseCardTest {
 
     @Test
@@ -178,6 +179,31 @@ class AnthropedeTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(room);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cardInHand);
+    }
+
+    @Test
+    @DisplayName("Killing Anthropede in response to its enters ability doesn't stop the Room from being destroyed")
+    void destroysRoomAfterAnthropedeDies() {
+        Permanent room = harness.addToBattlefieldAndReturn(player2, new DazzlingTheaterPropRoom());
+        harness.setHand(player1, List.of(new Anthropede(), new Forest()));
+        harness.setHand(player2, List.of(new Murder()));
+        addAnthropedeMana();
+        harness.addMana(player2, ManaColor.BLACK, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Anthropede"));
+        harness.assertInGraveyard(player1, "Anthropede");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Discard a card");
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, room.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Forest");
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(room);
     }
 
     private void addAnthropedeMana() {
