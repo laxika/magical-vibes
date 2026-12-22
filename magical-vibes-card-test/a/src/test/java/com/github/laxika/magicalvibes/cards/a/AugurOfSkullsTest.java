@@ -195,4 +195,38 @@ class AugurOfSkullsTest extends BaseCardTest {
         assertThat(augur.isTapped()).isTrue();
     }
 
+    @Test
+    @DisplayName("Regeneration can be activated while Augur of Skulls is summoning sick")
+    void regenerationWorksWhileSummoningSick() {
+        Permanent augur = harness.addToBattlefieldAndReturn(player1, new AugurOfSkulls());
+        augur.setSummoningSick(true);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.regenerationShieldCount(augur.getId())).isEqualTo(1);
+        assertThat(augur.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An unused regeneration shield expires at end of turn and no longer saves Augur of Skulls")
+    void unusedRegenerationShieldExpires() {
+        Permanent augur = harness.addToBattlefieldAndReturn(player1, new AugurOfSkulls());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.regenerationShieldCount(augur.getId())).isEqualTo(1);
+
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.regenerationShieldCount(augur.getId())).isZero();
+        augur.setMarkedDamage(1);
+        harness.runStateBasedActions();
+
+        harness.assertNotOnBattlefield(player1, "Augur of Skulls");
+        harness.assertInGraveyard(player1, "Augur of Skulls");
+    }
 }
