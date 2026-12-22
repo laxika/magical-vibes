@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.s.SlipOnTheRing;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BaneslayerAspirant.class, SlipOnTheRing.class})
+@CardUsed({BaneslayerAspirant.class, SlipOnTheRing.class, TurnToFrog.class})
 class BaneslayerAspirantTest extends BaseCardTest {
 
     @Test
@@ -91,6 +92,39 @@ class BaneslayerAspirantTest extends BaseCardTest {
             assertThat(gqs.getEffectivePower(gd, aspirant)).isEqualTo(5);
             assertThat(gqs.getEffectiveToughness(gd, aspirant)).isEqualTo(5);
         }
+    }
+
+    @Test
+    @DisplayName("With an emblem, unblocked combat damage from Baneslayer Aspirant is 5 and gains its controller 5 life")
+    void boostedCombatDamageGainsLife() {
+        addCreatureReady(player1, new BaneslayerAspirant());
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+
+        harness.assertLife(player1, 25);
+        harness.assertLife(player2, 15);
+    }
+
+    @Test
+    @DisplayName("Losing all abilities removes the whole bonus even while its controller has an emblem")
+    @CardUsed({BaneslayerAspirant.class, TurnToFrog.class})
+    void losingAllAbilitiesRemovesBonus() {
+        Permanent aspirant = addCreatureReady(player1, new BaneslayerAspirant());
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, aspirant.getId());
+
+        assertThat(gqs.getEffectivePower(gd, aspirant)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, aspirant)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, aspirant, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, aspirant, Keyword.FIRST_STRIKE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, aspirant, Keyword.LIFELINK)).isFalse();
     }
 
     @Test
