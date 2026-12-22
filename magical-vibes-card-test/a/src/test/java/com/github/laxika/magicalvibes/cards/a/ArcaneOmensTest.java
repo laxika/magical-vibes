@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -19,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArcaneOmens.class, GrizzlyBears.class, SerraAngel.class, LightningBolt.class, GiantGrowth.class, WiltLeafLiege.class})
+@CardUsed({ArcaneOmens.class, GrizzlyBears.class, SerraAngel.class, LightningBolt.class, GiantGrowth.class, WiltLeafLiege.class,
+        Twincast.class})
 class ArcaneOmensTest extends BaseCardTest {
 
     @Test
@@ -85,6 +87,38 @@ class ArcaneOmensTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
+
+    @Test
+    @DisplayName("A copy of the spell discards nothing, while the original still counts the colors spent on it")
+    void copyCountsNoColorsAndOriginalKeepsItsCount() {
+        ArcaneOmens omens = new ArcaneOmens();
+        harness.setHand(player1, List.of(omens));
+        harness.setHand(player2, List.of(new Twincast(), new GrizzlyBears(), new SerraAngel(), new LightningBolt()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castSorcery(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, omens.getId());
+        harness.handleMayAbilityChosen(player2, false);
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        harness.assertInHand(player2, "Lightning Bolt");
+    }
+
     @Test
     @DisplayName("Colorless mana does not add a color to converge")
     void colorlessManaDoesNotIncreaseDiscardCount() {
