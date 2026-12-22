@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlabasterMage.class, RuneclawBear.class})
+@CardUsed({AlabasterMage.class, RuneclawBear.class, RayOfCommand.class})
 class AlabasterMageTest extends BaseCardTest {
 
     @Test
@@ -118,6 +119,26 @@ class AlabasterMageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @CardUsed({AlabasterMage.class, RuneclawBear.class, RayOfCommand.class})
+    @DisplayName("Ability does nothing if an opponent gains control of the target in response")
+    void doesNotResolveWhenTargetChangesControl() {
+        addCreatureReady(player1, new AlabasterMage());
+        Permanent bear = addCreatureReady(player1, new RuneclawBear());
+        harness.setHand(player2, List.of(new RayOfCommand()));
+        addAbilityMana();
+        harness.activateAbility(player1, 0, null, bear.getId());
+
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.castInstant(player2, 0, bear.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bear);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.hasKeyword(gd, bear, Keyword.LIFELINK)).isFalse();
     }
 
     private void addAbilityMana() {
