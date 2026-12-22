@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
+import com.github.laxika.magicalvibes.cards.f.FamishedForagers;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FestivalCrasher;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbandonThePost.class, Forest.class, FestivalCrasher.class})
+@CardUsed({AbandonThePost.class, FamishedForagers.class, Forest.class, FestivalCrasher.class})
 class AbandonThePostTest extends BaseCardTest {
 
     private void addNormalMana() {
@@ -206,5 +208,73 @@ class AbandonThePostTest extends BaseCardTest {
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isTrue();
         assertThat(gd.hasFloatingEffectOnPermanent(other.getId(), CantBlockEffect.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Both targeted creatures are rejected as blockers while an untargeted creature blocks")
+    void targetedCreaturesCannotBeDeclaredAsBlockers() {
+        Permanent first = addCreatureReady(player2, new FestivalCrasher());
+        Permanent second = addCreatureReady(player2, new FestivalCrasher());
+        addCreatureReady(player2, new FestivalCrasher());
+        harness.setHand(player1, List.of(new AbandonThePost()));
+        addNormalMana();
+        harness.castAndResolveSorcery(player1, 0, List.of(first.getId(), second.getId()));
+        addCreatureReady(player1, new FestivalCrasher());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(1, 0))))
+                .isInstanceOf(IllegalStateException.class);
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(2, 0)));
+        resolveCombat();
+
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Can target creatures controlled by different players, including the caster")
+    void canTargetCreaturesOfBothPlayers() {
+        harness.setHand(player1, List.of(new AbandonThePost()));
+        addNormalMana();
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new FamishedForagers());
+        Permanent opposing = harness.addToBattlefieldAndReturn(player2, new FestivalCrasher());
+
+        harness.castAndResolveSorcery(player1, 0, List.of(own.getId(), opposing.getId()));
+
+        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), CantBlockEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(opposing.getId(), CantBlockEffect.class)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Flashback affects two target creatures")
+    void flashbackAffectsTwoTargets() {
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new FestivalCrasher());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new FestivalCrasher());
+        harness.setGraveyard(player1, List.of(new AbandonThePost()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castFlashback(player1, 0, List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.hasFloatingEffectOnPermanent(first.getId(), CantBlockEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(second.getId(), CantBlockEffect.class)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Flashback can't be cast during an opponent's turn")
+    void flashbackKeepsSorceryTiming() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new FestivalCrasher());
+        harness.setGraveyard(player1, List.of(new AbandonThePost()));
+        harness.forceActivePlayer(player2);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0, List.of(creature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInGraveyard(player1, "Abandon the Post");
+        assertThat(gd.stack).isEmpty();
     }
 }
