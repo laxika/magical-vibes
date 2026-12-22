@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SolRing;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AragornTheUniter.class, ArwenMortalQueen.class, Divination.class, GiantGrowth.class, GrizzlyBears.class,
-        SavannahLions.class, Shock.class})
+        SavannahLions.class, Shock.class, SolRing.class, Unsummon.class})
 class AragornTheUniterTest extends BaseCardTest {
 
     @Test
@@ -194,6 +196,68 @@ class AragornTheUniterTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, aragorn)).isEqualTo(9);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Human Soldier");
+    }
+
+    @Test
+    @DisplayName("A colorless spell triggers none of the abilities")
+    void colorlessSpellTriggersNothing() {
+        addReadyAragorn();
+
+        harness.castFromHand(player1, new SolRing(), "{1}");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Sol Ring");
+        harness.assertNotOnBattlefield(player1, "Human Soldier");
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A four-color spell triggers each ability of the Aragorn on the battlefield once, with separate targets")
+    void fourColorSpellTriggersEveryAbilityOnce() {
+        addReadyAragorn();
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new SavannahLions(), new Shock()));
+
+        harness.castFromHand(player1, new AragornTheUniter(), "{R}{G}{W}{U}");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).hasSize(5);
+        resolveAllTriggers();
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.cards()).hasSize(2);
+        harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 17);
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(6);
+        assertThat(countPermanents(player1, "Human Soldier")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The red trigger still deals damage if Aragorn leaves the battlefield before it resolves")
+    void redTriggerDealsDamageAfterAragornLeaves() {
+        addReadyAragorn();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, harness.getPermanentId(player1, "Aragorn, the Uniter"));
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Aragorn, the Uniter");
+        harness.assertLife(player2, 20);
+        harness.passBothPriorities();
+        harness.assertLife(player2, 17);
     }
 
     private void addReadyAragorn() {
