@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BrilliantHalo;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
+import com.github.laxika.magicalvibes.cards.c.Claustrophobia;
 import com.github.laxika.magicalvibes.cards.l.LingeringMirage;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
@@ -23,7 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AcademyResearchers.class, ArgothianSwine.class, BrilliantHalo.class,
-        LingeringMirage.class, Pacifism.class, Boomerang.class, RayOfCommand.class})
+        LingeringMirage.class, Pacifism.class, Boomerang.class, RayOfCommand.class,
+        Claustrophobia.class})
 class AcademyResearchersTest extends BaseCardTest {
 
     // ===== Casting and resolving =====
@@ -305,6 +307,22 @@ class AcademyResearchersTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInHand(player1, "Brilliant Halo");
         harness.assertNotOnBattlefield(player1, "Brilliant Halo");
+    }
+
+    @Test
+    @DisplayName("An Aura put onto the battlefield triggers its own enters ability (CR 603.6a)")
+    void attachedAuraTriggersItsOwnEntersAbility() {
+        setupAndCast();
+        harness.setHand(player1, List.of(new Claustrophobia()));
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        Permanent researchers = findPermanent(player1, "Academy Researchers");
+        assertThat(findPermanent(player1, "Claustrophobia").getAttachedTo()).isEqualTo(researchers.getId());
+        resolveAllTriggers();
+
+        assertThat(researchers.isTapped()).isTrue();
     }
 
     private void setupAndCast() {
