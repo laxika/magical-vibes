@@ -15688,3 +15688,62 @@ same root as the entries about Aerial Modification's creature type (layer 4) and
 The failing tests are AwakenedAwarenessTest, "Overwrites an earlier effect that set the enchanted creature's base power
 and toughness" and "Overwrites power and toughness set by the enchanted creature's characteristic-defining ability".
 They were not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 577. A "next time that source would deal damage" shield prevents only the first recipient's share of noncombat damage one effect deals to several recipients at once
+
+**Found:** 2026-12-23, card review of MRD 6 (Awe Strike).
+
+Awe Strike (MRD 6) says "The next time target creature would deal damage this turn, prevent that damage. You gain life
+equal to the damage prevented this way." CR 615.8 says such an effect prevents the next instance of damage from that
+source, regardless of how much damage that is. When the targeted creature is Thrashing Wumpus and its ability deals 1
+damage to each creature and each player, that is one instance, so all of it must be prevented and the caster gains life
+equal to the total.
+
+The engine prevents only the first recipient's damage. DealDamageEffectHandler.damageEachPermanent deals the damage
+recipient by recipient, through DamageSupport.damageFilteredCreatures and then DamageSupport.dealDamageToPlayer. For the
+first recipient, DamagePreventionService.applyChosenSourceNextDamageToAnyTargetShield ends the
+SourceNextDamageToAnyTargetShield, and nothing puts it back for the others. DamageSupport.restoreNextDamageShields does
+exactly that, but it is called only from dealSimultaneousDamage, which handles damage held for an event made of several
+effects (StackEntry.isInSimultaneousDamageEvent). A single effect with several recipients is never held. Combat damage
+is right, because CombatDamageService.restoreCombatShields restores the shield for every event of the step. Other cards
+that create this shield without naming a recipient, such as Dazzling Reflection, Impulsive Maneuvers and Desperate
+Gambit (whose doubling is also applied to one recipient only), take the same path.
+
+The likely fix is to restore the next-damage shields that were in force when the effect began before each recipient of a
+single multi-recipient damage effect, and to end them after the last one, as dealSimultaneousDamage does. Holding the
+damage of such effects as one simultaneous event would also work. The other loops of DealDamageEffectHandler over
+several recipients (damageEachTarget, damagePlayers, damageTargets and the dealer variants) need the same treatment.
+
+The failing test is AweStrikeTest, "Prevents all the damage the target creature deals to several creatures and players
+at once". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 578. Awe Strike gains life separately for each recipient of the prevented damage instead of once for the total
+
+**Found:** 2026-12-23, card review of MRD 6 (Awe Strike).
+
+Awe Strike (MRD 6) says "The next time target creature would deal damage this turn, prevent that damage. You gain life
+equal to the damage prevented this way." All combat damage is dealt simultaneously (CR 510.2), and the additional effect
+of a prevention effect takes place immediately after the prevention and may refer to the amount of damage that was
+prevented (CR 615.5). If the targeted creature is blocked by two creatures and assigns 2 damage to each, the spell
+prevents 4 damage and its controller gains 4 life once. An ability that triggers whenever that player gains life must
+trigger once, with the value 4.
+
+The engine gains 2 life twice. CombatDamageService.processCollectedCombatDamage makes one DamageEvent for each
+recipient, and restoreCombatShields puts the used SourceNextDamageToAnyTargetShield back before each of them. Each time,
+DamagePreventionService.applyChosenSourceNextDamageToAnyTargetShield calls LifeSupport.applyGainLife with only that
+recipient's prevented amount. The life total is right, but there are two life-gain events, so Ageless Entity triggers
+twice and a life-gain replacement effect is applied twice. A trampling attacker whose damage is split between a blocker
+and the player has the same problem, and so does noncombat damage held as a simultaneous event, where
+DamageSupport.restoreNextDamageShields restores the shield in the same way.
+
+The likely fix is to add up the prevented damage per shield while the damage event is being dealt and to gain the total
+in one applyGainLife call when the combat damage step's events, or the simultaneous noncombat event, are finished.
+DamageSupport already totals lifelink this way with pendingLifelinkGains. The fix should also cover a single noncombat
+effect that damages several recipients, once the shield applies to all of them.
+
+The failing test is AweStrikeTest, "Combat damage prevented to two blockers is gained as one life-gain event". It was
+not run during the review; the defect was confirmed by reading the code.
