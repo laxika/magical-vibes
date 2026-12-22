@@ -20,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BaSingSe.class, Forest.class, DayOfBlackSun.class, ZukosExile.class, OneWithTheStars.class})
+@CardUsed({BaSingSe.class, Boomerang.class, Forest.class, DayOfBlackSun.class, ZukosExile.class, OneWithTheStars.class})
 class BaSingSeTest extends BaseCardTest {
 
     @Test
@@ -52,7 +52,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Sorcery-speed ability earthbends a land twice")
+    @DisplayName("Earthbend 2 makes the target land a 0/0 creature with haste and two +1/+1 counters")
     void earthbendsTargetLand() {
         Permanent source = addBaSingSeReady(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -75,6 +75,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters tapped when only an opponent controls a basic land")
     void opponentsBasicLandDoesNotAllowUntappedEntry() {
         harness.addToBattlefield(player2, new Forest());
         playBaSingSe();
@@ -83,6 +84,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters tapped when you control only a nonbasic land")
     void ownNonbasicLandDoesNotAllowUntappedEntry() {
         addBaSingSeReady(player1);
         playBaSingSe();
@@ -91,6 +93,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters tapped when your only basic permanent is no longer a land")
     void basicPermanentThatIsNoLongerALandDoesNotAllowUntappedEntry() {
         addBaSingSeReady(player1);
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -108,6 +111,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot earthbend a land an opponent controls")
     void cannotEarthbendOpponentsLand() {
         addBaSingSeReady(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
@@ -118,6 +122,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate earthbend outside a main phase")
     void cannotEarthbendOutsideMainPhase() {
         Permanent source = addBaSingSeReady(player1);
         prepareEarthbend();
@@ -128,6 +133,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate earthbend while an ability is on the stack")
     void cannotEarthbendWithAnAbilityOnTheStack() {
         Permanent source = addBaSingSeReady(player1);
         prepareEarthbend();
@@ -140,6 +146,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can earthbend itself and keeps its mana ability")
     void canEarthbendItselfAndRetainsManaAbility() {
         Permanent source = addBaSingSeReady(player1);
         earthbend(source);
@@ -155,6 +162,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Earthbending the same land again adds two more counters")
     void repeatedEarthbendAddsCounters() {
         Permanent source = addBaSingSeReady(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -168,6 +176,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that dies returns tapped as a new noncreature land")
     void earthbendedLandReturnsTappedAfterDyingAsANewNoncreatureLand() {
         addBaSingSeReady(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -180,6 +189,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that is exiled returns tapped")
     void earthbendedLandReturnsTappedAfterExile() {
         addBaSingSeReady(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -194,6 +204,7 @@ class BaSingSeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that lost its abilities still returns when it dies")
     void losingAbilitiesDoesNotRemoveEarthbendsDelayedReturn() {
         addBaSingSeReady(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -205,6 +216,60 @@ class BaSingSeTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertReturnedForest(target);
+    }
+
+    @Test
+    @DisplayName("Ba Sing Se that earthbended itself returns tapped even when you control a basic land")
+    void earthbendedBaSingSeReturnsTappedDespiteBasicLand() {
+        Permanent source = addBaSingSeReady(player1);
+        harness.addToBattlefield(player1, new Forest());
+        earthbend(source);
+        source.untap();
+        source.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        Permanent returned = findPermanent(player1, "Ba Sing Se");
+        assertThat(returned.getId()).isNotEqualTo(source.getId());
+        assertThat(returned.isTapped()).isTrue();
+        assertThat(gqs.isCreature(gd, returned)).isFalse();
+        harness.assertNotInGraveyard(player1, "Ba Sing Se");
+    }
+
+    @Test
+    @DisplayName("An earthbended land returned to its owner's hand stays there")
+    void earthbendedLandReturnedToHandStaysInHand() {
+        addBaSingSeReady(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
+        earthbend(target);
+        castBoomerang(target);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Forest");
+        harness.assertNotOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Earthbend does nothing when its target leaves the battlefield in response")
+    void earthbendDoesNothingWhenTargetLeavesInResponse() {
+        Permanent source = addBaSingSeReady(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
+        prepareEarthbend();
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        castBoomerang(target);
+        resolveAllTriggers();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(source.isTapped()).isTrue();
+        assertThat(gqs.isCreature(gd, source)).isFalse();
+        harness.assertInHand(player1, "Forest");
+        harness.assertNotOnBattlefield(player1, "Forest");
+    }
+
+    private void castBoomerang(Permanent target) {
+        harness.setHand(player1, List.of(new Boomerang()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, target.getId());
     }
 
     private void assertReturnedForest(Permanent oldLand) {
