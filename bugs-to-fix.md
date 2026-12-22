@@ -10827,3 +10827,31 @@ calls that factory, so it could be removed or replaced by one that marks the pay
 
 The failing test is ArchangelOfWrathTest, "Paying only the red kicker makes it a kicked spell that Ertai's Trickery
 counters".
+
+---
+
+## 403. Archdruid's Charm puts a found land card into hand when it can't enter the battlefield
+
+**Found:** 2026-12-22, card review of MKM 151 (Archdruid's Charm).
+
+Archdruid's Charm (MKM 151) says "Search your library for a creature or land card and reveal it. Put it onto the
+battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle." "Otherwise" refers to the card
+not being a land card, not to the card failing to enter the battlefield. Worms of the Earth (DRK 56) says lands can't
+enter the battlefield. A "can't" effect takes precedence over one that directs something to happen (CR 101.2), and the
+impossible part of an instruction is ignored (CR 101.3). A found land therefore stays in the library, which is then
+shuffled. The same applies to Dryad Arbor, a land creature card, under Grafdigger's Cage. No official ruling covers this
+exact interaction.
+
+By reading the code, the engine puts the land into its controller's hand. BattlefieldEntryBatchSupport.continueChoices
+correctly skips a card that GameQueryService.isCardBlockedFromEnteringFromZone reports as blocked, so the land stays in
+the library after the PutCardsOntoBattlefieldEffect step. The next step in the ArchdruidsCharm constructor is
+PutCardsIntoHandEffect with Subjects.foundThisWay(), which has no restriction on the card.
+SubjectResolutionService.cardsThisWay resolves it to every found card still in the library, which includes the blocked
+land, and PutCardsIntoHandEffectHandler.resolve moves it to the hand.
+
+The likely fix is in the card. The hand step should name only found cards that aren't lands, with
+Subjects.cardsThisWay(StepKind.SEARCH, new CardNotPredicate(new CardTypePredicate(CardType.LAND))). The final
+ShuffleLibraryEffect then shuffles the blocked land into the library.
+
+The failing test is ArchdruidsCharmTest, "With Worms of the Earth on the battlefield, a found land stays in the library
+instead of going to hand". It was not run during the review; the defect was confirmed by reading the code.
