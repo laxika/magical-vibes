@@ -10690,3 +10690,27 @@ choice is answered, so the colors would have to be carried on the clone operatio
 
 The failing test is in ArcboundWandererTest: "Sculpting Steel copying it enters with a counter for each color of mana
 spent on Sculpting Steel". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 398. Arcee, Acrobatic Coupe gets a counter for each time a spell targets the same creature instead of one for that creature
+
+**Found:** 2026-12-22, card review of BOT 7 (Arcee, Sharpshooter // Arcee, Acrobatic Coupe).
+
+Arcee, Acrobatic Coupe (the back face of BOT 7) says "Whenever you cast a spell that targets one or more creatures or
+Vehicles you control, put that many +1/+1 counters on Arcee. Convert Arcee." "That many" is the number of creatures or
+Vehicles you control that the spell targets, not the number of times it targets them. A spell that uses the word
+"target" in multiple places can choose the same object once for each instance (CR 115.3), and Seeds of Strength (RAV
+227) does so three times. If it targets one Hill Giant twice and another Hill Giant once, it targets two creatures, so
+Arcee must get two counters.
+
+The engine puts three counters on Arcee. AmountEvaluationService.triggeringSpellTargetCount copies the spell's declared
+target ids into a list and adds one for each entry that matches the filter. An id that is listed twice is therefore
+counted twice.
+
+The likely fix is to collect the target ids in a LinkedHashSet for the filtered count, so each permanent is counted
+once. The unfiltered count, which Voracious Bibliophile uses for the number of targets, is a separate branch and wasn't
+judged in this review. Arcee is the only card that uses the filtered count today.
+
+The failing test is ArceeSharpshooterTest, "A creature targeted several times by one spell counts only once". It was not
+run during the review; the defect was confirmed by reading the code.
