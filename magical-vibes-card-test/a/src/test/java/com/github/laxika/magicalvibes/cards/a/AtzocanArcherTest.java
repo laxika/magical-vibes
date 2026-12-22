@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.h.HeadwaterSentries;
 import com.github.laxika.magicalvibes.cards.r.RaptorCompanion;
+import com.github.laxika.magicalvibes.cards.r.RipjawRaptor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -19,12 +20,14 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AtzocanArcher.class, HeadwaterSentries.class, AncientBrontodon.class, RaptorCompanion.class})
+@CardUsed({AtzocanArcher.class, HeadwaterSentries.class, AncientBrontodon.class, RaptorCompanion.class,
+        RipjawRaptor.class})
 class AtzocanArcherTest extends BaseCardTest {
 
     @Nested
     @DisplayName("ETB fight accepted")
-    @CardUsed({AtzocanArcher.class, HeadwaterSentries.class, AncientBrontodon.class, RaptorCompanion.class})
+    @CardUsed({AtzocanArcher.class, HeadwaterSentries.class, AncientBrontodon.class, RaptorCompanion.class,
+        RipjawRaptor.class})
     class FightAccepted {
 
         @Test
@@ -78,6 +81,23 @@ class AtzocanArcherTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Fighting your own enrage creature triggers its ability even though Archer dies")
+        void fightTriggersEnrageOfOwnCreature() {
+            Permanent raptor = harness.addToBattlefieldAndReturn(player1, new RipjawRaptor());
+            castArcherAndAcceptMay(raptor.getId());
+
+            harness.assertInGraveyard(player1, "Atzocan Archer");
+            assertThat(raptor.getMarkedDamage()).isEqualTo(1);
+            assertThat(gd.stack).hasSize(1);
+            int handSizeBefore = gd.playerHands.get(player1.getId()).size();
+
+            harness.passBothPriorities();
+
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
+        }
+
+        @Test
+        @DisplayName("Archer kills a one-toughness creature and still takes its damage")
         void killsOneToughnessCreatureAndStillTakesItsDamage() {
             Permanent target = harness.addToBattlefieldAndReturn(player2, new RaptorCompanion());
             castArcherAndAcceptMay(target.getId());
@@ -111,6 +131,7 @@ class AtzocanArcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Archer can't be the target of its own ability")
     void cannotTargetItself() {
         Permanent target = addCreature(player2);
         castArcherAndResolveSpell();
@@ -124,6 +145,7 @@ class AtzocanArcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability does nothing when there is no other creature to target")
     void noFightWhenThereIsNoOtherCreature() {
         castArcherAndResolveSpell();
 
@@ -134,6 +156,7 @@ class AtzocanArcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No damage is dealt when Archer leaves the battlefield before the ability resolves")
     void noDamageWhenSourceLeavesBeforeResolution() {
         Permanent target = addCreature(player2);
         castArcherAndResolveSpell();
@@ -150,6 +173,7 @@ class AtzocanArcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No damage is dealt when the target leaves the battlefield before the ability resolves")
     void noDamageWhenTargetLeavesBeforeResolution() {
         Permanent target = addCreature(player2);
         castArcherAndResolveSpell();
