@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.s.SilverKnight;
 import com.github.laxika.magicalvibes.cards.s.Stabilizer;
+import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
-@CardUsed({AstralSteel.class, SilverKnight.class, Stabilizer.class})
+@CardUsed({AstralSteel.class, SilverKnight.class, Stabilizer.class, Stifle.class})
 class AstralSteelTest extends BaseCardTest {
 
     @Test
@@ -143,6 +144,52 @@ class AstralSteelTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, newTarget)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, newTarget)).isEqualTo(4);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each storm copy may choose a different new target")
+    void eachCopyMayChooseADifferentTarget() {
+        Permanent originalTarget = harness.addToBattlefieldAndReturn(player1, new SilverKnight());
+        Permanent firstNewTarget = harness.addToBattlefieldAndReturn(player1, new SilverKnight());
+        Permanent secondNewTarget = harness.addToBattlefieldAndReturn(player2, new SilverKnight());
+        castEarlierThisTurn(gd, player1.getId(), new SilverKnight());
+        castEarlierThisTurn(gd, player2.getId(), new SilverKnight());
+
+        castAstralSteel(originalTarget);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, firstNewTarget.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, secondNewTarget.getId());
+        resolveAllTriggers();
+
+        assertThat(List.of(originalTarget, firstNewTarget, secondNewTarget)).allSatisfy(knight -> {
+            assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(3);
+            assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(4);
+        });
+        // The copies aren't cast, so only the two earlier spells and Astral Steel count.
+        assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AstralSteel.class, SilverKnight.class, Stifle.class})
+    @DisplayName("Countering the storm ability stops the copies but not the original spell")
+    void counteringStormAbilityStopsOnlyTheCopies() {
+        Permanent knight = harness.addToBattlefieldAndReturn(player1, new SilverKnight());
+        castEarlierThisTurn(gd, player1.getId(), new SilverKnight());
+        harness.setHand(player2, List.of(new Stifle()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        castAstralSteel(knight);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, gd.stack.getLast().getTargetableId());
+
+        assertThat(gd.stagedCopies).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(4);
     }
 
     private void castAstralSteel(Permanent target) {
