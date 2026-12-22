@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DonatelloMutantMechanic;
 import com.github.laxika.magicalvibes.cards.d.DonatelloTurtleTechie;
+import com.github.laxika.magicalvibes.cards.e.ErdwalIlluminator;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
 import com.github.laxika.magicalvibes.cards.n.NinjaOfTheDeepHours;
@@ -21,7 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         DonatelloTurtleTechie.class,
         NinjaOfTheDeepHours.class,
         GrizzlyBears.class,
-        MaskwoodNexus.class
+        MaskwoodNexus.class,
+        FirdochCore.class,
+        ErdwalIlluminator.class
 })
 class AprilONeilLiveOnTheSceneTest extends BaseCardTest {
 
@@ -52,6 +56,31 @@ class AprilONeilLiveOnTheSceneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Investigates when a noncreature Mutant, Ninja, or Turtle enters under your control")
+    void investigatesForNoncreaturePermanentWithMatchingType() {
+        harness.addToBattlefield(player1, new AprilONeilLiveOnTheScene());
+
+        harness.castFromHand(player1, new FirdochCore(), "{3}");
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Firdoch Core"))).isFalse();
+        assertThat(findPermanents(player1, "Clue")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Creating the Clue counts as investigating for abilities that trigger on it")
+    void triggersInvestigateAbilities() {
+        harness.addToBattlefield(player1, new AprilONeilLiveOnTheScene());
+        harness.addToBattlefield(player1, new ErdwalIlluminator());
+
+        harness.enterBattlefieldAndReturn(player1, new NinjaOfTheDeepHours());
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Clue")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Investigates for its own entry when it is every creature type")
     void investigatesForItsOwnEntryWithEveryCreatureType() {
         harness.addToBattlefield(player1, new MaskwoodNexus());
 
@@ -62,6 +91,7 @@ class AprilONeilLiveOnTheSceneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Investigates only once for a creature token that is a Mutant, a Ninja and a Turtle")
     void investigatesOnceForAChangelingToken() {
         harness.addToBattlefield(player1, new AprilONeilLiveOnTheScene());
         harness.addToBattlefield(player1, new MaskwoodNexus());
@@ -75,6 +105,7 @@ class AprilONeilLiveOnTheSceneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Clue can be sacrificed for {2} to draw a card")
     void investigatedClueCanBeSacrificedToDrawACard() {
         harness.addToBattlefield(player1, new AprilONeilLiveOnTheScene());
         harness.enterBattlefieldAndReturn(player1, new NinjaOfTheDeepHours());
