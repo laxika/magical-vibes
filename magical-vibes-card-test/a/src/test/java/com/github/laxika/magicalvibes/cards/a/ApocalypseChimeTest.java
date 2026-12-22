@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CemeteryGate;
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MesaFalcon;
 import com.github.laxika.magicalvibes.cards.s.SpectralBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,10 +19,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ApocalypseChime.class, AetherStorm.class, AnHavvaTownship.class, CemeteryGate.class, Forest.class,
+@CardUsed({ApocalypseChime.class, AetherStorm.class, AnHavvaTownship.class, CemeteryGate.class, Clone.class, Forest.class,
         GrizzlyBears.class, MesaFalcon.class, SpectralBears.class})
 class ApocalypseChimeTest extends BaseCardTest {
 
@@ -192,6 +196,41 @@ class ApocalypseChimeTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Spectral Bears");
         harness.assertNotInGraveyard(player2, "Spectral Bears");
         harness.assertInGraveyard(player2, "Mesa Falcon");
+    }
+
+    @Test
+    @DisplayName("A face-down Homelands creature has no name and survives")
+    void faceDownPermanentSurvives() {
+        chimeReady();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new SpectralBears());
+        bears.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        harness.addToBattlefield(player2, new MesaFalcon());
+
+        ringChime();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(bears);
+        harness.assertInGraveyard(player2, "Mesa Falcon");
+    }
+
+    @Test
+    @DisplayName("A Clone that copied a Homelands creature has its name and is destroyed")
+    void destroysCopyOfHomelandsCreature() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new SpectralBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.assertOnBattlefield(player1, "Spectral Bears");
+        chimeReady();
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Clone");
+        harness.assertInGraveyard(player2, "Spectral Bears");
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 
     @Test
