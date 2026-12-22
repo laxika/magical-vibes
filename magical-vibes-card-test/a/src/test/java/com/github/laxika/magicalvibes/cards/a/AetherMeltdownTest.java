@@ -127,6 +127,27 @@ class AetherMeltdownTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stays attached to a crewed Vehicle that stops being a creature at end of turn")
+    void staysOnVehicleAfterCrewEnds() {
+        Permanent schooner = harness.addToBattlefieldAndReturn(player2, new SleekSchooner());
+        addCreatureReady(player2, new GrizzlyBears());
+        harness.ensurePriority(player2);
+        harness.activateAbility(player2, 0, null, null);
+        resolveAllTriggers();
+        harness.ensurePriority(player1);
+        castAetherMeltdown(schooner);
+        assertThat(gqs.getEffectivePower(gd, schooner)).isZero();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, schooner)).isFalse();
+        assertThat(findPermanent(player1, "Aether Meltdown").getAttachedTo()).isEqualTo(schooner.getId());
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("A target that leaves before resolution prevents entry and energy gain")
     void missingTargetPreventsEnergyGain() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
