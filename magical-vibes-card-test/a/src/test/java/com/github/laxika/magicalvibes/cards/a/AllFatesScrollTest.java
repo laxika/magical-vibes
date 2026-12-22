@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.y.YedoraGraveGardener;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -52,6 +55,37 @@ class AllFatesScrollTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({YedoraGraveGardener.class, GrizzlyBears.class})
+    @DisplayName("A face-down Forest has no name, so it isn't counted as a differently named land")
+    void doesNotCountFaceDownLandWithoutName() {
+        Permanent scroll = harness.addToBattlefieldAndReturn(player1, new AllFatesScroll());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new YedoraGraveGardener());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> gqs.isLand(gd, permanent))
+                .hasSize(2)
+                .filteredOn(Permanent::isFaceDown)
+                .hasSize(1);
+
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Island(), new Mountain()));
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.activateAbilityOfPermanent(player1, scroll, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Draws nothing when you control no lands, even if an opponent does")
     void drawsNothingWithoutControlledLands() {
         harness.addToBattlefield(player1, new AllFatesScroll());
         harness.addToBattlefield(player1, new AllFatesScroll());
@@ -74,6 +108,7 @@ class AllFatesScrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts land names as the ability resolves and ignores nonland permanents")
     void countsLandNamesAtResolutionAndIgnoresNonlands() {
         harness.addToBattlefield(player1, new AllFatesScroll());
         harness.addToBattlefield(player1, new AllFatesScroll());
@@ -92,6 +127,7 @@ class AllFatesScrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The draw ability can't be activated with only six mana")
     void cannotActivateDrawAbilityWithInsufficientMana() {
         harness.addToBattlefield(player1, new AllFatesScroll());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
@@ -105,6 +141,7 @@ class AllFatesScrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The draw ability can't be activated once it has been tapped for mana")
     void cannotActivateDrawAbilityAfterTappingForMana() {
         harness.addToBattlefield(player1, new AllFatesScroll());
         harness.addMana(player1, ManaColor.COLORLESS, 7);
