@@ -31,6 +31,22 @@ class AngelOfTheGodPharaohTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cycling can be activated during the opponent's turn")
+    void cyclingDuringOpponentsTurn() {
+        harness.forceActivePlayer(player2);
+        harness.setHand(player1, List.of(new AngelOfTheGodPharaoh()));
+        harness.setLibrary(player1, List.of(new BitterbowSharpshooters()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Angel of the God-Pharaoh");
+        harness.assertInHand(player1, "Bitterbow Sharpshooters");
+    }
+
+    @Test
+    @DisplayName("Cycling discards the card as a cost and draws only when the ability resolves")
     void cyclingDiscardsImmediatelyAndDrawsOnlyOnResolution() {
         AngelOfTheGodPharaoh source = new AngelOfTheGodPharaoh();
         AngelOfTheGodPharaoh drawn = new AngelOfTheGodPharaoh();
@@ -53,6 +69,7 @@ class AngelOfTheGodPharaohTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cycling can't be activated with only one mana, and the card stays in hand")
     void cyclingCannotBePaidWithOnlyOneMana() {
         AngelOfTheGodPharaoh source = new AngelOfTheGodPharaoh();
         harness.setHand(player1, List.of(source));
