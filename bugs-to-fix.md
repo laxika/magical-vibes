@@ -5796,3 +5796,62 @@ already in progress.
 
 The failing test is in AlliedAssaultTest: "Pinkie Pie that lost its abilities no longer puts every creature in your
 party".
+
+---
+
+## 221. Infect and wither combat damage to a creature doesn't trigger abilities that watch for counters being put on it, such as All Will Be One's
+
+**Found:** 2026-12-22, card review of ONE 118 (All Will Be One).
+
+Damage dealt to a creature by a source with wither or infect causes that source's controller to put that many -1/-1
+counters on that creature (CR 120.3d, 702.80a, 702.90c). An ability whose trigger event is such a placement must trigger
+(CR 603.2). All Will Be One says "Whenever you put one or more counters on a permanent or player, this enchantment deals
+that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls", and its
+official ruling lists combat damage from a source with toxic, infect, or wither as one of the ways it triggers. If its
+controller's Blight Mamba deals 1 combat damage to a blocking Grizzly Bears, it must trigger for 1 damage.
+
+The engine puts the counter but nothing triggers. CombatDamageService.recordCounterCombatDamage writes the -1/-1
+counters directly with Permanent.setCounterCount and then emits only damage events. No CounterChangeEvent is raised, so
+neither the general placement event (Kind.PLACED, which CounterTriggers.placed reads for All Will Be One and Generous
+Patron) nor the -1/-1 counter event is seen. The second counter-damage branch in the same class, which handles a single
+damage portion dealt to a permanent and also writes MINUS_ONE_MINUS_ONE directly, has the same omission. Noncombat
+damage is right, because DamageSupport.placeDamageMinusOneCounters announces the placement.
+DamagePreventionService.putMinusOneCountersForDamage, which replaces damage with -1/-1 counters, also writes the
+counters without any announcement and should be fixed at the same time.
+
+The likely fix is to announce the counters through PermanentCounterSupport.announceCountersPut, with the damage source's
+controller as the placing player. Combat damage is simultaneous, so the counters several sources put on one creature in
+the same damage step should be announced together, once per creature and placing player, after all the damage has been
+recorded.
+
+The failing test is in AllWillBeOneTest: "Triggers when your creature with infect puts -1/-1 counters on a creature with
+combat damage".
+
+---
+
+## 222. Lore counters put on a Saga as it enters or as the precombat main phase begins don't trigger "whenever you put one or more counters on a permanent" abilities
+
+**Found:** 2026-12-22, card review of ONE 118 (All Will Be One).
+
+A Saga without read ahead enters with a lore counter on it (CR 715.3a). Counters an object is given as it enters count
+as counters being put on it (CR 122.6), by its controller unless the effect specifies another player (CR 122.6a). As a
+player's precombat main phase begins, that player puts a lore counter on each Saga they control with one or more chapter
+abilities (CR 715.3c). Both are placements by the Saga's controller, so All Will Be One ("Whenever you put one or more
+counters on a permanent or player") must trigger for each of them (CR 603.2).
+
+The engine triggers only the Saga's chapter ability. SagaChapterService.initializeSagaAtChapter runs after the Saga has
+entered, so the count of entry counters in BattlefieldPlacementService.completePlacement doesn't include the lore
+counter. The method sets the counter with Permanent.setCounterCount and raises only
+CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER, which serves abilities that watch lore counters.
+StepTriggerService.handleSagaLoreCounters does the same for the turn-based action, and so does
+SagaChapterService.addLoreCounterAndTriggerChapter for Bedtime Story Sagas. None of them raises Kind.PLACED or
+Kind.YOU_PUT_COUNTERS, the events CounterTriggers uses for All Will Be One. Every Saga is affected.
+
+The likely fix is to raise the general placement event once per Saga, with the number of lore counters actually put and
+the Saga's controller as the placing player. CounterTriggers.placed already raises the lore counter trigger once for
+each LORE counter, so the separate YOU_PUT_LORE_COUNTER events in these methods must then be dropped, or lore counter
+abilities would trigger twice. ExileAndReturnTransformedService also sets lore counters on a returning Saga directly and
+should be checked for the same omission.
+
+The failing tests are in AllWillBeOneTest: "Triggers for the lore counter a Saga you control enters with" and "Triggers
+for the lore counter you put on your Saga as your precombat main phase begins".
