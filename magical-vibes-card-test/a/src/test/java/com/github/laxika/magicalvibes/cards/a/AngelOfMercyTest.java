@@ -1,11 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@CardUsed(AngelOfMercy.class)
+import java.util.List;
+
+@CardUsed({AngelOfMercy.class, Unsummon.class})
 class AngelOfMercyTest extends BaseCardTest {
 
     @Test
@@ -44,6 +49,28 @@ class AngelOfMercyTest extends BaseCardTest {
 
         harness.assertLife(player1, 8);
         harness.assertLife(player2, 17);
+
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 11);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed({AngelOfMercy.class, Unsummon.class})
+    @DisplayName("Its controller still gains 3 life when it is returned to hand in response to the trigger")
+    void lifeIsGainedAfterItLeavesTheBattlefield() {
+        harness.setLife(player1, 8);
+        harness.setLife(player2, 17);
+
+        Permanent angel = harness.enterBattlefieldAndReturn(player1, new AngelOfMercy());
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, angel.getId());
+
+        harness.assertNotOnBattlefield(player1, "Angel of Mercy");
+        harness.assertInHand(player1, "Angel of Mercy");
+        harness.assertLife(player1, 8);
 
         resolveAllTriggers();
 
