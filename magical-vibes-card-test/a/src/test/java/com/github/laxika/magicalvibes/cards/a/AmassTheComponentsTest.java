@@ -122,6 +122,36 @@ class AmassTheComponentsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two cards in the library, draws both and bottoms a card before losing the game")
+    void bottomsCardBeforeLosingWhenLibraryRunsOut() {
+        List<Card> library = fiveCards().subList(0, 2);
+        castAmassTheComponents(library);
+
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(library.get(0), library.get(1));
+        assertThat(gd.interaction.activeInteraction())
+                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+
+        harness.handleMultipleCardsChosen(player1, List.of(library.get(0).getId()));
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(library.get(1));
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(library.get(0));
+    }
+
+    @Test
+    @DisplayName("With an empty library and no other cards in hand, loses without a card to bottom")
+    void losesWithoutChoiceWhenLibraryAndHandAreEmpty() {
+        castAmassTheComponents(List.of());
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
     @DisplayName("Completes all replacement draw choices before choosing a card to bottom")
     void waitsForReplacementDrawsWithCardAlreadyInHand() {
         List<Card> library = fiveCards();
