@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.cards.s.ShayCormac;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -11,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmguardFamiliar.class, GrizzlyBears.class, Shock.class, ProdigalPyromancer.class})
+@CardUsed({ArmguardFamiliar.class, ArnoDorian.class, GrizzlyBears.class, HolyStrength.class, Naturalize.class,
+        ProdigalPyromancer.class, ShayCormac.class, Shock.class})
 class ArmguardFamiliarTest extends BaseCardTest {
 
     @Test
@@ -241,6 +246,102 @@ class ArmguardFamiliarTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(armguard.getAttachedTo()).isEqualTo(creature.getId());
+    }
+
+    @Test
+    @DisplayName("The equipped creature's ward doesn't trigger after an effect made it lose ward")
+    @CardUsed(ShayCormac.class)
+    void equippedCreatureCanLoseItsGrantedWard() {
+        Permanent armguard = addReadyArmguard(player1);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        armguard.setAttachedTo(creature.getId());
+        addCreatureReady(player2, new ShayCormac());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player2, 0, null, null);
+        resolveAllTriggers();
+
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, creature.getId());
+        resolveAllTriggers();
+
+        assertThat(creature.getMarkedDamage()).isEqualTo(2);
+        harness.assertInGraveyard(player2, "Shock");
+    }
+
+    @Test
+    @DisplayName("Ward doesn't trigger for a spell its controller casts at the equipped creature")
+    void controllersOwnSpellDoesNotTriggerWard() {
+        Permanent armguard = addReadyArmguard(player1);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        armguard.setAttachedTo(creature.getId());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, creature.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+        assertThat(creature.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Reconfigure can't target Armguard Familiar itself")
+    void reconfigureCannotTargetItself() {
+        Permanent armguard = addReadyArmguard(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, armguard.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(armguard.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("The unattach ability can't be activated while Armguard Familiar is unattached")
+    void unattachRequiresTheFamiliarToBeAttached() {
+        addReadyArmguard(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Attaching Armguard Familiar puts an Aura with enchant creature on it into the graveyard")
+    @CardUsed(HolyStrength.class)
+    void attachingRemovesCreatureAurasFromTheFamiliar() {
+        Permanent armguard = addReadyArmguard(player1);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new HolyStrength());
+        aura.setAttachedTo(armguard.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateAbility(player1, 0, 0, null, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(armguard.getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gqs.hasEffectiveSubtype(gd, armguard, CardSubtype.BEAST)).isFalse();
+        assertThat(gqs.hasEffectiveSubtype(gd, armguard, CardSubtype.EQUIPMENT)).isTrue();
+        harness.assertInGraveyard(player1, "Holy Strength");
+    }
+
+    @Test
+    @DisplayName("Armguard Familiar becomes a creature again when the equipped creature dies")
+    void familiarBecomesACreatureWhenTheEquippedCreatureDies() {
+        Permanent armguard = addReadyArmguard(player1);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        armguard.setAttachedTo(creature.getId());
+        creature.setMarkedDamage(3);
+
+        harness.runStateBasedActions();
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Armguard Familiar");
+        assertThat(armguard.getAttachedTo()).isNull();
+        assertThat(gqs.isCreature(gd, armguard)).isTrue();
     }
 
     private void castShockAtCreature(Permanent creature, int mana) {
