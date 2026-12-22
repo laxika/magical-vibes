@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.m.MichikoKondaTruthSeeker;
 import com.github.laxika.magicalvibes.cards.m.MirenTheMoaningWell;
 import com.github.laxika.magicalvibes.cards.s.StaffOfTheAges;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -18,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AyumiTheLastVisitor.class, Forest.class, GrizzlyBears.class,
+@CardUsed({AyumiTheLastVisitor.class, BloodMoon.class, Forest.class, GrizzlyBears.class, Humble.class,
         MichikoKondaTruthSeeker.class, MirenTheMoaningWell.class, StaffOfTheAges.class})
 class AyumiTheLastVisitorTest extends BaseCardTest {
 
@@ -130,6 +133,40 @@ class AyumiTheLastVisitorTest extends BaseCardTest {
         declareBlock(blocker, ayumi);
 
         assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Ayumi can be blocked after losing its abilities even if defending player controls a legendary land")
+    void canBeBlockedAfterLosingAbilities() {
+        harness.addToBattlefield(player2, new MirenTheMoaningWell());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent ayumi = addCreatureReady(player1, new AyumiTheLastVisitor());
+        harness.setHand(player1, List.of(new Humble()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, ayumi.getId());
+        harness.passBothPriorities();
+        ayumi.setAttacking(true);
+
+        prepareDeclareBlockers();
+        declareBlock(blocker, ayumi);
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A legendary land that Blood Moon turned into a Mountain still enables legendary landwalk")
+    void cannotBeBlockedWhenLegendaryLandIsMountainUnderBloodMoon() {
+        harness.addToBattlefield(player2, new MirenTheMoaningWell());
+        harness.addToBattlefield(player2, new BloodMoon());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent ayumi = addReadyAttacker(player1);
+
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> declareBlock(blocker, ayumi))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked");
     }
 
     private Permanent addReadyAttacker(Player player) {
