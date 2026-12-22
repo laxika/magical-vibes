@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CaseOfTheLockedHothouse;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.w.WormsOfTheEarth;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,8 +23,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArchdruidsCharm.class, Forest.class, GrizzlyBears.class, FountainOfYouth.class,
-        CaseOfTheLockedHothouse.class})
+        CaseOfTheLockedHothouse.class, DryadArbor.class, WormsOfTheEarth.class})
 class ArchdruidsCharmTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A card that is both a land and a creature goes onto the battlefield tapped, not into hand")
+    void landCreatureEntersTapped() {
+        DryadArbor arbor = new DryadArbor();
+        castWithLibrary(arbor);
+
+        chooseCard(arbor);
+
+        assertThat(findPermanent(player1, "Dryad Arbor").isTapped()).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("With Worms of the Earth on the battlefield, a found land stays in the library instead of going to hand")
+    void landThatCantEnterStaysInLibrary() {
+        harness.addToBattlefield(player2, new WormsOfTheEarth());
+        Forest forest = new Forest();
+        castWithLibrary(forest);
+
+        chooseCard(forest);
+
+        harness.assertNotOnBattlefield(player1, "Forest");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
 
     @Test
     @DisplayName("Puts a searched land onto the battlefield tapped")
@@ -85,6 +114,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles an enchantment its controller controls")
     void exilesOwnEnchantment() {
         CaseOfTheLockedHothouse enchantment = new CaseOfTheLockedHothouse();
         harness.addToBattlefield(player1, enchantment);
@@ -100,6 +130,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can decline to find a land that is in the library")
     void canDeclineToFindAnAvailableLand() {
         Forest forest = new Forest();
         castWithLibrary(forest);
@@ -113,6 +144,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The search doesn't offer a noncreature artifact card")
     void searchDoesNotOfferArtifacts() {
         Forest forest = new Forest();
         FountainOfYouth fountain = new FountainOfYouth();
@@ -131,6 +163,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still puts the counter on your creature when the opposing target has left the battlefield")
     void stillPlacesCounterWhenOpponentTargetLeaves() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -149,6 +182,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Places no counter and deals no damage when your targeted creature has left the battlefield")
     void dealsNoDamageWhenOwnTargetLeaves() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -167,6 +201,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opposing creature deals no damage back to your creature")
     void damageModeDoesNotDealDamageBackToOwnCreature() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -188,6 +223,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exile mode can't target a creature that is neither an artifact nor an enchantment")
     void cannotExileOrdinaryCreature() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new ArchdruidsCharm()));
@@ -199,6 +235,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter target must be your creature and the damage target one you don't control")
     void cannotReverseDamageModeControllers() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -212,6 +249,7 @@ class ArchdruidsCharmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The search mode resolves without a choice when the library is empty")
     void searchResolvesWithEmptyLibrary() {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new ArchdruidsCharm()));
