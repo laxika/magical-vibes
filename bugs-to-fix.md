@@ -8092,3 +8092,27 @@ Willing and Shelter already put another effect after the same protection choice.
 counter placed, because the target's legality is checked only once, as the spell starts to resolve (CR 608.2b).
 
 The failing test is AngelicInterventionTest, "The protection is chosen before the +1/+1 counter is put on the creature".
+
+---
+
+## 305. Angelic Shield doesn't give itself +0/+1 while it is a creature
+
+**Found:** 2026-12-22, card review of INV 228 (Angelic Shield).
+
+Angelic Shield (INV 228) says "Creatures you control get +0/+1." The wording is not "other creatures you control", and a
+static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a), so the
+enchantment gets the bonus itself while it is a creature. With Opalescence on the battlefield it is a creature with base
+power and toughness 2/2 (set in layer 7b, CR 613.4b), and its own +0/+1 applies in layer 7c (CR 613.4c), so it must be
+2/3.
+
+The engine leaves it 2/2. The AngelicShield constructor registers its StaticBoostEffect with the subject
+Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
+StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same kind
+of mistake as entries 91, 186, 228, 239 and 251, but in a different card class.
+
+The likely fix is to use Subjects.creaturesYouControl() in the AngelicShield constructor, as Glorious Anthem already
+does. StaticBoostSelfEffectHandler already evaluates the subject against the source, so no engine change should be
+needed.
+
+The failing test is AngelicShieldTest, "Angelic Shield gives itself +0/+1 while it is a creature". It was not run during
+the review; the defect was confirmed by reading the code.
