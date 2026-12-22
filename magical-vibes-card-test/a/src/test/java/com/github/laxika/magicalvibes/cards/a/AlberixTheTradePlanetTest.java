@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -17,8 +18,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlberixTheTradePlanet.class, Forest.class, GrizzlyBears.class, Island.class})
+@CardUsed({AlberixTheTradePlanet.class, Forest.class, GrizzlyBears.class, Island.class,
+        Naturalize.class})
 class AlberixTheTradePlanetTest extends BaseCardTest {
 
     private static final String DISCARD_MODE =
@@ -156,6 +159,82 @@ class AlberixTheTradePlanetTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(alberixId)).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("After discarding, the controller can't decline to put resources into their owner's hand")
+    void cannotDeclineReturningResources() {
+        UUID alberixId = castAndResolve(List.of(new Forest(), new Island(), new Forest()));
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+
+        advanceToPrecombatMain();
+        harness.handleListChoice(player1, DISCARD_MODE);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNotNull();
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNotNull();
+        assertThat(gd.getCardsExiledByPermanent(alberixId)).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Trade Routes still returns resources if Alberix is destroyed in response")
+    void returnsResourcesAfterAlberixIsDestroyed() {
+        Card forest = new Forest();
+        Card island = new Island();
+        UUID alberixId = castAndResolve(List.of(forest, island));
+        Card discard = new GrizzlyBears();
+        harness.setHand(player1, List.of(discard));
+
+        advanceToPrecombatMain();
+        harness.handleListChoice(player1, DISCARD_MODE);
+        destroyInResponse(alberixId);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(island.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(forest, island);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discard);
+    }
+
+    @Test
+    @DisplayName("Trade Routes still exiles the top card if Alberix is destroyed in response")
+    void exilesTopCardAfterAlberixIsDestroyed() {
+        Card sixth = new Island();
+        UUID alberixId = castAndResolve(List.of(
+                new Forest(), new Island(), new Forest(), new Island(), new Forest(), sixth));
+
+        advanceToPrecombatMain();
+        harness.handleListChoice(player1, EXILE_MODE);
+        destroyInResponse(alberixId);
+        harness.passBothPriorities();
+
+        assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(sixth.getId()));
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Trade Routes doesn't trigger during an opponent's precombat main phase")
+    void doesNotTriggerOnOpponentsTurn() {
+        castAndResolve(List.of(new Forest(), new Island()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.DRAW);
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void destroyInResponse(UUID alberixId) {
+        harness.setHand(player2, List.of(new Naturalize()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, alberixId);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Alberix, the Trade Planet");
+        assertThat(gd.stack).hasSize(1);
     }
 
     private UUID castAndResolve(List<Card> library) {
