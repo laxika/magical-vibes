@@ -128,6 +128,7 @@ class AnnihilatingGlareTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrifices a creature as the spell is cast, before the target is destroyed")
     void sacrificesCreatureBeforeResolution() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -148,6 +149,7 @@ class AnnihilatingGlareTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can pay {4} while controlling nothing to sacrifice")
     void canPayManaWithoutAnyPermanentToSacrifice() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new AnnihilatingGlare()));
@@ -161,6 +163,7 @@ class AnnihilatingGlareTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot sacrifice an opponent's creature to pay the cost")
     void cannotSacrificeOpponentsPermanent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new AnnihilatingGlare()));
@@ -173,6 +176,7 @@ class AnnihilatingGlareTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot sacrifice a nonartifact, noncreature land to pay the cost")
     void cannotSacrificeNonartifactLand() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -184,6 +188,39 @@ class AnnihilatingGlareTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Plains");
     }
+
+    @Test
+    @DisplayName("Can sacrifice the targeted creature, leaving the spell without a legal target")
+    void canSacrificeItsOwnTarget() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AnnihilatingGlare()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castSorceryWithSacrifice(player1, 0, creature.getId(), creature.getId());
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Annihilating Glare");
+    }
+
+    @Test
+    @DisplayName("Cannot pay the {4} with only three mana beyond the spell's mana cost")
+    void cannotPayManaSideOneManaShort() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AnnihilatingGlare()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        assertThatThrownBy(() -> harness.castSorceryWithSacrifice(player1, 0, target.getId(), null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInHand(player1, "Annihilating Glare");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+    }
+
     private Permanent addReadyPlaneswalker(Player player, int loyalty) {
         Permanent permanent = harness.addToBattlefieldAndReturn(player, new GarrukWildspeaker());
         permanent.setCounterCount(CounterType.LOYALTY, loyalty);
