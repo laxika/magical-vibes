@@ -14365,3 +14365,31 @@ corrected to Incubator Token, because the name predicate would then match nothin
 
 The failing test is in AttentiveSkywardenTest, with the display name "An Incubator token that lost its artifact types to
 Oko is not a legal target". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 529. A Saga land that Audacious Swap puts onto the battlefield enters without a lore counter and its first chapter doesn't trigger
+
+**Found:** 2026-12-22, card review of NCC 44 (Audacious Swap).
+
+Audacious Swap (NCC 44) has the owner of the target permanent exile the top card of their library and says "If it's a
+land card, they put it onto the battlefield." Urza's Saga (MH2 259) is an enchantment land, so it is put onto the
+battlefield this way. CR 715.3a gives each Saga without read ahead the intrinsic ability "This Saga enters with a lore
+counter on it", however it comes to enter, and CR 715.2b makes chapter I trigger when that counter is put on it.
+
+The engine puts the Saga onto the battlefield with no lore counter and no chapter ability.
+ExileTopCardPutLandOntoBattlefieldOrMayCastFreeEffectHandler.resolve calls
+BattlefieldEntryService.putPermanentOntoBattlefield and then processLandETBEffects. Neither of them, nor
+BattlefieldPlacementService.place, sets up a Saga. That is left to the callers:
+BattlefieldEntryService.putLandOntoBattlefield does it for a land that is played, and
+BattlefieldEntryBatchSupport.placeCards does it for cards put onto the battlefield in a batch, both through
+SagaChapterService.initializeSaga. This handler does not. The Saga then gets its first counter only in its controller's
+next precombat main phase, one chapter late. Audacious Swap is the only card that uses this effect.
+
+The likely fix is to have the handler put the land onto the battlefield from exile through BattlefieldEntryBatchSupport,
+which also initializes Sagas, or to call SagaChapterService.initializeSaga once the land is on the battlefield. Other
+handlers that call putPermanentOntoBattlefield directly for a card that can be a Saga should be checked for the same
+omission.
+
+The failing test is AudaciousSwapTest, "An exiled Saga land enters with a lore counter and triggers its first chapter
+(CR 715.3a)". It has not been run; the defect was confirmed by reading the code.
