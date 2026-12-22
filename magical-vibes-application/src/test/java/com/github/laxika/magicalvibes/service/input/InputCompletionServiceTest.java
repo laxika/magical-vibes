@@ -633,6 +633,92 @@ class InputCompletionServiceTest {
     }
 
     @Test
+    @DisplayName("A direct resume resolves the parked entry from its index at once, then ends with the named epilogue")
+    void resumeThenEndsWithTheNamedEpilogue() {
+        StackEntry parked = parkResolution();
+        InputCompletionService ending = spy(service);
+        doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+
+        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
+                .SBA_MAY_THEN_AUTO_PASS);
+
+        InOrder order = inOrder(effectResolutionService, ending);
+        order.verify(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
+        order.verify(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+    }
+
+    @Test
+    @DisplayName("A direct resume whose resumed effects open a prompt stops there without the epilogue")
+    void resumeThatAsksSkipsTheEpilogue() {
+        StackEntry parked = parkResolution();
+        doAnswer(invocation -> {
+            gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null, null,
+                    List.of("A"), "Next"));
+            return null;
+        }).when(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
+        InputCompletionService ending = spy(service);
+
+        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
+                .MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+
+        verify(ending, never()).end(any(), any());
+        verify(ending, never()).processMayAbilitiesThenAutoPassPreservingPriority(any());
+    }
+
+    @Test
+    @DisplayName("A direct resume with nothing parked only ends, and with no epilogue named only resumes")
+    void resumeWithNothingParkedOnlyEnds() {
+        InputCompletionService ending = spy(service);
+        doNothing().when(ending).processMayAbilitiesThenAutoPass(gameData);
+
+        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
+                .MAY_THEN_AUTO_PASS);
+        StackEntry parked = parkResolution();
+        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue.NONE);
+
+        verify(ending).processMayAbilitiesThenAutoPass(gameData);
+        verify(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
+        verifyNoMoreInteractions(effectResolutionService);
+    }
+
+    @Test
+    @DisplayName("A direct resume that asks a queued \"you may\" asks it at once instead of ending")
+    void resumeAsksAQueuedMayInsteadOfEnding() {
+        StackEntry parked = parkResolution();
+        doAnswer(invocation -> {
+            gameData.pendingMayAbilities.add(pendingMayAbility());
+            return null;
+        }).when(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
+        InputCompletionService ending = spy(service);
+
+        ending.resumeParkedResolutionThenAskQueuedMay(gameData,
+                com.github.laxika.magicalvibes.service.input.choice.Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+
+        verify(playerInputService).processNextMayAbility(gameData);
+        verify(ending, never()).end(any(), any());
+    }
+
+    @Test
+    @DisplayName("A direct resume that asks a queued \"you may\" ends with the epilogue when none is queued, and with nothing when a prompt opened")
+    void resumeAskingQueuedMayEndsOrStops() {
+        StackEntry parked = parkResolution();
+        InputCompletionService ending = spy(service);
+        doNothing().when(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+
+        ending.resumeParkedResolutionThenAskQueuedMay(gameData,
+                com.github.laxika.magicalvibes.service.input.choice.Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        gameData.pendingMayAbilities.add(pendingMayAbility());
+        gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null, null,
+                List.of("A"), "Open"));
+        ending.resumeParkedResolutionThenAskQueuedMay(gameData,
+                com.github.laxika.magicalvibes.service.input.choice.Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+
+        verify(effectResolutionService, org.mockito.Mockito.times(2)).resolveEffectsFrom(gameData, parked, 2);
+        verify(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        verifyNoInteractions(playerInputService);
+    }
+
+    @Test
     @DisplayName("A death replacement answer completes the stopped choice again when nothing else is asked first")
     void deathReplayOrSbaReplaysTheStoppedChoice() {
         var removal = mock(com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService.class);

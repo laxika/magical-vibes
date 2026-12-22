@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -93,7 +94,6 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
@@ -157,8 +157,6 @@ public class LibraryChoiceHandlerService
     private final InputCompletionService inputCompletionService;
 
     private final PlayerInputService playerInputService;
-
-    private final EffectResolutionService effectResolutionService;
 
     private final ExileService exileService;
 
@@ -2807,23 +2805,17 @@ public class LibraryChoiceHandlerService
     }
 
     private void finishSearchAndResume(GameData gameData) {
-        StackEntry pending = gameData.pendingEffectResolutionEntry;
-        if (pending != null) {
-            // A found card's entry choice (e.g. "enter as a copy") is still open; answering it finishes
-            // that entry and then resumes the rest of the effect.
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-            effectResolutionService.resolveEffectsFrom(gameData, pending, gameData.pendingEffectResolutionIndex);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-            if (!gameData.pendingMayAbilities.isEmpty()) {
-                playerInputService.processNextMayAbility(gameData);
-                return;
-            }
+        if (gameData.pendingEffectResolutionEntry == null) {
+            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            return;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        // A found card's entry choice (e.g. "enter as a copy") is still open; answering it finishes
+        // that entry and then resumes the rest of the effect.
+        if (gameData.interaction.isAwaitingInput()) {
+            return;
+        }
+        inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
+                Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 
     private void performStateBasedActionsIfResolutionComplete(GameData gameData) {

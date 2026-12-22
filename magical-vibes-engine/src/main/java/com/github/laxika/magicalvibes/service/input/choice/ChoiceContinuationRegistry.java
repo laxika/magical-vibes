@@ -104,21 +104,6 @@ public class ChoiceContinuationRegistry {
         return listContinuations.size() + permanentContinuations.size() + multiPermanentContinuations.size();
     }
 
-    /** Whether a list choice with {@code context} is answered through a continuation. */
-    public boolean handles(ChoiceContext context) {
-        return context != null && listContinuations.containsKey(context.getClass());
-    }
-
-    /** Whether a permanent choice with {@code context} is answered through a continuation. */
-    public boolean handles(PermanentChoiceContext context) {
-        return context != null && permanentContinuations.containsKey(context.getClass());
-    }
-
-    /** Whether a multi-permanent choice with {@code context} is answered through a continuation. */
-    public boolean handles(MultiPermanentChoiceContext context) {
-        return context != null && multiPermanentContinuations.containsKey(context.getClass());
-    }
-
     /** Completes {@code key} as {@code player}'s answer to the list choice {@code choice}. */
     public void completeList(GameData gameData, Player player, PendingInteraction.ColorChoice choice, String key) {
         requireDecider(player, choice);

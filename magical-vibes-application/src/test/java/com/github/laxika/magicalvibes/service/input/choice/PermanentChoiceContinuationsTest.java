@@ -50,6 +50,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCount
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromChosenOwnPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RevealUntilCardPredicateRestOnBottomRandomEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TeachSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
@@ -397,10 +398,17 @@ class PermanentChoiceContinuationsTest {
         private RedHerringExchangeEffectHandler redHerringHandler;
         private TurnOwnCreatureFaceUpEffectHandler turnFaceUpHandler;
         private ExploreEffectHandler exploreEffectHandler;
+        private RingTemptsYouEffectHandler ringTemptsYouEffectHandler;
+        private InputCompletionService inputCompletionService;
         private ResolutionStepChoiceContinuation continuation;
 
         @BeforeEach
+        @SuppressWarnings("unchecked")
         void setUp() {
+            ringTemptsYouEffectHandler = mock(RingTemptsYouEffectHandler.class);
+            inputCompletionService = mock(InputCompletionService.class);
+            ObjectProvider<InputCompletionService> completion = mock(ObjectProvider.class);
+            when(completion.getObject()).thenReturn(inputCompletionService);
             removeCounterHandler = mock(RemoveCounterFromChosenOwnPermanentEffectHandler.class);
             redHerringHandler = mock(RedHerringExchangeEffectHandler.class);
             turnFaceUpHandler = mock(TurnOwnCreatureFaceUpEffectHandler.class);
@@ -410,13 +418,27 @@ class PermanentChoiceContinuationsTest {
                     mock(DrawDiscardAndConniveEffectHandler.class),
                     mock(GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler.class),
                     mock(PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler.class),
-                    mock(RingTemptsYouEffectHandler.class), mock(CreateTokenCopyOfTargetPermanentEffectHandler.class),
+                    ringTemptsYouEffectHandler, mock(CreateTokenCopyOfTargetPermanentEffectHandler.class),
                     mock(EachFightsADifferentOneEffectHandler.class),
                     mock(CreateTokenAttachedToTargetEffectHandler.class), turnFaceUpHandler, removeCounterHandler,
                     mock(RemoveAllMireCountersFromChosenLandEffectHandler.class), redHerringHandler,
                     mock(ZndrsplatsJudgmentEffectHandler.class),
                     mock(RevealUntilCardPredicateRestOnBottomRandomEffectHandler.class),
-                    mock(DemonstrateEffectHandler.class));
+                    mock(DemonstrateEffectHandler.class), completion);
+        }
+
+        @Test
+        @DisplayName("The Ring-bearer is chosen, the tempting effect goes on at once, then the answer ends keeping passes")
+        void ringBearerResumesThenEnds() {
+            var context = new PermanentChoiceContext.RingBearerChoice(alice.getId());
+            UUID chosenId = UUID.randomUUID();
+
+            Epilogue ending = continuation.apply(gameData, alice, context, chosenId);
+
+            var order = org.mockito.Mockito.inOrder(ringTemptsYouEffectHandler, inputCompletionService);
+            order.verify(ringTemptsYouEffectHandler).completeChoice(gameData, chosenId, context);
+            order.verify(inputCompletionService).resumeParkedResolutionThen(gameData, Epilogue.NONE);
+            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test

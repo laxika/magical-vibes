@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -77,6 +78,7 @@ class MayAbilityHandlerServiceTest {
     private GameQueryService gameQueryService;
     private MayEffectHandlerRegistry mayEffectHandlerRegistry;
     private EffectResolutionService effectResolutionService;
+    private InputCompletionService inputCompletionService;
     private MayAbilityHandlerService svc;
 
     private GameData gd;
@@ -87,9 +89,10 @@ class MayAbilityHandlerServiceTest {
         gameQueryService = mock(GameQueryService.class);
         mayEffectHandlerRegistry = mock(MayEffectHandlerRegistry.class);
         effectResolutionService = mock(EffectResolutionService.class);
+        inputCompletionService = mock(InputCompletionService.class);
 
         svc = new MayAbilityHandlerService(
-                mock(InputCompletionService.class),
+                inputCompletionService,
                 mock(MayCastHandlerService.class),
                 mock(MayCopyHandlerService.class),
                 mock(MayMiscHandlerService.class),
@@ -163,7 +166,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.resolvedMayAccepted).isTrue();
         assertThat(pendingEntry.getTargetId()).isNull();
         assertThat(pendingEntry.getTargetIds()).isEmpty();
-        verify(effectResolutionService).resolveEffectsFrom(gd, pendingEntry, 0);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
     }
 
     @Test
@@ -174,7 +177,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.resolvedMayAccepted).isTrue();
         assertThat(pendingEntry.getTargetId()).isNull();
-        verify(effectResolutionService).resolveEffectsFrom(gd, pendingEntry, 0);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
     }
 
     @Test
@@ -203,7 +206,7 @@ class MayAbilityHandlerServiceTest {
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
-        verify(effectResolutionService).resolveEffectsFrom(gd, pendingEntry, 0);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
         verify(mayEffectHandlerRegistry, org.mockito.Mockito.never()).getHandler(any());
     }
 
@@ -223,7 +226,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(pendingEntry.getTargetId()).isNull();
         assertThat(pendingEntry.getTargetCardIds()).isEmpty();
-        verify(effectResolutionService).resolveEffectsFrom(gd, pendingEntry, 0);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
     }
 
     @Test
@@ -352,8 +355,7 @@ class MayAbilityHandlerServiceTest {
         verify(manaHandler).handle(gd, player1, true, question);
         assertThat(gd.resolvingMayEffectFromStack).isTrue();
         assertThat(gd.pendingMayAbilities).hasSize(1);
-        verify(effectResolutionService, org.mockito.Mockito.never()).resolveEffectsFrom(any(), any(),
-                org.mockito.ArgumentMatchers.anyInt());
+        verify(inputCompletionService, org.mockito.Mockito.never()).resumeParkedResolutionThen(any(), any());
     }
 
     @Test

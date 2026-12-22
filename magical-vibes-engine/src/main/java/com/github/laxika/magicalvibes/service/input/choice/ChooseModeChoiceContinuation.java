@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -19,12 +20,12 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -57,7 +58,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
     private final PlayerInputService playerInputService;
     private final TriggerTargetCollector triggerTargetCollector;
     private final ETBTokenTargetService etbTokenTargetService;
-    private final EffectResolutionService effectResolutionService;
+    private final ObjectProvider<InputCompletionService> inputCompletionService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final StateBasedActionService stateBasedActionService;
 
@@ -289,11 +290,8 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
             if (gameData.interaction.isAwaitingInput()) {
                 return Epilogue.NONE;
             }
-            if (gameData.pendingEffectResolutionEntry != null) {
-                effectResolutionService.resolveEffectsFrom(
-                        gameData, gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
-            }
-            return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            return Epilogue.NONE;
         }
 
         return Epilogue.MAY_THEN_AUTO_PASS;

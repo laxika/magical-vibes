@@ -19,7 +19,9 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.RevealUntilCardPre
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TurnOwnCreatureFaceUpEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
@@ -62,6 +64,7 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
     private final ZndrsplatsJudgmentEffectHandler zndrsplatsJudgmentEffectHandler;
     private final RevealUntilCardPredicateRestOnBottomRandomEffectHandler revealUntilCardHandler;
     private final DemonstrateEffectHandler demonstrateEffectHandler;
+    private final ObjectProvider<InputCompletionService> inputCompletionService;
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
@@ -118,8 +121,11 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     grantChosenCreatureKeywordEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.KathrilKeywordCounterChoice ctx ->
                     kathrilEffectHandler.completeChoice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.RingBearerChoice ctx ->
-                    ringTemptsYouEffectHandler.completeChoice(gameData, chosenId, ctx);
+            case PermanentChoiceContext.RingBearerChoice ctx -> {
+                ringTemptsYouEffectHandler.completeChoice(gameData, chosenId, ctx);
+                // The tempting effect goes on at once; the ending below then finds it finished, or stopped again.
+                inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.NONE);
+            }
             case PermanentChoiceContext.CreateTokenCopyOfOneOfTriggeringPermanents ignored ->
                     createTokenCopyOfTargetPermanentEffectHandler.completeTriggeringPermanentChoice(gameData, chosenId);
             case PermanentChoiceContext.FightPairing ctx ->

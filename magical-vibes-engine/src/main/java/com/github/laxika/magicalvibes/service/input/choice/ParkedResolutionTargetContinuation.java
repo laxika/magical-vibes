@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -8,8 +9,8 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
@@ -26,7 +27,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ParkedResolutionTargetContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {
 
-    private final EffectResolutionService effectResolutionService;
+    private final ObjectProvider<InputCompletionService> inputCompletionService;
     private final TriggerTargetQueueSupport queueSupport;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -58,8 +59,8 @@ public class ParkedResolutionTargetContinuation implements PermanentChoiceContin
             case PermanentChoiceContext.ResolvingModalTarget modal -> logModalTarget(gameData, chosenId, modal);
             default -> throw new IllegalStateException("Not a parked resolution's target choice: " + context);
         }
-        effectResolutionService.resolveEffectsFrom(gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        return Epilogue.NONE;
     }
 
     private void logModalTarget(GameData gameData, UUID chosenId, PermanentChoiceContext.ResolvingModalTarget context) {

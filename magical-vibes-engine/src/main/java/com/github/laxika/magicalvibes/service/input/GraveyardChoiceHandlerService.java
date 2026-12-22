@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler;
@@ -117,7 +118,6 @@ public class GraveyardChoiceHandlerService {
     private final PermanentCounterSupport permanentCounterSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport brilliantUltimatumSupport;
     private final InputCompletionService inputCompletionService;
-    private final com.github.laxika.magicalvibes.service.effect.EffectResolutionService effectResolutionService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final ETBTokenTargetService etbTokenTargetService;
     private final GraveyardTargetingService graveyardTargetingService;
@@ -626,10 +626,8 @@ public class GraveyardChoiceHandlerService {
                                 player.getUsername(), card.getName());
                         pendingEntry.setTargetId(card.getId());
                         targetTriggers.checkTargetChoiceTriggers(gameData, pendingEntry);
-                        effectResolutionService.resolveEffectsFrom(gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
-                        if (!gameData.interaction.isAwaitingInput()) {
-                            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-                        }
+                        // The choosing effect parked this entry as it began the choice.
+                        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
                         return;
                     }
                     throw new IllegalStateException("A may ability's graveyard target is chosen as it resolves");
@@ -673,15 +671,9 @@ public class GraveyardChoiceHandlerService {
         // the graveyard-return effect run now. Left dangling, the resumption state would fire
         // spuriously from a later, unrelated interaction completion (e.g. Beacon of Unrest
         // getting shuffled into the library a second time).
-        if (gameData.pendingEffectResolutionEntry != null && !gameData.interaction.isAwaitingInput()) {
-            effectResolutionService.resolveEffectsFrom(gameData,
-                    gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
+        if (!gameData.interaction.isAwaitingInput()) {
+            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     /** The total mana value of the cards {@code cardIds} names among those {@code choice} offers. */
@@ -1030,14 +1022,10 @@ public class GraveyardChoiceHandlerService {
                     .filter(java.util.Objects::nonNull)
                     .toList();
             graveyardReturnSupport.returnOwnGraveyardCardsTogether(gameData, player.getId(), cardsToReturn, false, null);
-            if (gameData.pendingEffectResolutionEntry != null && !gameData.interaction.isAwaitingInput()) {
-                effectResolutionService.resolveEffectsFrom(gameData,
-                        gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
-                if (gameData.interaction.isAwaitingInput()) {
-                    return;
-                }
+            if (!gameData.interaction.isAwaitingInput()) {
+                inputCompletionService.resumeParkedResolutionThen(gameData,
+                        Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
             }
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             return;
         }
 
@@ -1225,16 +1213,9 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             boolean librarySearchStarted = exileMatchingCardsSupport.completeGraveyardChoice(gameData,
                     exileMatchingContext.controllerId(), exileMatchingContext.filter(), cardIds);
-            if (!librarySearchStarted) {
-                if (gameData.pendingEffectResolutionEntry != null && !gameData.interaction.isAwaitingInput()) {
-                    effectResolutionService.resolveEffectsFrom(gameData,
-                            gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
-                    if (gameData.interaction.isAwaitingInput()) {
-                        return;
-        }
-    }
-
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            if (!librarySearchStarted && !gameData.interaction.isAwaitingInput()) {
+                inputCompletionService.resumeParkedResolutionThen(gameData,
+                        Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
             }
             return;
         }
@@ -1320,14 +1301,10 @@ public class GraveyardChoiceHandlerService {
                 // destination and the remaining cards go to the other configured destination.
                 graveyardReturnSupport.completeGiftsUngivenChoice(gameData, cardIds,
                         pileSeparation.disposition() == CardPileDisposition.GIFTS_UNGIVEN_BATTLEFIELD_TAPPED);
-                if (gameData.pendingEffectResolutionEntry != null && !gameData.interaction.isAwaitingInput()) {
-                    effectResolutionService.resolveEffectsFrom(gameData,
-                            gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
-                    if (gameData.interaction.isAwaitingInput()) {
-                        return;
-                    }
+                if (!gameData.interaction.isAwaitingInput()) {
+                    inputCompletionService.resumeParkedResolutionThen(gameData,
+                            Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
                 }
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             } else {
                 // HAND (Unesh) and the other card-pile dispositions share step 1; step 2 branches.
                 graveyardReturnSupport.completeCardPileSeparationStep1(gameData, cardIds);

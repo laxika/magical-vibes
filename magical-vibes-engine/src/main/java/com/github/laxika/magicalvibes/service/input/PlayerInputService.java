@@ -653,10 +653,6 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a player", gameData.id, playerName);
     }
 
-    public void beginMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, int maxCount, String prompt) {
-        beginMultiPermanentChoice(gameData, playerId, validIds, maxCount, null, prompt);
-    }
-
     public void beginMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, int maxCount,
                                           MultiPermanentChoiceContext context, String prompt) {
         beginMultiPermanentChoice(gameData, playerId, validIds, List.of(), maxCount, context, prompt);

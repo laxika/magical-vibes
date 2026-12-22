@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.MayCopyHandlerService;
 import java.util.List;
@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 public class ExiledCreatureCopyChoiceInteractionHandler
         implements InteractionHandler<PendingInteraction.ExiledCreatureCopyChoice> {
 
-    private final EffectResolutionService effectResolutionService;
     private final InputCompletionService inputCompletionService;
     private final MayCopyHandlerService mayCopyHandlerService;
 
@@ -57,19 +56,18 @@ public class ExiledCreatureCopyChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         if (interaction.sourcePermanentId() == null) {
             mayCopyHandlerService.finishCloneEntryFromCard(gameData, chosen.card());
-        } else {
-            StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-            if (pendingEntry == null) {
-                throw new IllegalStateException("No pending effect resolution for "
-                        + interaction.sourceName() + "'s copy choice");
+            if (!gameData.interaction.isAwaitingInput()) {
+                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             }
-            pendingEntry.setTargetId(chosenIds.getFirst());
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            effectResolutionService.resolveEffectsFrom(gameData, pendingEntry,
-                    gameData.pendingEffectResolutionIndex);
+            return;
         }
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
+        if (pendingEntry == null) {
+            throw new IllegalStateException("No pending effect resolution for "
+                    + interaction.sourceName() + "'s copy choice");
         }
+        pendingEntry.setTargetId(chosenIds.getFirst());
+        gameData.rerunCurrentEffectAfterInteraction = false;
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 }

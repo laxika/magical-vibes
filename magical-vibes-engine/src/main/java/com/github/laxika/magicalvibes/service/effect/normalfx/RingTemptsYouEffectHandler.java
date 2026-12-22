@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RingTemptsYouEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +34,6 @@ public class RingTemptsYouEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
-    private final EffectResolutionService effectResolutionService;
     private final CreateEmblemEffectHandler createEmblemEffectHandler;
 
     @Override
@@ -86,12 +84,6 @@ public class RingTemptsYouEffectHandler implements NormalEffectHandlerBean {
             becomeRingBearer(gameData, context.controllerId(), chosen);
         } else {
             ActionEvents.temptedByRing(gameData, context.controllerId());
-        }
-
-        if (gameData.pendingEffectResolutionEntry != null) {
-            effectResolutionService.resolveEffectsFrom(gameData,
-                    gameData.pendingEffectResolutionEntry,
-                    gameData.pendingEffectResolutionIndex);
         }
     }
 

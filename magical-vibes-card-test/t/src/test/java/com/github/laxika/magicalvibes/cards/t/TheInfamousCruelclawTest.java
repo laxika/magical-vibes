@@ -4,9 +4,17 @@ import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.d.DazzlingDenial;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SurlyBadgersaur;
+import com.github.laxika.magicalvibes.model.DiscardFollowUp;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopUntilNonlandMayCastByDiscardEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TheInfamousCruelclaw.class, CounselOfTheSoratami.class, DazzlingDenial.class,
-        Forest.class, GrizzlyBears.class})
+        Forest.class, GrizzlyBears.class, Shock.class, SurlyBadgersaur.class})
 class TheInfamousCruelclawTest extends BaseCardTest {
 
     @Test
@@ -94,6 +102,50 @@ class TheInfamousCruelclawTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(spell.getId());
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
+    }
+
+    @Test
+    @DisplayName("After the free cast, a trigger of the discard chooses its target before anyone gets priority")
+    void discardTriggerAsksItsTargetAfterTheFreeCast() {
+        GrizzlyBears spell = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(spell));
+        harness.setHand(player1, List.of(new Shock()));
+        addCreatureReady(player1, new SurlyBadgersaur());
+        Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
+
+        attackWithCruelclaw();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(spell.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.permanentChoiceContext())
+                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(opponentCreature.getId());
+    }
+
+    @Test
+    @DisplayName("A free cast paid by a discard with no resolution waiting ends the answer and asks the next queued \"you may\"")
+    void freeCastWithNothingParkedAsksTheNextQueuedMay() {
+        TheInfamousCruelclaw cruelclaw = new TheInfamousCruelclaw();
+        GrizzlyBears spell = new GrizzlyBears();
+        CounselOfTheSoratami secondHit = new CounselOfTheSoratami();
+        gd.addToExile(player1.getId(), spell);
+        gd.addToExile(player1.getId(), secondHit);
+        harness.setHand(player1, List.of(new Forest(), new Forest()));
+        gd.pendingMayAbilities.add(new PendingMayAbility(cruelclaw, player1.getId(),
+                List.of(new ExileTopUntilNonlandMayCastByDiscardEffect()),
+                GameText.plain("You may cast Counsel of the Soratami by discarding a card."), secondHit.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().beginDiscardChoice(gd, player1.getId(),
+                List.of(0, 1), "Choose a card to discard.", 1,
+                DiscardFollowUp.thenEffect(cruelclaw, new CastExiledCardWithoutPayingManaCostEffect(spell.getId()))
+                        .withSameResolutionContinuation(true)));
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(spell.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
     }
 
     @Test

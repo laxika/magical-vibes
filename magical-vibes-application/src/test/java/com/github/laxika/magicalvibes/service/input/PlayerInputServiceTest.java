@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingInteraction.MultiZoneExileChoice.SearchedZones;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -395,7 +396,8 @@ class PlayerInputServiceTest {
         void setsInteractionState() {
             UUID perm1 = UUID.randomUUID();
 
-            svc.beginMultiPermanentChoice(gd, PLAYER1_ID, List.of(perm1), 3, "Choose up to 3");
+            svc.beginMultiPermanentChoice(gd, PLAYER1_ID, List.of(perm1), 3,
+                    new MultiPermanentChoiceContext.TapAnyNumberPermanents(), "Choose up to 3");
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         }
@@ -406,7 +408,8 @@ class PlayerInputServiceTest {
             UUID perm1 = UUID.randomUUID();
             UUID perm2 = UUID.randomUUID();
 
-            svc.beginMultiPermanentChoice(gd, PLAYER1_ID, List.of(perm1, perm2), 2, "Pick");
+            svc.beginMultiPermanentChoice(gd, PLAYER1_ID, List.of(perm1, perm2), 2,
+                    new MultiPermanentChoiceContext.TapAnyNumberPermanents(), "Pick");
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.permanentIds()).containsExactly(perm1, perm2);

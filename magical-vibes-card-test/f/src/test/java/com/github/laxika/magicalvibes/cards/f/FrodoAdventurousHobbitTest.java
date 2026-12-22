@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -136,6 +137,28 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
         assertThat(gd.ringLevel(player1.getId())).isEqualTo(2);
         assertThat(gd.ringBearerId(player1.getId())).isEqualTo(frodo.getId());
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @DisplayName("Choosing Frodo as the Ring-bearer resumes the attack trigger once: exactly one card is drawn")
+    void choosingFrodoResumesTheTriggerOnce() {
+        Permanent frodo = addCreatureReady(player1, new FrodoAdventurousHobbit());
+        Permanent sam = addCreatureReady(player1, new SamLoyalAttendant());
+        gd.ringStates.put(player1.getId(), new RingState(1, sam.getId()));
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
+        harness.setHand(player1, List.of());
+        Card firstCard = new SamLoyalAttendant();
+        Card secondCard = new SamLoyalAttendant();
+        harness.setLibrary(player1, List.of(firstCard, secondCard));
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        harness.handlePermanentChosen(player1, frodo.getId());
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(secondCard);
+        assertThat(gd.pendingEffectResolutionEntry).isNull();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

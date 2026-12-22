@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -12,7 +13,6 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,6 @@ import java.util.UUID;
 public class RevealedMatchingHandCardChoiceInteractionHandler
         implements InteractionHandler<PendingInteraction.RevealedMatchingHandCardChoice> {
 
-    private final EffectResolutionService effectResolutionService;
     private final ExileService exileService;
     private final GameLogService gameLogService;
     private final CardRevealService cardRevealService;
@@ -109,10 +108,6 @@ public class RevealedMatchingHandCardChoiceInteractionHandler
             pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
                     List.of(interaction.thenEffect()));
         }
-        effectResolutionService.resolveEffectsFrom(gameData, pendingEntry,
-                gameData.pendingEffectResolutionIndex);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        }
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 }

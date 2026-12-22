@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport;
 import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
@@ -34,7 +33,6 @@ public class PermanentChoiceTriggerHandlerService {
 
     private final GameLogService gameLogService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-    private final EffectResolutionService effectResolutionService;
     private final InputCompletionService inputCompletionService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final TriggerTargetQueueSupport queueSupport;
@@ -156,11 +154,8 @@ public class PermanentChoiceTriggerHandlerService {
 
         if (etbMtt.resumePendingMayResolution()) {
             gameData.resolvedMayAccepted = true;
-            if (gameData.pendingEffectResolutionEntry != null) {
-                effectResolutionService.resolveEffectsFrom(
-                        gameData, gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
-            }
-            return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            return Epilogue.NONE;
         }
 
         return queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,

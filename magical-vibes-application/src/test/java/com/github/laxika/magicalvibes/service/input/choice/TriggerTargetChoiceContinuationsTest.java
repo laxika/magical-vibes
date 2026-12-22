@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
 import java.util.UUID;
@@ -31,13 +32,13 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @DisplayName("Permanent choice continuations: trigger targets at the stack door and a parked resolution's target")
 class TriggerTargetChoiceContinuationsTest {
@@ -319,13 +320,16 @@ class TriggerTargetChoiceContinuationsTest {
     @DisplayName("A parked resolution's target chosen as it resolves")
     class ParkedResolutionTargets {
 
-        private EffectResolutionService effectResolutionService;
+        private InputCompletionService inputCompletionService;
         private ParkedResolutionTargetContinuation continuation;
 
         @BeforeEach
+        @SuppressWarnings("unchecked")
         void setUp() {
-            effectResolutionService = mock(EffectResolutionService.class);
-            continuation = new ParkedResolutionTargetContinuation(effectResolutionService, queueSupport,
+            inputCompletionService = mock(InputCompletionService.class);
+            ObjectProvider<InputCompletionService> provider = mock(ObjectProvider.class);
+            when(provider.getObject()).thenReturn(inputCompletionService);
+            continuation = new ParkedResolutionTargetContinuation(provider, queueSupport,
                     gameQueryService, mock(GameLogService.class));
         }
 
@@ -340,7 +344,7 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The chosen target goes on the parked entry, which resumes, then the answer ends")
+        @DisplayName("The chosen target goes on the parked entry, which resumes at once and then ends with state-based actions checked")
         void targetsParkedEntryAndResumes() {
             StackEntry entry = new StackEntry(new Card(), alice.getId());
             gameData.pendingEffectResolutionEntry = entry;
@@ -351,9 +355,9 @@ class TriggerTargetChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice,
                     new PermanentChoiceContext.ResolvingModalTarget(card("Source"), alice.getId()), bob.getId());
 
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.NONE);
             assertThat(entry.getTargetId()).isEqualTo(bob.getId());
-            verify(effectResolutionService).resolveEffectsFrom(gameData, entry, 1);
+            verify(inputCompletionService).resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }
 
         @Test
@@ -366,20 +370,6 @@ class TriggerTargetChoiceContinuationsTest {
                     UUID.randomUUID());
 
             assertThat(gameData.rerunCurrentEffectAfterInteraction).isFalse();
-        }
-
-        @Test
-        @DisplayName("Ends with nothing when the resumed entry asks something")
-        void endsWithNothingWhenResumeAsks() {
-            gameData.pendingEffectResolutionEntry = new StackEntry(new Card(), alice.getId());
-            doAnswer(invocation -> {
-                awaitSomething();
-                return null;
-            }).when(effectResolutionService).resolveEffectsFrom(any(), any(), anyInt());
-
-            assertThat(continuation.apply(gameData, alice,
-                    new PermanentChoiceContext.RandomOpponentDamageChoice(card("Source"), alice.getId()),
-                    bob.getId())).isEqualTo(Epilogue.NONE);
         }
     }
 }

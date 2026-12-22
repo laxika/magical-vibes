@@ -35,10 +35,11 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
  * effects open a new prompt or the game has finished, and only then clears the priority passes, auto-passes and
  * invalidates the player views. A handler that calls {@code resolveAutoPass} itself leaves the entry parked: the
  * rest of the spell's effects never happen and {@code GameData.deferPlayerLossCheck} stays set, so no player can
- * lose. A handler that calls {@code resolveEffectsFrom} itself skips the other steps. The one exception is
- * {@link #sbaThenAutoPassWithoutResumingParkedResolution}. {@code InputHandlerEpilogueRatchetTest} allows no direct
- * {@code resolveAutoPass} call in the input-answering packages, and {@code BaseCardTest} fails any card test that
- * ends, not at a prompt, with an entry still parked.
+ * lose. A handler that resumes the entry before the epilogue does so through {@link #resumeParkedResolutionThen}
+ * (or {@link #resumeParkedResolutionThenAskQueuedMay}), never by calling {@code resolveEffectsFrom} itself. The one
+ * exception is {@link #sbaThenAutoPassWithoutResumingParkedResolution}. {@code InputHandlerEpilogueRatchetTest} allows
+ * no direct {@code resolveAutoPass} or {@code resolveEffectsFrom} call in the input-answering packages, and
+ * {@code BaseCardTest} fails any card test that ends, not at a prompt, with an entry still parked.
  */
 @Service
 @RequiredArgsConstructor
@@ -124,6 +125,50 @@ public class InputCompletionService {
             case START_GAME -> continueStartGameAfterChoice(gameData);
             case NONE -> {
             }
+        }
+    }
+
+    /**
+     * Resumes the resolution parked for the answer just completed ({@link GameData#pendingEffectResolutionEntry}, from
+     * its {@link GameData#pendingEffectResolutionIndex}) at once, then ends through {@code epilogue} unless the resumed
+     * effects opened a prompt. With nothing parked it only ends. {@link Epilogue#NONE} makes it a bare resume, for a
+     * caller that names its ending itself.
+     *
+     * <p>This is how an answer that finishes the effect it was asked for goes on with the rest of that spell or
+     * ability before anything else: unlike ending through the epilogue alone, it doesn't first present queued may
+     * abilities or the other queued work the epilogue checks before it resumes. Each caller keeps the order it had
+     * when it resumed the entry itself; whether a given answer should instead wait for the epilogue is a question
+     * about when triggered abilities and queued choices are dealt with (CR 603.3), answered per answer.
+     */
+    public void resumeParkedResolutionThen(GameData gameData, Epilogue epilogue) {
+        resumeParkedResolution(gameData);
+        if (!gameData.interaction.isAwaitingInput()) {
+            end(gameData, epilogue);
+        }
+    }
+
+    /**
+     * {@link #resumeParkedResolutionThen}, except that a "you may" waiting once the resumed effects stop is asked at
+     * once instead of ending through {@code epilogue} (a discard's resumed "counter unless that player pays", Frightful
+     * Delusion; the may abilities a finished library search's resumed effects queued).
+     */
+    public void resumeParkedResolutionThenAskQueuedMay(GameData gameData, Epilogue epilogue) {
+        resumeParkedResolution(gameData);
+        if (gameData.interaction.isAwaitingInput()) {
+            return;
+        }
+        if (!gameData.pendingMayAbilities.isEmpty()) {
+            playerInputService.processNextMayAbility(gameData);
+            return;
+        }
+        end(gameData, epilogue);
+    }
+
+    /** Resolves the rest of the parked resolution, if one is parked, from the index it resumes at. */
+    private void resumeParkedResolution(GameData gameData) {
+        StackEntry parked = gameData.pendingEffectResolutionEntry;
+        if (parked != null) {
+            effectResolutionService.resolveEffectsFrom(gameData, parked, gameData.pendingEffectResolutionIndex);
         }
     }
 

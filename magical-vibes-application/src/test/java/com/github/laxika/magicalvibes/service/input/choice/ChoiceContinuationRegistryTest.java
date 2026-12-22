@@ -72,14 +72,19 @@ class ChoiceContinuationRegistryTest {
 
         @Test
         @DisplayName("Answers only the context types its continuations name")
-        void handlesOnlyRegisteredContextTypes() {
-            registry.register(new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS));
+        void answersOnlyRegisteredContextTypes() {
+            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
+            registry.register(continuation);
+            var unregistered = listChoice(new ChoiceContext.MadnessCostChoice(alice.getId(), null, "{R}", "{B}"),
+                    List.of("NATIVE", "GRANTED"), List.of());
+            gameData.interaction.beginInteraction(unregistered);
 
-            assertThat(registry.handles(shuffleOrExile())).isTrue();
-            assertThat(registry.handles(new ChoiceContext.MadnessCostChoice(UUID.randomUUID(), null, "{R}", "{B}")))
-                    .isFalse();
-            assertThat(registry.handles((ChoiceContext) null)).isFalse();
-            assertThat(registry.handles(new PermanentChoiceContext.CipherEncode())).isFalse();
+            assertThatThrownBy(() -> registry.completeList(gameData, alice, unregistered, "NATIVE"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageStartingWith("No choice continuation for");
+
+            assertThat(gameData.interaction.activeInteraction()).isSameAs(unregistered);
+            assertThat(continuation.answers).isEmpty();
             assertThat(registry.size()).isEqualTo(1);
         }
 

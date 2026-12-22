@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -45,7 +46,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchS
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -90,7 +90,6 @@ class LibraryChoiceHandlerServiceTest {
     @Mock private CardViewFactory cardViewFactory;
     @Mock private InputCompletionService inputCompletionService;
     @Mock private PlayerInputService playerInputService;
-    @Mock private EffectResolutionService effectResolutionService;
     @Mock private ExileService exileService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler memoriesReturningEffectHandler;
@@ -118,7 +117,7 @@ class LibraryChoiceHandlerServiceTest {
                 predicateEvaluationService,
                 graveyardService, battlefieldEntryService, legendRuleService,
                 stateBasedActionService, gameLogService, inputCompletionService,
-                playerInputService, effectResolutionService, exileService, registry,
+                playerInputService, exileService, registry,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers.class),
                 librarySearchSupport,
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport.class),
@@ -908,8 +907,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(effectResolutionService).resolveEffectsFrom(gd, paused, 1);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test
@@ -926,8 +924,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, -1);
 
-            verify(effectResolutionService).resolveEffectsFrom(gd, paused, 1);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test
@@ -940,7 +937,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(effectResolutionService, never()).resolveEffectsFrom(any(), any(), anyInt());
+            verify(inputCompletionService, never()).resumeParkedResolutionThenAskQueuedMay(any(), any());
             verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
         }
 
@@ -1152,7 +1149,7 @@ class LibraryChoiceHandlerServiceTest {
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
                     .containsExactly(chosen.getId());
             assertThat(gd.playerHands.get(player1Id)).containsExactly(firstRest, secondRest);
-            verify(effectResolutionService).resolveEffectsFrom(gd, entry, 1);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test
@@ -1199,12 +1196,11 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(effectResolutionService).resolveEffectsFrom(gd, entry, 1);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test
-        @DisplayName("Search as last effect still drains the parked entry via resolveEffectsFrom")
+        @DisplayName("Search as the last effect still hands the parked entry over to be resumed")
         void searchAsLastEffectStillDrainsParkedEntry() {
             stubCardViewFactory();
             when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
@@ -1213,17 +1209,16 @@ class LibraryChoiceHandlerServiceTest {
             gd.playerDecks.get(player1Id).add(plains);
             beginBasicLandBattlefieldSearch(player1Id, List.of(plains));
 
-            // Resume index is past the end of the (two-effect) list. The past-the-end drain in
-            // resolveEffectsFrom is what clears the parked entry and releases the deferred
-            // player-loss check — skipping it leaves the entry dangling (fuzz invariant).
+            // Resume index is past the end of the (two-effect) list. The past-the-end drain of the
+            // resume is what clears the parked entry and releases the deferred player-loss check —
+            // skipping it leaves the entry dangling (fuzz invariant).
             StackEntry entry = entryWithTwoEffects();
             gd.pendingEffectResolutionEntry = entry;
             gd.pendingEffectResolutionIndex = 2;
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(effectResolutionService).resolveEffectsFrom(gd, entry, 2);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test
@@ -1245,8 +1240,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(effectResolutionService).resolveEffectsFrom(gd, entry, 1);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
     }
     @Nested

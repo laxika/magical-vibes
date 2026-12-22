@@ -30,11 +30,17 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code GameData.deferPlayerLossCheck} stays wedged (the Fleshbag Marauder bug class).
  *
  * <p>This test counts direct {@code resolveAutoPass(} call sites per file across every package that
- * answers player input — {@code service/input/} and {@code service/interaction/}, plus the
- * input-answer dispatchers that live elsewhere ({@link #EXTRA_FILES}) — excluding
- * {@code InputCompletionService}, the sanctioned owner. It fails when any file's count exceeds its
- * baseline, or silently drops below it, so the baseline stays honest as remaining hand-rolled tails
- * are converted.
+ * answers player input — {@code service/input/} (with its {@code choice/} continuations) and
+ * {@code service/interaction/}, plus the effect handlers under {@code service/effect/}, which complete
+ * the answers to the prompts they begin, and the input-answer dispatchers that live elsewhere
+ * ({@link #EXTRA_FILES}) — excluding {@code InputCompletionService}, the sanctioned owner. It fails when
+ * any file's count exceeds its baseline, or silently drops below it, so the baseline stays honest as
+ * remaining hand-rolled tails are converted.
+ *
+ * <p>The same files may not resume a parked resolution by calling {@code resolveEffectsFrom(} either:
+ * an answer that goes on with the rest of the resolving spell or ability before its epilogue does so
+ * through {@code InputCompletionService.resumeParkedResolutionThen}. Only
+ * {@code EffectResolutionService}, which defines it, is exempt.
  *
  * <p>The scan originally covered {@code service/input/} alone, which is exactly why the dangling
  * parks in {@code ExileSupport} (Mirror of Fate) and {@code PermanentAuctionService} (Thieves'
@@ -45,10 +51,14 @@ class InputHandlerEpilogueRatchetTest {
     private static final String ENGINE_SRC =
             "magical-vibes-engine/src/main/java/com/github/laxika/magicalvibes";
 
-    /** Package trees whose every file answers player input. */
+    /**
+     * Package trees whose files answer player input: the input and interaction packages, and the effect handlers,
+     * which complete the answers to the prompts they begin.
+     */
     private static final List<String> SCANNED_PKGS = List.of(
             ENGINE_SRC + "/service/input",
-            ENGINE_SRC + "/service/interaction");
+            ENGINE_SRC + "/service/interaction",
+            ENGINE_SRC + "/service/effect");
 
     /**
      * Input-answer dispatchers outside the scanned packages. Add a file here when it grows a
@@ -61,6 +71,10 @@ class InputHandlerEpilogueRatchetTest {
     /** The one file allowed to call resolveAutoPass freely: it IS the shared epilogue. */
     private static final Set<String> SANCTIONED_FILES = Set.of("InputCompletionService.java");
     private static final Pattern RESOLVE_AUTO_PASS_RE = Pattern.compile("\\bresolveAutoPass\\s*\\(");
+    private static final Pattern RESOLVE_EFFECTS_FROM_RE = Pattern.compile("\\bresolveEffectsFrom\\s*\\(");
+
+    /** The one scanned file besides {@code InputCompletionService} that may call resolveEffectsFrom: it defines it. */
+    private static final String RESOLUTION_OWNER = "EffectResolutionService.java";
     private static final Pattern INVALIDATE_ALL_PLAYER_VIEWS_RE =
             Pattern.compile("\\binvalidateAllPlayerViews\\s*\\(");
 
@@ -117,12 +131,31 @@ class InputHandlerEpilogueRatchetTest {
     }
 
     @Test
+    @DisplayName("No input handler resumes a parked resolution by calling resolveEffectsFrom itself")
+    void noDirectResolveEffectsFromOutsideTheCompletionService() throws IOException {
+        List<String> failures = new java.util.ArrayList<>();
+        for (Path path : scannedFiles()) {
+            if (path.getFileName().toString().equals(RESOLUTION_OWNER)) {
+                continue;
+            }
+            if (RESOLVE_EFFECTS_FROM_RE.matcher(Files.readString(path, StandardCharsets.UTF_8)).find()) {
+                failures.add(path.getFileName() + " calls resolveEffectsFrom directly; resume the parked resolution "
+                        + "through InputCompletionService.resumeParkedResolutionThen");
+            }
+        }
+
+        assertThat(failures)
+                .withFailMessage(() -> "Direct resume ratchet failed:\n  " + String.join("\n  ", failures))
+                .isEmpty();
+    }
+
+    @Test
     @DisplayName("Generic input handlers publish state only through InputCompletionService")
     void genericInputInvalidationsUseTheSharedCompletionEpilogue() throws IOException {
         Path inputPkg = locateRepoRoot().resolve(ENGINE_SRC + "/service/input");
         List<String> failures = new java.util.ArrayList<>();
 
-        try (Stream<Path> files = Files.list(inputPkg)) {
+        try (Stream<Path> files = Files.walk(inputPkg)) {
             for (Path path : (Iterable<Path>) files.filter(Files::isRegularFile)
                     .filter(file -> file.toString().endsWith(".java"))
                     .filter(file -> !SANCTIONED_FILES.contains(file.getFileName().toString()))

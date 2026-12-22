@@ -48,6 +48,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DrawService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.MulliganService;
@@ -1284,18 +1285,18 @@ public class CardChoiceHandlerService {
                     && thenEffect instanceof com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect) {
                 StackEntry inlineEntry = StackEntry.carrier(sourceCard, playerId,
                         sourceCard.getName() + "'s effect", List.of(thenEffect));
-                effectResolutionService.resolveEffectsFrom(gameData, inlineEntry, 0);
+                effectResolutionService.resolveNestedInParkedResolution(gameData, inlineEntry);
+                if (!gameData.interaction.isAwaitingInput()) {
+                    inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+                }
                 return;
             }
             boolean hasPreboundTarget = followUp.thenEffectTargetId() != null;
             if (hasPreboundTarget && thenEffect instanceof MayEffect && gameData.pendingEffectResolutionEntry != null) {
-                StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                int pendingIndex = gameData.pendingEffectResolutionIndex;
-                pendingEntry.insertEffectsToResolve(pendingIndex, List.of(thenEffect));
-                effectResolutionService.resolveEffectsFrom(gameData, pendingEntry, pendingIndex);
-                if (!gameData.pendingMayAbilities.isEmpty()) {
-                    playerInputService.processNextMayAbility(gameData);
-                }
+                gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
+                        gameData.pendingEffectResolutionIndex, List.of(thenEffect));
+                inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
+                        Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
                 return;
             }
             // "When you do" is an ability of its own (CR 603.12): it records what the resolving entry was about and
@@ -1382,26 +1383,11 @@ public class CardChoiceHandlerService {
      * input through {@link InputCompletionService}.
      */
     private void resumeRemainingEffectsAfterDiscard(GameData gameData) {
-        // Resume resolving remaining effects on the same spell/ability
-        // (e.g. "Target player discards a card, then mills a card.")
-        if (gameData.pendingEffectResolutionEntry != null) {
-            effectResolutionService.resolveEffectsFrom(gameData,
-                    gameData.pendingEffectResolutionEntry,
-                    gameData.pendingEffectResolutionIndex);
-        }
-
-        // A resumed effect may have created a pending may ability
-        // (e.g. Frightful Delusion: discard → counter-unless-pay)
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        // Resume resolving remaining effects on the same spell/ability ("Target player discards a card, then mills a
+        // card."); a "you may" a resumed effect made is asked next (Frightful Delusion: discard, then counter unless
+        // that player pays).
+        inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
+                Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 
     /** Answers EXILE_FROM_HAND_CHOICE, including the multi-pick countdown carried on the record. */
@@ -1469,14 +1455,7 @@ public class CardChoiceHandlerService {
                 return;
             }
 
-            // Resume resolving remaining effects
-            if (gameData.pendingEffectResolutionEntry != null) {
-                effectResolutionService.resolveEffectsFrom(gameData,
-                        gameData.pendingEffectResolutionEntry,
-                        gameData.pendingEffectResolutionIndex);
-            }
-
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
     }
 
@@ -1873,17 +1852,7 @@ public class CardChoiceHandlerService {
 
         // Resume resolving remaining effects on the same spell/ability
         // (e.g. Thoughtseize: choose + discard a nonland card, then "you lose 2 life")
-        if (gameData.pendingEffectResolutionEntry != null) {
-            effectResolutionService.resolveEffectsFrom(gameData,
-                    gameData.pendingEffectResolutionEntry,
-                    gameData.pendingEffectResolutionIndex);
-        }
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 
     private String ordinal(int zeroBasedPosition) {
@@ -1928,17 +1897,7 @@ public class CardChoiceHandlerService {
         }
 
         // Resume resolving remaining effects on the same spell/ability.
-        if (gameData.pendingEffectResolutionEntry != null) {
-            effectResolutionService.resolveEffectsFrom(gameData,
-                    gameData.pendingEffectResolutionEntry,
-                    gameData.pendingEffectResolutionIndex);
-        }
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 
     /**
@@ -1980,14 +1939,8 @@ public class CardChoiceHandlerService {
                 boolean hasChoice = playerInteractionSupport.beginRevealCardsDiscardStage(gameData, targetPlayerId,
                         choice.controllerId(), revealed, choice.discardCount());
                 if (!hasChoice) {
-                    if (gameData.pendingEffectResolutionEntry != null) {
-                        effectResolutionService.resolveEffectsFrom(gameData,
-                                gameData.pendingEffectResolutionEntry,
-                                gameData.pendingEffectResolutionIndex);
-                    }
-                    if (!gameData.interaction.isAwaitingInput()) {
-                        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-                    }
+                    inputCompletionService.resumeParkedResolutionThen(gameData,
+                            Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
                 }
             }
             return;
@@ -2023,13 +1976,7 @@ public class CardChoiceHandlerService {
         // Process any pending self-discard triggers (e.g. Guerrilla Tactics)
 
         // Resume any remaining effects on the same spell/ability.
-        if (gameData.pendingEffectResolutionEntry != null) {
-            effectResolutionService.resolveEffectsFrom(gameData,
-                    gameData.pendingEffectResolutionEntry,
-                    gameData.pendingEffectResolutionIndex);
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 
     /** Discards one card the controller picked in the discard stage of a reveal-and-discard choice. */
@@ -2132,15 +2079,7 @@ public class CardChoiceHandlerService {
         log.info("Game {} - alternating hand exile finished: {} cards returned, {} to graveyard",
                 gameData.id, targetExiled.size(), controllerExiled.size());
 
-        if (gameData.pendingEffectResolutionEntry != null) {
-            effectResolutionService.resolveEffectsFrom(gameData,
-                    gameData.pendingEffectResolutionEntry,
-                    gameData.pendingEffectResolutionIndex);
-        }
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 
     /** Appends {@code cards} as comma-separated card segments (each hoverable) to {@code builder}. */
