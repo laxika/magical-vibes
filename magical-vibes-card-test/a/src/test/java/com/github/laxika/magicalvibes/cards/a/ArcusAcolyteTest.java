@@ -53,6 +53,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Arcus Acolyte can still outlast itself while it has a +1/+1 counter")
     void ownOutlastRemainsAvailableWithCounters() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
         acolyte.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -67,6 +68,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An activated granted outlast still resolves after Arcus Acolyte leaves the battlefield")
     void grantedOutlastResolvesAfterGrantingCreatureLeaves() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -84,6 +86,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature loses the granted outlast when it gets a +1/+1 counter and regains it when the counter is gone")
     void grantedOutlastIsLostWithCounterAndReturnsWithoutIt() {
         addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -106,6 +109,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Outlast cannot be activated during your upkeep")
     void outlastCannotBeActivatedOutsideMainPhase() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
         prepareForSorceryAction();
@@ -119,11 +123,13 @@ class ArcusAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Outlast cannot be activated with priority during an opponent's main phase")
     void outlastCannotBeActivatedDuringOpponentsMainPhase() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
         prepareForSorceryAction();
         harness.forceActivePlayer(player2);
         harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.passPriority(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -132,6 +138,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Granted outlast cannot be activated while another ability is on the stack")
     void grantedOutlastCannotBeActivatedWithNonemptyStack() {
         addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -147,6 +154,58 @@ class ArcusAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Outlast cannot be paid with mana that is neither green nor white")
+    void outlastRequiresGreenOrWhiteMana() {
+        Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
+        prepareForSorceryAction();
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(acolyte.isTapped()).isFalse();
+        assertThat(acolyte.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature with only a -1/-1 counter has the granted outlast")
+    void creatureWithOnlyMinusCounterHasOutlast() {
+        addCreatureReady(player1, new ArcusAcolyte());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        creature.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
+        prepareForSorceryAction();
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(creature.isTapped()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Two Arcus Acolytes grant outlast to each other, and one with a +1/+1 counter keeps only its own")
+    void twoAcolytesGrantOutlastToEachOther() {
+        Permanent first = addCreatureReady(player1, new ArcusAcolyte());
+        Permanent second = addCreatureReady(player1, new ArcusAcolyte());
+        assertThat(gs.getEffectiveActivatedAbilities(gd, first)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, second)).hasSize(2);
+        prepareForSorceryAction();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.isTapped()).isTrue();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(first.isTapped()).isFalse();
+        assertThat(gs.getEffectiveActivatedAbilities(gd, first)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, second)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Granted outlast cannot be activated by a summoning sick creature")
     void grantedOutlastCannotBeActivatedWhileSummoningSick() {
         addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
