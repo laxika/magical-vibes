@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.h.HighGround;
 import com.github.laxika.magicalvibes.cards.m.MassacreWurm;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlabornZealot.class, AlabornTrooper.class, MassacreWurm.class})
+@CardUsed({AlabornZealot.class, AlabornTrooper.class, HighGround.class, MassacreWurm.class})
 class AlabornZealotTest extends BaseCardTest {
 
     private Permanent addZealotBlocker() {
@@ -170,6 +171,30 @@ class AlabornZealotTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Alaborn Zealot");
         assertThat(attacker.isAttacking()).isFalse();
         assertThat(gd.regenerationShieldCount(attacker.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Alaborn Zealot blocking two creatures triggers for each and destroys both of them")
+    @CardUsed({AlabornZealot.class, AlabornTrooper.class, HighGround.class})
+    void blockingTwoCreaturesDestroysBoth() {
+        Permanent firstAttacker = addCreatureReady(player1, new AlabornTrooper());
+        Permanent secondAttacker = addCreatureReady(player1, new AlabornTrooper());
+        addZealotBlocker();
+        harness.addToBattlefield(player2, new HighGround());
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0),
+                new BlockerAssignment(0, 1)));
+
+        assertThat(gd.stack).extracting(StackEntry::getTriggeringPermanentId)
+                .containsExactlyInAnyOrder(firstAttacker.getId(), secondAttacker.getId());
+
+        // The first ability to resolve destroys the Zealot; the second still destroys its own creature.
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Alaborn Trooper");
+        harness.assertInGraveyard(player2, "Alaborn Zealot");
     }
 
     @Test
