@@ -4269,3 +4269,50 @@ The activation should also ask the player for the division when targets are anno
 can use these abilities.
 
 Failing test: AjaniSleeperAgentTest, "-3 can't target a creature that is assigned none of the counters".
+
+---
+
+## 164. An activated ability that distributes counters among targets accepts a chosen target that receives no counter.
+
+**Found:** 2026-12-22, card review of JOU 145 (Ajani, Mentor of Heroes).
+
+Ajani, Mentor of Heroes' first ability says "Distribute three +1/+1 counters among one, two, or three target creatures
+you control." CR 601.2d, which applies to activated abilities through CR 602.2b, requires each of the targets to receive
+at least one of whatever is being divided, and the card's ruling says the same.
+
+The target list and the distribution are announced separately, and nothing compares them.
+ActivationTargets.validateDivision checks only that each entry of the distribution is positive, is a legal target and
+that the entries sum to the total. ActivationTargets.validatePermanentAbilityTargets checks only the target list.
+Activating with two target creatures and a distribution of three counters on the first is therefore accepted, and the
+second creature becomes a target that receives nothing. The reverse mismatch is accepted too: a distribution naming a
+creature that is not in the target list passes validation, and DistributeCountersAmongTargetsEffectHandler then drops
+those counters as the ability resolves.
+
+The likely fix is for the activation to require, when an ability divides an amount and a target list is also announced,
+that the keys of the distribution are exactly the targets of the dividing effect, before any cost is paid. Abilities
+that announce their targets through the distribution alone must keep working.
+
+The failing test is AjaniMentorOfHeroesTest, "First +1 rejects a distribution that gives a chosen target no counter".
+
+---
+
+## 165. The web client cannot activate an ability that distributes counters among several targets, because it never announces the distribution.
+
+**Found:** 2026-12-22, card review of JOU 145 (Ajani, Mentor of Heroes).
+
+Ajani, Mentor of Heroes' first ability distributes three +1/+1 counters among one, two, or three target creatures its
+controller controls. Its controller announces the distribution while activating it (CR 601.2d through CR 602.2b).
+
+In the frontend, confirmMultiTargets in targeting-choice.service.ts sends ACTIVATE_ABILITY with targetIds only. No
+activation message the client builds carries damageAssignments; the only place the client sends that field is the combat
+damage answer in damage-choice.service.ts. GameMessageHandler.handleActivateAbility passes the missing distribution on
+unchanged, AbilityActivationPipeline has no step that asks for one, and ActivationTargets.validateDivision treats it as
+empty and throws "Counter assignments must sum to 3". The ability is refused whatever targets the player picks.
+
+The likely fix is for the server to ask for each target's share when an activation names its targets without a
+distribution, as the cast session does for spells that divide an amount, or for the client to collect the amounts after
+the targets are chosen and send them with the activation. Other activated abilities that divide counters or damage as
+their controller chooses go through the same path and should be checked with the fix.
+
+No failing test was added: the defect is in the exchange between the client and the server, and the card tests pass the
+distribution to the engine directly. The fix needs a frontend spec or a server test for the new prompt.
