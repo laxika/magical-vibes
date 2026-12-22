@@ -256,7 +256,8 @@ class AvenFisherTest extends BaseCardTest {
         // Aven Fisher should still be alive
         harness.assertOnBattlefield(player1, "Aven Fisher");
 
-        // No may ability prompt
+        // Neither a trigger waiting on the stack nor a may ability prompt
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
     }
 
@@ -295,7 +296,32 @@ class AvenFisherTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Aven Fisher");
         harness.assertNotInGraveyard(player1, "Aven Fisher");
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The player who controlled a stolen Aven Fisher draws, while the card goes to its owner's graveyard")
+    void lastControllerDrawsWhenStolenAvenFisherDies() {
+        Permanent fisher = addCreatureReady(player2, new AvenFisher());
+        setOwnerAndController(fisher, player2, player1);
+
+        harness.castFromHand(player1, new WrathOfGod(), "{2}{W}{W}");
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Aven Fisher");
+        harness.assertNotInGraveyard(player1, "Aven Fisher");
+        int controllerHandSize = gd.playerHands.get(player1.getId()).size();
+        int ownerHandSize = gd.playerHands.get(player2.getId()).size();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(controllerHandSize + 1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(ownerHandSize);
     }
 }
