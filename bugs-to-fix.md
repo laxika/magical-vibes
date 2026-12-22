@@ -1079,3 +1079,51 @@ illegal when StackEntry.isTargetCardSameGraveyardObject returns false for the ca
 
 The failing test is in AbstergoEntertainmentTest: "Doesn't resolve if the targeted card left the graveyard and came back
 before resolution". It has not been run yet.
+
+---
+
+## 49. Abstract Performance doesn't let its controller cast a land card's Adventure from the other pile
+
+**Found:** 2026-12-22, card review of SOC 17 (Abstract Performance).
+
+Abstract Performance says "You may cast a spell from among them without paying its mana cost." A land card with an
+Adventure, such as Zanarkand, Ancient Metropolis // Lasting Fayth, can be cast as its Adventure this way: when casting
+an adventurer card as an Adventure, only the alternative characteristics are evaluated to see if it can be cast (CR
+716.3a, 601.3e), and the official rulings on Zanarkand say that effects letting a player cast a spell without paying its
+mana cost may be applied to the Adventure.
+
+GraveyardReturnSupport.completeAbstractPerformancePileChoice builds the offer from the pile's cards with
+!card.hasType(CardType.LAND), which looks only at the card's normal characteristics. The land is left out of the offer,
+and when the pile's other cards are lands too the whole pile goes to the hand with no offer.
+LibraryChoiceHandlerService.handleCastOneAndPutRestIntoHandChoice has the same gap: it judges the chosen card with
+freeCastRefusal on the card itself, not on its Adventure face.
+
+The likely fix is to filter the offer with CastingPermissionService.castPermissionReaches, which already accepts a land
+with an Adventure, and to have handleCastOneAndPutRestIntoHandChoice use castableFaces, as discover does, and pass those
+faces to castThroughSession.
+
+The failing test is AbstractPerformanceTest, "A land card with an Adventure in the other pile may be cast as its
+Adventure (CR 716.3a)".
+
+---
+
+## 50. Abstract Performance puts the chosen pile into the graveyard as a separate event for each card
+
+**Found:** 2026-12-22, card review of SOC 17 (Abstract Performance).
+
+Abstract Performance says "Put that pile into your graveyard", which moves all the pile's cards at once (CR 608.2f). An
+ability that triggers whenever one or more cards are put into a graveyard triggers only once for that event (CR 603.2c).
+The official ruling on The Gitrog Monster says that its last ability triggers only once if multiple land cards are put
+into your graveyard at once.
+
+GraveyardReturnSupport.completeAbstractPerformancePileChoice loops over the chosen pile and calls
+GraveyardService.addCardToGraveyard for each card without opening a rules event batch around the loop. The method runs
+from the opponent's answer in MayAbilityHandlerService, outside the batch EffectResolutionService opens around an
+effect's handler, so each call closes a batch of its own. RulesEventPipeline then matches a "one or more" ability once
+per card: with The Gitrog Monster on the battlefield, a chosen pile of four lands draws four cards instead of one.
+
+The likely fix is to wrap the loop in gameData.rulesEvents.beginBatch() and endBatch() in a try/finally, as
+GraveyardService.addCardsFromLibraryToGraveyard does for cards coming from a library.
+
+The failing test is AbstractPerformanceTest, "The chosen pile is put into the graveyard as one event, triggering a "one
+or more" ability once (CR 603.2c)".
