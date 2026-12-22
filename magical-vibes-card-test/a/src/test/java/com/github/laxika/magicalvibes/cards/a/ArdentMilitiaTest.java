@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ArdentMilitiaTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Attacking doesn't cause it to tap")
     void vigilanceKeepsItUntappedWhenItAttacks() {
         Permanent militia = addCreatureReady(player1, new ArdentMilitia());
 
@@ -23,6 +25,7 @@ class ArdentMilitiaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't attack while it is tapped")
     void vigilanceDoesNotAllowAttackingWhileTapped() {
         Permanent militia = addCreatureReady(player1, new ArdentMilitia());
         militia.tap();
@@ -36,6 +39,7 @@ class ArdentMilitiaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't attack while it has summoning sickness")
     void vigilanceDoesNotAllowAttackingWithSummoningSickness() {
         Permanent militia = addCreatureReady(player1, new ArdentMilitia());
         militia.setSummoningSick(true);
