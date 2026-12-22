@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.d.Doublecast;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
+import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -15,11 +19,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ApexOfPower.class, Divination.class, Island.class})
+@CardUsed({ApexOfPower.class, Divination.class, Doublecast.class, Island.class, LindblumIndustrialRegency.class,
+        ZoeticCavern.class})
 class ApexOfPowerTest extends BaseCardTest {
 
     @Test
@@ -153,6 +159,66 @@ class ApexOfPowerTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(divination.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(divination);
+    }
+
+    @Test
+    @DisplayName("A copy exiles seven cards but adds no mana, while the original cast from hand still adds ten")
+    void copyExilesCardsButAddsNoMana() {
+        harness.setLibrary(player1, Stream.<Card>generate(Island::new).limit(15).toList());
+        harness.castFromHand(player1, new Doublecast(), "{R}{R}");
+        harness.passBothPriorities();
+        harness.castFromHand(player1, new ApexOfPower(), "{7}{R}{R}{R}");
+        harness.passBothPriorities(); // Doublecast's delayed trigger puts the copy on the stack
+
+        harness.passBothPriorities(); // the copy
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(7);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+
+        harness.passBothPriorities(); // the original
+        harness.handleListChoice(player1, "GREEN");
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(14);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("An exiled land card with an Adventure can be cast as its Adventure but not played as a land")
+    void castsExiledLandsAdventureButCannotPlayTheLand() {
+        Card town = new LindblumIndustrialRegency();
+        harness.setLibrary(player1, List.of(town));
+        harness.setHand(player1, List.of(new ApexOfPower()));
+        addApexMana(player1);
+        harness.castAndResolveSorcery(player1, 0, (UUID) null);
+        harness.handleListChoice(player1, "RED");
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, town.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.castAdventureFromExile(player1, town.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Wizard")).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("An exiled land card with morph can be cast face down for {3} (CR 601.3e, 702.37c)")
+    void castsExiledMorphLandFaceDown() {
+        Card cavern = new ZoeticCavern();
+        harness.setLibrary(player1, List.of(cavern));
+        harness.setHand(player1, List.of(new ApexOfPower()));
+        addApexMana(player1);
+        harness.castAndResolveSorcery(player1, 0, (UUID) null);
+        harness.handleListChoice(player1, "BLUE");
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(cavern.getId()).castFaceDown(true).build());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .singleElement()
+                .satisfies(permanent -> assertThat(permanent.isFaceDown()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(7);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 
 }
