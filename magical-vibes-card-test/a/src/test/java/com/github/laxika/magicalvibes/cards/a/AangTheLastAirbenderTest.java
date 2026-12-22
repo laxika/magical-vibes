@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CanyonCrawler;
 import com.github.laxika.magicalvibes.cards.e.ExpandedAnatomy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -20,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({
         AangTheLastAirbender.class,
         GrizzlyBears.class,
+        CanyonCrawler.class,
         ExpandedAnatomy.class,
         Island.class
 })
@@ -163,5 +166,112 @@ class AangTheLastAirbenderTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bears, Keyword.LIFELINK)).isFalse();
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Aang cannot target himself and his controller may decline a legal airbend target")
+    void cannotTargetItselfAndMayDecline() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new AangTheLastAirbender(), "{3}{W}");
+        harness.passBothPriorities();
+
+        Permanent aang = findPermanent(player1, "Aang, the Last Airbender");
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).contains(bears.getId()).doesNotContain(aang.getId());
+        harness.handlePermanentChosen(player1, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Aang, the Last Airbender");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.findExiledCard(bears.getOriginalCard().getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("Airbending a noncreature artifact token makes it cease to exist")
+    void airbentTokenCeasesToExist() {
+        harness.enterBattlefieldAndReturn(player2, new CanyonCrawler());
+        resolveAllTriggers();
+        Permanent food = findPermanent(player2, "Food");
+        harness.setHand(player1, List.of(new AangTheLastAirbender()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 0, 0, food.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player2, "Food");
+        harness.assertOnBattlefield(player2, "Canyon Crawler");
+        assertThat(gd.findExiledCard(food.getOriginalCard().getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("Airbending a permanent its controller doesn't own lets only its owner cast it")
+    void ownerRatherThanControllerMayCastAirbentCard() {
+        GrizzlyBears card = new GrizzlyBears();
+        card.setOwnerId(player2.getId());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, card);
+        harness.setHand(player1, List.of(new AangTheLastAirbender()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 0, 0, bears.getId());
+        resolveAllTriggers();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        assertThatThrownBy(() -> harness.castFromExile(player1, card.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.castFromExile(player2, card.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("The airbent card stays castable for {2} after Aang leaves the battlefield")
+    void castPermissionOutlastsAang() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AangTheLastAirbender()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreature(player1, 0, 0, bears.getId());
+        resolveAllTriggers();
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, findPermanent(player1, "Aang, the Last Airbender")));
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castFromExile(player1, bears.getOriginalCard().getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aang, the Last Airbender");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("After a Lesson is cast, Aang's combat damage gains his controller that much life")
+    void lifelinkGainsLifeFromCombatDamage() {
+        addCreatureReady(player1, new AangTheLastAirbender());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new ExpandedAnatomy()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castSorcery(player1, 0, bears.getId());
+        resolveAllTriggers();
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+
+        harness.assertLife(player1, 23);
+        harness.assertLife(player2, 17);
     }
 }
