@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Ahriman.class, GrizzlyBears.class, LeoninScimitar.class})
+@CardUsed({Ahriman.class, GrizzlyBears.class, LeoninScimitar.class, Swamp.class})
 class AhrimanTest extends BaseCardTest {
 
     @Test
@@ -135,6 +136,46 @@ class AhrimanTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(sacrifice);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A land that is neither a creature nor an artifact cannot pay the sacrifice cost")
+    void cannotSacrificeLand() {
+        addAhrimanReady();
+        Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(swamp);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The ability still draws a card when Ahriman is sacrificed in response")
+    void drawsAfterSourceIsSacrificedInResponse() {
+        Permanent first = addAhrimanReady();
+        Permanent second = addAhrimanReady();
+        Permanent fodder = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        Swamp firstDrawn = new Swamp();
+        Swamp secondDrawn = new Swamp();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(firstDrawn, secondDrawn));
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, fodder.getId());
+        harness.activateAbility(player1, 1, null, null);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(second).doesNotContain(first);
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDrawn);
+
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDrawn, secondDrawn);
     }
 
     private Permanent addAhrimanReady() {
