@@ -8838,3 +8838,36 @@ prohibition, used by all of these places.
 
 The failing test, added from reading the code and not run, is AnrakyrTheTravellerTest, "An artifact with mana value 0
 can be cast by a player who can't pay life".
+
+---
+
+## 332. A creature that enters with +1/+1 counters doesn't trigger its own "whenever you put a +1/+1 counter on a creature" ability, such as Ant-Man, Colony Commander's
+
+**Found:** 2026-12-22, card review of MSH 201 (Ant-Man, Colony Commander).
+
+Ant-Man, Colony Commander (MSH 201) says "Whenever you put a +1/+1 counter on a creature, create a 1/1 green Insect
+creature token. This ability triggers only once each turn." Counters being put on an object includes counters it is
+given as it enters the battlefield (CR 122.6), and unless the effect names another player, the object's controller puts
+them on it (CR 122.6a). Ant-Man is himself a creature and his ability doesn't say "another". If he enters while his
+controller has Renata, Called to the Hunt ("Each other creature you control enters with an additional +1/+1 counter on
+it"), his controller has put a +1/+1 counter on a creature, so his ability must trigger (CR 603.2) and create an Insect.
+
+The engine gives him the counter but the ability doesn't trigger. BattlefieldPlacementService.completePlacement calls
+PermanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent before it adds the entering permanent to
+its controller's battlefield. That method raises the PLUS_ONE_ON_CONTROLLED_PERMANENT event through RulesEventLog.occur,
+which is matched at once. CounterTriggers.plusOneOnControlledPermanent and plusOneOnControlled then look for watching
+abilities only among the permanents in playerBattlefields, where the entering creature is still missing. Watchers that
+were already on the battlefield do see the placement. The later event in completePlacement, PLUS_ONE_PLACED, is raised
+after the permanent has been added, but it doesn't cover this family of abilities.
+
+The same event serves the "on a creature you control" and "on a permanent you control" wordings, so other cards whose
+own ability includes themselves, such as Earth Kingdom General and Shalai and Hallar, go through the same code and miss
+their own entry counters.
+
+The likely fix is to raise the PLUS_ONE_ON_CONTROLLED_PERMANENT event for entry counters after the permanent has been
+added to the battlefield, next to the other entry counter events in completePlacement, both for the counters its
+controller puts and for those other players put. The turn history record and the first-placement check made by the same
+method must keep giving the same answers, and abilities worded "another" must still leave out their own source.
+
+The failing test is in AntManColonyCommanderTest: "Ant-Man entering with a +1/+1 counter triggers his own Insect
+ability".
