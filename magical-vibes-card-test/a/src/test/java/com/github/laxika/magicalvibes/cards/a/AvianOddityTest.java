@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +31,7 @@ class AvianOddityTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.FLYING)).isEqualTo(1);
-        assertThat(gqs.hasKeyword(gd, target, com.github.laxika.magicalvibes.model.Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
         harness.assertInGraveyard(player1, "Avian Oddity");
         harness.assertNotInHand(player1, "Almighty Brushwagg");
         harness.passBothPriorities();
@@ -105,6 +107,43 @@ class AvianOddityTest extends BaseCardTest {
 
         assertThat(target.getCounterCount(CounterType.FLYING)).isEqualTo(1);
         harness.assertInHand(player1, "Almighty Brushwagg");
+    }
+
+    @Test
+    @DisplayName("The flying counter keeps giving flying after the turn ends")
+    void flyingCounterLastsBeyondTheTurn() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new AlmightyBrushwagg());
+        harness.setHand(player1, List.of(new AvianOddity()));
+        harness.setLibrary(player1, List.of(new AlmightyBrushwagg()));
+        addCyclingMana();
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+
+        assertThat(target.getCounterCount(CounterType.FLYING)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Casting it as a creature puts no flying counter on a creature and draws no card")
+    void castingDoesNotTriggerCyclingAbility() {
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new AlmightyBrushwagg());
+        harness.setHand(player1, List.of(new AvianOddity()));
+        harness.setLibrary(player1, List.of(new AlmightyBrushwagg()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Avian Oddity");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(other.getCounterCount(CounterType.FLYING)).isZero();
+        harness.assertNotInHand(player1, "Almighty Brushwagg");
     }
 
     private void addCyclingMana() {
