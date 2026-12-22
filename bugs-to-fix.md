@@ -14774,3 +14774,27 @@ when it can't be paid.
 
 The failing test is in AutomatedArtificerTest: "Automated Artificer's mana cannot pay to suspend a card, which is a
 special action".
+
+---
+
+## 544. Autonomous Assembler's activated ability can't target a noncreature Assembly-Worker
+
+**Found:** 2026-12-22, card review of BRO 34 (Autonomous Assembler).
+
+Autonomous Assembler (BRO 34) says "{1}, {T}: Put a +1/+1 counter on target Assembly-Worker you control." It doesn't say
+"creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype
+on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred
+Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a
+creature. The counter stays on it and matters once it becomes a creature.
+
+The AutonomousAssembler constructor builds the ability's target filter from a PermanentAllOfPredicate of
+PermanentIsCreaturePredicate and PermanentHasSubtypePredicate for Assembly-Worker. A noncreature Assembly-Worker fails
+the first predicate, so activating the ability with it as the target is rejected. This is the same kind of mistake as
+entry 314 (Animal Sanctuary), but in a different card class that needs its own correction.
+
+The likely fix is to remove PermanentIsCreaturePredicate and the surrounding PermanentAllOfPredicate from the filter in
+the AutonomousAssembler constructor, leaving only the subtype predicate, and to drop "creature" from the filter's error
+message. PutCountersEffectHandler contains no creature check, so no engine change should be needed.
+
+The failing test is AutonomousAssemblerTest, "Can put a +1/+1 counter on a noncreature Assembly-Worker". It was not run
+during the review; the defect was confirmed by reading the code.
