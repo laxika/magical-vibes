@@ -10069,3 +10069,35 @@ the five colors for an unrestricted AwardAnyColorManaEffect whose amount isn't f
 
 The failing test is in ArborAdherentTest: "A payment of {X}{R} counts the mana the second ability could still add". It
 has not been run yet; the defect was found by reading the code.
+
+---
+
+## 376. Arboria credits a permanent put onto the battlefield to the player it enters under instead of the player who put it there
+
+**Found:** 2026-12-22, card review of LEG 174 (Arboria).
+
+Arboria (LEG 174, ME3 113, DMR 149) says "Creatures can't attack a player unless that player cast a spell or put a
+nontoken permanent onto the battlefield during their last turn." Its official ruling of 2022-12-08 says that the effect
+cares who put a permanent onto the battlefield, as opposed to under whose control it entered. The controller of a spell
+or ability follows its instructions (CR 608.2c), and an effect can have a player put an object onto the battlefield
+under another player's control (CR 110.2a). So a player who activates Eldrazi Displacer during their own turn to exile
+an opponent's creature and return it under its owner's control has put a nontoken permanent onto the battlefield, and
+the creature's owner has not.
+
+BattlefieldPlacementService.completePlacement takes puttingPlayerId from BattlefieldEntryRequest.controllerId() and
+passes it to GameData.recordNontokenPermanentPutOntoBattlefield. That request holds the player the effect has the
+permanent enter under, not the player who follows the instruction. FlickerEffectHandler.placeAfterImmediateExile, for
+example, passes the owner as the return controller. If the Displacer's controller returns an opponent's creature during
+their own turn, nothing is recorded for them, and Arboria wrongly keeps protecting them. If an opponent returns the
+active player's creature during that player's turn, the active player is recorded as having acted, and Arboria wrongly
+lets creatures attack them.
+
+The likely fix is to carry the player who puts the permanent onto the battlefield separately from the player it enters
+under, in BattlefieldEntryRequest and BattlefieldEntryCard. It would be the controller of the resolving spell or ability
+by default, the player playing the land for a land play, and the named player when the effect instructs a particular
+player to put the permanent. completePlacement should pass that player to recordNontokenPermanentPutOntoBattlefield. The
+token owner it also derives from puttingPlayerId should keep its present meaning.
+
+The failing tests are ArboriaTest, "A player who returned an opponent's creature to the battlefield under its owner's
+control can be attacked" and "A player whose creature an opponent returned to the battlefield during their last turn
+can't be attacked". They were added in the card review and have not been run there.
