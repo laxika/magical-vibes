@@ -158,6 +158,42 @@ class AppliedBiomancyTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
+    @Test
+    @DisplayName("The bounce mode chosen with the boost mode cannot target a noncreature permanent")
+    void rejectsNoncreatureTargetForBounceWithBothModes() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new SauroformHybrid());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new SimicGuildgate());
+        harness.setHand(player1, List.of(new AppliedBiomancy()));
+        addMana();
+
+        assertThatThrownBy(() -> harness.castModalInstantWithModes(
+                player1, 0, 1, 2, new int[]{0, 1}, List.of(creature.getId(), land.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Does nothing and goes to the graveyard when the creature targeted by both modes has left")
+    void doesNotResolveWhenSharedTargetLeaves() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new SauroformHybrid());
+        harness.setHand(player1, List.of(new AppliedBiomancy()));
+        addMana();
+        harness.castModalInstantWithModes(player1, 0, 1, 2,
+                new int[]{0, 1}, List.of(creature.getId(), creature.getId()));
+
+        harness.setHand(player2, List.of(new AppliedBiomancy()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.castModalInstantWithModes(player2, 0, 1, 2,
+                new int[]{1}, List.of(creature.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Applied Biomancy");
+        harness.assertInHand(player2, "Sauroform Hybrid");
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
     private void cast(int[] modes, List<java.util.UUID> targetIds) {
         harness.setHand(player1, List.of(new AppliedBiomancy()));
         addMana();
