@@ -104,7 +104,7 @@ function Get-ReviewChangedPaths {
 
 function Test-ReviewDatabasePath {
     param([string] $Path)
-    return $Path -match '^magical-vibes-review-server/review\.sqlite(?:-journal)?$'
+    return $Path -match '^magical-vibes-review-server/(?:review-run-[0-9]+\.sqlite(?:-journal)?|review-active-run\.txt)$'
 }
 
 function Assert-ReviewCheckout {

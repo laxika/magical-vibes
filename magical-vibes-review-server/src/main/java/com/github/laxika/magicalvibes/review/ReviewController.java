@@ -1,11 +1,7 @@
 package com.github.laxika.magicalvibes.review;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -103,13 +99,4 @@ public class ReviewController {
 
     public record ActiveRun(Long runId) {}
     public record Requeue(String status) {}
-
-    /** Supplies a single transactional boundary implementation for the JDBC service. */
-    @Configuration
-    static class Transactions {
-        @Bean
-        TransactionTemplate reviewTransactions(PlatformTransactionManager manager) {
-            return new TransactionTemplate(manager);
-        }
-    }
 }

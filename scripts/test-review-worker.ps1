@@ -106,7 +106,7 @@ function New-ReviewTestCheckout {
     [System.IO.File]::WriteAllText((Join-Path $checkout 'production.txt'), 'production')
     [System.IO.File]::WriteAllText((Join-Path $checkout 'other.txt'), 'other')
     New-Item -ItemType Directory -Force -Path (Join-Path $checkout 'magical-vibes-review-server') | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $checkout 'magical-vibes-review-server/review.sqlite'), 'manual database snapshot')
+    [System.IO.File]::WriteAllText((Join-Path $checkout 'magical-vibes-review-server/review-run-1.sqlite'), 'manual database snapshot')
     Get-ReviewGitText $checkout @('add', '--all') | Out-Null
     Get-ReviewGitText $checkout @('commit', '-m', 'Test baseline') | Out-Null
     Get-ReviewGitText $checkout @('remote', 'add', 'origin', $origin) | Out-Null
@@ -171,14 +171,14 @@ try {
     Write-Host 'PASS Git line-ending warnings do not reject permitted card tests'
 
     $checkout = New-ReviewTestCheckout 'publish'
-    $databasePath = Join-Path $checkout 'magical-vibes-review-server/review.sqlite'
+    $databasePath = Join-Path $checkout 'magical-vibes-review-server/review-run-1.sqlite'
     Add-Content -LiteralPath $databasePath -Value 'uncommitted database change'
-    Get-ReviewGitText $checkout @('add', '--', 'magical-vibes-review-server/review.sqlite') | Out-Null
+    Get-ReviewGitText $checkout @('add', '--', 'magical-vibes-review-server/review-run-1.sqlite') | Out-Null
     $result = Invoke-ReviewTask $checkout $task (Join-Path $checkout 'magical-vibes-review-server/build/task-one')
     Assert-ReviewTest ($result.Result.outcome -eq 'FINDINGS' -and $result.Result.publicationStatus -eq 'PUSHED' -and -not $result.Stop) 'Findings and test changes were not published'
     $publishedPaths = Get-ReviewGitText $checkout @('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD')
     Assert-ReviewTest ($publishedPaths -eq $script:taskTestPath) 'The worker committed something other than its card test'
-    Assert-ReviewTest ((Get-ReviewGitText $checkout @('diff', '--cached', '--name-only')) -eq 'magical-vibes-review-server/review.sqlite') 'The manually staged database was not preserved'
+    Assert-ReviewTest ((Get-ReviewGitText $checkout @('diff', '--cached', '--name-only')) -eq 'magical-vibes-review-server/review-run-1.sqlite') 'The manually staged database was not preserved'
     Write-Host 'PASS findings published; manually staged SQLite excluded'
 
     $script:mockOutcome = 'PASS'

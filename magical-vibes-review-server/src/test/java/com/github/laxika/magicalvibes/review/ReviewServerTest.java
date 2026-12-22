@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.review;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.annotation.DirtiesContext;
@@ -38,7 +38,7 @@ class ReviewServerTest {
     @Autowired
     ReviewService service;
     @Autowired
-    JdbcTemplate jdbc;
+    ReviewDatabases databases;
     @Autowired
     CardSourceCatalog catalog;
     @Autowired
@@ -54,9 +54,12 @@ class ReviewServerTest {
 
     @BeforeEach
     void reset() throws IOException {
-        jdbc.update("UPDATE review_settings SET active_run_id=NULL");
-        for (String table : List.of("review_finding", "review_attempt", "review_task", "review_printing", "review_card", "review_run")) {
-            jdbc.update("DELETE FROM " + table);
+        databases.close();
+        databases.activate(null);
+        try (var files = Files.list(root)) {
+            for (Path path : files.filter(file -> file.toString().endsWith(".sqlite")).toList()) {
+                Files.delete(path);
+            }
         }
         Path sources = sourceRoot();
         Files.createDirectories(sources);
@@ -94,7 +97,7 @@ class ReviewServerTest {
         for (int index = 0; index < 12; index++) {
             writeCard("Card" + index, "@CardRegistration(set = \"SOS\", collectorNumber = \"" + index + "\")");
         }
-        newRun("Concurrent", "luna");
+        var run = newRun("Concurrent", "luna");
         try (var executor = Executors.newFixedThreadPool(10)) {
             var futures = new ArrayList<java.util.concurrent.Future<Map<String, Object>>>();
             for (int index = 0; index < 10; index++) {
@@ -107,7 +110,7 @@ class ReviewServerTest {
             }
             assertThat(ids).doesNotHaveDuplicates().hasSize(10);
         }
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM review_task WHERE status='RUNNING'", Integer.class)).isEqualTo(10);
+        assertThat(service.run(id(run)).get("running")).isEqualTo(10);
     }
 
     @Test
@@ -318,14 +321,58 @@ class ReviewServerTest {
 
     @Test
     void rejectsContradictoryAndConflictingResultsWithoutChangingCounts() throws Exception {
-        newRun("Validation", "luna");
+        var run = newRun("Validation", "luna");
         var task = service.claim(new ReviewService.Claim("one"));
         assertThatThrownBy(() -> service.submit(id(task), result(task, "PASS", List.of("Bug"))))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("400");
         service.submit(id(task), result(task, "PASS", List.of()));
         assertThatThrownBy(() -> service.submit(id(task), result(task, "FINDINGS", List.of("Bug"))))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM review_finding", Integer.class)).isZero();
+        assertThat(databases.withRun(id(run)).jdbc().queryForObject("SELECT COUNT(*) FROM review_finding", Integer.class)).isZero();
+    }
+
+    @Test
+    @DisplayName("Each run gets its own database file, and IDs stay unique across the files")
+    void storesEachRunInItsOwnFile() throws Exception {
+        var first = newRun("First", "luna");
+        var firstTask = service.claim(new ReviewService.Claim("one"));
+        service.submit(id(firstTask), new ReviewService.Result((String) firstTask.get("attemptToken"), "PASS", "Reviewed Name",
+                List.of(), "a".repeat(40), "NOT_REQUIRED", null, null, null, null, null, null, null));
+        byte[] finished = Files.readAllBytes(root.resolve("reviews-run-1.sqlite"));
+
+        writeCard("AnotherCard", "@CardRegistration(set = \"SOS\", collectorNumber = \"1\")");
+        var second = newRun("Second", "sol");
+        service.activate(id(second));
+        service.claim(new ReviewService.Claim("two"));
+        var secondTask = service.claim(new ReviewService.Claim("two"));
+
+        assertThat(root.resolve("reviews-run-2.sqlite")).exists();
+        assertThat(root.resolve("reviews.sqlite")).doesNotExist();
+        assertThat(Files.readAllBytes(root.resolve("reviews-run-1.sqlite"))).isEqualTo(finished);
+        assertThat(secondTask.get("cardId")).isEqualTo(firstTask.get("cardId"));
+        assertThat(secondTask.get("cardName")).isEqualTo("Reviewed Name");
+        assertThat(id(secondTask)).isGreaterThan(id(firstTask));
+        assertThat(service.task(id(firstTask)).get("status")).isEqualTo("COMPLETED");
+        assertThat(service.runs()).extracting(run -> run.get("name")).containsExactly("Second", "First");
+        assertThat(service.runs()).extracting(run -> run.get("active")).containsExactly(1, 0);
+        assertThat(service.run(id(first)).get("completed")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Card search describes a card by its newest run and still finds cards that only an older run has")
+    void searchesCardsAcrossFiles() throws Exception {
+        writeCard("RemovedCard", "@CardRegistration(set = \"SOS\", collectorNumber = \"7\")");
+        newRun("First", "luna");
+        Files.delete(sourceRoot().resolve("RemovedCard.java"));
+        writeCard("FirstCard", "@CardRegistration(set = \"INR\", collectorNumber = \"14b\")");
+        newRun("Second", "sol");
+
+        assertThat(service.cards("INR 14b", 0).get("total")).isEqualTo(1L);
+        assertThat(service.cards("M10 22", 0).get("total")).isEqualTo(0L);
+        assertThat(service.cards("SOS 7", 0).get("total")).isEqualTo(1L);
+        assertThat(service.cards("", 0).get("total")).isEqualTo(2L);
+        assertThat((List<?>) service.cards("", 1).get("items")).isEmpty();
+        assertThatThrownBy(() -> service.card(999)).isInstanceOf(ResponseStatusException.class).hasMessageContaining("404");
     }
 
     private Map<String, Object> newRun(String name, String model) throws IOException {

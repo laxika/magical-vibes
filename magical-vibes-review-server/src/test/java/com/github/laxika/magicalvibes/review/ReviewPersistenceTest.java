@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.review;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.file.Files;
 import java.math.BigDecimal;
@@ -23,27 +23,25 @@ class ReviewPersistenceTest {
         var directory = root.resolve("magical-vibes-card/a/src/main/java/com/github/laxika/magicalvibes/cards/a");
         Files.createDirectories(directory);
         Files.writeString(directory.resolve("Alpha.java"), "package example; @CardRegistration(set=\"SOS\",collectorNumber=\"1\") public class Alpha extends Card {}");
-        long taskId;
-        long cardId;
+        long taskId = 1;
+        long cardId = 1;
+        String token = "legacy-token";
         String payload;
-        try (var context = start("classpath:review-db/changelog/001-review-schema.sql")) {
-            var service = context.getBean(ReviewService.class);
-            // Seed the old schema directly; current run queries require the cost migration.
-            var jdbc = context.getBean(JdbcTemplate.class);
+        // A file with the schema from before the cost migration.
+        try (var database = RunDatabase.open(root.resolve("persistent-run-1.sqlite"), "classpath:review-db/changelog/001-review-schema.sql")) {
+            var jdbc = database.jdbc();
             jdbc.update("INSERT INTO review_run(id,name,model,reasoning_effort,created_at) VALUES (1,'Before costs','sol','high',?)", "2026-01-01T00:00:00Z");
             jdbc.update("INSERT INTO review_card(id,class_name,display_name) VALUES (1,'example.Alpha','Alpha')");
             jdbc.update("INSERT INTO review_task(id,run_id,card_id,class_name,source_path,set_code,collector_number) VALUES (1,1,1,'example.Alpha',?,'SOS','1')", directory.resolve("Alpha.java").toString());
-            jdbc.update("UPDATE review_settings SET active_run_id=1 WHERE id=1");
-            var task = service.claim(new ReviewService.Claim("legacy-worker"));
-            taskId = ((Number) task.get("id")).longValue();
-            cardId = ((Number) task.get("cardId")).longValue();
+            jdbc.update("INSERT INTO review_attempt(token,task_id,worker_id,started_at) VALUES (?,1,'legacy-worker',?)", token, "2026-01-01T00:00:30Z");
+            jdbc.update("UPDATE review_task SET current_attempt=? WHERE id=1", token);
             payload = """
                     {"attemptToken":"%s","outcome":"FINDINGS","cardName":"Alpha","findings":["Missing trigger."],
                      "reviewedCommit":"%s","publicationStatus":"NOT_REQUIRED","publishedCommit":null,
                      "executionError":null,"publicationError":null}
-                    """.formatted(task.get("attemptToken"), "a".repeat(40));
-            jdbc.update("UPDATE review_attempt SET outcome='FINDINGS',publication_status='NOT_REQUIRED',finished_at=?,result_json=? WHERE token=?", "2026-01-01T00:01:00Z", payload, task.get("attemptToken"));
-            jdbc.update("INSERT INTO review_finding(attempt_token,description) VALUES (?,?)", task.get("attemptToken"), "Missing trigger.");
+                    """.formatted(token, "a".repeat(40));
+            jdbc.update("UPDATE review_attempt SET outcome='FINDINGS',publication_status='NOT_REQUIRED',finished_at=?,result_json=? WHERE token=?", "2026-01-01T00:01:00Z", payload, token);
+            jdbc.update("INSERT INTO review_finding(attempt_token,description) VALUES (?,?)", token, "Missing trigger.");
             jdbc.update("UPDATE review_task SET status='COMPLETED' WHERE id=?", taskId);
         }
         try (var context = start()) {
@@ -54,7 +52,40 @@ class ReviewPersistenceTest {
             assertThat(service.run(1)).containsEntry("estimatedCostUsd", null).containsEntry("missingCostCount", 1);
             var legacy = context.getBean(ObjectMapper.class).readValue(payload, ReviewService.Result.class);
             service.submit(taskId, legacy);
-            assertThat(context.getBean(JdbcTemplate.class).queryForObject("SELECT COUNT(*) FROM review_finding", Integer.class)).isEqualTo(1);
+            assertThat(service.run(1)).containsEntry("findingCount", 1).containsEntry("active", 0);
+
+            var next = service.createRun(new ReviewService.NewRun("Next", "opus", "low"));
+            assertThat(next).containsEntry("id", 2).containsEntry("active", 0);
+            assertThat(root.resolve("persistent-run-2.sqlite")).exists();
+            service.activate(2L);
+            assertThat(((Number) service.claim(new ReviewService.Claim("worker")).get("id")).longValue()).isEqualTo(2);
+        }
+        byte[] original = Files.readAllBytes(root.resolve("persistent-run-1.sqlite"));
+        try (var context = start()) {
+            var service = context.getBean(ReviewService.class);
+            assertThat(service.runs()).extracting(run -> run.get("active")).containsExactly(1, 0);
+            assertThat((List<?>) service.card(cardId).get("reviews")).hasSize(2);
+        }
+        assertThat(Files.readAllBytes(root.resolve("persistent-run-1.sqlite"))).isEqualTo(original);
+    }
+
+    @Test
+    @DisplayName("A pause survives a restart, and an empty file from an interrupted creation is reused")
+    void restartsKeepThePauseAndReuseEmptyFiles() throws Exception {
+        var directory = root.resolve("magical-vibes-card/a/src/main/java/com/github/laxika/magicalvibes/cards/a");
+        Files.createDirectories(directory);
+        Files.writeString(directory.resolve("Alpha.java"), "package example; @CardRegistration(set=\"SOS\",collectorNumber=\"1\") public class Alpha extends Card {}");
+        RunDatabase.open(root.resolve("persistent-run-1.sqlite"), RunDatabase.CHANGELOG).close();
+        try (var context = start()) {
+            var service = context.getBean(ReviewService.class);
+            assertThat(service.runs()).isEmpty();
+            assertThat(service.createRun(new ReviewService.NewRun("First", "opus", "low"))).containsEntry("id", 1).containsEntry("active", 1);
+            service.activate(null);
+        }
+        try (var context = start()) {
+            var service = context.getBean(ReviewService.class);
+            assertThat(service.runs()).hasSize(1);
+            assertThat(service.claim(new ReviewService.Claim("worker"))).isNull();
         }
     }
 
@@ -80,7 +111,7 @@ class ReviewPersistenceTest {
             assertThat(service.run(runId)).containsEntry("active", 1).containsEntry("completed", 1)
                     .containsEntry("running", 1).containsEntry("findingCount", 1);
             assertThat(service.claim(new ReviewService.Claim("replacement"))).isNull();
-            assertThat(context.getBean(JdbcTemplate.class).queryForObject("SELECT COUNT(*) FROM DATABASECHANGELOG", Integer.class)).isEqualTo(2);
+            assertThat(context.getBean(ReviewDatabases.class).withRun(runId).jdbc().queryForObject("SELECT COUNT(*) FROM DATABASECHANGELOG", Integer.class)).isEqualTo(2);
             assertThat(((Number) service.task(taskId).get("estimatedCostUsd")).doubleValue()).isEqualTo(0.004);
             assertThat(((Number) service.task(taskId).get("inputTokens")).longValue()).isEqualTo(1000);
             service.requeueRun(runId, "RUNNING");
@@ -89,12 +120,7 @@ class ReviewPersistenceTest {
     }
 
     private ConfigurableApplicationContext start() {
-        return start("classpath:review-db/changelog/master.yaml");
-    }
-
-    private ConfigurableApplicationContext start(String changelog) {
         return new SpringApplicationBuilder(ReviewServerApplication.class).run("--server.port=0",
-                "--review.repository-root=" + root, "--review.database-path=" + root.resolve("persistent.sqlite"),
-                "--spring.liquibase.change-log=" + changelog);
+                "--review.repository-root=" + root, "--review.database-path=" + root.resolve("persistent.sqlite"));
     }
 }

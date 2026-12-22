@@ -19,7 +19,7 @@ set -uo pipefail
 
 script_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 json_helper="$script_directory/review_worker_json.py"
-database_pattern='^magical-vibes-review-server/review\.sqlite(-journal)?$'
+database_pattern='^magical-vibes-review-server/review-run-[0-9]+\.sqlite(-journal)?$|^magical-vibes-review-server/review-active-run\.txt$'
 card_test_pattern='^magical-vibes-card-test/[a-z]/src/test/java/.+/cards/[^/]+/[^/]+\.java$'
 maximum_push_attempts=30
 result_schema='{"type":"object","properties":{"outcome":{"type":"string","enum":["PASS","FINDINGS","ERROR"]},"cardName":{"type":"string"},"findings":{"type":"array","items":{"type":"string"}},"newBugs":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string"}},"required":["title","description"],"additionalProperties":false}},"executionError":{"type":["string","null"]}},"required":["outcome","cardName","findings","newBugs","executionError"],"additionalProperties":false}'

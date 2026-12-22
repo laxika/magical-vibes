@@ -84,7 +84,14 @@ Requeue individual reviews from the dashboard, or use a run page's *Recover unfi
 
 ## SQLite snapshots
 
-The default database is `magical-vibes-review-server/review.sqlite`. It is deliberately **not** added to `.gitignore`, and the service/worker never commits it automatically. Stop the server before staging and committing a snapshot. Startup applies Liquibase migrations and preserves runs, results, and running claims.
+Every run has its own database, so that no file reaches GitHub's 100 MB limit; a finished run over the whole card pool takes roughly 60 MB. The files sit next to each other in `magical-vibes-review-server`:
+
+- `review-run-<id>.sqlite`: one run with its tasks, attempts, and findings.
+- `review-active-run.txt`: the active run's ID, or `none` while paused.
+
+The dashboard combines all files. IDs are unique across them and a card keeps its ID, so card pages, search, and model totals still cover every run. Search uses the newest run's names and printings. To drop a run from the dashboard, stop the server and move its file away. The file names follow `REVIEW_DATABASE_PATH`: `reviews.sqlite` gives `reviews-run-2.sqlite`, and no file with the plain name is created.
+
+The files are deliberately **not** in `.gitignore`, and the service and workers never commit them. Stop the server before staging and committing a snapshot. Files of finished runs don't change when you switch runs or restart, so each needs committing only once, unless you requeue its tasks or a new migration is added. Startup applies Liquibase migrations to each file and preserves runs, results, and running claims.
 
 Tests and smoke checks use temporary databases or paths under `build`; no initial production database is shipped.
 

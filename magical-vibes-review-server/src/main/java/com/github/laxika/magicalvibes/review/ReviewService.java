@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.review;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -12,6 +11,9 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,14 +21,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-/** Coordinates persistent runs and claims; all changes to ownership and results are transactional. */
+/** Coordinates persistent runs and claims; all changes to ownership and results are transactional within the run's database. */
 @Service
 public class ReviewService {
     private static final Set<String> EFFORTS = Set.of("low", "medium", "high", "xhigh", "max");
     private static final String RUNS = """
             SELECT r.id, r.name, r.model, r.reasoning_effort AS reasoningEffort,
                    r.catalog_commit AS catalogCommit, r.created_at AS createdAt,
-                   CASE WHEN r.id = (SELECT active_run_id FROM review_settings WHERE id=1) THEN 1 ELSE 0 END AS active,
                    COUNT(t.id) AS total,
                    COALESCE(SUM(t.status='CREATED'),0) AS created,
                    COALESCE(SUM(t.status='RUNNING'),0) AS running,
@@ -60,16 +61,14 @@ public class ReviewService {
             FROM review_task t JOIN review_card c ON c.id=t.card_id
             LEFT JOIN review_attempt a ON a.token=t.current_attempt
             """;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate transactions;
+    private final ReviewDatabases databases;
     private final CardSourceCatalog catalog;
     private final Path root;
     private final ObjectMapper mapper;
 
-    public ReviewService(JdbcTemplate jdbc, TransactionTemplate transactions, CardSourceCatalog catalog,
-                         Path reviewRepositoryRoot, ObjectMapper mapper) {
-        this.jdbc = jdbc;
-        this.transactions = transactions;
+    public ReviewService(ReviewDatabases databases, CardSourceCatalog catalog, Path reviewRepositoryRoot,
+                         ObjectMapper mapper) {
+        this.databases = databases;
         this.catalog = catalog;
         this.root = reviewRepositoryRoot;
         this.mapper = mapper;
@@ -83,51 +82,73 @@ public class ReviewService {
         var cards = catalog.scan();
         require(!cards.isEmpty(), "No implemented card registrations found in the configured checkout");
         String commit = catalogCommit();
-        return transactions.execute(transaction -> {
-            long runId = insertId("INSERT INTO review_run(name,model,reasoning_effort,catalog_commit,created_at) VALUES (?,?,?,?,?) RETURNING id",
-                    request.name().trim(), request.model().trim(), request.reasoningEffort(), commit, Instant.now().toString());
-            jdbc.batchUpdate("INSERT INTO review_card(class_name,display_name) VALUES (?,?) ON CONFLICT(class_name) DO NOTHING",
-                    cards, 500, (statement, card) -> {
-                        statement.setString(1, card.className());
-                        statement.setString(2, card.displayName());
-                    });
-            Map<String, Long> cardIds = jdbc.query("SELECT id,class_name FROM review_card", rows -> {
-                Map<String, Long> ids = new java.util.HashMap<>();
-                while (rows.next()) {
-                    ids.put(rows.getString("class_name"), rows.getLong("id"));
-                }
-                return ids;
-            });
-            jdbc.batchUpdate("INSERT INTO review_task(run_id,card_id,class_name,source_path,set_code,collector_number) VALUES (?,?,?,?,?,?)",
-                    cards, 500, (statement, card) -> {
-                        var printing = card.printings().getFirst();
-                        statement.setLong(1, runId);
-                        statement.setLong(2, cardIds.get(card.className()));
-                        statement.setString(3, card.className());
-                        statement.setString(4, card.sourcePath());
-                        statement.setString(5, printing.setCode());
-                        statement.setString(6, printing.collectorNumber());
-                    });
-            jdbc.update("DELETE FROM review_printing WHERE card_id IN (SELECT card_id FROM review_task WHERE run_id=?)", runId);
-            var printings = cards.stream().flatMap(card -> card.printings().stream()
-                    .map(printing -> new PrintingInsert(cardIds.get(card.className()), printing))).toList();
-            jdbc.batchUpdate("INSERT INTO review_printing(card_id,set_code,collector_number) VALUES (?,?,?)",
-                    printings, 500, (statement, printing) -> {
-                        statement.setLong(1, printing.cardId());
-                        statement.setString(2, printing.printing().setCode());
-                        statement.setString(3, printing.printing().collectorNumber());
-                    });
-            jdbc.update("UPDATE review_settings SET active_run_id=? WHERE id=1 AND (SELECT COUNT(*) FROM review_run)=1", runId);
-            return run(runId);
+        return run(databases.create((database, runId) -> fillRun(database.jdbc(), runId, request, commit, cards)));
+    }
+
+    private void fillRun(JdbcTemplate jdbc, long runId, NewRun request, String commit, List<CardSourceCatalog.SourceCard> cards) {
+        Map<String, KnownCard> known = knownCards();
+        long lastCard = known.values().stream().mapToLong(KnownCard::id).max().orElse(0);
+        for (var card : cards) {
+            if (!known.containsKey(card.className())) {
+                known.put(card.className(), new KnownCard(++lastCard, card.displayName()));
+            }
+        }
+        jdbc.update("INSERT INTO review_run(id,name,model,reasoning_effort,catalog_commit,created_at) VALUES (?,?,?,?,?,?)",
+                runId, request.name().trim(), request.model().trim(), request.reasoningEffort(), commit, Instant.now().toString());
+        jdbc.batchUpdate("INSERT INTO review_card(id,class_name,display_name) VALUES (?,?,?)", cards, 500, (statement, card) -> {
+            var identity = known.get(card.className());
+            statement.setLong(1, identity.id());
+            statement.setString(2, card.className());
+            statement.setString(3, identity.displayName());
         });
+        jdbc.batchUpdate("INSERT INTO review_task(run_id,card_id,class_name,source_path,set_code,collector_number) VALUES (?,?,?,?,?,?)",
+                cards, 500, (statement, card) -> {
+                    var printing = card.printings().getFirst();
+                    statement.setLong(1, runId);
+                    statement.setLong(2, known.get(card.className()).id());
+                    statement.setString(3, card.className());
+                    statement.setString(4, card.sourcePath());
+                    statement.setString(5, printing.setCode());
+                    statement.setString(6, printing.collectorNumber());
+                });
+        var printings = cards.stream().flatMap(card -> card.printings().stream()
+                .map(printing -> new PrintingInsert(known.get(card.className()).id(), printing))).toList();
+        jdbc.batchUpdate("INSERT INTO review_printing(card_id,set_code,collector_number) VALUES (?,?,?)",
+                printings, 500, (statement, printing) -> {
+                    statement.setLong(1, printing.cardId());
+                    statement.setString(2, printing.printing().setCode());
+                    statement.setString(3, printing.printing().collectorNumber());
+                });
+    }
+
+    /** Cards of all earlier runs by class name, so that a card keeps its ID and reviewed name in every file. */
+    private Map<String, KnownCard> knownCards() {
+        Map<String, KnownCard> known = new HashMap<>();
+        for (var database : databases.newestFirst()) {
+            database.jdbc().query("SELECT id,class_name,display_name FROM review_card", row -> {
+                known.putIfAbsent(row.getString("class_name"), new KnownCard(row.getLong("id"), row.getString("display_name")));
+            });
+        }
+        return known;
     }
 
     public List<Map<String, Object>> runs() {
-        return jdbc.queryForList(RUNS + " GROUP BY r.id ORDER BY r.id DESC");
+        List<Map<String, Object>> runs = new ArrayList<>();
+        for (var database : databases.newestFirst()) {
+            runs.addAll(database.jdbc().queryForList(RUNS + " GROUP BY r.id ORDER BY r.id DESC"));
+        }
+        runs.forEach(this::markActive);
+        return runs;
     }
 
     public Map<String, Object> run(long id) {
-        return one(RUNS + " WHERE r.id=? GROUP BY r.id", id);
+        return markActive(one(databases.withRun(id).jdbc(), RUNS + " WHERE r.id=? GROUP BY r.id", id));
+    }
+
+    private Map<String, Object> markActive(Map<String, Object> run) {
+        Long active = databases.activeRun();
+        run.put("active", active != null && active == number(run.get("id")) ? 1 : 0);
+        return run;
     }
 
     public Map<String, Object> overview() {
@@ -154,26 +175,27 @@ public class ReviewService {
     }
 
     public void activate(Long id) {
-        transactions.executeWithoutResult(transaction -> {
-            if (id != null) {
-                one("SELECT id FROM review_run WHERE id=?", id);
-            }
-            jdbc.update("UPDATE review_settings SET active_run_id=? WHERE id=1", id);
-        });
+        databases.activate(id);
     }
 
     public Map<String, Object> claim(Claim request) {
         require(request != null, "Worker identity is required");
         requireText(request.workerId(), "Worker ID", 200);
-        return transactions.execute(transaction -> {
+        Long active = databases.activeRun();
+        if (active == null) {
+            return null;
+        }
+        var database = databases.withRun(active);
+        var jdbc = database.jdbc();
+        return database.transactions().execute(transaction -> {
             var pending = jdbc.queryForList("""
                     SELECT t.id,t.run_id AS runId,r.name AS runName,r.model,r.reasoning_effort AS reasoningEffort,
                            t.card_id AS cardId,c.display_name AS cardName,t.class_name AS className,
                            t.source_path AS sourcePath,t.set_code AS setCode,t.collector_number AS collectorNumber
                     FROM review_task t JOIN review_run r ON r.id=t.run_id JOIN review_card c ON c.id=t.card_id
-                    WHERE t.run_id=(SELECT active_run_id FROM review_settings WHERE id=1) AND t.status='CREATED'
+                    WHERE t.run_id=? AND t.status='CREATED'
                     ORDER BY t.class_name LIMIT 1
-                    """);
+                    """, active);
             if (pending.isEmpty()) {
                 return null;
             }
@@ -190,12 +212,14 @@ public class ReviewService {
     public void submit(long taskId, Result result) {
         validate(result);
         String serialized = mapper.writeValueAsString(result);
-        transactions.executeWithoutResult(transaction -> {
-            var task = one("SELECT current_attempt,status,card_id FROM review_task WHERE id=?", taskId);
+        var database = databases.withTask(taskId);
+        var jdbc = database.jdbc();
+        database.transactions().executeWithoutResult(transaction -> {
+            var task = one(jdbc, "SELECT current_attempt,status,card_id FROM review_task WHERE id=?", taskId);
             if (!result.attemptToken().equals(task.get("current_attempt"))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "This attempt was manually requeued; its result is no longer current");
             }
-            var attempt = one("SELECT result_json FROM review_attempt WHERE token=?", result.attemptToken());
+            var attempt = one(jdbc, "SELECT result_json FROM review_attempt WHERE token=?", result.attemptToken());
             if (attempt.get("result_json") != null) {
                 // Read older payloads with missing optional usage fields as null, so queued retries remain idempotent after migration.
                 if (result.equals(mapper.readValue((String) attempt.get("result_json"), Result.class))) {
@@ -221,33 +245,28 @@ public class ReviewService {
     }
 
     public void requeue(long taskId) {
-        transactions.executeWithoutResult(transaction -> {
-            one("SELECT id FROM review_task WHERE id=?", taskId);
-            jdbc.update("UPDATE review_task SET status='CREATED',current_attempt=NULL WHERE id=?", taskId);
-        });
+        databases.withTask(taskId).jdbc().update("UPDATE review_task SET status='CREATED',current_attempt=NULL WHERE id=?", taskId);
     }
 
     public int requeueRun(long runId, String status) {
         require(status != null && Set.of("FAILED", "RUNNING", "UNFINISHED", "PUSH_FAILED").contains(status),
                 "Bulk requeue supports FAILED, RUNNING, UNFINISHED, or PUSH_FAILED tasks");
-        return transactions.execute(transaction -> {
-            one("SELECT id FROM review_run WHERE id=?", runId);
-            if (status.equals("UNFINISHED")) {
-                return jdbc.update("UPDATE review_task SET status='CREATED',current_attempt=NULL WHERE run_id=? AND status IN ('RUNNING','FAILED')", runId);
-            }
-            if (status.equals("PUSH_FAILED")) {
-                return jdbc.update("""
-                        UPDATE review_task SET status='CREATED',current_attempt=NULL
-                        WHERE run_id=? AND status='COMPLETED'
-                          AND current_attempt IN (SELECT token FROM review_attempt WHERE publication_status='FAILED')
-                        """, runId);
-            }
-            return jdbc.update("UPDATE review_task SET status='CREATED',current_attempt=NULL WHERE run_id=? AND status=?", runId, status);
-        });
+        var jdbc = databases.withRun(runId).jdbc();
+        if (status.equals("UNFINISHED")) {
+            return jdbc.update("UPDATE review_task SET status='CREATED',current_attempt=NULL WHERE run_id=? AND status IN ('RUNNING','FAILED')", runId);
+        }
+        if (status.equals("PUSH_FAILED")) {
+            return jdbc.update("""
+                    UPDATE review_task SET status='CREATED',current_attempt=NULL
+                    WHERE run_id=? AND status='COMPLETED'
+                      AND current_attempt IN (SELECT token FROM review_attempt WHERE publication_status='FAILED')
+                    """, runId);
+        }
+        return jdbc.update("UPDATE review_task SET status='CREATED',current_attempt=NULL WHERE run_id=? AND status=?", runId, status);
     }
 
     public Map<String, Object> tasks(long runId, String query, String status, int page) {
-        one("SELECT id FROM review_run WHERE id=?", runId);
+        var jdbc = databases.withRun(runId).jdbc();
         require(page >= 0, "Page cannot be negative");
         require(status.isBlank() || Set.of("CREATED", "RUNNING", "COMPLETED", "FAILED").contains(status), "Unknown task status");
         String filter = " WHERE t.run_id=? AND (?='' OR t.status=?) AND " + searchFilter();
@@ -261,8 +280,9 @@ public class ReviewService {
     }
 
     public Map<String, Object> task(long id) {
-        Map<String, Object> task = one(TASKS + " WHERE t.id=?", id);
-        task.put("attempts", attempts(id));
+        var jdbc = databases.withTask(id).jdbc();
+        Map<String, Object> task = one(jdbc, TASKS + " WHERE t.id=?", id);
+        task.put("attempts", attempts(jdbc, id));
         return task;
     }
 
@@ -274,25 +294,46 @@ public class ReviewService {
                                AND (p.set_code || ' ' || p.collector_number) LIKE ? ESCAPE '!')
                 """;
         String pattern = pattern(query);
-        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM review_card c" + filter, Long.class, pattern, pattern, pattern);
-        var rows = jdbc.queryForList("SELECT c.id,c.class_name AS className,c.display_name AS cardName FROM review_card c"
-                + filter + " ORDER BY c.display_name LIMIT 50 OFFSET ?", pattern, pattern, pattern, (long) page * 50);
-        return Map.of("items", rows, "total", count, "page", page, "pageSize", 50);
+        List<Map<String, Object>> matches = new ArrayList<>();
+        // A card is described by the newest run that has it, so matches on older data don't count.
+        var described = new HashSet<Long>();
+        for (var database : databases.newestFirst()) {
+            var rows = database.jdbc().queryForList("SELECT c.id,c.class_name AS className,c.display_name AS cardName FROM review_card c"
+                    + filter, pattern, pattern, pattern);
+            rows.stream().filter(row -> !described.contains(number(row.get("id")))).forEach(matches::add);
+            described.addAll(database.jdbc().queryForList("SELECT id FROM review_card", Long.class));
+        }
+        matches.sort(Comparator.comparing(row -> (String) row.get("cardName")));
+        var items = matches.stream().skip(page * 50L).limit(50).toList();
+        return Map.of("items", items, "total", (long) matches.size(), "page", page, "pageSize", 50);
     }
 
     public Map<String, Object> card(long id) {
-        var card = one("SELECT id,class_name AS className,display_name AS cardName FROM review_card WHERE id=?", id);
-        card.put("printings", jdbc.queryForList("SELECT set_code AS setCode,collector_number AS collectorNumber FROM review_printing WHERE card_id=? ORDER BY set_code,collector_number", id));
-        var reviews = jdbc.queryForList(TASKS + " WHERE t.card_id=? ORDER BY t.run_id DESC", id);
-        for (var review : reviews) {
-            review.put("run", one("SELECT r.id,r.name,r.model,r.reasoning_effort AS reasoningEffort FROM review_run r JOIN review_task t ON t.run_id=r.id WHERE t.id=?", review.get("id")));
-            review.put("attempts", attempts(number(review.get("id"))));
+        Map<String, Object> card = null;
+        List<Map<String, Object>> reviews = new ArrayList<>();
+        for (var database : databases.newestFirst()) {
+            if (!database.contains("review_card", id)) {
+                continue;
+            }
+            var jdbc = database.jdbc();
+            if (card == null) {
+                card = one(jdbc, "SELECT id,class_name AS className,display_name AS cardName FROM review_card WHERE id=?", id);
+                card.put("printings", jdbc.queryForList("SELECT set_code AS setCode,collector_number AS collectorNumber FROM review_printing WHERE card_id=? ORDER BY set_code,collector_number", id));
+            }
+            for (var review : jdbc.queryForList(TASKS + " WHERE t.card_id=? ORDER BY t.run_id DESC", id)) {
+                review.put("run", one(jdbc, "SELECT r.id,r.name,r.model,r.reasoning_effort AS reasoningEffort FROM review_run r JOIN review_task t ON t.run_id=r.id WHERE t.id=?", review.get("id")));
+                review.put("attempts", attempts(jdbc, number(review.get("id"))));
+                reviews.add(review);
+            }
+        }
+        if (card == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review record not found");
         }
         card.put("reviews", reviews);
         return card;
     }
 
-    private List<Map<String, Object>> attempts(long taskId) {
+    private List<Map<String, Object>> attempts(JdbcTemplate jdbc, long taskId) {
         var attempts = jdbc.queryForList("""
                 SELECT a.token,a.worker_id AS workerId,a.started_at AS startedAt,a.finished_at AS finishedAt,
                        a.outcome,a.reviewed_commit AS reviewedCommit,a.publication_status AS publicationStatus,
@@ -373,11 +414,7 @@ public class ReviewService {
         return "%" + value.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
-    private long insertId(String sql, Object... args) {
-        return jdbc.queryForObject(sql, Long.class, args);
-    }
-
-    private Map<String, Object> one(String sql, Object... args) {
+    private static Map<String, Object> one(JdbcTemplate jdbc, String sql, Object... args) {
         var rows = jdbc.queryForList(sql, args);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Review record not found");
@@ -400,6 +437,7 @@ public class ReviewService {
     }
 
     public record NewRun(String name, String model, String reasoningEffort) {}
+    private record KnownCard(long id, String displayName) {}
     private record PrintingInsert(long cardId, CardSourceCatalog.Printing printing) {}
     public record Claim(String workerId) {}
     public record Result(String attemptToken, String outcome, String cardName, List<String> findings,

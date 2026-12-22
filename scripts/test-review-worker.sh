@@ -61,7 +61,7 @@ new_checkout() {
     echo '**/build' > "$checkout/.gitignore"
     echo production > "$checkout/production.txt"
     printf '# Bugs to fix\n\n---\n\n## 7. Known bug\n\nOld text.\n' > "$checkout/bugs-to-fix.md"
-    echo snapshot > "$checkout/magical-vibes-review-server/review.sqlite"
+    echo snapshot > "$checkout/magical-vibes-review-server/review-run-1.sqlite"
     cp "$scripts/review-worker.sh" "$scripts/review_worker_json.py" "$checkout/scripts/"
     git -C "$checkout" add --all
     git -C "$checkout" commit --quiet -m Baseline
@@ -109,8 +109,9 @@ published() { [[ "$(git -C "$checkout" rev-parse HEAD)" == "$(git -C "$work/$1.g
 clean() { read_changed_paths "$checkout" && (( ${#changed_paths[@]} == 0 )); }
 
 new_checkout publish
-echo local >> "$checkout/magical-vibes-review-server/review.sqlite"
-git -C "$checkout" add magical-vibes-review-server/review.sqlite
+echo local >> "$checkout/magical-vibes-review-server/review-run-1.sqlite"
+git -C "$checkout" add magical-vibes-review-server/review-run-1.sqlite
+touch "$checkout/magical-vibes-review-server/"{review-run-2.sqlite,review-run-2.sqlite-journal,review-active-run.txt}
 FAKE_EDIT="$test_path" review findings
 check 'findings outcome' result_is outcome FINDINGS
 check 'findings published' result_is publicationStatus PUSHED
@@ -122,7 +123,7 @@ check 'cost reported by the CLI' result_is estimatedCostUsd 0.25
 check 'worker continues' test "$stop_worker" = false
 check 'commit reached the remote' published publish
 check 'only the card test was committed' test "$(git -C "$checkout" diff-tree --no-commit-id --name-only -r HEAD)" = "$test_path"
-check 'staged database preserved' test "$(git -C "$checkout" diff --cached --name-only)" = magical-vibes-review-server/review.sqlite
+check 'staged database preserved' test "$(git -C "$checkout" diff --cached --name-only)" = magical-vibes-review-server/review-run-1.sqlite
 check 'commit attribution' grep -q 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>' <<< "$(git -C "$checkout" log -1 --format=%B)"
 check 'model and effort passed' grep -Pzq -- '--model\nclaude-opus-5-6\n--effort\nlow\n' "$FAKE_LOG"
 echo 'PASS findings and tests are published; the staged database is left alone'
@@ -213,14 +214,14 @@ check 'numbers follow the other entries' test "$(entries)" = '## 7. Known bug|##
 check 'one commit of its own' test "$(git -C "$checkout" rev-list --count --author=Test --grep='Document bugs' "$baseline"..HEAD)" = 1
 
 new_checkout bug-undo
-echo local >> "$checkout/magical-vibes-review-server/review.sqlite"
+echo local >> "$checkout/magical-vibes-review-server/review-run-1.sqlite"
 review bug-undo
 check 'bugs committed beside a changed database' published bug-undo
 bugs_committed=true
 check 'undo' undo_bug_commit "$checkout"
 check 'the bug commit is gone' head_is "$baseline"
 check 'no leftover changes' clean
-check 'local database change kept' grep -q local "$checkout/magical-vibes-review-server/review.sqlite"
+check 'local database change kept' grep -q local "$checkout/magical-vibes-review-server/review-run-1.sqlite"
 unset FAKE_BUGS
 echo 'PASS new bugs are numbered after a rebase, and documented ones are skipped'
 
