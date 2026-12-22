@@ -107,6 +107,27 @@ class ArrowsOfJusticeTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("Can kill an attacker during the end of combat step, after combat damage was dealt")
+    void canTargetAttackerDuringEndOfCombat() {
+        harness.forceActivePlayer(player2);
+        Permanent attacker = addCreatureReady(player2, new ZhurTaaSwine());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player1.getId());
+        harness.setLife(player1, 20);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
+        harness.resolveCombatDamage();
+        harness.assertLife(player1, 15);
+
+        harness.setHand(player1, List.of(new ArrowsOfJustice()));
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0, attacker.getId());
+
+        harness.assertInGraveyard(player2, "Zhur-Taa Swine");
+    }
+
     private void castArrows(final Permanent target) {
         harness.setHand(player1, List.of(new ArrowsOfJustice()));
         harness.addMana(player1, ManaColor.RED, 1);
