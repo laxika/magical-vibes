@@ -2424,3 +2424,30 @@ lists in GameStateMessage keep the order sent in JoinGame, because the added car
 
 The failing test is AeonEngineTest, "Each player keeps their own name and life total in the game view after the turn
 order reverses". It was written from reading the code and has not been run.
+
+---
+
+## 98. Convoke rejects creatures tapped to pay for a cost increase because its excess check ignores cost modifiers
+
+**Found:** 2026-12-22, card review of MOM 2 (Aerial Boost).
+
+Convoke lets a player tap an untapped creature for each colored and each generic mana in the spell's total cost (CR
+702.51a), and it applies only after that total cost is determined (CR 702.51b). The total cost includes cost increases
+and reductions (CR 601.2f). With Thorn of Amethyst on the battlefield, Aerial Boost costs {2}{W}, so its caster may tap
+three white creatures and pay no mana.
+
+The engine refuses that cast with "Cannot convoke more creatures than the spell's total cost".
+SpellCastingService.collectConvokeContributions checks for an excess creature by removing each contribution in turn and
+testing whether the others alone pay the cost. The cost it tests is the card's own mana cost plus extraCost, and
+SpellCastingService.assist fills extraCost only with a paid kicker or buyback cost. The increase from Thorn of Amethyst,
+Thalia, Guardian of Thraben or a similar effect is missing, so two creatures appear to pay {1}{W} and the third is
+treated as excess. CastCostQuestions.convoke does include the cost modifier when it offers creatures, so the engine can
+offer or automatically choose a set of creatures that the payment then rejects. The same check also covers improvise and
+every other convoke spell without {X}. For the same reason it does not notice an excess creature when the spell's cost
+has been reduced.
+
+The likely fix is to pass the cast's full generic cost modifier, the one the later mana payment uses, into
+collectConvokeContributions from assist, so that both the choice of colors and the excess check work on the locked-in
+total cost.
+
+The failing test is AerialBoostTest, "Convoke can pay a cost increase as well as the mana cost".
