@@ -3,12 +3,17 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.k.KithkinHealer;
 import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
 import com.github.laxika.magicalvibes.cards.s.SecludedGlen;
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
+import com.github.laxika.magicalvibes.cards.w.WarrenScourgeElf;
 import com.github.laxika.magicalvibes.cards.w.WizenedCenn;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -117,6 +122,63 @@ class AmoeboidChangelingTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @CardUsed({WarrenScourgeElf.class, WoodlandChangeling.class})
+    @DisplayName("A changeling that lost all creature types can block a creature with protection from Goblins")
+    void changelingWithoutTypesIgnoresProtectionFromGoblins() {
+        Permanent elf = addCreatureReady(player1, new WarrenScourgeElf());
+        addCreatureReady(player1, new AmoeboidChangeling());
+        Permanent blocker = addCreatureReady(player2, new WoodlandChangeling());
+
+        harness.activateAbility(player1, 1, 1, null, blocker.getId());
+        harness.passBothPriorities();
+        elf.setAttacking(true);
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @CardUsed(WarrenScourgeElf.class)
+    @DisplayName("A creature that gained all creature types can't block a creature with protection from Goblins")
+    void creatureWithAllTypesIsStoppedByProtectionFromGoblins() {
+        Permanent elf = addCreatureReady(player1, new WarrenScourgeElf());
+        addCreatureReady(player1, new AmoeboidChangeling());
+        Permanent blocker = addCreatureReady(player2, new KithkinHealer());
+
+        harness.activateAbility(player1, 1, 0, null, blocker.getId());
+        harness.passBothPriorities();
+        elf.setAttacking(true);
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection");
+    }
+
+    @Test
+    @CardUsed(Imagecrafter.class)
+    @DisplayName("A creature that lost all creature types and then becomes a Kithkin is only a Kithkin")
+    void laterSingleTypeAppliesAfterTypeLoss() {
+        addAmoeboidReady();
+        addCreatureReady(player1, new Imagecrafter());
+        harness.addToBattlefield(player1, new WizenedCenn());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new Aethersnipe());
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, target)).isEmpty();
+
+        harness.activateAbility(player1, 1, null, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.KITHKIN.name());
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, target)).containsExactly(CardSubtype.KITHKIN);
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
+    }
+
     @Test
     @DisplayName("Gained creature types expire during turn cleanup")
     void gainedTypesExpireDuringCleanup() {
