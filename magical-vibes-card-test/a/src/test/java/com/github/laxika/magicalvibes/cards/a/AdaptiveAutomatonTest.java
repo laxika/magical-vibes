@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.p.PhantasmalImage;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -100,6 +103,90 @@ class AdaptiveAutomatonTest extends BaseCardTest {
         assertThat(automaton.getChosenSubtype()).isEqualTo(CardSubtype.ELF);
         assertThat(gqs.computeStaticBonus(gd, findPermanent(player1, "Llanowar Elves")).power())
                 .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The creature type is chosen before Adaptive Automaton is on the battlefield")
+    void choosesTypeBeforeEntering() {
+        castAutomatonUpToTypeChoice();
+
+        harness.assertNotOnBattlefield(player1, "Adaptive Automaton");
+
+        harness.handleListChoice(player1, "ELF");
+
+        harness.assertOnBattlefield(player1, "Adaptive Automaton");
+    }
+
+    @Test
+    @DisplayName("Artifact types and outlaw groupings are not offered as creature types")
+    void doesNotOfferNonCreatureTypes() {
+        castAutomatonUpToTypeChoice();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .contains("ELF", "CONSTRUCT")
+                .doesNotContain("EQUIPMENT", "JUNK", "BOBBLEHEAD", "VIBRANIUM", "OUTLAW", "ASSASSIN_OR_FREERUNNING");
+    }
+
+    @Test
+    @DisplayName("Toy is offered as a creature type")
+    void offersToy() {
+        castAutomatonUpToTypeChoice();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .contains("TOY");
+    }
+
+    private void castAutomatonUpToTypeChoice() {
+        harness.setHand(player1, List.of(new AdaptiveAutomaton()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({PhantasmalImage.class})
+    @DisplayName("A copy of Adaptive Automaton gets its own creature type choice")
+    void copyChoosesItsOwnType() {
+        Permanent original = addAutomaton(player2, CardSubtype.GOBLIN);
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Permanent piker = harness.addToBattlefieldAndReturn(player1, new GoblinPiker());
+        harness.setHand(player1, List.of(new PhantasmalImage()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+        harness.handleListChoice(player1, "ELF");
+
+        Permanent copy = findPermanent(player1, "Adaptive Automaton");
+        assertThat(copy.getChosenSubtype()).isEqualTo(CardSubtype.ELF);
+        assertThat(original.getChosenSubtype()).isEqualTo(CardSubtype.GOBLIN);
+        assertThat(gqs.hasEffectiveSubtype(gd, copy, CardSubtype.ELF)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, copy, CardSubtype.GOBLIN)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, elves)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, elves)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, piker)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, piker)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({TurnToFrog.class})
+    @DisplayName("Turning Adaptive Automaton into a Frog removes its chosen type and its boost")
+    void losingAbilitiesEndsBoostAndChosenType() {
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Permanent automaton = addAutomaton(player1, CardSubtype.ELF);
+        assertThat(gqs.getEffectivePower(gd, elves)).isEqualTo(2);
+
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, automaton.getId());
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, automaton)).containsExactly(CardSubtype.FROG);
+        assertThat(gqs.getEffectivePower(gd, elves)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, elves)).isEqualTo(1);
     }
 
     @Test
