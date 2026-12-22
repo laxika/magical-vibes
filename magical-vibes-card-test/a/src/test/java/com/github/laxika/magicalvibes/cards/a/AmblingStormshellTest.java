@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.FuriousForebear;
 import com.github.laxika.magicalvibes.cards.r.RebelliousStrike;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AmblingStormshell.class, FuriousForebear.class, RebelliousStrike.class})
+@CardUsed({AmblingStormshell.class, FuriousForebear.class, RebelliousStrike.class, Unsummon.class,
+        WoodlandChangeling.class})
 class AmblingStormshellTest extends BaseCardTest {
 
     @Test
@@ -55,6 +58,57 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a changeling spell untaps Ambling Stormshell because it is a Turtle spell")
+    void changelingSpellUntapsShell() {
+        Permanent shell = addCreatureReady(player1, new AmblingStormshell());
+        shell.tap();
+        harness.castFromHand(player1, new WoodlandChangeling(), "{1}{G}");
+        harness.passBothPriorities();
+
+        assertThat(shell.isTapped()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The attack ability still draws three cards when Ambling Stormshell leaves in response")
+    void attackAbilityDrawsWhenShellLeavesInResponse() {
+        Permanent shell = addCreatureReady(player1, new AmblingStormshell());
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.setLibrary(player1, List.of(new FuriousForebear(), new FuriousForebear(), new FuriousForebear()));
+
+        declareAttackers(List.of(0));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, shell.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Ambling Stormshell");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("Ward does not trigger for a spell cast by Ambling Stormshell's controller")
+    void wardDoesNotTriggerForControllersSpell() {
+        Permanent shell = addCreatureReady(player1, new AmblingStormshell());
+        harness.setHand(player1, List.of(new RebelliousStrike()));
+        harness.setLibrary(player1, List.of(new FuriousForebear()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castInstant(player1, 0, shell.getId());
+
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, shell)).isEqualTo(8);
+    }
+
+    @Test
+    @DisplayName("Casting a Turtle spell removes only one stun counter, before the spell resolves")
     void turtleCastRemovesOnlyOneStunCounterBeforeSpellResolves() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         shell.tap();
@@ -70,6 +124,7 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing the last stun counter leaves Ambling Stormshell tapped until it would untap again")
     void removingLastStunCounterDoesNotUntapUntilAnotherUntapAttempt() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         shell.tap();
@@ -90,6 +145,7 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An untapped Ambling Stormshell keeps its stun counters when a Turtle spell is cast")
     void untappedShellKeepsStunCountersWhenTurtleIsCast() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         shell.setCounterCount(CounterType.STUN, 3);
@@ -102,6 +158,7 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Turtle spell does not untap Ambling Stormshell")
     void opponentsTurtleSpellDoesNotUntapShell() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         shell.tap();
@@ -116,6 +173,7 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Turtle entering without being cast does not untap Ambling Stormshell")
     void turtleEnteringWithoutBeingCastDoesNotUntapShell() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         shell.tap();
@@ -127,6 +185,7 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Three stun counters keep Ambling Stormshell tapped through three untap steps")
     void stunCountersReplaceThreeUntapStepsBeforeShellUntaps() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         shell.tap();
@@ -143,6 +202,7 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward counters an opponent's spell when they can't pay two mana")
     void wardCountersOpponentsSpellWhenTwoManaCannotBePaid() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         harness.setHand(player2, List.of(new RebelliousStrike()));
@@ -159,6 +219,7 @@ class AmblingStormshellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying two mana for ward lets an opponent's spell resolve")
     void payingTwoManaForWardAllowsOpponentsSpellToResolve() {
         Permanent shell = addCreatureReady(player1, new AmblingStormshell());
         harness.setHand(player2, List.of(new RebelliousStrike()));
