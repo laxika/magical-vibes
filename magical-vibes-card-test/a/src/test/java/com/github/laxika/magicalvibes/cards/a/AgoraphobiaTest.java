@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.RapidHybridization;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Agoraphobia.class, GrizzlyBears.class})
+@CardUsed({Agoraphobia.class, GrizzlyBears.class, RapidHybridization.class})
 class AgoraphobiaTest extends BaseCardTest {
 
     @Test
@@ -100,5 +101,48 @@ class AgoraphobiaTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(card -> card.getName()).containsExactly("Agoraphobia");
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An Aura controlled by another player returns to its owner's hand")
+    void returnsToOwnerRatherThanController() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Agoraphobia card = new Agoraphobia();
+        card.setOwnerId(player2.getId());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, card);
+        aura.setAttachedTo(bears.getId());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Agoraphobia");
+        harness.assertInHand(player2, "Agoraphobia");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The Aura stays in the graveyard if the enchanted creature is destroyed in response to the return ability")
+    void doesNotReturnFromGraveyard() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new Agoraphobia());
+        aura.setAttachedTo(bears.getId());
+        harness.setHand(player1, List.of(new RapidHybridization()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        harness.assertInGraveyard(player1, "Agoraphobia");
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Agoraphobia");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 }
