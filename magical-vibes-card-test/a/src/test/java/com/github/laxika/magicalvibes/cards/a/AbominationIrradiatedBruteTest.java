@@ -92,4 +92,41 @@ class AbominationIrradiatedBruteTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         assertThat(abomination.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("A Gamma that dies as it deals trample damage to the player still gives Abomination counters")
+    void countsDamageFromGammaThatDiesInCombat() {
+        Permanent abomination = addCreatureReady(player1, new AbominationIrradiatedBrute());
+        Permanent hulk = addCreatureReady(player1, new HulkGammaGoliath());
+        hulk.setMarkedDamage(3);
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        declareAttackersAndPrepareBlockers(List.of(1));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 1, Map.of(blocker.getId(), 2, player2.getId(), 4));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Hulk, Gamma Goliath");
+        harness.assertLife(player2, 16);
+        assertThat(abomination.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Abomination's trigger does not save it from lethal damage dealt at the same time")
+    void diesToSimultaneousLethalDamageBeforeCountersArePut() {
+        Permanent abomination = addCreatureReady(player1, new AbominationIrradiatedBrute());
+        abomination.setMarkedDamage(2);
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 2, player2.getId(), 2));
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
+        harness.assertInGraveyard(player1, "Abomination, Irradiated Brute");
+        harness.assertNotOnBattlefield(player1, "Abomination, Irradiated Brute");
+    }
 }
