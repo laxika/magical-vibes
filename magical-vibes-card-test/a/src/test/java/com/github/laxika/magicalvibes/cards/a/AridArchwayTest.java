@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BristlingBackwoods;
+import com.github.laxika.magicalvibes.cards.g.GhostlyFlicker;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.PatientNaturalist;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AridArchway.class, BristlingBackwoods.class, Island.class, PatientNaturalist.class})
+@CardUsed({AridArchway.class, BristlingBackwoods.class, GhostlyFlicker.class, Island.class, PatientNaturalist.class})
 class AridArchwayTest extends BaseCardTest {
 
     @Test
@@ -133,6 +134,40 @@ class AridArchwayTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         harness.assertInHand(player1, "Arid Archway");
         harness.assertOnBattlefield(player1, "Bristling Backwoods");
+    }
+
+    @Test
+    @CardUsed({AridArchway.class, GhostlyFlicker.class, Island.class, PatientNaturalist.class})
+    @DisplayName("Arid Archway flickered in response is another Desert for its first ability")
+    void returningFlickeredArchwayToFirstAbilitySurveils() {
+        Card topCard = new PatientNaturalist();
+        harness.setLibrary(player1, List.of(topCard));
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.setHand(player1, List.of(new AridArchway(), new GhostlyFlicker()));
+
+        harness.playLand(player1, 0);
+        UUID firstArchwayId = harness.getPermanentId(player1, "Arid Archway");
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castAndResolveInstant(player1, 0, List.of(firstArchwayId, island.getId()));
+
+        UUID returnedArchwayId = harness.getPermanentId(player1, "Arid Archway");
+        assertThat(returnedArchwayId).isNotEqualTo(firstArchwayId);
+        assertThat(gd.stack).hasSize(2);
+
+        // The ability of the returned Archway resolves first and returns the Island.
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Island"));
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+
+        // The first ability's source is gone, so the returned Archway is a different Desert (CR 400.7).
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, returnedArchwayId);
+
+        harness.assertInHand(player1, "Arid Archway");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(topCard);
     }
 
     @Test
