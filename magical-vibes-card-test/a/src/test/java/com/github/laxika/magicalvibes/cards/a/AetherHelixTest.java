@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
+import com.github.laxika.magicalvibes.cards.s.SnakeskinVeil;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AetherHelix.class, GrizzlyBears.class, HolyDay.class, Forest.class})
+@CardUsed({AetherHelix.class, GrizzlyBears.class, HolyDay.class, Forest.class, SnakeskinVeil.class})
 class AetherHelixTest extends BaseCardTest {
 
     @Test
@@ -73,6 +74,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a permanent card in an opponent's graveyard")
     void cannotTargetOpponentsGraveyard() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card graveyardCard = new GrizzlyBears();
@@ -84,6 +86,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot cast with only a permanent target and no graveyard target")
     void requiresGraveyardTargetEvenWithLegalPermanentTarget() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         prepareHelix();
@@ -93,6 +96,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can return a permanent you control along with a card from your graveyard")
     void canReturnOwnPermanent() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Card graveyardCard = new GrizzlyBears();
@@ -109,6 +113,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still returns the graveyard card when the targeted permanent has left the battlefield")
     void stillReturnsGraveyardCardWhenPermanentTargetLeaves() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card graveyardCard = new GrizzlyBears();
@@ -127,6 +132,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still returns the permanent when the targeted card has left the graveyard")
     void stillBouncesPermanentWhenGraveyardTargetLeaves() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card graveyardCard = new GrizzlyBears();
@@ -145,6 +151,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can return lands from both the battlefield and your graveyard")
     void canReturnLandsFromBothZones() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new Forest());
         Card graveyardCard = new Forest();
@@ -161,6 +168,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns the permanent before the graveyard card")
     void bouncesPermanentBeforeReturningGraveyardCard() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new Forest());
         Card graveyardCard = new GrizzlyBears();
@@ -179,6 +187,7 @@ class AetherHelixTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when both targets have left their zones")
     void resolvesNeitherReturnWhenBothTargetsLeave() {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card graveyardCard = new GrizzlyBears();
@@ -196,6 +205,48 @@ class AetherHelixTest extends BaseCardTest {
         harness.assertNotInHand(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Aether Helix");
+    }
+
+    @Test
+    @DisplayName("Leaves a permanent that gained hexproof in response but still returns the graveyard card")
+    void stillReturnsGraveyardCardWhenPermanentGainsHexproof() {
+        Permanent permanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card graveyardCard = new Forest();
+        harness.setGraveyard(player1, List.of(graveyardCard));
+        prepareHelix();
+        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+
+        harness.setHand(player2, List.of(new SnakeskinVeil()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.castInstant(player2, 0, permanent.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertNotInHand(player2, "Grizzly Bears");
+        harness.assertInHand(player1, "Forest");
+        harness.assertNotInGraveyard(player1, "Forest");
+        harness.assertInGraveyard(player1, "Aether Helix");
+    }
+
+    @Test
+    @DisplayName("Returns a permanent controlled by another player to its owner's hand")
+    void returnsStolenPermanentToItsOwner() {
+        Card stolenCard = new GrizzlyBears();
+        stolenCard.setOwnerId(player1.getId());
+        Permanent permanent = harness.addToBattlefieldAndReturn(player2, stolenCard);
+        gd.stolenCreatures.put(permanent.getId(), player1.getId());
+        Card graveyardCard = new Forest();
+        harness.setGraveyard(player1, List.of(graveyardCard));
+        prepareHelix();
+
+        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertNotInHand(player2, "Grizzly Bears");
+        harness.assertInHand(player1, "Grizzly Bears");
+        harness.assertInHand(player1, "Forest");
     }
 
     private void prepareHelix() {
