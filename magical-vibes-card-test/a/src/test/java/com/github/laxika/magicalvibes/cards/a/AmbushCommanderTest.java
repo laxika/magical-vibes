@@ -18,8 +18,58 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmbushCommander.class, ElvishMystic.class, Forest.class, GrizzlyBears.class, Mountain.class})
+@CardUsed({AmbushCommander.class, AshayaSoulOfTheWild.class, ElvishMystic.class, Forest.class, GrizzlyBears.class,
+        Mountain.class})
 class AmbushCommanderTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Ambush Commander is itself a 1/1 while it is a Forest")
+    void animatesItselfWhileItIsAForest() {
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+        Permanent commander = harness.addToBattlefieldAndReturn(player1, new AmbushCommander());
+
+        assertThat(gqs.effectiveBasicLandTypes(gd, commander)).contains(CardSubtype.FOREST);
+        assertThat(gqs.getEffectivePower(gd, commander)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, commander)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Another creature that is a Forest becomes a 1/1 Elf and keeps its other creature types")
+    void animatesAnotherCreatureThatIsAForest() {
+        harness.addToBattlefield(player1, new AmbushCommander());
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(1);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, bears)).contains(CardSubtype.BEAR, CardSubtype.ELF);
+        assertThat(gqs.isLand(gd, bears)).isTrue();
+    }
+
+    @Test
+    @DisplayName("An animated Forest can't be tapped for mana the turn it comes under your control")
+    void newAnimatedForestCannotTapForMana() {
+        harness.addToBattlefield(player1, new AmbushCommander());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        prepareForActivation();
+
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(forest.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An animated Forest controlled since the turn began can be tapped for green mana")
+    void establishedAnimatedForestTapsForMana() {
+        harness.addToBattlefield(player1, new AmbushCommander());
+        Permanent forest = addCreatureReady(player1, new Forest());
+        prepareForActivation();
+
+        harness.tapPermanent(player1, 1);
+
+        assertThat(forest.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Only your Forests become 1/1 green Elf creatures that are still lands")
