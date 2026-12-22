@@ -32,6 +32,15 @@ class ArcticFlatsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters tapped when put onto the battlefield without being played")
+    void entersTappedWithoutBeingPlayed() {
+        Permanent flats = harness.enterBattlefieldAndReturn(player1, new ArcticFlats());
+
+        assertThat(flats.isTapped()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     @DisplayName("Mana ability prompts for green or white")
     void manaAbilityPromptsForGreenOrWhite() {
         addReadyFlats(player1);
