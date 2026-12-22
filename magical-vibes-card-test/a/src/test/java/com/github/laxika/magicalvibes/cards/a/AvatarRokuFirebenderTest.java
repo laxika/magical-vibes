@@ -2,11 +2,14 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MandateOfPeace;
+import com.github.laxika.magicalvibes.cards.t.TimeStop;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,8 +18,42 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AvatarRokuFirebender.class, GrizzlyBears.class, Forest.class,
-        AvatarAang.class, AangMasterOfElements.class})
+        AvatarAang.class, AangMasterOfElements.class, MandateOfPeace.class, TimeStop.class})
 class AvatarRokuFirebenderTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The attack mana is lost when an effect ends the combat phase")
+    void attackManaIsLostWhenAnEffectEndsTheCombatPhase() {
+        attackAndStayInDeclareAttackers();
+
+        harness.castFromHand(player1, new MandateOfPeace(), "{1}{W}");
+        harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, harness::passBothPriorities);
+
+        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+    }
+
+    @Test
+    @DisplayName("The attack mana does not last into the next turn when an effect ends the turn during combat")
+    void attackManaIsLostWhenAnEffectEndsTheTurn() {
+        attackAndStayInDeclareAttackers();
+
+        harness.castFromHand(player1, new TimeStop(), "{4}{U}{U}");
+        harness.withAutoStop(TurnStep.UPKEEP, harness::passBothPriorities);
+        harness.passUntil(player2, TurnStep.UPKEEP);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+    }
+
+    private void attackAndStayInDeclareAttackers() {
+        addCreatureReady(player1, new AvatarRokuFirebender());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            resolveAllTriggers();
+        });
+        assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(6);
+    }
 
     @Test
     void addsSixRedManaWhenYouAttackUntilEndOfCombat() {
