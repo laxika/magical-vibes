@@ -2100,3 +2100,56 @@ cards. The legal hosts should still be taken from what was on the battlefield be
 
 The failing test is in AdmonitionAngelTest: "Every exiled Aura returns when the Angel leaves, not only the first (CR
 303.4f)".
+
+---
+
+## 86. Choosing a new target for a copied ability treats the original's X as 0
+
+**Found:** 2026-12-22, card review of WHO 33 (Adric, Mathematical Genius).
+
+Adric, Mathematical Genius copies an activated or triggered ability and lets its controller choose new targets for the
+copy. The copy has the same value of X as the original (CR 707.10), and any new target must be legal (CR 707.10c), which
+for an ability with X in its target restriction means legal for that X. When Minamo Sightbender's "Target creature with
+power X or less can't be blocked this turn" is activated with X = 1 and copied, the copy may therefore be given any
+creature with power 1 or less as its new target.
+
+The engine offers only targets that are legal for X = 0. MayCopyHandlerService.handleCopyAbilityRetargetChoice calls the
+ValidTargetService.computeValidTargetsForAbility overload that takes no X, although the copy's stack entry holds the
+right value. Passing X there would not be enough for permanents: ValidTargetService.isValidAbilityPermanentTarget takes
+no X, gives its target filters a null X and gives TargetValidationContext a fixed 0. PredicateEvaluationService then
+reads a missing X as 0 for predicates such as PermanentPowerAtMostXPredicate. With only power 1 creatures on the
+battlefield the engine reports that there are no valid new targets and the copy keeps its original target. Gorilla
+Shaman's "noncreature artifact with mana value X" uses the same path, as do the other cards that copy abilities through
+CopySpellOrAbilityEffect.
+
+The likely fix is to pass copyEntry.getXValue() from handleCopyAbilityRetargetChoice and to carry the X through
+computeValidTargetsForAbility into isValidAbilityPermanentTarget, for its target filters and its
+TargetValidationContext. The synthetic ability in handleRedirectRetargetChoice makes the same call without X and should
+be corrected with it. For a modal ability chosen at activation the X argument is also decoded as the mode, so that case
+needs care.
+
+The failing test is AdricMathematicalGeniusTest, "A copy of an ability with X in its target restriction may choose a new
+target legal for the original's X". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 87. A copy of an ability that targets a card in exile can't be given a new target
+
+**Found:** 2026-12-22, card review of WHO 33 (Adric, Mathematical Genius).
+
+Adric, Mathematical Genius lets the controller of the copied ability choose new targets for the copy, and any legal
+target may be chosen (CR 707.10c). Soovril, Patient Antiquarian's ability targets a nonland card in exile that was put
+there from its controller's graveyard this turn. If two such cards are in exile, a copy of the ability that targets the
+first may be given the second as its new target.
+
+The engine never offers it. MayCopyHandlerService.handleCopyAbilityRetargetChoice asks
+ValidTargetService.computeValidTargetsForAbility for the legal targets, and that method returns the exiled cards in
+their own list of the ValidTargetsResponse. The handler collects only the permanent, player and graveyard card ids and
+ignores the exiled card ids. The list is therefore empty, the engine reports that there are no valid new targets, and
+the copy keeps its original target. This affects every way of copying an ability with a single target card in exile.
+
+The likely fix is to add the response's exiled card ids to the valid targets in handleCopyAbilityRetargetChoice, and to
+make sure the choice that follows can show and accept cards in exile.
+
+The failing test is AdricMathematicalGeniusTest, "A copy of an ability that targets a card in exile may choose another
+exiled card". It was not run during the review; the defect was confirmed by reading the code.
