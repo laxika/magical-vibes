@@ -9947,3 +9947,33 @@ comparison, the owner and the card added to the library.
 
 The failing test is ArashinSovereignTest, "A Clone that died as a copy of Arashin Sovereign may be put on top of its
 owner's library". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 372. Exiling up to several target cards from a graveyard still exiles a targeted card that left the graveyard and came back
+
+**Found:** 2026-12-22, card review of TDM 3 (Arashin Sunshield).
+
+Arashin Sunshield (TDM 3) says "When this creature enters, exile up to two target cards from a single graveyard." An
+object that changes zones becomes a new object (CR 400.7), and a target that's no longer in the zone it was in when it
+was targeted is illegal and isn't affected by the ability (CR 608.2b). So if one of the two targeted cards leaves the
+graveyard and is put back there in response, only the other card may be exiled.
+
+The engine exiles both. GameData.recordGraveyardTargetVersions records the graveyard stay of each card in targetCardIds
+as the ability is put on the stack, but ExileCardsFromGraveyardEffectHandler.resolve finds each target with
+GameQueryService.findCardInGraveyardById and never asks StackEntry.isTargetCardSameGraveyardObject. It only checks the
+graveyard's owner in some cases and the effect's filter. Every card that uses ExileCardsFromGraveyardEffect is affected,
+such as Rooftop Percher, Faerie Macabre and Rapid Decay.
+
+This is related to entry 37 (Aberrant Return). That entry's change to
+TargetLegalityService.isTargetCardLegalOnResolution would stop this ability from resolving when all its targets left and
+came back. It would not help when another target is still legal, because that check doesn't remove individual illegal
+ids from targetCardIds and this handler is not the one entry 37 changes.
+
+The likely fix is to treat a target as missing in ExileCardsFromGraveyardEffectHandler.resolve when
+entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId)) returns false, as
+ExileCardsEffectHandler.isTargetedGraveyardObject already does. The list of cards whose last known characteristics are
+recorded should skip it too.
+
+The failing test is in ArashinSunshieldTest: "Doesn't exile a targeted card that left the graveyard and came back before
+resolution". It was not run during the review; the defect was confirmed by reading the code.
