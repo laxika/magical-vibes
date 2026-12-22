@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BellowsLizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AzoriusArrester.class, GrizzlyBears.class, LlanowarElves.class})
+@CardUsed({AzoriusArrester.class, BellowsLizard.class, GrizzlyBears.class, LlanowarElves.class})
 class AzoriusArresterTest extends BaseCardTest {
 
     @Test
@@ -87,6 +88,7 @@ class AzoriusArresterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Detain lasts through cleanup and the start of the opponent's turn")
     void detainPersistsThroughCleanupAndOpponentsTurnStart() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent bears = detain("Grizzly Bears");
@@ -100,6 +102,7 @@ class AzoriusArresterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Detain persists after Azorius Arrester leaves the battlefield")
     void detainPersistsAfterArresterLeavesBattlefield() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent bears = detain("Grizzly Bears");
@@ -113,6 +116,7 @@ class AzoriusArresterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The trigger still detains when Azorius Arrester leaves before it resolves")
     void triggerResolvesAfterArresterLeavesBattlefield() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castArrester("Grizzly Bears");
@@ -128,10 +132,66 @@ class AzoriusArresterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Detain doesn't tap the creature")
     void detainDoesNotTapCreature() {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         assertThat(detain("Grizzly Bears").isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Detained creature can't activate a nonmana ability without a tap cost")
+    void detainedCreatureCannotActivateNonManaAbility() {
+        addCreatureReady(player2, new BellowsLizard());
+        detain("Bellows Lizard");
+        harness.addMana(player2, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be activated");
+    }
+
+    @Test
+    @DisplayName("A creature that wasn't targeted can still attack")
+    void untargetedCreatureCanAttack() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new BellowsLizard());
+        detain("Grizzly Bears");
+
+        assertThatCode(() -> declareAttack(other)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Can be cast with no creature to detain, and nothing goes on the stack as it enters")
+    void entersWithoutLegalTarget() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.castFromHand(player1, new AzoriusArrester(), "{1}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Azorius Arrester");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A target that comes under your control before the trigger resolves isn't detained")
+    void targetChangingControllerIsNotDetained() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        castArrester("Grizzly Bears");
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player2.getId()).remove(bears);
+        gd.playerBattlefields.get(player1.getId()).add(bears);
+        harness.passBothPriorities();
+
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
+        attacker.setAttacking(true);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.beginBlockerDeclarationInput();
+        int blockerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(bears);
+
+        assertThatCode(() -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(blockerIndex, 0))))
+                .doesNotThrowAnyException();
     }
 
     @Test
