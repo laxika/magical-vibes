@@ -214,6 +214,41 @@ class AmberPrisonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Your own locked creature stays tapped in the untap step in which Amber Prison untaps")
+    void ownLockedCreatureUntapsOneStepAfterSource() {
+        Permanent amberPrison = addReadyAmberPrison(player1);
+        Permanent target = addReadyCreature(player1);
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        advanceToNextTurnWithMayChoice(player2, true);
+        assertThat(amberPrison.isTapped()).isFalse();
+        assertThat(target.isTapped()).isTrue();
+
+        advanceToNextTurn(player2);
+        assertThat(target.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Untapping the locked permanent another way does not end the lock")
+    void lockSurvivesTargetUntappingAndRetapping() {
+        addReadyAmberPrison(player1);
+        Permanent target = addReadyCreature(player2);
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        target.untap();
+        target.tap();
+        advanceToNextTurn(player1);
+
+        assertThat(target.isTapped()).isTrue();
+    }
+
+    @Test
     @DisplayName("Locked permanent untaps when Amber Prison leaves the battlefield")
     void lockedPermanentUntapsWhenSourceRemoved() {
         Permanent amberPrison = addReadyAmberPrison(player1);
