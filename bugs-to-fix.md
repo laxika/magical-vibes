@@ -12468,3 +12468,34 @@ permanent's enters ability and is fixed by the existing permanent form of the co
 
 The failing test is ArrestersAdmonitionTest, "A player who gains control of the spell during their main phase doesn't
 draw, because they didn't cast it". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 461. A spell that divides a fixed amount of damage among any number of targets can't be cast with zero targets
+
+**Found:** 2026-12-22, card review of ZEN 2 (Arrow Volley Trap).
+
+Arrow Volley Trap (ZEN 2) deals 5 damage divided as its controller chooses among any number of target attacking
+creatures. CR 107.1c says that a player instructed to choose "any number" may choose any positive number or zero, and CR
+115.6 says that a spell that requires targets may allow zero targets to be chosen. CR 601.2d only requires that each
+chosen target receives at least one of what is divided, so with no targets there is nothing to divide. The card's
+rulings say only that each target must be assigned at least 1 damage.
+
+The engine refuses the cast. In SpellCastingService, the divided damage branch for a Fixed total requires the
+assignments to add up to the total. Its only exception is for a card with an X-scaled target group and X equal to 0, and
+it never reads DealDividedDamageEffect.allowsZeroTargetsWithPositiveTotal. An empty division therefore fails with
+"Damage assignments must sum to 5". The comment there cites a Pyrotechnics ruling of 2014-11-24 for requiring at least
+one target, but the published rulings of that date only say that each target must be assigned at least 1 damage. In a
+cast made through the cast session, CastAnnouncer.announceDivision also requires a target, because
+divisionAllowsNoTargets reads the same flag and the ArrowVolleyTrap constructor leaves it false. CastLegality, on the
+other hand, treats an unbounded division as optional, so the spell is offered even when no creature is attacking.
+
+The likely fix is to set allowsZeroTargetsWithPositiveTotal for effects worded "any number of targets" and to have the
+Fixed branch accept an empty division when it is set, as the branch for dynamic totals already does for Impact
+Resonance. Cards worded "one, two, or three targets", such as Arc Lightning, must keep requiring a target. Other fixed
+divisions among any number of targets, such as Pyrotechnics, Boulderfall, Spreading Flames and Volley of Boulders, are
+affected too, and their tests currently expect the refusal. The X-based and other dynamic divisions that don't set the
+flag, such as Rolling Thunder and Jaws of Stone, should be checked at the same time.
+
+The failing test is ArrowVolleyTrapTest, "Can be cast with zero targets, dealing no damage". It has not been run; the
+failure is expected from reading the code.
