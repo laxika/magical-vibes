@@ -69,6 +69,7 @@ class AugurOfBolasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing a sorcery leaves the fourth card on top and puts the rest on the bottom in the chosen order")
     void choosingSorceryPreservesUnlookedCardsAndOrdersRestOnBottom() {
         Card creature = new AugurOfBolas();
         Card sorcery = new Divination();
@@ -86,6 +87,7 @@ class AugurOfBolasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves the fourth card on top and puts all three on the bottom in the chosen order")
     void decliningLeavesFourthCardOnTopAndOrdersAllLookedCardsOnBottom() {
         Card sorcery = new Divination();
         Card creature = new AugurOfBolas();
@@ -103,6 +105,7 @@ class AugurOfBolasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sorcery below the top three cards is not offered")
     void spellBelowTopThreeIsNotOffered() {
         Card first = new Plains();
         Card second = new AugurOfBolas();
@@ -119,6 +122,7 @@ class AugurOfBolasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two cards in the library, one can be taken and the other stays in the library")
     void twoCardLibraryAllowsSelectionAndReturnsSingleRemainingCard() {
         Card land = new Plains();
         Card sorcery = new Divination();
@@ -133,6 +137,7 @@ class AugurOfBolasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sorcery that is the only card in the library can still be declined")
     void onlyEligibleCardCanStillBeDeclined() {
         Card sorcery = new Divination();
         setupTopCards(List.of(sorcery));
@@ -146,6 +151,7 @@ class AugurOfBolasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library, the ability finishes without a choice or a draw")
     void emptyLibraryFinishesWithoutChoiceOrDraw() {
         setupTopCards(List.of());
         castAndResolveEtb();
@@ -154,6 +160,20 @@ class AugurOfBolasTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Augur of Bolas");
+    }
+
+    @Test
+    @DisplayName("All looked-at cards are shown to the controller only before they choose")
+    void allLookedAtCardsAreShownToControllerBeforeChoosing() {
+        setupTopCards(List.of(new Divination(), new GrizzlyBears(), new Plains()));
+        harness.clearMessages();
+        castAndResolveEtb();
+
+        assertThat(gd.interaction.activeInteraction()).isNotNull();
+        assertThat(harness.getConn2().getMessagesContaining("Grizzly Bears")).isEmpty();
+        assertThat(harness.getConn1().getMessagesContaining("Divination")).isNotEmpty();
+        assertThat(harness.getConn1().getMessagesContaining("Grizzly Bears")).isNotEmpty();
+        assertThat(harness.getConn1().getMessagesContaining("Plains")).isNotEmpty();
     }
 
     private void setupTopCards(List<Card> cards) {
