@@ -14798,3 +14798,29 @@ message. PutCountersEffectHandler contains no creature check, so no engine chang
 
 The failing test is AutonomousAssemblerTest, "Can put a +1/+1 counter on a noncreature Assembly-Worker". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 545. A colorless counterspell that an effect made blue or black crashes when it tries to counter a spell protected by Autumn's Veil
+
+**Found:** 2026-12-22, card review of M11 162 (Autumn's Veil).
+
+Autumn's Veil (M11 162) says "Spells you control can't be countered by blue or black spells this turn." Its rulings say
+that a counterspell that is blue or black at the time it would resolve still resolves, but the part that would counter
+the spell does nothing. An effect can give a color to a colorless object (CR 105.3). Painter's Servant (SHM 257) naming
+blue makes the colorless Warping Wail (OGW 12) a blue spell, so its "Counter target sorcery spell" mode must resolve
+without countering a sorcery its opponent cast after Autumn's Veil, and that sorcery stays on the stack.
+
+GameQueryService.isProtectedFromCounterBySpellColor reads the counterspell's current colors through
+getEffectiveCardColors and correctly reports that the spell is protected. CounterSupport.findCounterTarget then writes a
+log line with counterSource.getCard().getColor().name(). That is the printed color, which FaceOracleMapper leaves null
+for a colorless card, so the call throws a NullPointerException and the resolution of the counterspell is aborted. Every
+counter effect that looks up its target through findCounterTarget is affected, whenever the counterspell is printed
+colorless and gets a protected color from another effect.
+
+The likely fix is to stop reading the printed color in that log line. It can name the counterspell itself, or log the
+colors returned by GameQueryService.getEffectiveCardColors, which would also be right for multicolored and recolored
+counterspells.
+
+The failing test is AutumnsVeilTest, "A colorless counterspell that Painter's Servant made blue can't counter a
+protected spell". It was not run during the review; the defect was confirmed by reading the code.
