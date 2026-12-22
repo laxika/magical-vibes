@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.f.FlipTheSwitch;
 import com.github.laxika.magicalvibes.cards.g.Geistwave;
 import com.github.laxika.magicalvibes.cards.h.HookHauntDrifter;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.cards.s.SpellCrumple;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -45,6 +48,7 @@ class BaithookAnglerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Baithook Angler goes to the graveyard normally")
     void frontFaceGoesToGraveyardNormally() {
         Permanent angler = harness.addToBattlefieldAndReturn(player1, new BaithookAngler());
 
@@ -56,6 +60,7 @@ class BaithookAnglerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A countered disturbed spell is exiled")
     void counteredDisturbSpellIsExiled() {
         BaithookAngler angler = prepareDisturb();
         harness.setHand(player2, List.of(new FlipTheSwitch()));
@@ -73,6 +78,7 @@ class BaithookAnglerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A bounced Hook-Haunt Drifter returns to hand and can be cast as Baithook Angler")
     void bouncedDrifterReturnsToHandAndCanBeCastAsFrontFace() {
         Permanent drifter = castWithDisturb();
         harness.setHand(player1, List.of());
@@ -101,6 +107,7 @@ class BaithookAnglerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spell Crumple puts a disturbed card on the bottom of its owner's library instead of exiling it")
     void spellCrumplePutsDisturbedCardOnBottomOfLibraryInsteadOfExilingIt() {
         BaithookAngler angler = prepareDisturb();
         harness.setLibrary(player1, List.of(new BaithookAngler()));
@@ -119,6 +126,7 @@ class BaithookAnglerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hook-Haunt Drifter can't be blocked by a creature without flying or reach")
     void disturbedDrifterCannotBeBlockedByGroundCreature() {
         Permanent drifter = castWithDisturb();
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new BaithookAngler());
@@ -128,6 +136,7 @@ class BaithookAnglerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Disturb can't be paid with only colorless mana")
     void disturbRequiresBlueMana() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -156,6 +165,88 @@ class BaithookAnglerTest extends BaseCardTest {
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Hook-Haunt Drifter"));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Disturb can't be used during an opponent's turn")
+    void disturbCannotBeCastDuringOpponentsTurn() {
+        BaithookAngler angler = prepareDisturb();
+        harness.forceActivePlayer(player2);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(angler);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A disturbed spell has the mana value of its front face")
+    void disturbedSpellHasFrontFaceManaValue() {
+        prepareDisturb();
+
+        harness.castFlashback(player1, 0);
+
+        assertThat(gd.spellManaValueOf(gd.stack.getFirst())).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({DoubleMajor.class})
+    @DisplayName("A copy of a disturbed spell becomes a Hook-Haunt Drifter token with flying")
+    void copyOfDisturbedSpellBecomesDrifterToken() {
+        BaithookAngler angler = prepareDisturb();
+        harness.setHand(player1, List.of(new DoubleMajor()));
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.castFlashback(player1, 0);
+            copyWithDoubleMajor(angler);
+        });
+
+        Permanent token = findToken();
+        assertThat(token.getCard().getName()).isEqualTo("Hook-Haunt Drifter");
+        assertThat(gqs.hasKeyword(gd, token, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @CardUsed({DoubleMajor.class, Moonmist.class})
+    @DisplayName("The token a copy of a Baithook Angler spell becomes is double-faced and can transform")
+    void tokenFromCopiedSpellCanTransform() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        BaithookAngler angler = new BaithookAngler();
+        harness.setHand(player1, List.of(angler, new DoubleMajor(), new Moonmist()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.castCreature(player1, 0);
+            copyWithDoubleMajor(angler);
+            assertThat(findToken().getCard().getName()).isEqualTo("Baithook Angler");
+
+            harness.addMana(player1, ManaColor.GREEN, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.castAndResolveInstant(player1, 0);
+        });
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2)
+                .allSatisfy(permanent ->
+                        assertThat(permanent.getCard().getName()).isEqualTo("Hook-Haunt Drifter"));
+    }
+
+    /** Copies the {@code angler} spell with the Double Major first in hand, then resolves the copy and the original. */
+    private void copyWithDoubleMajor(BaithookAngler angler) {
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, angler.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+    }
+
+    private Permanent findToken() {
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
     }
 
     private BaithookAngler prepareDisturb() {
