@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Mortify;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -47,6 +48,7 @@ class AngelicExaltationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts the attacker itself but not creatures opponents control")
     void countsOnlyYourCreaturesIncludingTheAttacker() {
         harness.addToBattlefield(player1, new AngelicExaltation());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -61,6 +63,7 @@ class AngelicExaltationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that leaves before the trigger resolves is not counted")
     @CardUsed(Unsummon.class)
     void countsCreaturesAtResolutionAfterAnotherCreatureLeaves() {
         harness.addToBattlefield(player1, new AngelicExaltation());
@@ -78,6 +81,7 @@ class AngelicExaltationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures entering before the trigger resolves are counted, later ones are not")
     void creaturesEnteringBeforeResolutionIncreaseTheBoostButLaterOnesDoNot() {
         harness.addToBattlefield(player1, new AngelicExaltation());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -96,6 +100,7 @@ class AngelicExaltationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Angelic Exaltations each boost the lone attacker")
     void multipleExaltationsEachBoostTheLoneAttacker() {
         harness.addToBattlefield(player1, new AngelicExaltation());
         harness.addToBattlefield(player1, new AngelicExaltation());
@@ -110,6 +115,7 @@ class AngelicExaltationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's lone attacker does not trigger your Angelic Exaltation")
     void opponentsLoneAttackerDoesNotTriggerYourExaltation() {
         harness.addToBattlefield(player1, new AngelicExaltation());
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
@@ -122,6 +128,48 @@ class AngelicExaltationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when all but one of several declared attackers leave combat")
+    @CardUsed(Unsummon.class)
+    void noTriggerWhenOtherAttackerLeavesCombat() {
+        harness.addToBattlefield(player1, new AngelicExaltation());
+        Permanent remaining = addCreatureReady(player1, new GrizzlyBears());
+        Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(1, 2));
+            harness.castAndResolveInstant(player1, 0, leaving.getId());
+        });
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, remaining)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, remaining)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The trigger still boosts the attacker after Angelic Exaltation is destroyed in response")
+    @CardUsed(Mortify.class)
+    void boostsAfterExaltationIsDestroyedInResponse() {
+        Permanent exaltation = harness.addToBattlefieldAndReturn(player1, new AngelicExaltation());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Mortify()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        declareAttackers(List.of(1));
+        harness.castAndResolveInstant(player1, 0, exaltation.getId());
+        harness.assertInGraveyard(player1, "Angelic Exaltation");
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The boost wears off at end of turn")
     void boostExpiresAtEndOfTurn() {
         harness.addToBattlefield(player1, new AngelicExaltation());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
