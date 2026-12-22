@@ -79,6 +79,31 @@ class ArrestersZealTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({ArrestersZeal.class, AxebaneBeast.class, Aethersnatch.class})
+    @DisplayName("Gaining control of an opponent's spell during your main phase does not grant flying")
+    void doesNotGrantFlyingWhenAnOpponentCastTheSpell() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new AxebaneBeast());
+        ArrestersZeal zeal = new ArrestersZeal();
+        harness.setHand(player2, List.of(zeal));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.setHand(player1, List.of(new Aethersnatch()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castInstant(player2, 0, creature.getId());
+        harness.passPriority(player2);
+        harness.castAndResolveInstant(player1, 0, zeal.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(PermanentGrants.powerBoostOf(gd, creature)).isEqualTo(2);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, creature)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
     @DisplayName("During your main phase, target creature gets +2/+2 and flying")
     void grantsFlyingDuringMainPhase() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
