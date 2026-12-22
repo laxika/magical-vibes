@@ -99,6 +99,42 @@ class AntManReformedRogueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cast trigger resolves before the spell that caused it")
+    void castTriggerResolvesBeforeTheSpell() {
+        Permanent antMan = addCreatureReady(player1, new AntManReformedRogue());
+        harness.setHand(player1, List.of(new LlanowarElves()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, antMan)).isEqualTo(3);
+        harness.assertNotOnBattlefield(player1, "Llanowar Elves");
+
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        assertThat(gqs.getEffectivePower(gd, antMan)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Casting Ant-Man itself, a green and blue spell, does not trigger its own abilities")
+    void castingAntManDoesNotTriggerItself() {
+        harness.setHand(player1, List.of(new AntManReformedRogue()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castCreature(player1, 0);
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        Permanent antMan = findPermanent(player1, "Ant-Man, Reformed Rogue");
+        assertThat(gqs.getEffectivePower(gd, antMan)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, antMan, Keyword.TRAMPLE)).isFalse();
+        assertThat(gqs.hasCantBeBlocked(gd, antMan)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Casting a green and blue spell triggers both color abilities")
     void greenBlueSpellTriggersBothAbilities() {
         Permanent antMan = addCreatureReady(player1, new AntManReformedRogue());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
@@ -116,6 +152,7 @@ class AntManReformedRogueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two blue spells reduce Ant-Man's power to 0, so its combat deals no damage and draws no card")
     void repeatedBlueSpellsReducePowerToZeroAndCombatDoesNotDraw() {
         Permanent antMan = addCreatureReady(player1, new AntManReformedRogue());
         Permanent firstTarget = addCreatureReady(player2, new GrizzlyBears());
@@ -142,6 +179,7 @@ class AntManReformedRogueTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent casting a green and blue spell triggers neither color ability")
     void opponentsGreenBlueSpellDoesNotTriggerEitherAbility() {
         Permanent antMan = addCreatureReady(player1, new AntManReformedRogue());
         harness.forceActivePlayer(player2);
