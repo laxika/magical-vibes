@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BottleGnomes;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -17,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuriokEdgewright.class, Spellbook.class, LeoninScimitar.class, BottleGnomes.class, Memnite.class})
+@CardUsed({AuriokEdgewright.class, Spellbook.class, LeoninScimitar.class, BottleGnomes.class, Memnite.class,
+        LiquimetalCoating.class})
 class AuriokEdgewrightTest extends BaseCardTest {
 
     @Test
@@ -106,6 +108,21 @@ class AuriokEdgewrightTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Counts itself for metalcraft while Liquimetal Coating makes it an artifact")
+    void countsItselfWhileItIsAnArtifact() {
+        harness.addToBattlefield(player1, new LiquimetalCoating());
+        harness.addToBattlefield(player1, new Memnite());
+        Permanent edgewright = harness.addToBattlefieldAndReturn(player1, new AuriokEdgewright());
+
+        assertThat(gqs.hasKeyword(gd, edgewright, Keyword.DOUBLE_STRIKE)).isFalse();
+
+        harness.activateAbility(player1, 0, null, edgewright.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, edgewright, Keyword.DOUBLE_STRIKE)).isTrue();
     }
 
     @Test
