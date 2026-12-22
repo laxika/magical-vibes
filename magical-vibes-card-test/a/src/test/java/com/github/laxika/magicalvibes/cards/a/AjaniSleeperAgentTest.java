@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -255,6 +256,22 @@ class AjaniSleeperAgentTest extends BaseCardTest {
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, 1, null, null, null,
                 List.of(target.getId()), Map.of(target.getId(), 2), null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("-3 can't target a creature that is assigned none of the counters")
+    void minusThreeRejectsTargetAssignedNoCounters() {
+        Permanent ajani = addReadyAjani(4);
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AutomaticLibrarian());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new AutomaticLibrarian());
+
+        harness.ensurePriority(player1);
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, 1, null, null, null,
+                List.of(first.getId(), second.getId()), Map.of(first.getId(), 3), null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
