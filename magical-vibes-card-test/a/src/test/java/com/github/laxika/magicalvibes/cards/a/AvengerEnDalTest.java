@@ -188,6 +188,28 @@ class AvengerEnDalTest extends BaseCardTest {
                 .contains("Silkenfist Order");
     }
 
+    @Test
+    @DisplayName("The attacker's controller gains the life while the card goes to its owner's exile")
+    void controllerRatherThanOwnerGainsLife() {
+        addReadyAvenger(player1);
+        Permanent attacker = addAttacker(player2);
+        gd.stolenCreatures.put(attacker.getId(), player1.getId());
+        harness.setLife(player1, 10);
+        harness.setLife(player2, 10);
+        harness.setHand(player1, List.of(new AccumulatedKnowledge()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.activateAbility(player1, 0, null, attacker.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 15);
+        harness.assertLife(player1, 10);
+        harness.assertNotOnBattlefield(player2, "Silkenfist Order");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(card -> card.getName())
+                .containsExactly("Silkenfist Order");
+    }
+
     private Permanent addReadyAvenger(Player player) {
         return addCreatureReady(player, new AvengerEnDal());
     }
