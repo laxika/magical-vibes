@@ -6054,3 +6054,30 @@ must still trigger, when no counter could be placed.
 
 The failing test is in AlphaDeathclawTest: "The monstrosity counters trigger an ability watching for counters put on a
 creature you control".
+
+---
+
+## 230. Noncombat damage to a creature from a source with both lifelink and wither or infect doesn't gain its controller any life
+
+**Found:** 2026-12-22, card review of DKA 82 (Alpha Brawl).
+
+Damage dealt by a source with lifelink causes that source's controller to gain that much life, in addition to the
+damage's other results (CR 120.3f). The -1/-1 counters that wither or infect damage puts on a creature are only another
+result of the same damage (CR 120.3d), so both must happen. Alpha Brawl (DKA 82) makes the targeted creature deal
+noncombat damage itself, and its rulings say that lifelink is taken into account. If it targets Flensermite (MBS 41), a
+1/1 with infect and lifelink, and that player also controls Hill Giant, the Giant gets one -1/-1 counter and the player
+must gain 1 life.
+
+The engine puts the counter on the Giant but gains no life. In DamageSupport.finishPermanentDamage, the
+dealsCounterDamage branch places the counters, marks deathtouch, queues the enchanted creature trigger and returns the
+damage. The calls to checkPermanentLifelink and checkSpellLifelink come after that branch, on the path for marked damage
+only. No later step makes up for it, so every noncombat source that deals counter damage to a creature loses its
+lifelink. Combat damage goes through CombatDamageService, which handles lifelink separately, and existing Flensermite
+tests cover that path.
+
+The likely fix is to run the same lifelink check in the dealsCounterDamage branch before it returns when the damage is
+greater than 0, using checkPermanentLifelink for an explicit damage source and checkSpellLifelink otherwise. The
+checkProliferatelink call is skipped by the same early return and should be moved with it.
+
+The failing test is in AlphaBrawlTest: "A target with both infect and lifelink gains its controller life for the damage
+it deals". It was not run during the review; the defect was confirmed by reading the code.
