@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AlienSymbiosisTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enchanted creature gets +1/+1, has menace and is a Symbiote")
     void enchantsCreatureWithBoostMenaceAndSymbioteSubtype() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new AlienSymbiosis()));
@@ -40,6 +42,7 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast from the graveyard by discarding a card")
     void canBeCastFromGraveyardByDiscardingACard() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -62,6 +65,7 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be cast from the graveyard with no card to discard")
     void cannotBeCastFromGraveyardWithoutDiscardingACard() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -78,6 +82,7 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature permanent")
     void canTargetOnlyACreature() {
         Permanent fountain = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         harness.setHand(player1, List.of(new AlienSymbiosis()));
@@ -90,6 +95,7 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanted creature keeps its other types and other creatures are unaffected")
     void addsSymbioteWithoutReplacingExistingTypesOrAffectingOtherCreatures() {
         Permanent enchanted = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -109,6 +115,7 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting from the graveyard still requires the mana cost, and a refused cast discards nothing")
     void graveyardCastingStillRequiresTheManaCost() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -128,6 +135,7 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting from the graveyard can discard a nonland card and discards only the chosen card")
     void graveyardCastingCanDiscardANonlandCardAndKeepsUnselectedCards() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -150,6 +158,7 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be cast from the graveyard outside a main phase")
     void graveyardPermissionDoesNotAllowCastingOutsideAMainPhase() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UPKEEP);
@@ -171,6 +180,46 @@ class AlienSymbiosisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting from hand doesn't discard a card")
+    void castingFromHandDoesNotDiscard() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AlienSymbiosis(), new Mountain()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Alien Symbiosis");
+        harness.assertInHand(player1, "Mountain");
+        harness.assertNotInGraveyard(player1, "Mountain");
+    }
+
+    @Test
+    @DisplayName("The creature loses the bonus, menace and the Symbiote type when the Aura leaves the battlefield")
+    void effectsEndWhenAuraLeavesTheBattlefield() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AlienSymbiosis()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+
+        Permanent aura = findPermanent(player1, "Alien Symbiosis");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+
+        harness.assertInGraveyard(player1, "Alien Symbiosis");
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.MENACE)).isFalse();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, bears))
+                .contains(CardSubtype.BEAR)
+                .doesNotContain(CardSubtype.SYMBIOTE);
+    }
+
+    @Test
+    @DisplayName("A graveyard cast with an illegal target returns to the graveyard and can be cast again")
     void graveyardCastWithAnIllegalTargetReturnsToGraveyardAndCanBeCastAgain() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
