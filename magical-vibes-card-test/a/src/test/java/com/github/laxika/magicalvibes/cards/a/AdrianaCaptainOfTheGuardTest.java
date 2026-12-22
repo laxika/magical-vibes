@@ -157,6 +157,47 @@ class AdrianaCaptainOfTheGuardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Melee counts an opponent attacked by another creature that left the battlefield before it resolved")
+    void meleeCountsOpponentAttackedByCreatureThatLeft() {
+        Permanent adriana = addCreatureReady(player1, new AdrianaCaptainOfTheGuard());
+        Permanent otherAttacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new DihadaBinderOfWills());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+        int powerBefore = gqs.getEffectivePower(gd, adriana);
+        int toughnessBefore = gqs.getEffectiveToughness(gd, adriana);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player1, List.of(0, 1),
+                Map.of(0, planeswalker.getId(), 1, player2.getId()));
+        assertThat(gd.stack).hasSize(2);
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, otherAttacker);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, adriana)).isEqualTo(powerBefore + 1);
+        assertThat(gqs.getEffectiveToughness(gd, adriana)).isEqualTo(toughnessBefore + 1);
+    }
+
+    @Test
+    @DisplayName("Creatures attacking after Adriana left the battlefield have no melee")
+    void noMeleeWhenAdrianaLeftBeforeTheAttack() {
+        Permanent adriana = harness.addToBattlefieldAndReturn(player1, new AdrianaCaptainOfTheGuard());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, adriana);
+        int powerBefore = gqs.getEffectivePower(gd, attacker);
+        int toughnessBefore = gqs.getEffectiveToughness(gd, attacker);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(player1, List.of(0)));
+
+        assertThat(attacker.isAttacking()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(powerBefore);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(toughnessBefore);
+    }
+
+    @Test
     @DisplayName("Melee's bonus expires at end of turn while the granted ability remains")
     void meleeBonusExpiresAtCleanup() {
         harness.addToBattlefield(player1, new AdrianaCaptainOfTheGuard());
