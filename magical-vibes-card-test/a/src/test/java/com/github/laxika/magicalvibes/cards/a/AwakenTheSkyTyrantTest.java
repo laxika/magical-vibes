@@ -2,10 +2,14 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AwakenTheSkyTyrant.class, LightningBolt.class, Disenchant.class})
+@CardUsed({AwakenTheSkyTyrant.class, LightningBolt.class, Disenchant.class, GrizzlyBears.class,
+        ProdigalSorcerer.class, RayOfCommand.class})
 class AwakenTheSkyTyrantTest extends BaseCardTest {
 
     @Test
@@ -96,5 +101,78 @@ class AwakenTheSkyTyrantTest extends BaseCardTest {
                 });
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two attackers dealing combat damage at once trigger it separately but create only one Dragon")
+    void simultaneousCombatDamageTriggersForEachSource() {
+        var tyrant = harness.addToBattlefieldAndReturn(player1, new AwakenTheSkyTyrant());
+        for (int i = 0; i < 2; i++) {
+            var attacker = addCreatureReady(player2, new GrizzlyBears());
+            attacker.setAttacking(true);
+            attacker.setAttackTarget(player1.getId());
+        }
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
+        harness.clearPriorityPassed();
+
+        harness.resolveCombatDamage();
+
+        harness.assertLife(player1, 16);
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(tyrant);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Damage an opponent's source deals to another player does not trigger the enchantment")
+    void damageToOpponentDoesNotTrigger() {
+        var tyrant = harness.addToBattlefieldAndReturn(player1, new AwakenTheSkyTyrant());
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player2, 0, player2.getId());
+
+        harness.assertLife(player2, 17);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(tyrant);
+    }
+
+    @Test
+    @DisplayName("An opponent's creature dealing damage with its own ability triggers the enchantment")
+    void opponentCreatureAbilityTriggers() {
+        var tyrant = harness.addToBattlefieldAndReturn(player1, new AwakenTheSkyTyrant());
+        addCreatureReady(player2, new ProdigalSorcerer());
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(tyrant);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Damage from a creature you gained control of after an opponent activated it does not trigger")
+    void sourceYouControlAsItDealsDamageDoesNotTrigger() {
+        var tyrant = harness.addToBattlefieldAndReturn(player1, new AwakenTheSkyTyrant());
+        var sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
+        harness.setHand(player1, List.of(new RayOfCommand()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.castAndResolveInstant(player1, 0, sorcerer.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(sorcerer);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactlyInAnyOrder(tyrant, sorcerer);
     }
 }
