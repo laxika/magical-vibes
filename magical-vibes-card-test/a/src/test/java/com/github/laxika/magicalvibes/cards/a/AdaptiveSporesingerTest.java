@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CopperLonglegs;
+import com.github.laxika.magicalvibes.cards.h.HexgoldSlash;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdaptiveSporesinger.class, CopperLonglegs.class, Plains.class})
+@CardUsed({AdaptiveSporesinger.class, CopperLonglegs.class, HexgoldSlash.class, Plains.class})
 class AdaptiveSporesingerTest extends BaseCardTest {
 
     private static final String BOOST = "Target creature gets +2/+2 and gains vigilance until end of turn";
@@ -69,6 +71,7 @@ class AdaptiveSporesingerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The entering creature can be the target of its own boost mode")
     void canChooseTheEnteringCreatureAsTheBoostTarget() {
         enterSporesinger();
         UUID sporesingerId = harness.getPermanentId(player1, "Adaptive Sporesinger");
@@ -83,6 +86,7 @@ class AdaptiveSporesingerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Proliferate can choose no permanents or players")
     void proliferateCanChooseNoPermanentsOrPlayers() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CopperLonglegs());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -97,6 +101,7 @@ class AdaptiveSporesingerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Proliferate adds one counter of every kind to each chosen permanent and player")
     void proliferateAddsEveryCounterKindToChosenPermanentsAndPlayers() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CopperLonglegs());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -112,6 +117,7 @@ class AdaptiveSporesingerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Proliferate can choose a player who has only energy counters")
     void proliferateCanChooseAPlayerWithOnlyEnergyCounters() {
         gd.setPlayerEnergyCounters(player2.getId(), 2);
 
@@ -127,12 +133,52 @@ class AdaptiveSporesingerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Proliferate with no counters in play finishes without a choice")
     void proliferateWithNoCountersFinishesWithoutASelection() {
         resolveProliferateMode();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Adaptive Sporesinger");
+    }
+
+    @Test
+    @DisplayName("The boost still resolves after Adaptive Sporesinger dies in response")
+    void boostResolvesAfterSourceDies() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new CopperLonglegs());
+        enterSporesinger();
+        chooseBoost(target.getId());
+
+        slashSporesingerInResponse();
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(5);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.VIGILANCE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The boost does nothing when its target dies in response")
+    void boostDoesNothingWhenTargetDies() {
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new CopperLonglegs());
+        enterSporesinger();
+        chooseBoost(harness.getPermanentId(player1, "Adaptive Sporesinger"));
+
+        slashSporesingerInResponse();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, other, Keyword.VIGILANCE)).isFalse();
+    }
+
+    private void slashSporesingerInResponse() {
+        harness.setHand(player2, List.of(new HexgoldSlash()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Adaptive Sporesinger"));
+        harness.assertInGraveyard(player1, "Adaptive Sporesinger");
+        assertThat(gd.stack).hasSize(1);
     }
 
     private void enterSporesinger() {
