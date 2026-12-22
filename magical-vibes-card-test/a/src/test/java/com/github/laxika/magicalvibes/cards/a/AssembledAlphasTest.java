@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GavonyUnhallowed;
+import com.github.laxika.magicalvibes.cards.g.GiveNoGround;
 import com.github.laxika.magicalvibes.cards.m.Murder;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
+import com.github.laxika.magicalvibes.cards.s.SilverKnight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -86,6 +89,68 @@ class AssembledAlphasTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(GiveNoGround.class)
+    @DisplayName("Blocking several creatures triggers once for each blocked creature")
+    void blockingMultipleCreaturesTriggersForEachAttacker() {
+        Permanent alphas = addReady(player2);
+        Permanent firstAttacker = addReady(player1, new GavonyUnhallowed());
+        Permanent secondAttacker = addReady(player1, new GavonyUnhallowed());
+        firstAttacker.setAttacking(true);
+        secondAttacker.setAttacking(true);
+        harness.setHand(player1, List.of(new GiveNoGround()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castAndResolveInstant(player1, 0, alphas.getId());
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        declareBlock(List.of(
+                new BlockerAssignment(0, 0),
+                new BlockerAssignment(0, 1)));
+        resolveAllTriggers();
+
+        assertThat(firstAttacker.getMarkedDamage()).isEqualTo(3);
+        assertThat(secondAttacker.getMarkedDamage()).isEqualTo(3);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 6);
+    }
+
+    @Test
+    @CardUsed(SilverKnight.class)
+    @DisplayName("A blocker with protection from red is dealt no damage but its controller is")
+    void preventedCreatureDamageStillDamagesController() {
+        addReady(player1).setAttacking(true);
+        Permanent blocker = addReady(player2, new SilverKnight());
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        declareBlock(List.of(new BlockerAssignment(0, 0)));
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+        assertThat(blocker.getMarkedDamage()).isZero();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 3);
+    }
+
+    @Test
+    @CardUsed(RayOfCommand.class)
+    @DisplayName("A blocker that changed control in response has its current controller damaged")
+    void stolenBlockerDamagesItsCurrentController() {
+        addReady(player1).setAttacking(true);
+        Permanent blocker = addReady(player2, new GavonyUnhallowed());
+        int player1LifeBefore = gd.playerLifeTotals.get(player1.getId());
+        int player2LifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        declareBlock(List.of(new BlockerAssignment(0, 0)));
+        harness.setHand(player1, List.of(new RayOfCommand()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, blocker.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(blocker);
+        assertThat(blocker.getMarkedDamage()).isEqualTo(3);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(player1LifeBefore - 3);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(player2LifeBefore);
+    }
+
+    @Test
+    @DisplayName("A blocker removed in response still has its controller damaged")
     void removedBlockerStillHasItsControllerDamaged() {
         addReady(player1).setAttacking(true);
         Permanent blocker = addReady(player2, new GavonyUnhallowed());
@@ -100,6 +165,7 @@ class AssembledAlphasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A blocked attacker removed in response still has its controller damaged")
     void removedAttackerStillHasItsControllerDamaged() {
         addReady(player2);
         Permanent attacker = addReady(player1, new GavonyUnhallowed());
@@ -115,6 +181,7 @@ class AssembledAlphasTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Assembled Alphas removed in response still damages the blocker and its controller")
     void removedAlphasStillDealsBothKindsOfDamage() {
         Permanent alphas = addReady(player1);
         alphas.setAttacking(true);
