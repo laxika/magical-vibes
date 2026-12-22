@@ -80,6 +80,7 @@ class AhnCropInvaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature is sacrificed as a cost before the boost resolves")
     void sacrificeIsPaidBeforeBoostResolves() {
         Permanent invader = addCreatureReady(player1, new AhnCropInvader());
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
@@ -98,6 +99,7 @@ class AhnCropInvaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can activate while tapped and summoning sick on an opponent's turn")
     void canActivateWhileTappedAndSummoningSickOnOpponentsTurn() {
         Permanent invader = harness.addToBattlefieldAndReturn(player1, new AhnCropInvader());
         invader.setSummoningSick(true);
@@ -117,6 +119,7 @@ class AhnCropInvaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Repeated activations add up and let the controller choose which other creature to sacrifice")
     void repeatedActivationsStackAndAllowChoosingSacrifice() {
         Permanent invader = addCreatureReady(player1, new AhnCropInvader());
         Permanent firstGoblin = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
@@ -140,6 +143,7 @@ class AhnCropInvaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creature can't be sacrificed to pay the cost")
     void opponentsCreatureCannotPaySacrificeCost() {
         Permanent invader = addCreatureReady(player1, new AhnCropInvader());
         Permanent goblin = harness.addToBattlefieldAndReturn(player2, new GoblinAssailant());
@@ -154,6 +158,7 @@ class AhnCropInvaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate without mana, and no creature is sacrificed")
     void cannotActivateWithoutMana() {
         Permanent invader = addCreatureReady(player1, new AhnCropInvader());
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
@@ -166,6 +171,7 @@ class AhnCropInvaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking on its controller's turn, it kills a blocker before that blocker deals damage")
     void firstStrikeKillsBlockerBeforeItDealsDamage() {
         addCreatureReady(player1, new AhnCropInvader());
         addCreatureReady(player2, new GoblinAssailant());
@@ -180,6 +186,7 @@ class AhnCropInvaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blocking on an opponent's turn, it trades with an attacker because it has no first strike")
     void blockingOnOpponentsTurnDoesNotHaveFirstStrike() {
         addCreatureReady(player1, new AhnCropInvader());
         addCreatureReady(player2, new GoblinAssailant());
