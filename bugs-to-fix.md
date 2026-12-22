@@ -13474,3 +13474,62 @@ Gather Specimens fault described in entry 491.
 
 The failing test is AshiokNightmareWeaverTest, "A returned creature goes back to Ashiok's controller after its owner's
 Act of Treason ends". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 497. "Its owner" names the last controller instead of the owner after a stolen token or copy has been returned to hand
+
+**Found:** 2026-12-22, card review of THB 208 (Ashiok, Nightmare Muse).
+
+Ashiok, Nightmare Muse (THB 208) says "Return target nonland permanent to its owner's hand, then that player exiles a
+card from their hand." The player who creates a token is its owner (CR 111.2), so when another player has gained control
+of the token, its creator must still be the one to exile a card. The official rulings confirm that returning a token
+still makes its owner exile a card if possible.
+
+The engine asks the wrong player. The later steps read Subjects.ownerOf(Subjects.target()) after the permanent has left.
+SubjectResolutionService.ownerOf then takes the card recorded by StackEntry.rememberLastKnownPermanentCard and asks
+GameData.ownerOf for its owner. TokenCardFactory.create never sets an owner on a token's card, so that is null, and the
+method falls back to controllerOf, which returns the last known controller recorded by
+ReturnToHandEffectHandler.bounceTarget. While the token is on the battlefield the same service uses
+GameData.defaultControllerOf, which knows the real owner through stolenCreatures, but that record is removed as the
+permanent leaves.
+
+A nontoken permanent that is a copy, such as a stolen Clone, has the same problem. bounceTarget records
+target.getCard(), and the card built by PermanentCopierService.applyCloneCopy has no owner, while
+target.getOriginalCard() has one. Other cards that name the owner after the permanent has left, such as Recoil and
+Dinrova Horror, use the same lookup.
+
+The likely fix is to record the permanent's owner as it leaves, for example next to rememberRemovedPermanentController,
+and to have SubjectResolutionService.ownerOf read that record before it falls back to the last known controller.
+
+The failing test is AshiokNightmareMuseTest, "-3 on a stolen token makes the token's owner, not its controller, exile a
+card (CR 111.2)". It has not been run yet; the defect was confirmed by reading the code.
+
+---
+
+## 498. A spell with only an optional target can't be cast for free from exile when it has no legal target
+
+**Found:** 2026-12-22, card review of THB 208 (Ashiok, Nightmare Muse).
+
+Ashiok, Nightmare Muse (THB 208) says "You may cast up to three spells from among face-up cards your opponents own from
+exile without paying their mana costs." A spell with a variable number of targets lets its caster announce how many they
+choose (CR 601.2c), and a spell that requires targets may allow zero to be chosen (CR 115.6). A spell cast during a
+resolution follows the same steps (CR 608.2g). Scale the Heights (ZNR 202, "Put a +1/+1 counter on up to one target
+creature. You gain 2 life. You may play an additional land this turn. Draw a card.") can therefore be cast with no
+targets when there are no creatures on the battlefield.
+
+The engine offers the card but doesn't cast it once it is chosen. ExileFreeCastQueueSupport.castThroughSession keeps
+only the faces for which hasLegalModeOrTarget is true. For a nonmodal spell with at most one target, that method
+requires CastTargetSupport.firstSlotCandidates to return at least one candidate whenever needsCastTarget is true, and
+neither check looks at the target group's minimum of zero. With no candidates no face is left, so skipUncastableCard
+logs that the spell has no legal targets and leaves it in exile. Every effect that casts exiled cards through this
+free-cast queue is affected.
+
+The likely fix is to have hasLegalModeOrTarget accept a spell whose target groups all have a minimum of zero, instead of
+requiring a candidate. CastAnnouncer already casts such a spell with no targets when there are no candidates, so only
+this check has to change. This is separate from the documented Aetherworks Marvel entry, whose cause is
+LibraryChoiceHandlerService.freeCastRefusal for casts from the library, and from the Aether Tide entry about spells with
+exactly X targets, whose cause is CastTargetSupport.hasLegalTargetSet.
+
+The failing test is AshiokNightmareMuseTest, "-7 may cast a spell with up to one target when there is no legal target
+(CR 601.2c)". It has not been run yet; the defect was confirmed by reading the code.
