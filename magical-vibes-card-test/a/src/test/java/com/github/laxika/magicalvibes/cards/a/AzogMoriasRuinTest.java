@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -20,7 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AzogMoriasRuin.class, AirElemental.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AzogMoriasRuin.class, AirElemental.class, Forest.class, GrizzlyBears.class, Unsummon.class})
 class AzogMoriasRuinTest extends BaseCardTest {
 
     @Test
@@ -155,6 +156,58 @@ class AzogMoriasRuinTest extends BaseCardTest {
         assertThat(PermanentGrants.subtypesOf(gd, first)).doesNotContain(CardSubtype.GOBLIN);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
         assertThat(PermanentGrants.subtypesOf(gd, second)).contains(CardSubtype.GOBLIN);
+        assertThat(findPermanents(player2, "Goblin Army")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Destroying a creature you control but don't own has you, not its owner, amass and draw")
+    void stolenCreaturesControllerAmassesAndDraws() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        setOwnerAndController(target, player2, player1);
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        castAzog(target.getId());
+
+        harness.assertInGraveyard(player2, "Air Elemental");
+        harness.assertInHand(player1, "Forest");
+        assertThat(findPermanents(player2, "Goblin Army")).isEmpty();
+        assertThat(findPermanent(player1, "Goblin Army")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Destroying a player's only Army has them create a new Goblin Army token")
+    void destroyingTheOnlyArmyCreatesANewArmy() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        PermanentGrants.subtype(gd, target, CardSubtype.ARMY);
+
+        castAzog(target.getId());
+
+        harness.assertInGraveyard(player2, "Air Elemental");
+        assertThat(findPermanent(player2, "Goblin Army")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed(Unsummon.class)
+    @DisplayName("If the target leaves the battlefield before the ability resolves, no player amasses or draws")
+    void illegalTargetMeansNoAmassAndNoDraw() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of(new AzogMoriasRuin()));
+        addManaForAzog();
+        harness.castCreature(player1, 0, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, target.getId());
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        harness.assertNotInHand(player1, "Forest");
+        assertThat(findPermanents(player1, "Goblin Army")).isEmpty();
         assertThat(findPermanents(player2, "Goblin Army")).isEmpty();
     }
 
