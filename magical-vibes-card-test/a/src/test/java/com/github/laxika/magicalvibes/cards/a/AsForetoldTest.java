@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.ChandraTorchOfDefiance;
+import com.github.laxika.magicalvibes.cards.c.CutRibbons;
+import com.github.laxika.magicalvibes.cards.d.DuneBeetle;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
@@ -11,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.m.MagmaticChasm;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.p.PullFromTomorrow;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
+import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -162,6 +166,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No time counter is added at the beginning of an opponent's upkeep")
     void opponentsUpkeepDoesNotAddTimeCounter() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
 
@@ -172,6 +177,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent can't cast spells for {0} with it")
     void opponentCannotUseTheAlternativeCost() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
         asForetold.setCounterCount(CounterType.TIME, 2);
@@ -184,6 +190,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two copies each allow one spell to be cast for {0} each turn")
     void multipleCopiesEachAllowOneFreeSpell() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new AsForetold());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AsForetold());
@@ -199,6 +206,86 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A cheap spell can use the As Foretold with fewer counters, leaving the other for a costlier spell")
+    void cheapSpellCanUseTheCopyWithFewerCounters() {
+        Permanent larger = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        Permanent smaller = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        larger.setCounterCount(CounterType.TIME, 2);
+        smaller.setCounterCount(CounterType.TIME, 1);
+        // Opt has mana value 1; Haze of Pollen has mana value 2 and only qualifies for the larger copy.
+        harness.setHand(player1, List.of(new Opt(), new HazeOfPollen()));
+
+        harness.castInstant(player1, 0);
+        harness.castInstant(player1, 0);
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().getCard()).isInstanceOf(HazeOfPollen.class);
+    }
+
+    @Test
+    @CardUsed({CutRibbons.class, DuneBeetle.class})
+    @DisplayName("The first half of an aftermath card is cast for {0} by that half's mana value alone")
+    void aftermathCardsFirstHalfIsJudgedByItsOwnManaValue() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        Permanent beetle = harness.addToBattlefieldAndReturn(player2, new DuneBeetle());
+        // Cut has mana value 2; Cut // Ribbons has mana value 4 everywhere but on the stack.
+        harness.setHand(player1, List.of(new CutRibbons()));
+
+        harness.castAndResolveSorcery(player1, 0, beetle.getId());
+
+        harness.assertInGraveyard(player2, "Dune Beetle");
+    }
+
+    @Test
+    @CardUsed({FireIce.class, DuneBeetle.class})
+    @DisplayName("A half of a split card is cast for {0} by that half's mana value alone")
+    void splitCardsHalfIsJudgedByItsOwnManaValue() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        Permanent beetle = harness.addToBattlefieldAndReturn(player2, new DuneBeetle());
+        // Ice has mana value 2; Fire // Ice has mana value 4 everywhere but on the stack.
+        harness.setHand(player1, List.of(new FireIce()));
+
+        harness.castModalInstant(player1, 0, 1, List.of(beetle.getId()));
+        harness.passBothPriorities();
+
+        assertThat(beetle.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({FireIce.class, DuneBeetle.class})
+    @DisplayName("A split card is hinted playable when only one half's mana value qualifies for the free cast")
+    void splitCardIsHintedPlayableByOneHalfsManaValue() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        harness.addToBattlefield(player2, new DuneBeetle());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new FireIce()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .containsExactly(0);
+    }
+
+    @Test
+    @CardUsed({TormentingVoice.class})
+    @DisplayName("A spell cast for {0} still pays its mandatory additional cost")
+    void freeCastStillPaysMandatoryAdditionalCost() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        GrizzlyBears discarded = new GrizzlyBears();
+        harness.setHand(player1, List.of(new TormentingVoice(), discarded));
+
+        harness.castSorceryWithDiscard(player1, 0, 1);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+    }
+
+    @Test
+    @DisplayName("The once-each-turn free cast is available again on the opponent's turn")
     void freeCastResetsOnOpponentsTurn() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
         asForetold.setCounterCount(CounterType.TIME, 2);
@@ -214,6 +301,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell with X can't be cast for {0} with X greater than 0")
     void xMustBeZeroWhenUsingTheFreeCost() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
         asForetold.setCounterCount(CounterType.TIME, 5);
@@ -225,6 +313,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell with X can be cast for {0} with X equal to 0")
     void xSpellCanBeCastWithXZeroWithoutMana() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
         asForetold.setCounterCount(CounterType.TIME, 2);
@@ -237,6 +326,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a spell with no mana cost uses up the once-each-turn free cast")
     void spellWithoutManaCostUsesTheOncePerTurnAllowance() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
         asForetold.setCounterCount(CounterType.TIME, 2);
@@ -250,6 +340,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell with no mana cost can be cast for {0} with no time counters")
     void spellWithoutManaCostCanBeCastWithNoTimeCounters() {
         harness.addToBattlefield(player1, new AsForetold());
         harness.setHand(player1, List.of(new LotusBloom()));
@@ -261,6 +352,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying mana for a spell with X greater than 0 leaves the free cast for a later spell")
     void payingNormallyForANonzeroXPreservesTheFreeCast() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
         asForetold.setCounterCount(CounterType.TIME, 5);
@@ -275,6 +367,7 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Losing its abilities removes the {0} alternative cost")
     void losingPrintedAbilitiesRemovesTheAlternativeCost() {
         Permanent asForetold = harness.addToBattlefieldAndReturn(player2, new AsForetold());
         asForetold.setCounterCount(CounterType.TIME, 2);
