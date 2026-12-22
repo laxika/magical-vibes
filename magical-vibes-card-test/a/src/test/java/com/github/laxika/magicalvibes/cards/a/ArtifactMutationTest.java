@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.ChromaticSphere;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.s.SculptingSteel;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArtifactMutation.class, AlloyGolem.class, AncientKavu.class, ChromaticSphere.class})
+@CardUsed({ArtifactMutation.class, AlloyGolem.class, AncientKavu.class, ChromaticSphere.class,
+        Ornithopter.class, SculptingSteel.class})
 class ArtifactMutationTest extends BaseCardTest {
 
     @Test
@@ -101,6 +104,43 @@ class ArtifactMutationTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Chromatic Sphere");
         assertThat(countPermanents(player1, "Saproling")).isEqualTo(1);
         assertThat(countPermanents(player2, "Saproling")).isZero();
+    }
+
+    @Test
+    @DisplayName("Destroys an artifact with mana value zero without creating Saprolings")
+    void createsNoSaprolingsForManaValueZero() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+        harness.setHand(player1, List.of(new ArtifactMutation()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.assertInGraveyard(player2, "Ornithopter");
+        assertThat(countPermanents(player1, "Saproling")).isZero();
+        assertThat(countPermanents(player2, "Saproling")).isZero();
+    }
+
+    @Test
+    @DisplayName("Uses the copied mana value of a destroyed artifact that was a copy")
+    void usesCopiedManaValue() {
+        Permanent sphere = harness.addToBattlefieldAndReturn(player2, new ChromaticSphere());
+        harness.setHand(player1, List.of(new SculptingSteel()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sphere.getId());
+        Permanent copy = findPermanent(player1, "Chromatic Sphere");
+
+        harness.setHand(player1, List.of(new ArtifactMutation()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0, copy.getId());
+
+        harness.assertInGraveyard(player1, "Sculpting Steel");
+        harness.assertOnBattlefield(player2, "Chromatic Sphere");
+        assertThat(countPermanents(player1, "Saproling")).isEqualTo(1);
     }
 
     @Test
