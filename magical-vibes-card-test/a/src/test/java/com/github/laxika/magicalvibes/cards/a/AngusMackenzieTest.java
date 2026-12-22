@@ -129,6 +129,43 @@ class AngusMackenzieTest extends BaseCardTest {
         harness.assertLife(player1, 18);
     }
 
+    @Test
+    @DisplayName("Prevention lasts after Angus dies and covers a creature that arrives later in the turn")
+    void preventionOutlivesAngusAndCoversLaterCreatures() {
+        Permanent angus = addCreatureReady(player1, new AngusMackenzie());
+        addCreatureReady(player1, new PsionicEntity());
+        harness.setLife(player1, 20);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addAngusActivationMana(player1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 1, null, angus.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Angus Mackenzie");
+
+        addCreatureReady(player2, new BarbaryApes());
+        declareAttackersAndPrepareBlockers(player2, List.of(0));
+        gs.declareBlockers(gd, player1, List.of());
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Cannot activate while Angus is summoning sick")
+    void cannotActivateWhileSummoningSick() {
+        Permanent angus = addCreatureReady(player1, new AngusMackenzie());
+        angus.setSummoningSick(true);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addAngusActivationMana(player1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(angus.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
     private void addAngusActivationMana(Player player) {
         harness.addMana(player, ManaColor.GREEN, 1);
         harness.addMana(player, ManaColor.WHITE, 1);
