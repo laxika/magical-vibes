@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.d.DeepAnalysis;
+import com.github.laxika.magicalvibes.cards.r.Reanimate;
 import com.github.laxika.magicalvibes.cards.w.WildMongrel;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AcademyElite.class, Counterspell.class, DeepAnalysis.class, WildMongrel.class})
+@CardUsed({AcademyElite.class, Counterspell.class, DeepAnalysis.class, Reanimate.class, WildMongrel.class})
 class AcademyEliteTest extends BaseCardTest {
 
     @Test
@@ -131,5 +133,43 @@ class AcademyEliteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Counterspell(), new DeepAnalysis()));
 
         assertThat(elite.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Returned by Reanimate, it counts neither itself nor the still-resolving sorcery")
+    @CardUsed({AcademyElite.class, Counterspell.class, DeepAnalysis.class, Reanimate.class})
+    void reanimatedDoesNotCountResolvingSorcery() {
+        Card eliteCard = new AcademyElite();
+        harness.setGraveyard(player1, List.of(new Counterspell()));
+        harness.setGraveyard(player2, List.of(eliteCard, new DeepAnalysis()));
+        harness.setHand(player1, List.of(new Reanimate()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castAndResolveSorcery(player1, 0, eliteCard.getId());
+
+        harness.assertInGraveyard(player1, "Reanimate");
+        assertThat(findPermanent(player1, "Academy Elite").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The ability can be activated while the creature is summoning sick or tapped")
+    void canActivateWhileSummoningSickAndTapped() {
+        Permanent elite = addCreatureReady(player1, new AcademyElite());
+        elite.setSummoningSick(true);
+        elite.tap();
+        elite.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        Card drawn = new Counterspell();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(drawn));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(elite.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
     }
 }
