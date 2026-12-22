@@ -3805,3 +3805,34 @@ declaration in CombatAttackService records an attack.
 
 The failing test is in AgentFrankHorriganTest: "A copy of Agent Frank Horrigan that enters attacking hasn't attacked and
 isn't indestructible".
+
+---
+
+## 148. Dies and leaves-the-battlefield triggers that ask whether the permanent was a token ignore creatures made tokens by Intangible Vibes
+
+**Found:** 2026-12-22, card review of SPM 49 (Agent Venom).
+
+Agent Venom says "Whenever another nontoken creature you control dies, you draw a card and lose 1 life." Intangible
+Vibes says "All creatures are tokens. (They're considered tokens for spells and abilities. After a creature leaves the
+battlefield, it ceases to exist.)" Leaves-the-battlefield abilities look back in time (CR 603.10a), so a creature that
+dies while Intangible Vibes is on the battlefield died as a token and Agent Venom must not trigger.
+
+The engine triggers Agent Venom anyway. TriggerMatcher.departedMatches treats PermanentIsTokenPredicate as a
+characteristic of the departed copy's card and calls PredicateEvaluationService.matchesPermanentPredicate(departed,
+predicate, null), which returns permanent.getCard().isToken(). A creature represented by a nontoken card therefore
+counts as nontoken. The correct information is already there: PermanentRemovalService.emitDeparture calls
+setLastKnownToken on the departure snapshot, and DepartureHistory.wasToken reads it for the turn history, but the
+trigger filter never does. Triggers for nontoken permanents wrongly trigger, and triggers for tokens leaving or dying
+wrongly don't. Other cards using Triggers.nontokenCreatureDies, Triggers.NONTOKEN or Triggers.TOKEN for a permanent
+leaving the battlefield share this path.
+
+This is separate from entry 117, which is about live permanents examined as a spell or ability resolves. The fix
+proposed there needs game data and a permanent still on the battlefield, while this call passes no filter context and
+the permanent has already left.
+
+The likely fix is a PermanentIsTokenPredicate case in TriggerMatcher.departedMatches that matches when
+departed.getCard().isToken() or departed.isLastKnownToken() is true. TriggerMatcher.lastKnownMatches, which judges a
+source's own departure, should get the same case.
+
+The failing test is AgentVenomTest, "A creature that Intangible Vibes made a token does not trigger Agent Venom when it
+dies".
