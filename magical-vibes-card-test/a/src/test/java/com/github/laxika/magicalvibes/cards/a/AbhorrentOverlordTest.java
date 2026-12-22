@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.n.NightveilSpecter;
+import com.github.laxika.magicalvibes.cards.t.TheMasterMultiplied;
+import com.github.laxika.magicalvibes.cards.v.VoyagesEnd;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -13,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbhorrentOverlord.class})
+@CardUsed({AbhorrentOverlord.class, NightveilSpecter.class, TheMasterMultiplied.class, VoyagesEnd.class})
 class AbhorrentOverlordTest extends BaseCardTest {
 
     private List<Permanent> harpyTokens() {
@@ -127,5 +130,84 @@ class AbhorrentOverlordTest extends BaseCardTest {
         assertThat(harpyTokens()).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(overlord);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(harpy);
+    }
+
+    @Test
+    @DisplayName("Hybrid mana symbols that are partly black count toward devotion to black")
+    void hybridSymbolsCountTowardDevotion() {
+        harness.addToBattlefield(player1, new NightveilSpecter());
+        harness.setHand(player1, List.of(new AbhorrentOverlord()));
+        harness.addMana(player1, ManaColor.BLACK, 7);
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(harpyTokens()).hasSize(5);
+    }
+
+    @Test
+    @DisplayName("No Harpies are created when the Overlord leaves before its enter trigger resolves and devotion is zero")
+    void sourceLeavingBeforeResolutionIsNotCounted() {
+        harness.setHand(player1, List.of(new AbhorrentOverlord()));
+        harness.addMana(player1, ManaColor.BLACK, 7);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        returnOverlordWithVoyagesEnd();
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Abhorrent Overlord");
+        assertThat(harpyTokens()).isEmpty();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The upkeep trigger still takes another creature after the Overlord leaves in response")
+    void upkeepTriggerResolvesWithoutItsSource() {
+        harness.addToBattlefield(player1, new AbhorrentOverlord());
+        harness.addToBattlefield(player1, new NightveilSpecter());
+
+        advanceToUpkeep(player1);
+        returnOverlordWithVoyagesEnd();
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Abhorrent Overlord");
+        harness.assertInGraveyard(player1, "Nightveil Specter");
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AbhorrentOverlord.class, TheMasterMultiplied.class})
+    @DisplayName("Harpies protected by The Master, Multiplied can't be chosen for the upkeep sacrifice")
+    void protectedHarpiesAreNotOfferedForUpkeepSacrifice() {
+        Permanent master = harness.addToBattlefieldAndReturn(player1, new TheMasterMultiplied());
+        harness.setHand(player1, List.of(new AbhorrentOverlord()));
+        harness.addMana(player1, ManaColor.BLACK, 7);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        Permanent overlord = findPermanent(player1, "Abhorrent Overlord");
+        assertThat(harpyTokens()).hasSize(3);
+
+        advanceToUpkeep(player1);
+        resolveAllTriggers();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(master.getId(), overlord.getId());
+        harness.handlePermanentChosen(player1, overlord.getId());
+
+        harness.assertInGraveyard(player1, "Abhorrent Overlord");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(master);
+        assertThat(harpyTokens()).hasSize(3);
+    }
+
+    private void returnOverlordWithVoyagesEnd() {
+        harness.setLibrary(player2, List.of());
+        harness.setHand(player2, List.of(new VoyagesEnd()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Abhorrent Overlord"));
     }
 }
