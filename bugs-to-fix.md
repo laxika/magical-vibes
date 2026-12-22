@@ -15153,3 +15153,33 @@ trigger from turning him back.
 
 The failing test is AvatarAangTest, "A bend trigger doesn't transform Aang if he transformed and transformed back while
 it was on the stack". It was added without being run.
+
+---
+
+## 558. An opponent's land that earthbend returns under your control goes to its owner for good once a later control effect on it ends
+
+**Found:** 2026-12-22, card review of TLE 130 (Avatar Kyoshi, Earthbender).
+
+Avatar Kyoshi, Earthbender (TLE 130) earthbends a land its controller controls, and earthbend says "When that land dies
+or is put into exile, return it to the battlefield tapped under your control" (CR 701.66a). The land can be owned by an
+opponent, for example when it was taken with Annex. A permanent's controller is, by default, the player under whose
+control it entered the battlefield (CR 110.2). If the owner later takes the returned land with their own Annex and that
+Annex is destroyed, the land must go back to the player who earthbended it.
+
+The engine leaves the land with its owner. ReturnEarthbendedLandEffectHandler.returnFromGraveyard and returnFromExile
+put the permanent onto the battlefield through BattlefieldEntryService.putPermanentOntoBattlefield, but record neither
+an entry in GameData.stolenCreatures nor a lasting control effect. When the later control effect ends,
+GameData.deriveControllerOf finds no control effect and falls back to GameData.defaultControllerOf, which returns the
+owner stamped on the card at game setup. CreatureControlService.reconcileControl therefore never moves the land back.
+The defect was confirmed by reading the code; the test was not run during the review. Every card that earthbends uses
+this handler, so all of them are affected.
+
+Entry 496 describes the same kind of omission in ReturnCardExiledWithSourceToBattlefieldEffectHandler, but that is a
+separate handler and fixing it does not fix this one. The likely fix is to call
+GraveyardReturnSupport.trackStolenCreature after placement in both return methods when the player the land entered under
+is not the card's owner. The owner is already known as graveyardOwnerId in the graveyard method and must be read from
+the exile entry or GameData.ownerOf in the exile method. The call should use the player the permanent actually entered
+under.
+
+The failing test is AvatarKyoshiEarthbenderTest, "An opponent's land returned by earthbend goes back to the earthbender
+after its owner's Annex is destroyed".
