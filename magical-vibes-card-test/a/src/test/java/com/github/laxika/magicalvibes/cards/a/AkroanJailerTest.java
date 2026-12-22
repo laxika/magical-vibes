@@ -172,6 +172,26 @@ class AkroanJailerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability does nothing if its target leaves the battlefield before resolution")
+    void fizzlesWhenTargetLeavesBattlefield() {
+        Permanent jailer = addCreatureReady(player1, new AkroanJailer());
+        Permanent target = addCreatureReady(player2, new AkroanJailer());
+        Permanent bystander = addCreatureReady(player2, new AkroanJailer());
+        payMana();
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(target);
+        gd.playerGraveyards.get(player2.getId()).add(target.getCard());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gameLogContains("fizzles")).isTrue();
+        assertThat(bystander.isTapped()).isFalse();
+        assertThat(jailer.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
     @DisplayName("The ability resolves independently of its source")
     void resolvesAfterSourceLeavesBattlefield() {
         Permanent jailer = addCreatureReady(player1, new AkroanJailer());
