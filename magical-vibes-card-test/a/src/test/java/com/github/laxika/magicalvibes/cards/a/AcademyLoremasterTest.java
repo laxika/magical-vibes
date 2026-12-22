@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
+import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.cards.y.YavimayaIconoclast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
@@ -138,6 +141,90 @@ class AcademyLoremasterTest extends BaseCardTest {
 
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castCreature(player2, 0);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(SpiritOfTheLabyrinth.class)
+    @DisplayName("A player who can't draw another card this turn isn't offered the draw and their spells aren't taxed")
+    void prohibitedDrawCannotBeChosen() {
+        harness.addToBattlefield(player1, new AcademyLoremaster());
+        harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
+        int handBefore = gd.playerHands.get(player2.getId()).size();
+
+        advanceToDraw(player2);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1);
+
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new YavimayaIconoclast()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player2, 0);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(ArgivianPhalanx.class)
+    @DisplayName("Affinity reduces the added {2} as well as the spell's own generic cost")
+    void costReductionAppliesAfterTheTax() {
+        harness.addToBattlefield(player1, new AcademyLoremaster());
+        for (int i = 0; i < 7; i++) {
+            harness.addToBattlefield(player2, new YavimayaIconoclast());
+        }
+        advanceToDraw(player2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new ArgivianPhalanx()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+
+        harness.castCreature(player2, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed(Omniscience.class)
+    @DisplayName("A spell cast without paying its mana cost still costs {2}")
+    void freeSpellStillPaysTheTax() {
+        harness.addToBattlefield(player1, new AcademyLoremaster());
+        harness.addToBattlefield(player2, new Omniscience());
+        advanceToDraw(player2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new YavimayaIconoclast()));
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castCreature(player2, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed(Opt.class)
+    @DisplayName("Another player's spells aren't taxed when the draw-step player accepts the draw")
+    void acceptedDrawDoesNotTaxOtherPlayers() {
+        harness.addToBattlefield(player1, new AcademyLoremaster());
+        advanceToDraw(player2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.setHand(player1, List.of(new Opt()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castInstant(player1, 0);
+
         assertThat(gd.stack).hasSize(1);
     }
 
