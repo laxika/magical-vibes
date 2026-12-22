@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SmokeTeller;
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
+import com.github.laxika.magicalvibes.cards.s.StinkweedImp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@CardUsed({AbominationOfGudul.class, SmokeTeller.class, Forest.class})
+@CardUsed({AbominationOfGudul.class, SmokeTeller.class, Forest.class, SpiritOfTheLabyrinth.class,
+        StinkweedImp.class})
 class AbominationOfGudulTest extends BaseCardTest {
 
     @Test
@@ -57,6 +60,58 @@ class AbominationOfGudulTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(SpiritOfTheLabyrinth.class)
+    @DisplayName("A player who can't draw another card this turn isn't offered the draw and doesn't discard")
+    void prohibitedDrawCannotBeChosenAndDoesNotCauseDiscard() {
+        Forest firstDraw = new Forest();
+        Forest blockedDraw = new Forest();
+        harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(firstDraw, blockedDraw));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw);
+        addAttacker();
+
+        resolveCombat();
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(blockedDraw);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed(StinkweedImp.class)
+    @DisplayName("Dredging instead of the chosen draw finishes before the discard, which still happens")
+    void dredgingInsteadOfDrawingStillDiscards() {
+        SmokeTeller held = new SmokeTeller();
+        StinkweedImp imp = new StinkweedImp();
+        List<Forest> milled = List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest());
+        harness.setHand(player1, List.of(held));
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, new ArrayList<>(milled));
+        addAttacker();
+
+        resolveCombat();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(held, imp);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(held);
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6).contains(imp).containsAll(milled);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Flying prevents a creature without flying or reach from blocking it")
     void flyingPreventsGroundCreatureFromBlocking() {
         addCreatureReady(player1, new AbominationOfGudul());
         harness.addToBattlefield(player2, new SmokeTeller());
@@ -68,6 +123,7 @@ class AbominationOfGudulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty hand, the card just drawn is discarded")
     void canDiscardTheCardJustDrawnFromAnEmptyHand() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
@@ -87,6 +143,7 @@ class AbominationOfGudulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage dealt while face down doesn't trigger the draw")
     void faceDownCombatDamageDoesNotTriggerLooting() {
         harness.setLibrary(player1, List.of(new Forest()));
         Permanent attacker = castFaceDown();
@@ -103,6 +160,7 @@ class AbominationOfGudulTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Turning it face up for its morph cost restores its combat-damage trigger")
     void payingMorphCostRestoresCombatDamageTrigger() {
         harness.setLibrary(player1, List.of(new Forest()));
         Permanent attacker = castFaceDown();
