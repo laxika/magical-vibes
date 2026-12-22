@@ -16098,3 +16098,28 @@ card with ninjutsu is affected.
 
 The failing test is in AzraSmokeshaperTest: "Ninjutsu doesn't put Azra onto the battlefield if it left the hand and was
 drawn again in response". It has not been run yet.
+
+---
+
+## 591. Baboon Spirit doesn't create a Spirit token when another nontoken noncreature Spirit its controller controls enters
+
+**Found:** 2026-12-23, card review of TLE 89 (Baboon Spirit).
+
+Baboon Spirit (TLE 89, TLE 177) says "Whenever another nontoken Spirit you control enters, create a 1/1 colorless Spirit
+creature token with 'This token can't block or be blocked by non-Spirit creatures.'" The trigger doesn't say "Spirit
+creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype on
+the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred
+Artifact with changeling, which makes it every creature type (CR 702.73a), so Baboon Spirit should trigger when it
+enters even though it isn't a creature.
+
+The BaboonSpirit constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
+Triggers.NONTOKEN_CREATURE and PermanentHasSubtypePredicate(CardSubtype.SPIRIT). A Spirit that isn't a creature as it
+enters fails the first predicate, so no ability triggers and no token is created. This is the same kind of mistake as
+the Aether Charge entry (107), the April O'Neil entry (355) and the Avatar Enthusiasts entry (554), but in a different
+card class that needs its own correction.
+
+The likely fix is to replace Triggers.NONTOKEN_CREATURE with Triggers.NONTOKEN in the filter and keep the Spirit subtype
+predicate. No engine change should be needed.
+
+The failing test is in BaboonSpiritTest: "Another nontoken noncreature Spirit entering under your control creates a
+Spirit token". It was not run during the review; the defect was confirmed by reading the code.
