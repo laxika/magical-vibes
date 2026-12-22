@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GildedGoose;
 import com.github.laxika.magicalvibes.cards.g.GoldenEgg;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.u.UniversalAutomaton;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,10 +19,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AGoldenOpportunity.class, AvenWarhawk.class, GildedGoose.class,
-        GoldenEgg.class, Millstone.class})
+        GoldenEgg.class, Millstone.class, UniversalAutomaton.class})
 class AGoldenOpportunityTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Chapter I conjures a nontoken Gilded Goose onto the battlefield")
     void chapterIConjuresGildedGoose() {
         addSagaWithLore(0);
 
@@ -32,6 +35,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II taps a Bird, sacrifices an artifact and conjures Golden Egg")
     void chapterIITapsBirdSacrificesArtifactAndConjuresGoldenEgg() {
         Permanent bird = harness.addToBattlefieldAndReturn(player1, new AvenWarhawk());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
@@ -49,6 +53,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining chapter III taps nothing, sacrifices nothing and conjures nothing")
     void chapterIIIDeclinedLeavesPermanentsUnchanged() {
         Permanent bird = harness.addToBattlefieldAndReturn(player1, new AvenWarhawk());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
@@ -64,6 +69,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without an artifact to sacrifice, the Bird stays untapped and nothing is conjured")
     void chapterDoesNothingWithoutAnArtifactToSacrifice() {
         Permanent bird = harness.addToBattlefieldAndReturn(player1, new AvenWarhawk());
         addSagaWithLore(1);
@@ -77,6 +83,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting the Saga conjures Gilded Goose, whose enters ability creates a Food token")
     void enteringSagaConjuresGooseAndTriggersItsFoodAbility() {
         harness.setHand(player1, List.of(new AGoldenOpportunity()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -92,6 +99,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without a Bird to tap, the artifact is kept and nothing is conjured")
     void chapterDoesNothingWithoutABird() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new GoldenEgg());
         addSagaWithLore(1);
@@ -104,6 +112,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Bird that is already tapped can't be tapped for the chapter")
     void tappedBirdCannotPayForChapter() {
         Permanent bird = harness.addToBattlefieldAndReturn(player1, new GildedGoose());
         bird.tap();
@@ -119,6 +128,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Bird and artifact can't be used for the chapter")
     void opponentsBirdAndArtifactCannotPayForChapter() {
         Permanent bird = harness.addToBattlefieldAndReturn(player2, new GildedGoose());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new GoldenEgg());
@@ -134,6 +144,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III accepts a summoning-sick Bird and a tapped artifact, then the Saga is sacrificed")
     void chapterIIIUsesSummoningSickBirdAndTappedArtifact() {
         Permanent bird = harness.addToBattlefieldAndReturn(player1, new GildedGoose());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new GoldenEgg());
@@ -158,6 +169,66 @@ class AGoldenOpportunityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With several artifacts, the controller chooses which one to sacrifice")
+    void chapterLetsControllerChooseOneOfMultipleArtifacts() {
+        Permanent bird = harness.addToBattlefieldAndReturn(player1, new GildedGoose());
+        Permanent millstone = harness.addToBattlefieldAndReturn(player1, new Millstone());
+        Permanent egg = harness.addToBattlefieldAndReturn(player1, new GoldenEgg());
+        Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
+        addSagaWithLore(1);
+
+        triggerChapter();
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice sacrificeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(sacrificeChoice.validPermanentIds()).containsExactlyInAnyOrder(
+                millstone.getId(), egg.getId());
+        harness.handlePermanentChosen(player1, millstone.getId());
+        resolveAllTriggers();
+
+        assertThat(bird.isTapped()).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(egg).doesNotContain(millstone);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingArtifact);
+        assertThat(findPermanents(player1, "Golden Egg")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A lone artifact that is also a Bird can be both tapped and sacrificed")
+    void artifactBirdCanBeTappedAndSacrificed() {
+        Permanent automaton = harness.addToBattlefieldAndReturn(player1, new UniversalAutomaton());
+        addSagaWithLore(1);
+
+        triggerChapter();
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(automaton);
+        harness.assertInGraveyard(player1, "Universal Automaton");
+        assertThat(findPermanents(player1, "Golden Egg")).singleElement();
+    }
+
+    @Test
+    @DisplayName("The conjured Golden Egg's enters ability draws a card")
+    void conjuredGoldenEggDrawsACard() {
+        harness.addToBattlefield(player1, new GildedGoose());
+        harness.addToBattlefield(player1, new Millstone());
+        harness.setHand(player1, List.of());
+        addSagaWithLore(1);
+
+        triggerChapter();
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Golden Egg")).singleElement();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("With several untapped Birds, the controller chooses which one to tap")
     void chapterLetsControllerChooseOneOfMultipleBirds() {
         Permanent firstBird = harness.addToBattlefieldAndReturn(player1, new GildedGoose());
         Permanent secondBird = harness.addToBattlefieldAndReturn(player1, new GildedGoose());
