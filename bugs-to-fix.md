@@ -4961,3 +4961,33 @@ StackEntrySubtypeInPredicate, should be checked for the same problem with Omen s
 
 The failing test is AlaniaDivergentStormTest, "An instant Omen cast as the first instant spell of the turn triggers
 Alania". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 190. A mandatory choice of a card exiled with a permanent can be answered with no card, leaving the card in exile
+
+**Found:** 2026-12-22, card review of MB2 289 (Alberix, the Trade Planet).
+
+Alberix, the Trade Planet (MB2 289) says "Discard a card. If you do, put two of Alberix's resources into its owner's
+hand." Once a card has been discarded, the return is not optional. The controller follows the instructions as written
+(CR 608.2c), and only chooses which resources are returned. With at least two resources in exile, two must go to their
+owner's hand.
+
+The engine lets the controller choose nothing. When several cards qualify,
+PutCardExiledWithSourceIntoHandEffectHandler.resolve opens a PendingInteraction.LibraryRevealChoice through the
+constructor that has no minCount argument, which sets the minimum to zero.
+LibraryChoiceHandlerService.handleLibraryRevealChoice checks the answer only against that minimum and the maximum of
+one, so it accepts an empty list. handleReturnExiledWithSourceCard then moves no card and resolution continues. Alberix
+resolves the effect twice, so its controller can decline both returns. When only one card qualifies it is moved without
+a choice, so that case is correct.
+
+Other cards using the same effect, such as Bane Alley Broker and Gustha's Scepter, have the same problem.
+ReturnCardExiledWithSourceToBattlefieldEffectHandler.resolve opens its choice with the same constructor, so once
+Purgatory's payment is made, its return can also be declined. Where a card says "you may", that decision is made by a
+separate wrapper before the choice opens, so the card choice itself should still be mandatory.
+
+The likely fix is to pass a minCount of one when both handlers create the LibraryRevealChoice. handleLibraryRevealChoice
+then rejects an empty answer and leaves the prompt open.
+
+The failing test is AlberixTheTradePlanetTest, "After discarding, the controller can't decline to put resources into
+their owner's hand". It was not run during the review; the defect was confirmed by reading the code.
