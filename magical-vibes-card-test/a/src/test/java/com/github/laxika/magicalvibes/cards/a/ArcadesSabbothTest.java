@@ -139,6 +139,38 @@ class ArcadesSabbothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Three mana of the wrong colors cannot pay the upkeep cost")
+    void wrongColorsCannotPayUpkeepCost() {
+        giveManaSource(player1);
+        giveManaSource(player2);
+        addCreatureReady(player1, new ArcadesSabboth());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player1, "Arcades Sabboth");
+        harness.assertInGraveyard(player1, "Arcades Sabboth");
+    }
+
+    @Test
+    @DisplayName("Without any way to pay, Arcades is sacrificed and its static bonus ends")
+    void unpayableUpkeepSacrificesArcadesAndEndsBonus() {
+        addCreatureReady(player1, new ArcadesSabboth());
+        Permanent boars = harness.addToBattlefieldAndReturn(player1, new DurkwoodBoars());
+
+        advanceToUpkeep(player1);
+        assertThat(gqs.getEffectiveToughness(gd, boars)).isEqualTo(6);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Arcades Sabboth");
+        harness.assertOnBattlefield(player1, "Durkwood Boars");
+        assertThat(gqs.getEffectiveToughness(gd, boars)).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("{W} gives Arcades Sabboth +0/+1 until end of turn")
     void activatedAbilityBoostsUntilEndOfTurn() {
         Permanent arcades = addCreatureReady(player1, new ArcadesSabboth());
