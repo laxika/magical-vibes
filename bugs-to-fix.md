@@ -950,3 +950,25 @@ The likely fix is to record a timestamp when a permanent becomes suspected, gran
 layer 6 at that timestamp, and have hasSuspectedAbilities read the layered result or compare the timestamps. The
 timestamp must also be copied with the permanent and be part of the hash in LayerSystemService.hashPermanent. Failing
 test: AbsolvingLammasuTest, "A creature suspected after losing all abilities has menace and can't block".
+
+---
+
+## 44. Absorb Identity doesn't make noncreature Shapeshifters you control become copies of the returned creature.
+
+**Found:** 2026-12-22, card review of KHM 383 (Absorb Identity).
+
+Absorb Identity says "You may have Shapeshifters you control become copies of that creature until end of turn." It
+doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of
+that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred
+Artifact with the Shapeshifter subtype and changeling (CR 702.73a), so it should become a copy even while it isn't a
+creature. The official ruling also says that either all Shapeshifters you control become copies or none of them do.
+
+The AbsorbIdentity constructor builds the affected-permanent predicate from PermanentIsCreaturePredicate,
+PermanentHasSubtypePredicate(CardSubtype.SHAPESHIFTER) and PermanentControlledBySourceControllerPredicate.
+EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffectHandler.resolve copies only onto
+permanents that match all three, so a noncreature Shapeshifter is skipped and stays what it was.
+
+The likely fix is to remove PermanentIsCreaturePredicate from the shapeshiftersYouControl predicate in AbsorbIdentity.
+The target predicate should still require a creature.
+
+The failing test is in AbsorbIdentityTest: "A noncreature Shapeshifter you control also becomes a copy".
