@@ -129,7 +129,30 @@ class AnchorToTheAetherTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An empty caster library does not prevent returning the creature")
+    @DisplayName("A creature you control but don't own goes to its owner's library, and you scry your own library")
+    void stolenCreatureGoesToOwnersLibrary() {
+        Card creature = new TimberpackWolf();
+        UUID targetId = harness.addToBattlefieldAndReturn(player1, creature).getId();
+        gd.stolenCreatures.put(targetId, player2.getId());
+        Card casterTop = new Forest();
+        Card ownerTop = new Forest();
+        harness.setLibrary(player1, List.of(casterTop));
+        harness.setLibrary(player2, List.of(ownerTop));
+        harness.setHand(player1, List.of(new AnchorToTheAether()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveSorcery(player1, 0, targetId);
+
+        harness.assertNotOnBattlefield(player1, "Timberpack Wolf");
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(creature, ownerTop);
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.playerId()).isEqualTo(player1.getId());
+        assertThat(scry.cards()).containsExactly(casterTop);
+    }
+
+    @Test
+    @DisplayName("An empty caster librarydoes not prevent returning the creature")
     void emptyLibraryStillReturnsCreature() {
         Card creature = new TimberpackWolf();
         UUID targetId = harness.addToBattlefieldAndReturn(player2, creature).getId();
