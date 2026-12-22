@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.h.HavengulLich;
 import com.github.laxika.magicalvibes.cards.r.RiseFromTheGrave;
+import com.github.laxika.magicalvibes.cards.u.UndyingEvil;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsAgenda;
 import com.github.laxika.magicalvibes.cards.z.Zombify;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArchfiendsVessel.class, Shock.class, YawgmothsAgenda.class, Zombify.class, RiseFromTheGrave.class,
-        HavengulLich.class})
+        HavengulLich.class, UndyingEvil.class})
 class ArchfiendsVesselTest extends BaseCardTest {
 
     @Test
@@ -103,6 +104,26 @@ class ArchfiendsVesselTest extends BaseCardTest {
         harness.castSorcery(player1, 0, vessel.getId());
         resolveAllTriggers();
 
+        harness.assertNotOnBattlefield(player1, "Archfiend's Vessel");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getName().equals("Archfiend's Vessel"));
+        assertThat(countPermanents(player1, "Demon")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Returning it from your graveyard with undying exiles it and creates a Demon")
+    void returningWithUndyingExilesItAndCreatesDemon() {
+        var vessel = addCreatureReady(player1, new ArchfiendsVessel());
+        harness.setHand(player1, List.of(new UndyingEvil(), new Shock()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, vessel.getId());
+        resolveAllTriggers();
+        harness.castInstant(player1, 0, vessel.getId());
+        resolveAllTriggers();
+
+        harness.assertNotInGraveyard(player1, "Archfiend's Vessel");
         harness.assertNotOnBattlefield(player1, "Archfiend's Vessel");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Archfiend's Vessel"));
