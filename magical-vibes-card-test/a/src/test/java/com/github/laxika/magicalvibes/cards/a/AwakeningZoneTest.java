@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,9 +10,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AwakeningZone.class})
+@CardUsed({AwakeningZone.class, Naturalize.class})
 class AwakeningZoneTest extends BaseCardTest {
 
     @Test
@@ -101,6 +104,24 @@ class AwakeningZoneTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Eldrazi Spawn")).hasSize(1);
         assertThat(findPermanents(player1, "Awakening Zone")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Destroying Awakening Zone in response to its trigger still lets its controller create the token")
+    void triggerResolvesAfterZoneIsDestroyed() {
+        Permanent zone = harness.addToBattlefieldAndReturn(player1, new AwakeningZone());
+
+        advanceToUpkeep(player1);
+        harness.setHand(player1, List.of(new Naturalize()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, zone.getId());
+        harness.assertInGraveyard(player1, "Awakening Zone");
+        assertThat(findPermanents(player1, "Eldrazi Spawn")).isEmpty();
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(findPermanents(player1, "Eldrazi Spawn")).hasSize(1);
     }
 
     @Test
