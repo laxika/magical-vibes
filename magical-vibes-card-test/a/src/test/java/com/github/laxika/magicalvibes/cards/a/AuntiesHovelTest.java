@@ -127,6 +127,36 @@ class AuntiesHovelTest extends BaseCardTest {
         assertThat(findLand(player1).isTapped()).isTrue();
     }
 
+    @Test
+    @DisplayName("A Goblin on the battlefield cannot be revealed from hand")
+    void entersTappedWhenOnlyGoblinIsOnBattlefield() {
+        harness.addToBattlefield(player1, new CaterwaulingBoggart());
+        harness.setHand(player1, List.of(new AuntiesHovel()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+
+        assertThat(findLand(player1).isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("With several Goblin cards in hand you choose which one to reveal and the land enters untapped")
+    void choosesWhichGoblinToReveal() {
+        CaterwaulingBoggart boggart = new CaterwaulingBoggart();
+        Tarfire tarfire = new Tarfire();
+        harness.setHand(player1, List.of(new AuntiesHovel(), boggart, tarfire));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(tarfire.getId()));
+
+        assertThat(findLand(player1).isTapped()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(boggart, tarfire);
+    }
+
     private Permanent addLandReady(Player player) {
         Permanent perm = harness.addToBattlefieldAndReturn(player, new AuntiesHovel());
         perm.setSummoningSick(false);
