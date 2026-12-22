@@ -90,6 +90,29 @@ class ArabaMothriderTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(ArabaMothrider.class)
+    @DisplayName("When one Araba Mothrider blocks another, each gets only its own Bushido bonus")
+    void bothMothridersGetTheirOwnBushidoBonus() {
+        Permanent attacker = addCreatureReady(player1, new ArabaMothrider());
+        attacker.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new ArabaMothrider());
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            prepareDeclareBlockers();
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+            assertThat(gd.stack).hasSize(2);
+
+            resolveAllTriggers();
+        });
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("When Araba Mothrider is unblocked, it gets no Bushido bonus")
     void unblockedGetsNoBushidoBonus() {
         Permanent mothrider = addCreatureReady(player1, new ArabaMothrider());
