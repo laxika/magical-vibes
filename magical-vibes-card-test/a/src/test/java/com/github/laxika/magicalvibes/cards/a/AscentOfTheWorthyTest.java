@@ -15,7 +15,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,12 +38,7 @@ class AscentOfTheWorthyTest extends BaseCardTest {
     void chapterIRedirectsDamageToChosenCreature() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
-        harness.setHand(player1, List.of(new AscentOfTheWorthy()));
-        harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-
-        harness.castEnchantment(player1, 0);
+        harness.castFromHand(player1, new AscentOfTheWorthy(), "{1}{W}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -69,12 +66,7 @@ class AscentOfTheWorthyTest extends BaseCardTest {
         Permanent unchoosable = findPermanents(player1, "Grizzly Bears").getFirst();
         Permanent chosen = findPermanents(player1, "Grizzly Bears").get(1);
         TestCards.mutableCard(unchoosable).addStaticEffect(new CantBeChosenEffect());
-        harness.setHand(player1, List.of(new AscentOfTheWorthy()));
-        harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-
-        harness.castEnchantment(player1, 0);
+        harness.castFromHand(player1, new AscentOfTheWorthy(), "{1}{W}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -219,5 +211,127 @@ class AscentOfTheWorthyTest extends BaseCardTest {
         harness.assertLife(player1, 22);
         harness.assertNotOnBattlefield(player1, "Ascent of the Worthy");
         harness.assertInGraveyard(player1, "Ascent of the Worthy");
+    }
+
+    @Test
+    @DisplayName("Combat damage to a blocking creature is dealt to the chosen creature instead")
+    void combatDamageIsRedirected() {
+        Permanent chosen = addCreatureReady(player1, new AxgardCavalry());
+        Permanent blocker = addCreatureReady(player1, new AxgardCavalry());
+        castAscentChoosing(player1, chosen);
+        Permanent attacker = addCreatureReady(player2, new AxgardCavalry());
+
+        declareAttackersAndPrepareBlockers(player2, List.of(0));
+        int blockerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(blocker);
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(blockerIndex, 0)));
+        resolveCombat(player2);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(blocker).doesNotContain(chosen);
+        assertThat(blocker.getMarkedDamage()).isZero();
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Damage to you or to an opponent's creature is not redirected")
+    void otherDamageIsNotRedirected() {
+        Permanent chosen = addCreatureReady(player1, new AxgardCavalry());
+        addCreatureReady(player1, new AxgardCavalry());
+        castAscentChoosing(player1, chosen);
+        Permanent opposing = addCreatureReady(player2, new AxgardCavalry());
+
+        harness.setHand(player2, List.of(new Shock(), new Shock()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+        harness.castAndResolveInstant(player2, 0, opposing.getId());
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opposing);
+        assertThat(chosen.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed(ActOfTreason.class)
+    @DisplayName("Damage is still redirected to the chosen creature after an opponent gains control of it")
+    void redirectsToChosenCreatureAnOpponentControls() {
+        Permanent chosen = addCreatureReady(player1, new AxgardCavalry());
+        Permanent other = addCreatureReady(player1, new AxgardCavalry());
+        castAscentChoosing(player1, chosen);
+        stealWithActOfTreason(chosen);
+
+        castDemonBolt(other);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(other);
+        assertThat(other.getMarkedDamage()).isZero();
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(chosen);
+    }
+
+    @Test
+    @CardUsed(ActOfTreason.class)
+    @DisplayName("Damage redirected to a creature an opponent controls is redirected again by that opponent's own Ascent")
+    void opponentsAscentRedirectsAlreadyRedirectedDamage() {
+        Permanent chosen = addCreatureReady(player1, new AxgardCavalry());
+        Permanent other = addCreatureReady(player1, new AxgardCavalry());
+        castAscentChoosing(player1, chosen);
+        stealWithActOfTreason(chosen);
+        Permanent opponentsChosen = addCreatureReady(player2, new AxgardCavalry());
+        castAscentChoosing(player2, opponentsChosen);
+
+        castDemonBolt(other);
+
+        assertThat(other.getMarkedDamage()).isZero();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(other);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(chosen).doesNotContain(opponentsChosen);
+    }
+
+    @Test
+    @DisplayName("With two Ascents, damage to one chosen creature can be kept on that creature")
+    void damageToOneOfTwoChosenCreaturesCanStayThere() {
+        Permanent first = addCreatureReady(player1, new AxgardCavalry());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        castAscentChoosing(player1, first);
+        castAscentChoosing(player1, second);
+
+        castDemonBolt(first);
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).as("the choice between the two redirections").isNotNull();
+        harness.handleListChoice(player1, choice.options().stream()
+                .filter(option -> !option.contains("Grizzly Bears")).findFirst().orElseThrow());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(second).doesNotContain(first);
+        assertThat(second.getMarkedDamage()).isZero();
+    }
+
+    /** Casts Ascent of the Worthy on {@code player}'s turn and resolves its first chapter, choosing {@code chosen}. */
+    private void castAscentChoosing(Player player, Permanent chosen) {
+        startMainPhase(player);
+        harness.castFromHand(player, new AscentOfTheWorthy(), "{1}{W}{B}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player, chosen.getId());
+    }
+
+    private void stealWithActOfTreason(Permanent creature) {
+        startMainPhase(player2);
+        harness.setHand(player2, List.of(new ActOfTreason()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.castSorcery(player2, 0, creature.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
+    }
+
+    private void castDemonBolt(Permanent target) {
+        harness.setHand(player2, List.of(new DemonBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player2, 0, target.getId());
+    }
+
+    private void startMainPhase(Player player) {
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 }
