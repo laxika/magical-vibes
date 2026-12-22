@@ -9037,3 +9037,30 @@ onto the stack without being cast stay excluded.
 
 The failing test is AntiquitiesOnTheLooseTest, "A copy of the card that is cast from exile puts counters on each Spirit
 you control". It has not been run yet.
+
+---
+
+## 339. "Players have no maximum hand size" overrides a maximum hand size set by an effect with a later timestamp
+
+**Found:** 2026-12-22, card review of VIS 141 (Anvil of Bogardan).
+
+Anvil of Bogardan says "Players have no maximum hand size." CR 613.11 applies effects that modify a player's maximum
+hand size in timestamp order. Anvil's 2009-10-01 ruling gives the example: if Null Profusion ("Your maximum hand size is
+two") enters first and Anvil second, its controller has no maximum hand size, but if they enter in the opposite order,
+the maximum hand size is two.
+
+The engine gives that player no maximum hand size in both orders. TurnCleanupService.hasNoMaximumHandSize compares
+timestamps with latestHandSizeSettingStamp only for a GrantNoMaximumHandSizeEffect on the player and for a
+NoMaximumHandSizeEffect that is a static ability of a permanent the player controls (Spellbook). Its later loop over all
+battlefields returns true for any active PlayersHaveNoMaximumHandSizeEffect without looking at timestamps, and the check
+of face-up planar objects does the same. The set value of two that getMaxHandSize would compute is therefore never used.
+The other cards with PlayersHaveNoMaximumHandSizeEffect go through the same code: Folio of Fancies, Price of Knowledge,
+The Second Doctor, The Lux Foundation Library and Stairs to Infinity.
+
+The likely fix is to collect the newest timestamp among all the effects that remove the player's maximum hand size,
+including PlayersHaveNoMaximumHandSizeEffect on any battlefield or face-up planar object, and to return true only if it
+is newer than the stamp from latestHandSizeSettingStamp. The branches for emblems, for floating NoMaximumHandSizeEffect
+and for effects granted through static bonuses also return true without a comparison and should use the same check.
+
+The failing test is AnvilOfBogardanTest, "A later Null Profusion sets its controller's maximum hand size to two despite
+an earlier Anvil".
