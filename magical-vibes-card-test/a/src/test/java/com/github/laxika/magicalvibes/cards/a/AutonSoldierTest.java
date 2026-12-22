@@ -197,6 +197,7 @@ class AutonSoldierTest extends BaseCardTest {
     private Player player3;
 
     @Test
+    @DisplayName("Myriad treats the last controller of an attacked planeswalker that left as the defending player")
     void myriadUsesLastControllerOfDepartedAttackedPlaneswalker() {
         player3 = harness.addOpponent("Charlie");
         Permanent auton = castAndCopy(new GrizzlyBears());
@@ -251,6 +252,50 @@ class AutonSoldierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copying a legendary creature you control keeps both on the battlefield")
+    void copyingOwnLegendaryCreatureKeepsBoth() {
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new ChoMannoRevolutionary());
+        harness.castFromHand(player1, new AutonSoldier(), "{4}{U}{U}");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+
+        assertThat(findPermanents(player1, "Cho-Manno, Revolutionary")).hasSize(2).contains(original);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Copying another Auton Soldier's copy gives two instances of myriad that trigger separately")
+    void copyingAnotherAutonSoldierGivesTwoMyriadInstances() {
+        player3 = harness.addOpponent("Charlie");
+        Permanent first = castAndCopy(new GrizzlyBears());
+        harness.castFromHand(player1, new AutonSoldier(), "{4}{U}{U}");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, first.getId());
+        Permanent second = findPermanents(player1, "Grizzly Bears").stream()
+                .filter(permanent -> permanent != first)
+                .findFirst().orElseThrow();
+        assertThat(second.getCard().hasType(CardType.ARTIFACT)).isTrue();
+        second.setSummoningSick(false);
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(second)));
+            resolveAllTriggers();
+            harness.handleMayAbilityChosen(player1, true);
+            resolveAllTriggers();
+            harness.handleMayAbilityChosen(player1, true);
+            resolveAllTriggers();
+        });
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .hasSize(2)
+                .allSatisfy(token -> assertThat(token.getAttackTarget()).isEqualTo(player3.getId()));
+    }
+
+    @Test
+    @DisplayName("Declining one opponent's copy still creates the accepted copy for another opponent")
     void decliningFinalOpponentStillCreatesAcceptedCopies() {
         player3 = harness.addOpponent("Charlie");
         harness.addOpponent("Dana");
