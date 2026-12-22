@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.s.SnakeskinVeil;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlgorithmicFerocity.class, AirElemental.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({AlgorithmicFerocity.class, AirElemental.class, GrizzlyBears.class, HillGiant.class,
+        SnakeskinVeil.class})
 class AlgorithmicFerocityTest extends BaseCardTest {
 
     @Test
@@ -56,6 +58,7 @@ class AlgorithmicFerocityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gives +1/+0 for each qualifying card, including one with mana value exactly four")
     void countsEachQualifyingCardIncludingManaValueExactlyFour() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new AirElemental());
@@ -71,6 +74,7 @@ class AlgorithmicFerocityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts only your hand, as it is when the spell resolves")
     void countsHandAtResolutionAndIgnoresOpponentsHand() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new AirElemental());
@@ -90,6 +94,7 @@ class AlgorithmicFerocityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still grants the bonus and indestructible when the opponent's creature leaves before resolution")
     void stillGrantsBonusWhenOpponentTargetLeavesBeforeResolution() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new AirElemental());
@@ -106,6 +111,29 @@ class AlgorithmicFerocityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still grants the bonus but doesn't fight when the opponent's creature gains hexproof in response")
+    void doesNotFightWhenOpponentTargetGainsHexproof() {
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setHand(player1, List.of(new AlgorithmicFerocity(), new HillGiant()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.setHand(player2, List.of(new SnakeskinVeil()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+
+        harness.castSorcery(player1, 0, List.of(ownCreature.getId(), opponentCreature.getId()));
+        harness.castInstant(player2, 0, opponentCreature.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.INDESTRUCTIBLE)).isTrue();
+        assertThat(ownCreature.getMarkedDamage()).isZero();
+        assertThat(opponentCreature.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Doesn't fight or affect the opponent's creature when your creature leaves before resolution")
     void doesNotFightWhenOwnTargetLeavesBeforeResolution() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new AirElemental());
