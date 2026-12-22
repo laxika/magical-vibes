@@ -16324,3 +16324,61 @@ given by Auras, other permanents and resolved abilities are read separately and 
 
 The failing test is in BackstreetBruiserTest: "Cannot attack when it has defender from Deep Freeze but lost its own
 attack permission". It was not run during the review.
+
+---
+
+## 599. "Whenever enchanted creature deals damage to you" doesn't trigger when the creature dies in the same combat damage step in which it deals the damage, such as with Backfire
+
+**Found:** 2026-12-23, card review of 4ED 62 (Backfire).
+
+Backfire (4ED 62, LEG 47) says "Whenever enchanted creature deals damage to you, this Aura deals that much damage to
+that creature's controller." An ability triggers when a game event matches its trigger event (CR 603.2), and objects
+that exist immediately after the event are checked to see whether it matched (CR 603.10). All combat damage is dealt
+simultaneously (CR 510.2), and state-based actions are only checked afterwards, when a player would get priority (CR
+704.3). An enchanted trampling attacker that deals damage to Backfire's controller and is dealt lethal damage by its
+blocker is therefore still on the battlefield and enchanted when the damage is dealt, so Backfire must trigger.
+
+Instead nothing triggers. CombatDamageService.finishCombatDamageStep emits the AFTER_STATE_BASED_ACTIONS stage of
+CombatDamageStepEvent after performStateBasedActions, and CombatDamageTriggers.putAfterStateBasedActions calls
+DamageTriggers.checkEnchantedCreatureDealtDamageToControllerReflectTriggers in that stage. That method looks up the
+creature with GameQueryService.findPermanentById and returns when it is no longer on the battlefield. It also reads only
+the Auras still on the damaged player's battlefield that are attached to the creature, and Backfire has already gone to
+the graveyard. The abilities snapshot taken in the DEALT stage doesn't help, because neither permanent is ever asked.
+
+DamageTriggers.checkDamageDealtToControllerTriggers, called right before it, has the same early return for a damage
+source that has left. Abilities with Triggers.creatureDealsCombatDamageToYou() or Triggers.permanentDealsDamageToYou()
+therefore also miss a creature that dies as it deals its combat damage. This is separate from the entry about a watcher
+that dies in the same combat damage step, where the damaging creature is found and only the watcher is missing.
+
+The likely fix is to collect these abilities in the DEALT stage, as CombatDamageTriggers.dealt already does for
+queueEnchantedCreatureDealsDamageTriggers, or to pass the damaging Permanent, its controller and the attachments
+recorded in that stage to both methods.
+
+The failing test is BackfireTest, "Reflects trample damage from an enchanted attacker that dies in the same combat
+damage step". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 600. "Whenever enchanted creature deals damage to you" triggers for damage an Equipment deals through the enchanted creature's ability, such as Razor Boomerang's with Backfire
+
+**Found:** 2026-12-23, card review of 4ED 62 (Backfire).
+
+Backfire (4ED 62, LEG 47) triggers only when the enchanted creature deals damage to its controller. The object that
+deals damage is the source of that damage (CR 120.1). Razor Boomerang (WWK 129) gives the equipped creature an ability
+with which the Boomerang deals 1 damage to any target, and a ruling on it (2010-03-01) says that the source of the
+damage is Razor Boomerang, not the equipped creature. If a creature enchanted by Backfire uses that ability on
+Backfire's controller, Backfire must not trigger.
+
+The engine triggers it. The stack entry of the ability has the creature as its source permanent and the Equipment as its
+damage source card. DamageSupport.finishPlayerDamage detects this with damageComesFromOtherObject and leaves
+dealtByCreature and dealingPermanent empty in DamageDealtEvent.ToPlayer, so Auras such as Curiosity correctly don't
+trigger. DamageTriggers.toPlayer ignores that for Backfire and calls
+checkEnchantedCreatureDealtDamageToControllerReflectTriggers with entry.getSourcePermanentId(), which is the creature.
+The method finds Backfire attached to it, and the creature's controller is dealt 1 damage.
+
+The likely fix is to pass the id of the event's dealingPermanent, or null when there is none, instead of
+entry.getSourcePermanentId(). The call to checkDamageDealtToControllerTriggers just above it passes the same id, so it
+should be corrected in a way that names the Equipment as the source of the damage.
+
+The failing test is BackfireTest, "Does not reflect damage an Equipment deals through the enchanted creature's ability".
+It was not run during the review; the defect was confirmed by reading the code.
