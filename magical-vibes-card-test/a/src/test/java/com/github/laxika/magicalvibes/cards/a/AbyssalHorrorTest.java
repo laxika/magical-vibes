@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbyssalHorror.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({AbyssalHorror.class, GrizzlyBears.class, HillGiant.class, Unsummon.class})
 class AbyssalHorrorTest extends BaseCardTest {
 
     @Test
@@ -123,6 +124,29 @@ class AbyssalHorrorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Target player still discards two cards after Abyssal Horror leaves the battlefield")
+    void discardsAfterSourceLeaves() {
+        harness.setHand(player2, List.of(new GrizzlyBears(), new HillGiant()));
+        castAbyssalHorror(player2.getId(), List.of(new Unsummon()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Abyssal Horror"));
+        harness.assertInHand(player1, "Abyssal Horror");
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+
+        resolveAllTriggers();
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
+        harness.assertInHand(player1, "Abyssal Horror");
     }
 
     @Test
