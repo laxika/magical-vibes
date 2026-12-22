@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LuxurySuite;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -162,6 +163,46 @@ class AmazingSpiderGirlTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Amazing Spider-Girl");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Web-slinging returns only the chosen creature when several are tapped")
+    void returnsOnlyChosenCreature() {
+        Permanent chosen = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        chosen.tap();
+        other.tap();
+        harness.setHand(player1, List.of(new AmazingSpiderGirl()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castCreatureWithAlternateCost(player1, 0, List.of(chosen.getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(other);
+        assertThat(other.isTapped()).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen.getCard());
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Web-slinging does not let the creature spell be cast during an opponent's turn")
+    void webSlingingKeepsSorceryTiming() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        creature.tap();
+        harness.setHand(player1, List.of(new AmazingSpiderGirl()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(
+                player1, 0, List.of(creature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInHand(player1, "Amazing Spider-Girl");
         assertThat(gd.stack).isEmpty();
     }
 
