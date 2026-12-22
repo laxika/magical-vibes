@@ -127,6 +127,50 @@ class AncientCornucopiaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Accepting one of two waiting triggers leaves the other with no life to gain")
+    void acceptingOneWaitingTriggerUsesUpTheOther() {
+        harness.addToBattlefield(player1, new AncientCornucopia());
+        harness.setHand(player1, List.of(new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
+        assertThat(gd.stack).hasSize(3);
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
+    }
+
+    @Test
+    @DisplayName("Two Cornucopias each gain life for the same spell")
+    void eachCornucopiaHasItsOwnAllowance() {
+        harness.addToBattlefield(player1, new AncientCornucopia());
+        harness.addToBattlefield(player1, new AncientCornucopia());
+        harness.setHand(player1, List.of(new RogueRefiner()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        harness.castCreature(player1, 0);
+        assertThat(gd.stack).hasSize(3);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 4);
+    }
+
+    @Test
     @DisplayName("A colorless spell does not consume the life gain allowance")
     void colorlessSpellDoesNotConsumeAllowance() {
         harness.addToBattlefield(player1, new AncientCornucopia());
