@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.f.ForsakenCity;
 import com.github.laxika.magicalvibes.cards.w.WildEvocation;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -22,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcticMerfolk.class, AncientSpider.class, ForsakenCity.class})
+@CardUsed({ArcticMerfolk.class, AncientSpider.class, Clone.class, DoubleMajor.class, ForsakenCity.class})
 class ArcticMerfolkTest extends BaseCardTest {
 
     @Test
@@ -137,6 +139,68 @@ class ArcticMerfolkTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Arctic Merfolk")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Entering without being cast offers no kicker, returns no creature and adds no counter")
+    void entersWithoutBeingCastIsNotKicked() {
+        harness.addToBattlefield(player1, new AncientSpider());
+
+        Permanent merfolk = harness.enterBattlefieldAndReturn(player1, new ArcticMerfolk());
+
+        assertThat(merfolk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertOnBattlefield(player1, "Ancient Spider");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A copy of the kicked spell is also kicked, so its token enters with a +1/+1 counter")
+    @CardUsed({ArcticMerfolk.class, AncientSpider.class, DoubleMajor.class})
+    void copyOfKickedSpellEntersWithCounter() {
+        Permanent spider = harness.addToBattlefieldAndReturn(player1, new AncientSpider());
+        ArcticMerfolk merfolk = new ArcticMerfolk();
+        harness.setHand(player1, List.of(merfolk));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castKickedCreatureWithPermanent(player1, 0, spider.getId());
+
+        harness.setHand(player1, List.of(new DoubleMajor()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, merfolk.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        List<Permanent> copies = findPermanents(player1, "Arctic Merfolk");
+        assertThat(copies).hasSize(2);
+        assertThat(copies).filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+        assertThat(copies).allSatisfy(permanent ->
+                assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("Clone entering as a copy of a kicked Arctic Merfolk isn't kicked and enters with no counter")
+    @CardUsed({ArcticMerfolk.class, AncientSpider.class, Clone.class})
+    void cloneOfKickedMerfolkHasNoCounter() {
+        Permanent spider = harness.addToBattlefieldAndReturn(player1, new AncientSpider());
+        harness.setHand(player1, List.of(new ArcticMerfolk()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castKickedCreatureWithPermanent(player1, 0, spider.getId());
+        harness.passBothPriorities();
+        Permanent merfolk = findPermanent(player1, "Arctic Merfolk");
+
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, merfolk.getId());
+
+        assertThat(merfolk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(findPermanents(player1, "Arctic Merfolk"))
+                .filteredOn(permanent -> permanent.getOriginalCard() instanceof Clone)
+                .singleElement()
+                .satisfies(clone ->
+                        assertThat(clone.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero());
     }
 
     @Nested
