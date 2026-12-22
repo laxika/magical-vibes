@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.e.EnergyRefractor;
+import com.github.laxika.magicalvibes.cards.h.HallOfTagsin;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArgothianOpportunist.class, EnergyRefractor.class})
+@CardUsed({ArgothianOpportunist.class, EnergyRefractor.class, HallOfTagsin.class})
 class ArgothianOpportunistTest extends BaseCardTest {
 
     @Test
@@ -104,6 +105,34 @@ class ArgothianOpportunistTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Energy Refractor");
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
+    }
+
+    @Test
+    @DisplayName("Entering without being cast still creates one tapped Powerstone under its controller's control")
+    void enteringWithoutBeingCastCreatesPowerstoneForController() {
+        harness.enterBattlefieldAndReturn(player2, new ArgothianOpportunist());
+        resolveAllTriggers();
+
+        List<Permanent> powerstones = findPermanents(player2, "Powerstone");
+        assertThat(powerstones).hasSize(1);
+        assertThat(powerstones.getFirst().isTapped()).isTrue();
+        assertThat(findPermanents(player1, "Powerstone")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Powerstone mana can pay for an ability of a nonartifact permanent")
+    void powerstoneCanPayForNonartifactAbility() {
+        createPowerstone();
+        Permanent hall = harness.addToBattlefieldAndReturn(player1, new HallOfTagsin());
+        harness.performUntapStep(player1);
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        harness.activateAbility(player1, battlefield.indexOf(findPermanent(player1, "Powerstone")), null, null);
+
+        harness.activateAbility(player1, battlefield.indexOf(hall), 1, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
     }
 
     private void createPowerstone() {
