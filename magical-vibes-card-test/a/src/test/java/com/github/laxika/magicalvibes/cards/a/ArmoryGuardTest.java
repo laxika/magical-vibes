@@ -79,31 +79,38 @@ class ArmoryGuardTest extends BaseCardTest {
     @Test
     @DisplayName("With a Gate, only Armory Guard stays untapped when attacking")
     void vigilanceAppliesOnlyToGuardDuringAttack() {
-        Permanent guard = harness.addToBattlefieldAndReturn(player1, new ArmoryGuard());
-        Permanent stag = harness.addToBattlefieldAndReturn(player1, new AxebaneStag());
+        Permanent guard = addCreatureReady(player1, new ArmoryGuard());
+        Permanent stag = addCreatureReady(player1, new AxebaneStag());
         harness.addToBattlefield(player1, new RakdosGuildgate());
-        guard.setSummoningSick(false);
-        stag.setSummoningSick(false);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.beginAttackerDeclarationInput();
 
-        gs.declareAttackers(gd, player1, List.of(0, 1));
+        declareAttackers(List.of(0, 1));
 
         assertThat(guard.isTapped()).isFalse();
         assertThat(stag.isTapped()).isTrue();
     }
 
     @Test
+    @DisplayName("Losing the only Gate after attacking neither taps Armory Guard nor removes it from combat")
+    @CardUsed({ArmoryGuard.class, RakdosGuildgate.class})
+    void losingGateAfterAttackingKeepsGuardUntappedInCombat() {
+        Permanent guard = addCreatureReady(player1, new ArmoryGuard());
+        Permanent gate = harness.addToBattlefieldAndReturn(player1, new RakdosGuildgate());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        assertThat(guard.isAttacking()).isTrue();
+        harness.sacrifice(gate);
+
+        assertThat(gqs.hasKeyword(gd, guard, Keyword.VIGILANCE)).isFalse();
+        assertThat(guard.isTapped()).isFalse();
+        assertThat(guard.isAttacking()).isTrue();
+    }
+
+    @Test
     @DisplayName("Without a Gate, attacking taps Armory Guard")
     void attacksTapGuardWithoutGate() {
-        Permanent guard = harness.addToBattlefieldAndReturn(player1, new ArmoryGuard());
-        guard.setSummoningSick(false);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.beginAttackerDeclarationInput();
+        Permanent guard = addCreatureReady(player1, new ArmoryGuard());
 
-        gs.declareAttackers(gd, player1, List.of(0));
+        declareAttackers(List.of(0));
 
         assertThat(guard.isTapped()).isTrue();
     }
