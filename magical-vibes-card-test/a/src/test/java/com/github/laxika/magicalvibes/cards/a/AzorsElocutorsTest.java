@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cobblebrute;
+import com.github.laxika.magicalvibes.cards.d.DramaticRescue;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -13,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AzorsElocutors.class, AnnihilatingFire.class})
+@CardUsed({AzorsElocutors.class, AnnihilatingFire.class, Cobblebrute.class, DramaticRescue.class})
 class AzorsElocutorsTest extends BaseCardTest {
 
     @Test
@@ -56,7 +58,9 @@ class AzorsElocutorsTest extends BaseCardTest {
         assertThat(elocutors.getCounterCount(CounterType.FILIBUSTER)).isEqualTo(4);
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
     }
+
     @Test
+    @DisplayName("An opponent's upkeep neither adds a counter nor wins the game")
     void opponentUpkeepDoesNotAddCounterOrWin() {
         Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
         elocutors.setCounterCount(CounterType.FILIBUSTER, 5);
@@ -68,6 +72,7 @@ class AzorsElocutorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage in response to the upkeep ability keeps it from reaching five counters")
     void damageInResponseToUpkeepPreventsFifthCounterWin() {
         Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
         elocutors.setCounterCount(CounterType.FILIBUSTER, 4);
@@ -85,6 +90,7 @@ class AzorsElocutorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage to an opponent does not remove a counter")
     void damageToOpponentDoesNotRemoveCounter() {
         Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
         elocutors.setCounterCount(CounterType.FILIBUSTER, 3);
@@ -98,6 +104,7 @@ class AzorsElocutorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage from your own source triggers the removal even with no counters")
     void damageFromOwnSourceTriggersEvenWithoutCounters() {
         Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
         harness.setHand(player1, List.of(new AnnihilatingFire()));
@@ -112,6 +119,59 @@ class AzorsElocutorsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage from one attacker removes only one counter however much it deals")
+    void combatDamageFromOneAttackerRemovesOneCounter() {
+        Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
+        elocutors.setCounterCount(CounterType.FILIBUSTER, 3);
+        addCreatureReady(player2, new Cobblebrute());
+
+        declareAttackersAndPrepareBlockers(player2, List.of(0));
+        gs.declareBlockers(gd, player1, List.of());
+        resolveCombat(player2);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 15);
+        assertThat(elocutors.getCounterCount(CounterType.FILIBUSTER)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Two attackers dealing combat damage at the same time remove two counters")
+    void simultaneousCombatDamageRemovesOneCounterForEachSource() {
+        Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
+        elocutors.setCounterCount(CounterType.FILIBUSTER, 3);
+        addCreatureReady(player2, new Cobblebrute());
+        addCreatureReady(player2, new Cobblebrute());
+
+        declareAttackersAndPrepareBlockers(player2, List.of(0, 1));
+        gs.declareBlockers(gd, player1, List.of());
+        resolveCombat(player2);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 10);
+        assertThat(elocutors.getCounterCount(CounterType.FILIBUSTER)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Wins if it left the battlefield with five counters before the upkeep ability resolves")
+    void winsWithLastKnownCounters() {
+        Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
+        elocutors.setCounterCount(CounterType.FILIBUSTER, 5);
+        harness.setHand(player1, List.of(new DramaticRescue()));
+
+        advanceToUpkeep(player1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, elocutors.getId());
+        harness.assertNotOnBattlefield(player1, "Azor's Elocutors");
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Counters on different copies are not added together")
     void countersOnDifferentCopiesDoNotCombine() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
