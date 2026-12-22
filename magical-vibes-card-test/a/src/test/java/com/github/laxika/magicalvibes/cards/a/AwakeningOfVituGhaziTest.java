@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.PollenbrightDruid;
+import com.github.laxika.magicalvibes.cards.y.YedoraGraveGardener;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -22,7 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AwakeningOfVituGhazi.class, Forest.class, PollenbrightDruid.class, Mountain.class})
+@CardUsed({AwakeningOfVituGhazi.class, Forest.class, PollenbrightDruid.class, Mountain.class,
+        YedoraGraveGardener.class, GrizzlyBears.class})
 class AwakeningOfVituGhaziTest extends BaseCardTest {
 
     @Test
@@ -190,6 +193,50 @@ class AwakeningOfVituGhaziTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card instanceof AwakeningOfVituGhazi);
+    }
+
+    @Test
+    @DisplayName("A land that came under your control this turn can attack for nine because it has haste")
+    void newlyControlledLandCanAttack() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new AwakeningOfVituGhazi()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        harness.castAndResolveInstant(player1, 0, land.getId());
+        declareAttackers(List.of(0));
+        resolveCombat();
+
+        harness.assertLife(player2, 11);
+    }
+
+    @Test
+    @CardUsed({YedoraGraveGardener.class, GrizzlyBears.class})
+    @DisplayName("A face-down Forest is named Vitu-Ghazi, so the legend rule applies to it and another Vitu-Ghazi")
+    void faceDownLandGetsTheName() {
+        harness.addToBattlefield(player1, new YedoraGraveGardener());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+        Permanent faceDownForest = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isFaceDown)
+                .findFirst().orElseThrow();
+        Permanent forest = addLand(player1);
+        harness.setHand(player1, List.of(new AwakeningOfVituGhazi(), new AwakeningOfVituGhazi()));
+        harness.addMana(player1, ManaColor.GREEN, 10);
+
+        harness.castAndResolveInstant(player1, 0, faceDownForest.getId());
+        assertThat(gqs.getEffectivePower(gd, faceDownForest)).isEqualTo(9);
+        assertThat(gqs.hasEffectiveSupertype(gd, faceDownForest, CardSupertype.LEGENDARY)).isTrue();
+        harness.castAndResolveInstant(player1, 0, forest.getId());
+
+        assertThat(gqs.getEffectiveName(gd, faceDownForest)).isEqualTo("Vitu-Ghazi");
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handlePermanentChosen(player1, forest.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(forest).doesNotContain(faceDownForest);
     }
 
     private Permanent addLand(Player player) {
