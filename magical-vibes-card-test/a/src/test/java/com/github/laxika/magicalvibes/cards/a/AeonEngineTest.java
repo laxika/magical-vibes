@@ -3,9 +3,14 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.JoinGame;
+import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AeonEngineTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enters tapped and reverses the turn order when its ability resolves")
     void entersTappedAndReversesTurnOrderWhenActivated() {
         AeonEngine card = new AeonEngine();
         harness.castFromHand(player1, card, "{5}");
@@ -37,6 +43,7 @@ class AeonEngineTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while tapped")
     void tappedEngineCannotPayItsActivationCost() {
         Permanent engine = harness.enterBattlefieldAndReturn(player1, new AeonEngine());
         List<UUID> originalOrder = List.copyOf(gd.orderedPlayerIds);
@@ -52,6 +59,7 @@ class AeonEngineTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Is exiled as a cost, while the turn order reverses only on resolution")
     void exileIsPaidImmediatelyButReversalWaitsForResolution() {
         AeonEngine card = new AeonEngine();
         harness.addToBattlefield(player1, card);
@@ -72,6 +80,7 @@ class AeonEngineTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reversing the turn order a second time restores the original order")
     void reversingTwiceRestoresOriginalOrder() {
         harness.addToBattlefield(player1, new AeonEngine());
         harness.addToBattlefield(player1, new AeonEngine());
@@ -87,6 +96,7 @@ class AeonEngineTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reversal during an extra turn continues from the last player who took a normal turn")
     void reversalDuringOpponentsExtraTurnResumesAfterLastNormalTurnPlayer() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -108,5 +118,43 @@ class AeonEngineTest extends BaseCardTest {
 
         assertThat(gd.currentTurnIsExtraTurn).isFalse();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @CardUsed(AeonEngine.class)
+    @DisplayName("Reverses the order of all three players in a three-player game")
+    void reversesThreePlayerOrder() {
+        Player player3 = harness.addOpponent("Charlie");
+        harness.addToBattlefield(player1, new AeonEngine());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        if (!gd.stack.isEmpty()) {
+            harness.passPriority(player3);
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.orderedPlayerIds).containsExactly(player3.getId(), player2.getId(), player1.getId());
+    }
+
+    @Test
+    @CardUsed(AeonEngine.class)
+    @DisplayName("Each player keeps their own name and life total in the game view after the turn order reverses")
+    void gameViewKeepsNamesAlignedWithPlayersAfterReversal() {
+        harness.setLife(player1, 17);
+        harness.setLife(player2, 9);
+        harness.addToBattlefield(player1, new AeonEngine());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        JoinGame view = GameTestEngineContext.get().getBean(GameViewProjectionFactory.class)
+                .getJoinGame(gd, player1.getId());
+        int player1Index = view.playerIds().indexOf(player1.getId());
+        int player2Index = view.playerIds().indexOf(player2.getId());
+        assertThat(view.lifeTotals().get(player1Index)).isEqualTo(17);
+        assertThat(view.lifeTotals().get(player2Index)).isEqualTo(9);
+        assertThat(view.playerNames().get(player1Index)).isEqualTo(gd.playerIdToName.get(player1.getId()));
+        assertThat(view.playerNames().get(player2Index)).isEqualTo(gd.playerIdToName.get(player2.getId()));
     }
 }
