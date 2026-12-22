@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.Diminish;
+import com.github.laxika.magicalvibes.cards.d.DungroveElder;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -7,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.z.ZulaportCutthroat;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,8 +23,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AngelicAberration.class, GoblinPiker.class, GrizzlyBears.class, Ornithopter.class,
-        ZulaportCutthroat.class})
+@CardUsed({AngelicAberration.class, Diminish.class, DungroveElder.class, Forest.class, GoblinPiker.class,
+        GrizzlyBears.class, Ornithopter.class, ZulaportCutthroat.class})
 class AngelicAberrationTest extends BaseCardTest {
 
     @Test
@@ -116,6 +120,64 @@ class AngelicAberrationTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposing);
         assertThat(findPermanents(player1, "Eldrazi Angel")).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A creature whose base power and toughness were set to 1/1 can be sacrificed")
+    void baseSettingEffectMakesCreatureEligible() {
+        Permanent diminished = addCreatureReady(player1, new GrizzlyBears());
+        Permanent untouched = addCreatureReady(player1, new GrizzlyBears());
+        diminished.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.setHand(player1, List.of(new Diminish()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, diminished.getId());
+
+        harness.castFromHand(player1, new AngelicAberration(), "{5}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(diminished.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(diminished.getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(untouched).doesNotContain(diminished);
+        assertThat(findPermanents(player1, "Eldrazi Angel")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A characteristic-defining ability giving 1/1 makes a creature eligible")
+    void characteristicDefiningOneOneIsEligible() {
+        harness.addToBattlefield(player1, new Forest());
+        Permanent elder = addCreatureReady(player1, new DungroveElder());
+
+        harness.castFromHand(player1, new AngelicAberration(), "{5}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(elder.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(elder.getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(elder);
+        assertThat(findPermanents(player1, "Eldrazi Angel")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A characteristic-defining ability giving 2/2 keeps a creature from being sacrificed")
+    void characteristicDefiningTwoTwoIsNotEligible() {
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        Permanent elder = addCreatureReady(player1, new DungroveElder());
+
+        harness.castFromHand(player1, new AngelicAberration(), "{5}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(elder);
+        assertThat(findPermanents(player1, "Eldrazi Angel")).isEmpty();
     }
 
     @Test
