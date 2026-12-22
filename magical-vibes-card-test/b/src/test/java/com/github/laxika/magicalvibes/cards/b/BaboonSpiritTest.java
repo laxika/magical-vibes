@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.d.Dreamcatcher;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +19,7 @@ import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BaboonSpirit.class, Dreamcatcher.class, GrizzlyBears.class})
+@CardUsed({BaboonSpirit.class, Dreamcatcher.class, FirdochCore.class, GrizzlyBears.class})
 class BaboonSpiritTest extends BaseCardTest {
 
     @Test
@@ -95,6 +96,22 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another nontoken noncreature Spirit entering under your control creates a Spirit token")
+    void noncreatureSpiritCreatesToken() {
+        addReadyBaboon(player1);
+
+        harness.castFromHand(player1, new FirdochCore(), "{3}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Firdoch Core"))).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Baboon Spirit entering doesn't trigger its own ability")
     void enteringBaboonDoesNotTriggerForItself() {
         harness.castFromHand(player1, new BaboonSpirit(), "{2}{U}");
         harness.passBothPriorities();
@@ -105,6 +122,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A non-Spirit you control or an opponent's Spirit entering doesn't create a token")
     void nonSpiritAndOpponentsSpiritDoNotTrigger() {
         addReadyBaboon(player1);
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -116,6 +134,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The created Spirit token entering doesn't create another token")
     void createdTokenDoesNotTriggerAnotherToken() {
         addReadyBaboon(player1);
         harness.enterBattlefieldAndReturn(player1, new BaboonSpirit());
@@ -127,6 +146,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The created Spirit can be blocked by a Spirit")
     void createdSpiritCanBeBlockedBySpirit() {
         addReadyBaboon(player1);
         castDreamcatcher();
@@ -144,6 +164,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The created Spirit can block a Spirit")
     void createdSpiritCanBlockSpirit() {
         addReadyBaboon(player1);
         castDreamcatcher();
@@ -160,6 +181,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled creature returns through a delayed trigger that uses the stack")
     void returnUsesDelayedTriggerOnStack() {
         addReadyBaboon(player1);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -176,6 +198,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nontoken Spirit returning from exile creates a Spirit token")
     void returningNontokenSpiritTriggersTokenCreationAgain() {
         addReadyBaboon(player1);
         Permanent spirit = addReadyBaboon(player1);
@@ -193,6 +216,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled Spirit token doesn't return to the battlefield")
     void exiledSpiritTokenDoesNotReturn() {
         addReadyBaboon(player1);
         castDreamcatcher();
@@ -209,6 +233,7 @@ class BaboonSpiritTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A stolen creature returns under its owner's control even after Baboon Spirit has left")
     void stolenCreatureReturnsToOwnerEvenAfterBaboonLeaves() {
         Permanent baboon = addReadyBaboon(player1);
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
