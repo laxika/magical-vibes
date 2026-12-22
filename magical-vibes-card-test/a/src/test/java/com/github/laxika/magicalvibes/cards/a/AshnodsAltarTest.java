@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -136,6 +138,41 @@ class AshnodsAltarTest extends BaseCardTest {
                 .hasMessageContaining("creature");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(4);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({MarchOfTheMachines.class})
+    @DisplayName("An Altar that has become a creature can be sacrificed to its own ability")
+    void animatedAltarCanSacrificeItself() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AshnodsAltar());
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(altar);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(altar.getCard());
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({Threaten.class})
+    @DisplayName("A creature stolen from an opponent can be sacrificed, going to its owner's graveyard and giving the activator the mana")
+    void stolenCreatureGoesToOwnersGraveyard() {
+        harness.addToBattlefield(player1, new AshnodsAltar());
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Threaten()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, bear.getId());
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bear);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(bear.getCard());
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(bear.getCard());
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
