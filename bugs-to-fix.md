@@ -12113,3 +12113,34 @@ that the transformer doesn't handle.
 
 The failing test is in ArmoredAscensionTest: "Changing Plains to Forest in its text makes it count Forests instead of
 Plains". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 448. Changing the text of a creature that can't attack unless the defending player controls a land of a named type, such as Armored Galleon, doesn't change which land it needs
+
+**Found:** 2026-12-22, card review of P02 33 (Armored Galleon).
+
+Armored Galleon (P02 33) says "This creature can't attack unless defending player controls an Island." Magical Hack (4ED
+83) says "Change the text of target spell or permanent by replacing all instances of one basic land type with another."
+A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a land type word used
+as a land type (CR 612.2). If Magical Hack changes Island to Swamp on Armored Galleon, it must be able to attack a
+player who controls a Swamp, and an Island must no longer be enough. The restriction is checked as attackers are
+declared (CR 508.1c).
+
+The engine keeps looking for an Island. TextChangeContinuation.changeText records the change as a continuous effect on
+the permanent and leaves its card as printed. AttackLegalityService.cantAttackUnlessConditions then collects the
+restrictions from creature.getCard().getStaticEffects() and never passes them through TextChangeTransformer.transform
+with the permanent's text replacements. Passing them through would not be enough today, because the private
+TextChangeTransformer.apply(CardEffect, Substitution) has no case for CantAttackOrBlockUnlessEffect and returns it
+unchanged.
+
+The likely fix is to transform each of the creature's own static effects with its text replacements and any global
+color-word change in AttackLegalityService.cantAttackUnlessConditions, and to add a CantAttackOrBlockUnlessEffect case
+to TextChangeTransformer.apply that rewrites its condition with the existing apply(Condition, Substitution). That method
+also needs a DefendingPlayerControlsPermanent case, which entry 423 (Arctic Aven) already asks for. Entry 423 concerns
+only the missing condition cases, so fixing it alone leaves this defect in place. Every card that uses
+CantAttackOrBlockUnlessEffect with a land type is affected, for example Sea Serpent, Deep-Sea Serpent and Slipstream
+Eel. The block side of the same effect in BlockLegalityService should be checked at the same time.
+
+The failing test is in ArmoredGalleonTest: "Changing Island to Swamp in its text lets Armored Galleon attack a player
+who controls a Swamp". It was not run during the review; the defect was confirmed by reading the code.
