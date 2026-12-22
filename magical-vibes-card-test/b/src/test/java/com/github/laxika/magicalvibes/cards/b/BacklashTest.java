@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.a.ArmadilloCloak;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KavuAggressor;
+import com.github.laxika.magicalvibes.cards.r.Repulse;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Backlash.class, KavuAggressor.class, Forest.class})
+@CardUsed({Backlash.class, ArmadilloCloak.class, Forest.class, KavuAggressor.class, Repulse.class})
 class BacklashTest extends BaseCardTest {
 
     @Test
@@ -133,6 +135,43 @@ class BacklashTest extends BaseCardTest {
         assertThat(kavu.isTapped()).isTrue();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("The targeted creature, not Backlash, is the source of the damage")
+    void targetedCreatureIsDamageSource() {
+        Permanent kavu = harness.addToBattlefieldAndReturn(player2, new KavuAggressor());
+        Permanent cloak = harness.addToBattlefieldAndReturn(player1, new ArmadilloCloak());
+        cloak.setAttachedTo(kavu.getId());
+
+        harness.setHand(player1, List.of(new Backlash()));
+        addBacklashMana();
+        harness.castAndResolveInstant(player1, 0, kavu.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 15);
+        harness.assertLife(player1, 25);
+    }
+
+    @Test
+    @DisplayName("Backlash deals no damage if its target is returned to hand in response")
+    void dealsNoDamageIfTargetLeavesInResponse() {
+        Permanent kavu = harness.addToBattlefieldAndReturn(player2, new KavuAggressor());
+        harness.setHand(player1, List.of(new Backlash()));
+        addBacklashMana();
+        harness.setHand(player2, List.of(new Repulse()));
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castInstant(player1, 0, kavu.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, kavu.getId());
+        resolveAllTriggers();
+
+        harness.assertInHand(player2, "Kavu Aggressor");
+        harness.assertInGraveyard(player1, "Backlash");
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
     }
 
     private void addBacklashMana() {
