@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.c.CascadeBluffs;
 import com.github.laxika.magicalvibes.cards.d.DuskdaleWurm;
 import com.github.laxika.magicalvibes.cards.l.LeeringEmblem;
+import com.github.laxika.magicalvibes.cards.u.Unmake;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +18,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BanishingKnack.class, CascadeBluffs.class, DuskdaleWurm.class, LeeringEmblem.class})
+@CardUsed({BanishingKnack.class, CascadeBluffs.class, DuskdaleWurm.class, LeeringEmblem.class,
+        Unmake.class})
 class BanishingKnackTest extends BaseCardTest {
 
     private void endTurn() {
@@ -104,6 +106,44 @@ class BanishingKnackTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }
+
+    @Test
+    @DisplayName("The activated ability still resolves after the creature it was granted to is exiled in response")
+    void activatedAbilityResolvesAfterItsSourceIsExiled() {
+        Permanent creature = grantAbilityToReadyCreature();
+        Permanent bounceTarget = harness.addToBattlefieldAndReturn(player2, new LeeringEmblem());
+        harness.setHand(player1, List.of(new Unmake()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.activateAbility(player1, 0, null, bounceTarget.getId());
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bounceTarget);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bounceTarget);
+        harness.assertInHand(player2, "Leering Emblem");
+    }
+
+    @Test
+    @DisplayName("The granted ability returns a permanent to its owner's hand, not its controller's")
+    void grantedAbilityReturnsStolenPermanentToOwner() {
+        grantAbilityToReadyCreature();
+        LeeringEmblem emblem = new LeeringEmblem();
+        emblem.setOwnerId(player1.getId());
+        Permanent bounceTarget = harness.addToBattlefieldAndReturn(player2, emblem);
+        gd.stolenCreatures.put(bounceTarget.getId(), player1.getId());
+
+        harness.activateAbility(player1, 0, null, bounceTarget.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bounceTarget);
+        harness.assertInHand(player1, "Leering Emblem");
+        harness.assertNotInHand(player2, "Leering Emblem");
+    }
+
     @Test
     @DisplayName("The granted ability can return its own source to hand")
     void grantedAbilityCanBounceItself() {
