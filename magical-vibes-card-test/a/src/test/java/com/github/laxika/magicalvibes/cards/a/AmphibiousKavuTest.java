@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.b.BalduvianWarlord;
 import com.github.laxika.magicalvibes.cards.n.NightscapeFamiliar;
 import com.github.laxika.magicalvibes.cards.s.SeaSnidd;
 import com.github.laxika.magicalvibes.cards.t.ThornscapeFamiliar;
@@ -21,7 +22,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AmphibiousKavu.class, SeaSnidd.class, NightscapeFamiliar.class, ThornscapeFamiliar.class, Terminate.class})
+@CardUsed({AmphibiousKavu.class, BalduvianWarlord.class,SeaSnidd.class, NightscapeFamiliar.class, ThornscapeFamiliar.class, Terminate.class})
 class AmphibiousKavuTest extends BaseCardTest {
 
     @Test
@@ -67,7 +68,7 @@ class AmphibiousKavuTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Amphibious Kavu gets only one boost when blocking multiple matching creatures")
+    @DisplayName("Amphibious Kavu gets only one boost when blocked by multiple matching creatures")
     void multipleMatchingBlockersBoostOnce() {
         Permanent kavu = addKavu(player1);
         addCreatureReady(player2, new SeaSnidd());
@@ -77,7 +78,7 @@ class AmphibiousKavuTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
                 new BlockerAssignment(1, 0)));
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, kavu)).isEqualTo(3);
         assertThat(PermanentGrants.toughnessBoostOf(gd, kavu)).isEqualTo(3);
@@ -162,6 +163,52 @@ class AmphibiousKavuTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, kavu)).isEqualTo(3);
         assertThat(PermanentGrants.toughnessBoostOf(gd, kavu)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Blocked by a green creature, Amphibious Kavu gets the boost when an effect adds a blue blocker")
+    void matchingBlockerAddedByEffectBoosts() {
+        Permanent kavu = addKavu(player1);
+        addCreatureReady(player2, new ThornscapeFamiliar());
+
+        moveSeaSniddToBlockKavu(kavu);
+
+        // It's now blocked by one or more blue creatures for the first time this combat (CR 509.3e).
+        assertThat(PermanentGrants.powerBoostOf(gd, kavu)).isEqualTo(3);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, kavu)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Blocked by a black creature, Amphibious Kavu gets no second boost when an effect adds a blue blocker")
+    void secondMatchingBlockerAddedByEffectDoesNotBoostAgain() {
+        Permanent kavu = addKavu(player1);
+        addCreatureReady(player2, new NightscapeFamiliar());
+
+        moveSeaSniddToBlockKavu(kavu);
+
+        assertThat(PermanentGrants.powerBoostOf(gd, kavu)).isEqualTo(3);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, kavu)).isEqualTo(3);
+    }
+
+    /**
+     * The Kavu and another creature attack. Player 2's first creature blocks the Kavu and Sea Snidd the other attacker,
+     * then Balduvian Warlord makes Sea Snidd block the Kavu instead and all triggers resolve.
+     */
+    private void moveSeaSniddToBlockKavu(Permanent kavu) {
+        addCreatureReady(player1, new ThornscapeFamiliar());
+        Permanent seaSnidd = addCreatureReady(player2, new SeaSnidd());
+        addCreatureReady(player2, new BalduvianWarlord());
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0),
+                new BlockerAssignment(1, 1)));
+        harness.clearPriorityPassed();
+        harness.activateAbility(player2, 2, null, seaSnidd.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, kavu.getId());
+        assertThat(seaSnidd.getBlockingTargetIds()).containsExactly(kavu.getId());
+        resolveAllTriggers();
     }
 
     private Permanent addKavu(Player player) {
