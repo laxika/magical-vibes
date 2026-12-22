@@ -14569,3 +14569,32 @@ able to show an object that isn't a permanent.
 
 The failing test is AuriokReplicaTest, "An emblem in the command zone can be chosen and its damage is prevented". It was
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 536. Several "blocks this creature this turn if able" effects on one creature naming the same attacker count as only one blocking requirement
+
+**Found:** 2026-12-22, card review of DST 105 (Auriok Siege Sled).
+
+Auriok Siege Sled (DST 105) says "{1}: Target artifact creature blocks this creature this turn if able." Each resolution
+creates its own effect, and so its own requirement. A declaration of blockers is illegal if it obeys fewer requirements
+than the maximum possible without disobeying a restriction (CR 509.1c). If the ability of one attacking Siege Sled
+resolves twice on a creature that can block only one attacker, and the ability of a second attacking Siege Sled resolves
+once on it, blocking the first obeys two requirements and blocking the second obeys one. The creature must block the
+first.
+
+The engine accepts either block. Both resolutions are stored as separate floating MustBlockSourceEffect records, but
+GameData.requiredBlockSourceIds collects their source ids into a Set, and CombatBlockService.requiredBlockSourceIds
+passes that Set on. CombatBlockService.pairRequirementCount then adds one for the attacker however many effects name it.
+CombatBlockService.validatePerCreatureMustBlockRequirements only checks that the creature blocks as many distinct
+required attackers as it can, so it is satisfied by a block of the second Siege Sled and the exact search never runs.
+Lure-like requirements are already counted one by one in GameQueryService.lureRequirementCount. Other cards that use
+MustBlockSourceEffect go through the same code.
+
+The likely fix is to keep a count of the effects per attacker id, add that count in pairRequirementCount, and make
+validatePerCreatureMustBlockRequirements compare the summed weights of the blocked attackers with the greatest sum the
+creature could reach, or leave the judgement to BlockRequirementSearch. The search takes its weights from
+pairRequirementCount, so it would then find the better declaration.
+
+The failing test is AuriokSiegeSledTest, "A creature required twice to block one Siege Sled and once to block another
+must block the first". It has not been run yet.
