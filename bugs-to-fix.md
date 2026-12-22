@@ -6719,3 +6719,27 @@ a permanent that left before the entry resolved.
 
 The failing test is AmberPlateAinokTest, "The player who last controlled Amber-Plate Ainok creates the Spirit when it
 was stolen and died before the trigger resolves".
+
+---
+
+## 255. A creature equipped by an artifact that became an Equipment through an effect, such as Bludgeon Brawl's, is not treated as modified
+
+**Found:** 2026-12-22, card review of NEO 133 (Ambitious Assault).
+
+Ambitious Assault (NEO 133) says "If you control a modified creature, draw a card." A permanent is modified if it has
+one or more counters on it, if it is equipped, or if it is enchanted by an Aura controlled by its controller (CR 700.9).
+The creature an Equipment is attached to is the equipped creature (CR 301.5a), and effects that change an object's
+subtypes apply in layer 4 (CR 613.1d), so an artifact that Bludgeon Brawl makes an Equipment, or a Blood token that
+Arterial Alchemy makes one, modifies the creature it is attached to.
+
+GameQueryService.isModified looks for Equipment through hasAttachedPermanent and attachedPermanentMatches, which test
+attached.getCard().getSubtypes().contains(subtype). That reads only the subtypes on the card and misses a granted
+Equipment subtype, so the creature is not modified and Ambitious Assault draws nothing. GameQueryService.isEquipped, in
+the same class, uses hasEffectiveSubtype and does recognize such an Equipment. Every card that uses
+PermanentIsModifiedPredicate is affected, for example Akki Ember-Keeper, Kodama of the West Tree and Thundering Raiju.
+
+The likely fix is to have isModified judge attached permanents on the battlefield by their effective subtype, as
+isEquipped does, while still using last known information for the permanents in simultaneousDyingPermanents.
+
+The failing test is AmbitiousAssaultTest, "Draws if your creature is equipped by an artifact that Bludgeon Brawl made an
+Equipment".
