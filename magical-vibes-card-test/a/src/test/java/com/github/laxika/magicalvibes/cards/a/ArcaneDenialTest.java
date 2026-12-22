@@ -147,6 +147,61 @@ class ArcaneDenialTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Countering your own spell gives you both the single draw and the draw of up to two")
+    void counteringOwnSpellGivesBothDraws() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new KjeldoranHomeGuard(), new KjeldoranHomeGuard(), new KjeldoranHomeGuard()));
+        harness.setHand(player2, List.of());
+
+        KjeldoranHomeGuard homeGuard = new KjeldoranHomeGuard();
+        harness.setHand(player1, List.of(homeGuard, new ArcaneDenial()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castCreature(player1, 0);
+        harness.castAndResolveInstant(player1, 0, homeGuard.getId());
+
+        harness.assertInGraveyard(player1, "Kjeldoran Home Guard");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player1, 2);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Schedules no draws when its target has already left the stack")
+    void schedulesNothingWhenTargetIsGone() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        KjeldoranHomeGuard homeGuard = new KjeldoranHomeGuard();
+        harness.setHand(player1, List.of(homeGuard));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.setHand(player2, List.of(new ArcaneDenial(), new ArcaneDenial()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, homeGuard.getId());
+        // The second one resolves first and counters the shared target.
+        harness.castAndResolveInstant(player2, 0, homeGuard.getId());
+        harness.assertInGraveyard(player1, "Kjeldoran Home Guard");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(2);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(2);
+    }
+
+    @Test
     @DisplayName("An additional upkeep in the current turn does not trigger the delayed draws")
     void waitsForNextTurnsUpkeep() {
         counterHomeGuard();
