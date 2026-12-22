@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FlameSpill;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -16,7 +17,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlmightyBrushwagg.class})
+@CardUsed({AlmightyBrushwagg.class, FlameSpill.class})
 class AlmightyBrushwaggTest extends BaseCardTest {
 
     @Test
@@ -134,6 +135,27 @@ class AlmightyBrushwaggTest extends BaseCardTest {
         harness.assertLife(player2, 17);
         harness.assertInGraveyard(player2, "Almighty Brushwagg");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+    }
+
+    @Test
+    @DisplayName("The ability does nothing if Brushwagg dies in response, even with another Brushwagg around")
+    void abilityDoesNothingWhenSourceDiesInResponse() {
+        Permanent source = addReadyBrushwagg();
+        Permanent other = addReadyBrushwagg();
+        harness.setHand(player1, List.of(new FlameSpill()));
+        addMana(player1, 1);
+        harness.activateAbility(player1, 0, null, null);
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0, source.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Almighty Brushwagg");
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(other);
+        assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(1);
     }
 
     private Permanent addReadyBrushwagg() {
