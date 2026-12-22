@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.f.Frogmite;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.l.LeoninSkyhunter;
 import com.github.laxika.magicalvibes.cards.n.NeurokHoversail;
+import com.github.laxika.magicalvibes.cards.s.Shatter;
+import com.github.laxika.magicalvibes.cards.s.SunDroplet;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,10 +14,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuriokSteelshaper.class, Frogmite.class, LeoninScimitar.class,
-        LeoninSkyhunter.class, NeurokHoversail.class})
+@CardUsed({AuriokSteelshaper.class, BludgeonBrawl.class, Frogmite.class, LeoninScimitar.class,
+        LeoninSkyhunter.class, NeurokHoversail.class, Shatter.class, SunDroplet.class})
 class AuriokSteelshaperTest extends BaseCardTest {
 
     @Test
@@ -68,6 +73,7 @@ class AuriokSteelshaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An equip cost of {2} is paid with one mana")
     void reducesTwoManaEquipCostToOne() {
         harness.addToBattlefield(player1, new AuriokSteelshaper());
         Permanent hoversail = harness.addToBattlefieldAndReturn(player1, new NeurokHoversail());
@@ -82,6 +88,7 @@ class AuriokSteelshaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Steelshapers together reduce an equip cost of {2} to zero")
     void multipleSteelshapersReduceEquipCostToZero() {
         harness.addToBattlefield(player1, new AuriokSteelshaper());
         harness.addToBattlefield(player1, new AuriokSteelshaper());
@@ -95,6 +102,7 @@ class AuriokSteelshaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Steelshaper doesn't reduce the equip costs you pay")
     void opponentSteelshaperDoesNotReduceEquipCost() {
         harness.addToBattlefield(player2, new AuriokSteelshaper());
         Permanent hoversail = harness.addToBattlefieldAndReturn(player1, new NeurokHoversail());
@@ -109,6 +117,7 @@ class AuriokSteelshaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Moving the only Equipment from Steelshaper to another creature ends the bonus")
     void movingEquipmentAwayRemovesSoldierAndKnightBonus() {
         Permanent steelshaper = harness.addToBattlefieldAndReturn(player1, new AuriokSteelshaper());
         Permanent knight = harness.addToBattlefieldAndReturn(player1, new LeoninSkyhunter());
@@ -129,6 +138,7 @@ class AuriokSteelshaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Equipment controlled by an opponent still makes Steelshaper equipped")
     void equipmentControlledByOpponentStillEnablesBonus() {
         Permanent steelshaper = harness.addToBattlefieldAndReturn(player1, new AuriokSteelshaper());
         Permanent knight = harness.addToBattlefieldAndReturn(player1, new LeoninSkyhunter());
@@ -142,6 +152,7 @@ class AuriokSteelshaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bonuses of two equipped Steelshapers add up, but a second Equipment on one adds nothing")
     void equippedSteelshapersBonusesStackButMultipleEquipmentDoesNotMultiplyBonus() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new AuriokSteelshaper());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AuriokSteelshaper());
@@ -159,5 +170,47 @@ class AuriokSteelshaperTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({AuriokSteelshaper.class, LeoninSkyhunter.class, NeurokHoversail.class, Shatter.class})
+    @DisplayName("Destroying the only Equipment attached to Steelshaper ends the bonus")
+    void destroyingEquipmentEndsBonus() {
+        Permanent steelshaper = harness.addToBattlefieldAndReturn(player1, new AuriokSteelshaper());
+        Permanent knight = harness.addToBattlefieldAndReturn(player1, new LeoninSkyhunter());
+        Permanent hoversail = harness.addToBattlefieldAndReturn(player1, new NeurokHoversail());
+        hoversail.setAttachedTo(steelshaper.getId());
+        assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(3);
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, hoversail.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(hoversail);
+        assertThat(gqs.getEffectivePower(gd, steelshaper)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, steelshaper)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({AuriokSteelshaper.class, BludgeonBrawl.class, LeoninSkyhunter.class, SunDroplet.class})
+    @DisplayName("An artifact that Bludgeon Brawl made an Equipment equips for {1} less and enables the bonus")
+    void artifactMadeEquipmentIsReducedAndEnablesBonus() {
+        Permanent steelshaper = harness.addToBattlefieldAndReturn(player1, new AuriokSteelshaper());
+        Permanent knight = harness.addToBattlefieldAndReturn(player1, new LeoninSkyhunter());
+        Permanent droplet = harness.addToBattlefieldAndReturn(player1, new SunDroplet());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 2, null, steelshaper.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+        harness.passBothPriorities();
+
+        assertThat(droplet.getAttachedTo()).isEqualTo(steelshaper.getId());
+        assertThat(gqs.getEffectivePower(gd, steelshaper)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, steelshaper)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(3);
     }
 }
