@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -23,8 +26,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AureliaExemplarOfJustice.class, FugitiveWizard.class, GiantGrowth.class,
-        GoblinPiker.class, GrizzlyBears.class, SavannahLions.class})
+@CardUsed({AureliaExemplarOfJustice.class, CeruleanWisps.class, FugitiveWizard.class, GiantGrowth.class,
+        GoblinPiker.class, GrizzlyBears.class, SavannahLions.class, Unsummon.class})
 class AureliaExemplarOfJusticeTest extends BaseCardTest {
 
     @Test
@@ -190,6 +193,66 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Mentor uses Aurelia's last known power, counters included, after she leaves the battlefield")
+    void mentorUsesLastKnownPowerAfterAureliaLeaves() {
+        Permanent aurelia = addCreatureReady(player1, new AureliaExemplarOfJustice());
+        aurelia.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Unsummon()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0, 1));
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.castAndResolveInstant(player1, 0, aurelia.getId());
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(aurelia);
+            resolveAllTriggers();
+        });
+
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A creature keeps trample after the ability resolves even if it stops being red")
+    void keepsBonusesWhenColorChangesAfterResolution() {
+        addCreatureReady(player1, new AureliaExemplarOfJustice());
+        Permanent target = addCreatureReady(player1, new GoblinPiker());
+
+        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
+            advanceToCombat(player1);
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.passBothPriorities();
+            harness.setHand(player1, List.of(new CeruleanWisps()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.castAndResolveInstant(player1, 0, target.getId());
+        });
+
+        assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.BLUE);
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A red creature made blue in response gets +2/+0 but no trample")
+    void colorIsCheckedOnResolution() {
+        addCreatureReady(player1, new AureliaExemplarOfJustice());
+        Permanent target = addCreatureReady(player1, new GoblinPiker());
+
+        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
+            advanceToCombat(player1);
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.setHand(player1, List.of(new CeruleanWisps()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.castAndResolveInstant(player1, 0, target.getId());
+            resolveAllTriggers();
+        });
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, target, Keyword.VIGILANCE)).isFalse();
     }
 
