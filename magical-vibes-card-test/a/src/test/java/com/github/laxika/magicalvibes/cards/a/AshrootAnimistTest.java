@@ -77,6 +77,38 @@ class AshrootAnimistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Negative power gives the target trample but no change to its power or toughness")
+    void negativePowerCountsAsZero() {
+        Permanent animist = addCreatureReady(player1, new AshrootAnimist());
+        Permanent target = addCreatureReady(player1, new BearCub());
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        PermanentGrants.setPowerBoost(gd, animist, -6);
+        assertThat(gqs.getEffectivePower(gd, animist)).isEqualTo(-2);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Another creature attacking without Ashroot Animist doesn't trigger the ability")
+    void doesNotTriggerWhenOnlyAnotherCreatureAttacks() {
+        addCreatureReady(player1, new AshrootAnimist());
+        Permanent attacker = addCreatureReady(player1, new BearCub());
+
+        declareAttackers(List.of(1));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, attacker, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("X is the power as the ability resolves and doesn't change afterwards")
     void usesPowerAtResolutionAndLocksInTheBoost() {
         Permanent animist = addCreatureReady(player1, new AshrootAnimist());
         Permanent target = addCreatureReady(player1, new BearCub());
@@ -98,6 +130,7 @@ class AshrootAnimistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Uses Ashroot Animist's last known power if it leaves before the ability resolves")
     void usesLastKnownPowerWhenSourceLeavesBeforeResolution() {
         Permanent animist = addCreatureReady(player1, new AshrootAnimist());
         Permanent target = addCreatureReady(player1, new BearCub());
@@ -114,6 +147,7 @@ class AshrootAnimistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The last known power includes a bonus from another permanent's static ability")
     void lastKnownPowerIncludesStaticBonusesBeforeSourceLeaves() {
         Permanent animist = addCreatureReady(player1, new AshrootAnimist());
         Permanent target = addCreatureReady(player1, new BearCub());
@@ -131,6 +165,7 @@ class AshrootAnimistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't affect a target that an opponent controls as the ability resolves")
     void doesNotAffectTargetThatChangesControllerBeforeResolution() {
         addCreatureReady(player1, new AshrootAnimist());
         Permanent target = addCreatureReady(player1, new BearCub());
@@ -147,6 +182,7 @@ class AshrootAnimistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target a second Ashroot Animist you control")
     void canTargetAnotherAshrootAnimist() {
         Permanent source = addCreatureReady(player1, new AshrootAnimist());
         Permanent target = addCreatureReady(player1, new AshrootAnimist());
@@ -163,6 +199,7 @@ class AshrootAnimistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no other creature to target, the attack trigger does nothing")
     void attackingAloneDoesNotBoostItself() {
         Permanent animist = addCreatureReady(player1, new AshrootAnimist());
 
