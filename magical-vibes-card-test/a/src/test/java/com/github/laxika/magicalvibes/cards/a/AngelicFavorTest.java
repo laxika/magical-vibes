@@ -172,6 +172,26 @@ class AngelicFavorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Angel created during an opponent's combat is exiled at that turn's end step")
+    void angelCreatedOnOpponentsTurnIsExiledThatTurn() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.addToBattlefield(player1, new Plains());
+        Permanent creature = addCreatureReady(player1, new Mossdog());
+        harness.setHand(player1, List.of(new AngelicFavor()));
+
+        harness.castWithAlternateCost(player1, 0, List.of(creature.getId()));
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Angel");
+
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Angel");
+    }
+
+    @Test
     @DisplayName("An opponent's Plains does not enable the alternate cost")
     void opponentsPlainsDoesNotEnableAlternateCost() {
         harness.forceActivePlayer(player1);
