@@ -9558,3 +9558,30 @@ differs from its controller, and to keep the check that the spell isn't a copy.
 The failing tests are ApproachOfTheSecondSunTest, "A second Approach cast from an opponent's hand does not win the game"
 and "Gaining control of an opponent's Approach does not win for a player who cast two others". They have not been run
 yet.
+
+---
+
+## 358. Aquatic Incursion can't target a noncreature Merfolk permanent
+
+**Found:** 2026-12-22, card review of RIX 32 (Aquatic Incursion).
+
+Aquatic Incursion (RIX 32) says "{3}{U}: Target Merfolk can't be blocked this turn." It doesn't say "creature". CR 109.2
+says that a description using a subtype without the word "card" means a permanent of that subtype on the battlefield,
+and CR 308.2 gives kindreds the same subtypes as creatures. Merrow Commerce is a Kindred Enchantment — Merfolk, so it is
+a legal target even while it isn't a creature. The effect stays on it and matters if it becomes a creature later in the
+turn.
+
+The AquaticIncursion constructor builds the ability's target filter as a PermanentAllOfPredicate of
+PermanentIsCreaturePredicate and PermanentHasAnySubtypePredicate, and it uses the no-argument
+MakeCreatureUnblockableEffect, whose targetSpec also accepts only creatures. Activating the ability with a noncreature
+Merfolk as the target is therefore rejected.
+
+The likely fix is in AquaticIncursion: use MakeCreatureUnblockableEffect.targetPermanent with a Merfolk subtype
+predicate, reduce the ability's target filter to that subtype predicate, and drop "creature" from the filter's error
+message. Removing only the creature predicate from the filter isn't enough, because the effect's own target
+specification would still demand a creature. Daughter of the Deep already uses targetPermanent, and
+MakeCreatureUnblockableEffectHandler accepts any permanent. Animal Sanctuary and Accursed Duneyard have the same kind of
+mistake in their own classes, which have their own entries.
+
+The failing test is in AquaticIncursionTest: "The ability can target a noncreature Merfolk permanent". It was not run
+during the review; the defect was confirmed by reading the code.
