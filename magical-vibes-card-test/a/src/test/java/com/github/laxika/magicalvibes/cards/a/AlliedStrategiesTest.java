@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.TropicalIsland;
+import com.github.laxika.magicalvibes.cards.u.UrborgTombOfYawgmoth;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlliedStrategies.class, DarigaazsCaldera.class, Forest.class, Island.class, Mountain.class,
-        Plains.class, Swamp.class})
+        Plains.class, Swamp.class, TropicalIsland.class, UrborgTombOfYawgmoth.class})
 class AlliedStrategiesTest extends BaseCardTest {
 
     @Test
@@ -108,6 +110,40 @@ class AlliedStrategiesTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore);
         assertThat(gd.status).isEqualTo(com.github.laxika.magicalvibes.model.GameStatus.RUNNING);
+    }
+
+    @Test
+    @DisplayName("A nonbasic land with two basic land types contributes both, without double-counting a shared type")
+    void dualLandContributesBothTypes() {
+        harness.addToBattlefield(player2, new TropicalIsland());
+        harness.addToBattlefield(player2, new Island());
+        harness.setLibrary(player2, List.of(new Plains(), new Plains(), new Plains(), new Plains()));
+        harness.setHand(player1, List.of(new AlliedStrategies()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        int handBefore = gd.playerHands.get(player2.getId()).size();
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 2);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A basic land type granted by a continuous effect counts for the target player")
+    void grantedBasicLandTypeCounts() {
+        harness.addToBattlefield(player1, new UrborgTombOfYawgmoth());
+        harness.addToBattlefield(player2, new Forest());
+        harness.setLibrary(player2, List.of(new Plains(), new Plains(), new Plains(), new Plains()));
+        harness.setHand(player1, List.of(new AlliedStrategies()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        int handBefore = gd.playerHands.get(player2.getId()).size();
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 2);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(2);
     }
 
     @Test
