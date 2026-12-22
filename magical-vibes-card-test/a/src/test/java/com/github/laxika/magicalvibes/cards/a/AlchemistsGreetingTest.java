@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.s.SanitariumSkeleton;
+import com.github.laxika.magicalvibes.cards.o.OliviasDragoon;
 import com.github.laxika.magicalvibes.cards.r.RavensCrime;
+import com.github.laxika.magicalvibes.cards.s.SanitariumSkeleton;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlchemistsGreeting.class, RavensCrime.class, SanitariumSkeleton.class})
+@CardUsed({AlchemistsGreeting.class, OliviasDragoon.class, RavensCrime.class, SanitariumSkeleton.class})
 class AlchemistsGreetingTest extends BaseCardTest {
 
     /** Force player1 to discard Alchemist's Greeting via Raven's Crime from player2. */
@@ -119,6 +121,53 @@ class AlchemistsGreetingTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Sanitarium Skeleton");
         assertThat(target.getMarkedDamage()).isEqualTo(4);
         harness.assertInGraveyard(player1, "Alchemist's Greeting");
+    }
+
+    @Test
+    @DisplayName("Does nothing to other creatures when its target leaves the battlefield before it resolves")
+    void doesNotResolveWithoutItsTarget() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new SanitariumSkeleton());
+        Permanent bystander = harness.addToBattlefieldAndReturn(player2, new SanitariumSkeleton());
+        harness.setHand(player1, List.of(new AlchemistsGreeting()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castSorcery(player1, 0, target.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(bystander);
+        assertThat(bystander.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Alchemist's Greeting");
+    }
+
+    @Test
+    @CardUsed({AlchemistsGreeting.class, OliviasDragoon.class, SanitariumSkeleton.class})
+    @DisplayName("Discarded to pay a cost, its madness cast resolves before the ability the discard paid for")
+    void madnessCastResolvesBeforeAbilityItsDiscardPaidFor() {
+        Permanent dragoon = harness.addToBattlefieldAndReturn(player1, new OliviasDragoon());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new SanitariumSkeleton());
+        harness.setHand(player1, List.of(new AlchemistsGreeting()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Sanitarium Skeleton");
+        assertThat(gqs.hasKeyword(gd, dragoon, Keyword.FLYING)).isFalse();
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, dragoon, Keyword.FLYING)).isTrue();
     }
 
     @Test
