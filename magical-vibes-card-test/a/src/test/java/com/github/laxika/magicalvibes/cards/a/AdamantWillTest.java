@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.cards.m.MesaUnicorn;
 import com.github.laxika.magicalvibes.cards.e.Eviscerate;
 import com.github.laxika.magicalvibes.cards.s.ShivanFire;
+import com.github.laxika.magicalvibes.cards.s.ShortSword;
 import com.github.laxika.magicalvibes.cards.v.ViciousOffering;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -21,8 +22,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdamantWill.class, MesaUnicorn.class, Eviscerate.class, ShivanFire.class, ViciousOffering.class})
+@CardUsed({AdamantWill.class, MesaUnicorn.class, Eviscerate.class, ShivanFire.class, ShortSword.class,
+        ViciousOffering.class})
 class AdamantWillTest extends BaseCardTest {
 
     @Test
@@ -93,6 +96,38 @@ class AdamantWillTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Adamant Will can't target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        harness.addToBattlefield(player1, new MesaUnicorn());
+        harness.addToBattlefield(player1, new ShortSword());
+        harness.setHand(player1, List.of(new AdamantWill()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        UUID swordId = harness.getPermanentId(player1, "Short Sword");
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, swordId))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a creature");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Adamant Will affects only the targeted creature")
+    void affectsOnlyTargetedCreature() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new MesaUnicorn());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new MesaUnicorn());
+        harness.setHand(player1, List.of(new AdamantWill()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+        assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, other, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 
     @Test
