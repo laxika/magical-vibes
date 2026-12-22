@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BlindSpotGiant;
 import com.github.laxika.magicalvibes.cards.c.CribSwap;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.s.Spelunking;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AncientAmphitheater.class, BlindSpotGiant.class, Forest.class,
-        AvianChangeling.class, CribSwap.class})
+        AvianChangeling.class, CribSwap.class, AxegrinderGiant.class, Spelunking.class})
 class AncientAmphitheaterTest extends BaseCardTest {
 
     @Test
@@ -135,6 +136,38 @@ class AncientAmphitheaterTest extends BaseCardTest {
         harness.playLand(player1, 0);
 
         assertThat(findLand(player1).isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("With several Giants in hand you choose which one to reveal and the land enters untapped")
+    void choosesWhichGiantToReveal() {
+        BlindSpotGiant first = new BlindSpotGiant();
+        AxegrinderGiant second = new AxegrinderGiant();
+        harness.setHand(player1, List.of(new AncientAmphitheater(), first, second));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(findLand(player1).isTapped()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
+    }
+
+    @Test
+    @DisplayName("After declining to reveal, Spelunking's controller can still have the land enter untapped")
+    void decliningWithSpelunkingCanStillEnterUntapped() {
+        harness.addToBattlefield(player1, new Spelunking());
+        harness.setHand(player1, List.of(new AncientAmphitheater(), new BlindSpotGiant()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Untapped");
+
+        assertThat(findLand(player1).isTapped()).isFalse();
     }
 
     private Permanent findLand(Player player) {
