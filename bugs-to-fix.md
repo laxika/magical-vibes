@@ -10937,3 +10937,37 @@ batch enters, and puts them all onto the battlefield together afterwards.
 
 The failing test is ArchelosLagoonMysticTest, "Both tokens enter when their controller chooses between a tapped and an
 untapped Archelos". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 407. A static "can't have" keyword rule, such as Archetype of Courage's, doesn't stop a later static grant during layer 6, so other continuous effects still see the forbidden keyword
+
+**Found:** 2026-12-22, card review of BNG 4 (Archetype of Courage).
+
+Archetype of Courage says "Creatures your opponents control lose first strike and can't have or gain first strike."
+Continuous effects created by static abilities that would add the forbidden ability don't apply to such an object (CR
+113.11), and effects that say an object can't have an ability are applied in layer 6 (CR 613.1f). So if one player
+controls Archetype of Courage and the opponent controls a later Archetype of Courage, a Zhalfirin Knight and Kwende,
+Pride of Femeref ("Creatures you control with first strike have double strike"), the Knight has no first strike and must
+not get double strike from Kwende.
+
+The engine gives the Knight double strike. The Archetype cards register the rule as a GrantNonAbilityEffectEffect around
+a CantHaveOrGainKeywordEffect. LayerSystemService.applyL6Instance harvests it through getNonAbilityEffects and calls
+only CharacteristicState.addNonAbilityEffect. The call to CharacteristicState.blockKeyword exists only in the branches
+for floating restrictions and for getGrantedEffects. The first Archetype's RemoveKeywordEffect takes away the first
+strike present at its timestamp, but the opponent's later grant then adds it to the layered state again, because nothing
+is blocked. GameQueryService removes the forbidden keywords only when it merges the finished result into the
+StaticBonus. A direct query for first strike is therefore correct, but
+PredicateEvaluationService.matchesPermanentPredicate answers PermanentHasKeywordPredicate from the in-flight state,
+where the keyword is still present, and Kwende's grant applies.
+
+Archetype of Aggression, Archetype of Endurance, Archetype of Finality and Archetype of Imagination use the same
+construction. With Archetype of Imagination, for example, a creature with a later static flying grant would still be
+counted by a continuous effect that changes creatures with flying.
+
+The likely fix is to call blockKeyword in applyL6Instance when a harvested non-ability effect is a
+CantHaveOrGainKeywordEffect, and to keep those blocked keywords in CharacteristicState.loseAllAbilities and
+loseAllNonManaAbilities, since the restriction is not an ability of the affected creature (CR 113.12).
+
+The failing test is ArchetypeOfCourageTest, "A later static first-strike grant that can't apply doesn't let Kwende give
+double strike". It was written from reading the code and had not been run when this was reported.
