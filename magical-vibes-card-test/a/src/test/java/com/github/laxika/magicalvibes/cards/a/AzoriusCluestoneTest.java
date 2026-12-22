@@ -54,6 +54,7 @@ class AzoriusCluestoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Azorius Cluestone can be tapped for white mana the turn it enters")
     void newlyEnteredCluestoneCanProduceWhiteMana() {
         Permanent cluestone = harness.addToBattlefieldAndReturn(player1, new AzoriusCluestone());
         cluestone.setSummoningSick(true);
@@ -68,6 +69,7 @@ class AzoriusCluestoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Azorius Cluestone is sacrificed as a cost the turn it enters, and the draw waits for resolution")
     void newlyEnteredCluestoneCanBeSacrificedButDrawWaitsForResolution() {
         Permanent cluestone = harness.addToBattlefieldAndReturn(player1, new AzoriusCluestone());
         cluestone.setSummoningSick(true);
@@ -92,6 +94,7 @@ class AzoriusCluestoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Azorius Cluestone can't produce mana")
     void tappedCluestoneCannotProduceMana() {
         Permanent cluestone = addReadyCluestone();
         cluestone.tap();
@@ -106,6 +109,7 @@ class AzoriusCluestoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Azorius Cluestone can't be sacrificed to draw a card")
     void tappedCluestoneCannotBeSacrificedForDraw() {
         Permanent cluestone = addReadyCluestone();
         cluestone.tap();
@@ -124,6 +128,7 @@ class AzoriusCluestoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The draw ability can't be paid with two white mana and no blue mana")
     void drawAbilityRequiresBothWhiteAndBlueMana() {
         Permanent cluestone = addReadyCluestone();
         harness.addMana(player1, ManaColor.WHITE, 2);
