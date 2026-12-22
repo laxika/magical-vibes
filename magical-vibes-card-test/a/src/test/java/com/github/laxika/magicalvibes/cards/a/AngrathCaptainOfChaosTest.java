@@ -9,17 +9,22 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AngrathCaptainOfChaos.class, GrizzlyBears.class, ArborealGrazer.class, SarkhanTheMasterless.class})
 class AngrathCaptainOfChaosTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Creatures you control have menace and opposing creatures don't")
     void grantsMenaceToCreaturesYouControl() {
         addReadyAngrath(player1, 5);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -30,6 +35,7 @@ class AngrathCaptainOfChaosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Amassing without an Army creates an Army token with two +1/+1 counters")
     void amassesWithoutAnArmy() {
         Permanent angrath = addReadyAngrath(player1, 5);
 
@@ -48,6 +54,7 @@ class AngrathCaptainOfChaosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Amassing with an Army puts the counters on it and makes it a Zombie without creating a token")
     void amassesOnAnExistingArmyAndMakesItZombie() {
         Permanent angrath = addReadyAngrath(player1, 5);
         Permanent army = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -65,6 +72,7 @@ class AngrathCaptainOfChaosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two Armies, only the chosen one gets the counters and becomes a Zombie")
     void choosesOnlyOneArmyAndMakesOnlyThatArmyZombie() {
         addReadyAngrath(player1, 5);
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ArborealGrazer());
@@ -84,6 +92,7 @@ class AngrathCaptainOfChaosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Army is ignored and you create your own Army with menace")
     void opposingArmyDoesNotPreventCreatingYourOwnArmy() {
         addReadyAngrath(player1, 5);
         Permanent opposingArmy = harness.addToBattlefieldAndReturn(player2, new ArborealGrazer());
@@ -102,6 +111,7 @@ class AngrathCaptainOfChaosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spending the last loyalty still amasses, but creatures no longer have menace")
     void loyaltyAbilityResolvesAfterAngrathDiesAndMenaceEnds() {
         Permanent angrath = addReadyAngrath(player1, 2);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArborealGrazer());
@@ -120,6 +130,7 @@ class AngrathCaptainOfChaosTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Angrath has menace while he is a creature")
     void animatedAngrathHasMenaceAlongWithOtherControlledCreatures() {
         Permanent angrath = addReadyAngrath(player1, 5);
         Permanent sarkhan = harness.addToBattlefieldAndReturn(player1, new SarkhanTheMasterless());
@@ -131,6 +142,52 @@ class AngrathCaptainOfChaosTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, angrath)).isTrue();
         assertThat(gqs.hasKeyword(gd, sarkhan, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, angrath, Keyword.MENACE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature you control can't be blocked by one creature but can be blocked by two")
+    void grantedMenaceRejectsOneBlockerAndAllowsTwo() {
+        addCreatureReady(player1, new GrizzlyBears());
+        addReadyAngrath(player1, 5);
+        Permanent first = addCreatureReady(player2, new ArborealGrazer());
+        Permanent second = addCreatureReady(player2, new ArborealGrazer());
+        declareAttackersAndPrepareBlockers(List.of(0));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("two or more creatures");
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        assertThat(first.isBlocking()).isTrue();
+        assertThat(second.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The amassed Army is still a Zombie with its counters after the turn ends")
+    void amassedArmyStaysZombieAfterTurnEnds() {
+        addReadyAngrath(player1, 5);
+        Permanent army = harness.addToBattlefieldAndReturn(player1, new ArborealGrazer());
+        PermanentGrants.subtype(gd, army, CardSubtype.ARMY);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+
+        assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(PermanentGrants.subtypesOf(gd, army)).contains(CardSubtype.ARMY, CardSubtype.ZOMBIE);
+    }
+
+    @Test
+    @DisplayName("The amass ability can't be activated with only one loyalty counter")
+    void cannotAmassWithoutEnoughLoyalty() {
+        Permanent angrath = addReadyAngrath(player1, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough loyalty");
+
+        assertThat(angrath.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
     }
 
     private Permanent addReadyAngrath(Player player, int loyalty) {
