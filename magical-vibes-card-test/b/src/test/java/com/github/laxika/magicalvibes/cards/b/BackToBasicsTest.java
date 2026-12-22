@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.Cathodion;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.r.RootpathPurifier;
+import com.github.laxika.magicalvibes.cards.s.SeedbornMuse;
 import com.github.laxika.magicalvibes.cards.t.Turnabout;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BackToBasics.class, BlastedLandscape.class, Cathodion.class, Forest.class, Turnabout.class})
+@CardUsed({BackToBasics.class, BlastedLandscape.class, BloodMoon.class, Cathodion.class, Forest.class,
+        RootpathPurifier.class, SeedbornMuse.class, Turnabout.class})
 class BackToBasicsTest extends BaseCardTest {
 
     @Test
@@ -69,6 +72,48 @@ class BackToBasicsTest extends BaseCardTest {
         advanceToUpkeep(player2);
 
         assertThat(opponentLand.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({BackToBasics.class, BlastedLandscape.class, SeedbornMuse.class})
+    @DisplayName("A nonbasic land can untap during another player's untap step")
+    void allowsUntappingDuringAnotherPlayersUntapStep() {
+        harness.addToBattlefield(player1, new BackToBasics());
+        harness.addToBattlefield(player1, new SeedbornMuse());
+        Permanent nonbasicLand = harness.addToBattlefieldAndReturn(player1, new BlastedLandscape());
+        nonbasicLand.tap();
+
+        advanceToUpkeep(player2);
+
+        assertThat(nonbasicLand.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({BackToBasics.class, BlastedLandscape.class, RootpathPurifier.class})
+    @DisplayName("A land that another effect makes basic untaps normally")
+    void landMadeBasicUntaps() {
+        harness.addToBattlefield(player1, new BackToBasics());
+        harness.addToBattlefield(player2, new RootpathPurifier());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new BlastedLandscape());
+        land.tap();
+
+        advanceToUpkeep(player2);
+
+        assertThat(land.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({BackToBasics.class, BlastedLandscape.class, BloodMoon.class})
+    @DisplayName("A nonbasic land turned into a Mountain is still nonbasic and stays tapped")
+    void nonbasicMountainStaysTapped() {
+        harness.addToBattlefield(player1, new BackToBasics());
+        harness.addToBattlefield(player1, new BloodMoon());
+        Permanent nonbasicLand = harness.addToBattlefieldAndReturn(player2, new BlastedLandscape());
+        nonbasicLand.tap();
+
+        advanceToUpkeep(player2);
+
+        assertThat(nonbasicLand.isTapped()).isTrue();
     }
 
     @Test
