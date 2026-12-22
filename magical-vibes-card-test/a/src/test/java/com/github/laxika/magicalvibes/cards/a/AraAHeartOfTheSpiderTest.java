@@ -1,21 +1,28 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.s.SpiderIslanders;
+import com.github.laxika.magicalvibes.cards.s.SpiderRexDaringDino;
+import com.github.laxika.magicalvibes.cards.s.SpiderSuit;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AraAHeartOfTheSpider.class, GrizzlyBears.class})
+@CardUsed({AraAHeartOfTheSpider.class, AlienSymbiosis.class, GrizzlyBears.class, Mountain.class,
+        SpiderIslanders.class, SpiderRexDaringDino.class, SpiderSuit.class})
 class AraAHeartOfTheSpiderTest extends BaseCardTest {
 
     @Test
@@ -120,6 +127,139 @@ class AraAHeartOfTheSpiderTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The counter put on Araña as you attack makes it modified for the same combat's damage")
+    void attackCounterModifiesAranaForCombatDamage() {
+        Permanent arana = addCreatureReady(player1, new AraAHeartOfTheSpider());
+        addCreatureReady(player1, new GrizzlyBears());
+        GrizzlyBears topCard = new GrizzlyBears();
+        GrizzlyBears nextCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard, nextCard));
+
+        declareAttackers(player1, List.of(0, 1));
+        harness.handlePermanentChosen(player1, arana.getId());
+        resolveAllTriggers();
+        resolveCombat(player1);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 14);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nextCard);
+    }
+
+    @Test
+    @DisplayName("An Equipment controlled by an opponent makes the equipped creature modified")
+    @CardUsed({AraAHeartOfTheSpider.class, SpiderSuit.class, GrizzlyBears.class})
+    void opponentsEquipmentModifiesCreature() {
+        Permanent arana = addCreatureReady(player1, new AraAHeartOfTheSpider());
+        Permanent suit = harness.addToBattlefieldAndReturn(player2, new SpiderSuit());
+        suit.setAttachedTo(arana.getId());
+        arana.setAttacking(true);
+        GrizzlyBears topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+
+        resolveCombatTrigger();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
+    }
+
+    @Test
+    @DisplayName("An Aura you control makes the enchanted creature modified")
+    @CardUsed({AraAHeartOfTheSpider.class, AlienSymbiosis.class, GrizzlyBears.class})
+    void ownAuraModifiesCreature() {
+        Permanent arana = addCreatureReady(player1, new AraAHeartOfTheSpider());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AlienSymbiosis());
+        aura.setAttachedTo(arana.getId());
+        arana.setAttacking(true);
+        GrizzlyBears topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+
+        resolveCombatTrigger();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
+    }
+
+    @Test
+    @DisplayName("An Aura controlled by an opponent doesn't make the enchanted creature modified")
+    @CardUsed({AraAHeartOfTheSpider.class, AlienSymbiosis.class, GrizzlyBears.class})
+    void opponentsAuraDoesNotModifyCreature() {
+        Permanent arana = addCreatureReady(player1, new AraAHeartOfTheSpider());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new AlienSymbiosis());
+        aura.setAttachedTo(arana.getId());
+        arana.setAttacking(true);
+        GrizzlyBears topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+
+        resolveCombatTrigger();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
+    }
+
+    @Test
+    @DisplayName("An opponent's modified creature dealing combat damage doesn't exile a card")
+    void opponentsModifiedCreatureDoesNotTrigger() {
+        addCreatureReady(player1, new AraAHeartOfTheSpider());
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        attacker.setAttacking(true);
+        GrizzlyBears topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+
+        resolveCombat(player2);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 17);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An exiled land can be played this turn")
+    @CardUsed({AraAHeartOfTheSpider.class, Mountain.class})
+    void exiledLandCanBePlayed() {
+        Permanent arana = addCreatureReady(player1, new AraAHeartOfTheSpider());
+        arana.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        arana.setAttacking(true);
+        Mountain mountain = new Mountain();
+        harness.setLibrary(player1, List.of(mountain));
+
+        resolveCombatTrigger();
+        harness.castFromExile(player1, mountain.getId());
+
+        harness.assertOnBattlefield(player1, "Mountain");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An equipped trampling creature that dies as it deals combat damage to a player still exiles a card")
+    @CardUsed({AraAHeartOfTheSpider.class, SpiderRexDaringDino.class, SpiderSuit.class, SpiderIslanders.class,
+            GrizzlyBears.class})
+    void equippedCreatureDyingInCombatStillTriggers() {
+        addCreatureReady(player1, new AraAHeartOfTheSpider());
+        // Set attacking directly: Araña's attack ability would put a counter on it and modify it that way too.
+        Permanent rex = addCreatureReady(player1, new SpiderRexDaringDino());
+        Permanent suit = harness.addToBattlefieldAndReturn(player1, new SpiderSuit());
+        suit.setAttachedTo(rex.getId());
+        rex.setAttacking(true);
+        rex.setAttackTarget(player2.getId());
+        Permanent firstBlocker = addCreatureReady(player2, new SpiderIslanders());
+        Permanent secondBlocker = addCreatureReady(player2, new SpiderIslanders());
+        GrizzlyBears topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+
+        prepareDeclareBlockers(player1);
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1), new BlockerAssignment(1, 1)));
+        resolveCombat(player1);
+        harness.handleCombatDamageAssigned(player1, 1,
+                Map.of(firstBlocker.getId(), 3, secondBlocker.getId(), 3, player2.getId(), 2));
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
+        harness.assertInGraveyard(player1, "Spider-Rex, Daring Dino");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
     }
 
     private void resolveCombatTrigger() {
