@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThunderousVelocipede;
 import com.github.laxika.magicalvibes.cards.t.Terror;
@@ -13,8 +14,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AoTheDawnSky.class, Forest.class, GrizzlyBears.class, HillGiant.class, LlanowarElves.class,
-        MindStone.class, Shock.class, ThunderousVelocipede.class, Terror.class})
+        MindStone.class, Pacifism.class, Shock.class, ThunderousVelocipede.class, Terror.class})
 class AoTheDawnSkyTest extends BaseCardTest {
 
     private static final String BATTLEFIELD_MODE =
@@ -32,6 +35,7 @@ class AoTheDawnSkyTest extends BaseCardTest {
             "Put two +1/+1 counters on each permanent you control that's a creature or Vehicle.";
 
     @Test
+    @DisplayName("Puts chosen nonland permanent cards with total mana value 4 or less onto the battlefield and the rest on the bottom")
     void deathTriggerPutsSelectedPermanentsOntoBattlefieldWithinTotalManaValue() {
         Card bears = new GrizzlyBears();
         Card elves = new LlanowarElves();
@@ -67,6 +71,7 @@ class AoTheDawnSkyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts two +1/+1 counters on each creature and Vehicle you control and on nothing else")
     void deathTriggerPutsCountersOnControlledCreaturesAndVehiclesOnly() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new ThunderousVelocipede());
@@ -87,6 +92,7 @@ class AoTheDawnSkyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can choose no cards, and cards below the top seven stay where they are")
     void battlefieldModeAllowsChoosingZeroAndLeavesCardsBelowTopSevenUntouched() {
         Card bears = new GrizzlyBears();
         Card first = new Forest();
@@ -111,6 +117,7 @@ class AoTheDawnSkyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can choose a noncreature permanent card, with a total mana value of exactly 4")
     void battlefieldModeAcceptsNoncreaturePermanentsAtExactTotalManaValueLimit() {
         Card bears = new GrizzlyBears();
         Card stone = new MindStone();
@@ -129,6 +136,7 @@ class AoTheDawnSkyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With fewer than seven cards and none eligible, all of them stay in the library")
     void battlefieldModeWithNoEligibleCardsKeepsShortLibraryIntact() {
         Card forest = new Forest();
         Card shock = new Shock();
@@ -144,6 +152,73 @@ class AoTheDawnSkyTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrder(forest, shock, expensivePermanent);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("When Ao dies on an opponent's turn, its controller announces the mode before anything resolves")
+    void controllerAnnouncesModeAsAbilityGoesOnStackDuringOpponentsTurn() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent ao = harness.addToBattlefieldAndReturn(player1, new AoTheDawnSky());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Terror()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player2, 0, ao.getId());
+
+        PendingInteraction.ColorChoice modeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(modeChoice).isNotNull();
+        assertThat(modeChoice.playerId()).isEqualTo(player1.getId());
+
+        harness.handleListChoice(player1, COUNTER_MODE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        harness.passBothPriorities();
+
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A chosen Aura enters attached to a creature that was already on the battlefield, alongside the other chosen card")
+    void battlefieldModePutsAuraOntoBattlefieldAttachedToExistingCreature() {
+        Card aura = new Pacifism();
+        Card elves = new LlanowarElves();
+        Card forest = new Forest();
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setLibrary(player1, List.of(aura, elves, forest));
+        harness.addToBattlefield(player1, new AoTheDawnSky());
+
+        destroyAo();
+        harness.handleListChoice(player1, BATTLEFIELD_MODE);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(aura.getId(), elves.getId()));
+        harness.handlePermanentChosen(player1, giant.getId());
+
+        assertThat(findPermanent(player1, "Pacifism").getAttachedTo()).isEqualTo(giant.getId());
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
+
+    @Test
+    @DisplayName("The library mode can be chosen with an empty library and does nothing")
+    void battlefieldModeWithEmptyLibraryDoesNothing() {
+        harness.setLibrary(player1, List.of());
+        harness.addToBattlefield(player1, new AoTheDawnSky());
+
+        destroyAo();
+        harness.handleListChoice(player1, BATTLEFIELD_MODE);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Ao, the Dawn Sky");
     }
 
     private void destroyAo() {
