@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.OvergrownTomb;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.w.WallOfAir;
@@ -23,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbzanMonument.class, Forest.class, GrizzlyBears.class, Island.class, Mountain.class, Plains.class, Swamp.class, WallOfAir.class})
+@CardUsed({AbzanMonument.class, Forest.class, GrizzlyBears.class, Island.class, Mountain.class, OvergrownTomb.class, Plains.class, Swamp.class, WallOfAir.class})
 class AbzanMonumentTest extends BaseCardTest {
 
     @Test
@@ -80,6 +81,36 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The search can't find a nonbasic land that has the Swamp and Forest types")
+    void searchDoesNotOfferNonbasicLandWithBasicLandTypes() {
+        harness.setHand(player1, List.of(new AbzanMonument()));
+        harness.setLibrary(player1, List.of(new OvergrownTomb(), new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castArtifact(player1, 0);
+        resolveAllTriggers();
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Forest");
+    }
+
+    @Test
+    @DisplayName("The Spirit keeps its size when the greatest toughness you control changes later")
+    void tokenSizeStaysFixedAfterCreation() {
+        prepareActivation();
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+
+        Permanent spirit = findPermanent(player1, "Spirit");
+        assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, spirit)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The player can choose not to find a land even when an eligible one is in the library")
     void canFailToFindEvenWithAnEligibleLand() {
         harness.setHand(player1, List.of(new AbzanMonument()));
         harness.setLibrary(player1, List.of(new Plains()));
@@ -96,6 +127,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The library is shuffled even when it has no eligible land")
     void searchWithNoEligibleLandStillShuffles() {
         harness.setHand(player1, List.of(new AbzanMonument()));
         harness.setLibrary(player1, List.of(new Island(), new Mountain()));
@@ -111,6 +143,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Spirit's size counts +1/+1 counters added before the ability resolves")
     void tokenUsesEffectiveToughnessAtResolution() {
         prepareActivation();
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -125,6 +158,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Spirit's power and toughness both use the greatest toughness, not power")
     void tokenUsesToughnessRatherThanPowerAndChoosesTheGreatestCreature() {
         prepareActivation();
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -139,6 +173,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen land is revealed and put into hand, then the library is shuffled")
     void searchRevealsTheChosenLandAndShufflesTheRemainingLibrary() {
         harness.setHand(player1, List.of(new AbzanMonument()));
         harness.setLibrary(player1, List.of(new Swamp(), new Island()));
@@ -156,6 +191,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no creatures under your control the Spirit is 0/0 and dies")
     void zeroToughnessTokenDiesWhenNoCreaturesAreControlled() {
         prepareActivation();
         harness.addToBattlefield(player2, new WallOfAir());
@@ -168,6 +204,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The token ability can't be activated outside a main phase")
     void cannotActivateOutsideMainPhase() {
         prepareActivation();
         harness.forceStep(TurnStep.UPKEEP);
@@ -178,6 +215,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The token ability can't be activated on an opponent's turn")
     void cannotActivateOnOpponentsTurn() {
         prepareActivation();
         harness.forceActivePlayer(player2);
@@ -188,6 +226,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The token ability can't be activated while a spell is on the stack")
     void cannotActivateWithNonemptyStack() {
         prepareActivation();
         harness.setHand(player1, List.of(new AbzanMonument()));
@@ -200,6 +239,7 @@ class AbzanMonumentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The token ability can't be activated while the monument is tapped")
     void cannotActivateWhileTapped() {
         prepareActivation();
         findPermanent(player1, "Abzan Monument").tap();
