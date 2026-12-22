@@ -11639,3 +11639,32 @@ target in validateMultiTargetAbility as well.
 
 The failing test is ArgothianElderTest, "Can't target a land with protection from green". It was written from reading
 the code and had not been run when this was reported.
+
+---
+
+## 431. Arid Archway's first enters ability doesn't surveil when it returns the same Archway after it was flickered in response
+
+**Found:** 2026-12-22, card review of OTJ 252 (Arid Archway).
+
+Arid Archway (OTJ 252) says "When this land enters, return a land you control to its owner's hand. If another Desert was
+returned this way, surveil 1." An object that moves from one zone to another becomes a new object with no memory of, or
+relation to, its previous existence (CR 400.7), and a triggered ability exists on the stack independently of its source
+(CR 113.7a). So if Archway is flickered in response to its enters ability, for example with Ghostly Flicker, the Archway
+that comes back is a different object from the source of the first ability. Returning it with that first ability returns
+another Desert, and the player must surveil 1.
+
+The engine doesn't surveil. The AridArchway constructor tests the returned permanent with
+HappenedThisWay.toA(StepKind.RETURN, ...) and a negated PermanentIsSourceCardPredicate. ConditionEvaluationService.isMet
+passes it to ConditionEvaluationService.matchesPermanent, which builds the FilterContext with the source card's id and
+the source permanent snapshot, but never with the source permanent's id, although ConditionContext carries it.
+PredicateEvaluationService compares permanent ids for PermanentIsSourceCardPredicate only when the context has a source
+permanent id, and otherwise compares card ids. The flickered Archway is a new Permanent around the same Card, so it is
+taken for the source and is not "another" Desert.
+
+The likely fix is to add withSourcePermanentId(ctx.sourcePermanentId()) to the filter context in
+ConditionEvaluationService.matchesPermanent. ConditionContext.forStackEntry already fills that id from the entry. Other
+conditions that use PermanentIsSourceCardPredicate through this method have the same problem when their source has left
+and returned as a new object, so they should be checked with the change.
+
+The failing test is in AridArchwayTest: "Arid Archway flickered in response is another Desert for its first ability". It
+was not run during the review; the defect was confirmed by reading the code.
