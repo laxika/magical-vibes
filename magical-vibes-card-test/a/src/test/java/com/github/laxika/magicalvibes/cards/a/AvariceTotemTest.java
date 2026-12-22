@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.i.IntoThinAir;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -96,6 +97,31 @@ class AvariceTotemTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(2).allMatch(p -> p.getCard().getName().equals("Avarice Totem"));
         harness.assertNotOnBattlefield(player2, "Avarice Totem");
+    }
+
+    @Test
+    @DisplayName("The exchange lasts past the turn and the Totem's new controller can activate it to exchange back")
+    void newControllerCanExchangeBackOnALaterTurn() {
+        Permanent totem = harness.addToBattlefieldAndReturn(player1, new AvariceTotem());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Arachnoid());
+        addActivationMana();
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passUntil(player2, TurnStep.UPKEEP);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(totem);
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(target);
+
+        harness.addMana(player2, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player2, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(totem);
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(target);
     }
 
     @Test
