@@ -8339,3 +8339,27 @@ card was revealed, the choose step records nothing, so all the revealed cards st
 The failing test is AnimalMagnetismTest, "With Grafdigger's Cage on the battlefield, the chosen creature stays in the
 library and only the rest go to the graveyard". It was not run during the review; the defect was confirmed by reading
 the code.
+
+---
+
+## 314. Animal Sanctuary can't put a +1/+1 counter on a noncreature permanent that has one of the listed creature types
+
+**Found:** 2026-12-22, card review of M21 242 (Animal Sanctuary).
+
+Animal Sanctuary says "{2}, {T}: Put a +1/+1 counter on target Bird, Cat, Dog, Goat, Ox, or Snake." It doesn't say
+"creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype
+on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with
+changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a creature. The
+counter stays on it and matters once it becomes a creature.
+
+The AnimalSanctuary class builds the ability's target filter from its ANIMAL_CREATURE constant, a
+PermanentAllOfPredicate of PermanentIsCreaturePredicate and PermanentHasAnySubtypePredicate. A noncreature permanent
+with a listed type fails the first predicate, so activating the ability with it as the target is rejected.
+
+The likely fix is to remove PermanentIsCreaturePredicate and the surrounding PermanentAllOfPredicate from that constant
+in AnimalSanctuary, leaving only PermanentHasAnySubtypePredicate, and to drop "creature" from the filter's error
+message. PutCountersEffect and PutCountersEffectHandler already accept any permanent. Accursed Duneyard has the same
+mistake in its own class, which has its own entry.
+
+The failing test is in AnimalSanctuaryTest: "Can put a +1/+1 counter on a noncreature permanent with a listed creature
+type". It was not run during the review; the defect was confirmed by reading the code.
