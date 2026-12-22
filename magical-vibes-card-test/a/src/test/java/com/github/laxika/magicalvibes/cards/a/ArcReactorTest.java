@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -80,6 +81,53 @@ class ArcReactorTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .convokeCreatureIds(List.of(source.getId(), source.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(source.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Five artifacts can pay the whole cost through improvise")
+    void improvisePaysWholeCost() {
+        List<Permanent> sources = IntStream.range(0, 5)
+                .mapToObj(i -> harness.addToBattlefieldAndReturn(player1, new ArcReactor()))
+                .toList();
+        harness.setHand(player1, List.of(new ArcReactor()));
+
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(sources.stream().map(Permanent::getId).toList()).build());
+
+        assertThat(sources).allSatisfy(source -> assertThat(source.isTapped()).isTrue());
+        harness.passBothPriorities();
+        assertThat(findPermanents(player1, "Arc Reactor")).hasSize(6);
+    }
+
+    @Test
+    @DisplayName("Improvise cannot tap more artifacts than the spell's generic mana cost")
+    void improviseRejectsExcessArtifacts() {
+        List<Permanent> sources = IntStream.range(0, 6)
+                .mapToObj(i -> harness.addToBattlefieldAndReturn(player1, new ArcReactor()))
+                .toList();
+        harness.setHand(player1, List.of(new ArcReactor()));
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(sources.stream().map(Permanent::getId).toList()).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(sources).allSatisfy(source -> assertThat(source.isTapped()).isFalse());
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Improvise cannot tap an artifact an opponent controls")
+    void improviseRejectsOpponentsArtifact() {
+        Permanent source = harness.addToBattlefieldAndReturn(player2, new ArcReactor());
+        harness.setHand(player1, List.of(new ArcReactor()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(source.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(source.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
