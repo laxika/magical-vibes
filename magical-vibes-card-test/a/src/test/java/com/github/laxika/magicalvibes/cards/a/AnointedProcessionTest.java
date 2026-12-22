@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BestialMenace;
 import com.github.laxika.magicalvibes.cards.b.BladeSplicer;
 import com.github.laxika.magicalvibes.cards.s.SacredCat;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.cards.s.StartFinish;
+import com.github.laxika.magicalvibes.cards.t.ThatcherRevolt;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnointedProcession.class, BladeSplicer.class, SacredCat.class, SongOfTheDryads.class, StartFinish.class})
+@CardUsed({AnointedProcession.class, BestialMenace.class, BladeSplicer.class, SacredCat.class, SongOfTheDryads.class,
+        StartFinish.class, ThatcherRevolt.class})
 class AnointedProcessionTest extends BaseCardTest {
 
     @Test
@@ -70,6 +73,36 @@ class AnointedProcessionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An effect creating several kinds of tokens creates twice as many of each kind")
+    void doublesEachKindOfToken() {
+        harness.addToBattlefield(player1, new AnointedProcession());
+        harness.castFromHand(player1, new BestialMenace(), "{3}{G}{G}");
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Snake")).hasSize(2);
+        assertThat(findPermanents(player1, "Wolf")).hasSize(2);
+        assertThat(findPermanents(player1, "Elephant")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A delayed sacrifice of the created tokens affects the additional tokens too")
+    void delayedSacrificeAffectsAllTokens() {
+        harness.addToBattlefield(player1, new AnointedProcession());
+        harness.castFromHand(player1, new ThatcherRevolt(), "{2}{R}");
+        harness.passBothPriorities();
+        assertThat(findPermanents(player1, "Human")).hasSize(6);
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Human");
+        harness.assertOnBattlefield(player1, "Anointed Procession");
+    }
+
+    @Test
+    @DisplayName("An effect creating two tokens creates four instead")
     void doublesEveryTokenInABatch() {
         harness.addToBattlefield(player1, new AnointedProcession());
         harness.castFromHand(player1, new StartFinish(), "{2}{W}");
@@ -80,6 +113,7 @@ class AnointedProcessionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Embalm creates two token copies while exiling only the one card")
     void doublesEmbalmTokenCopies() {
         harness.addToBattlefield(player1, new AnointedProcession());
         harness.forceActivePlayer(player1);
@@ -97,6 +131,7 @@ class AnointedProcessionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not double tokens if it leaves the battlefield before the creating ability resolves")
     void doesNotDoubleWhenProcessionLeavesBeforeTokenCreation() {
         Permanent procession = harness.addToBattlefieldAndReturn(player1, new AnointedProcession());
         harness.castFromHand(player1, new BladeSplicer(), "{2}{W}");
@@ -109,6 +144,7 @@ class AnointedProcessionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doubles tokens if it enters after the ability triggered but before it resolves")
     void doublesWhenProcessionEntersBeforeTokenCreation() {
         harness.castFromHand(player1, new BladeSplicer(), "{2}{W}");
         harness.passBothPriorities();
@@ -120,6 +156,7 @@ class AnointedProcessionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not double tokens after Song of the Dryads removes its ability")
     void doesNotDoubleAfterLosingItsPrintedAbility() {
         Permanent procession = harness.addToBattlefieldAndReturn(player1, new AnointedProcession());
         harness.setHand(player1, List.of(new SongOfTheDryads()));
