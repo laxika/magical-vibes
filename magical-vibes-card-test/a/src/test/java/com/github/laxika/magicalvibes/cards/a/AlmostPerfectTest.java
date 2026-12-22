@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.Diminish;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlmostPerfect.class, FountainOfYouth.class, SerraAngel.class, WrathOfGod.class})
+@CardUsed({AboutFace.class, AlmostPerfect.class, Diminish.class, FountainOfYouth.class, SerraAngel.class,
+        WrathOfGod.class})
 class AlmostPerfectTest extends BaseCardTest {
 
     @Test
@@ -63,6 +65,48 @@ class AlmostPerfectTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Almost Perfect overwrites an earlier effect that set the creature's base power and toughness")
+    void overwritesEarlierBasePowerAndToughness() {
+        Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        castDiminish(angel);
+        assertThat(gqs.getEffectivePower(gd, angel)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, angel)).isEqualTo(1);
+
+        castAndResolve(angel);
+
+        assertThat(gqs.getEffectivePower(gd, angel)).isEqualTo(9);
+        assertThat(gqs.getEffectiveToughness(gd, angel)).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("A later effect that sets base power and toughness overwrites Almost Perfect but leaves indestructible")
+    void laterBasePowerAndToughnessOverwritesAura() {
+        Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        castAndResolve(angel);
+
+        castDiminish(angel);
+
+        assertThat(gqs.getEffectivePower(gd, angel)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, angel)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, angel, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("An earlier power and toughness switch still applies to the base values set by Almost Perfect")
+    void earlierSwitchAppliesToNewBasePowerAndToughness() {
+        Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        harness.setHand(player1, List.of(new AboutFace()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, angel.getId());
+
+        castAndResolve(angel);
+
+        assertThat(gqs.getEffectivePower(gd, angel)).isEqualTo(10);
+        assertThat(gqs.getEffectiveToughness(gd, angel)).isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("Counters apply on top of the 9/10 base and the creature keeps its own abilities")
     void countersApplyOnTopOfTheNewBasePowerAndToughness() {
         Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
         angel.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -76,6 +120,7 @@ class AlmostPerfectTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the enchanted creature is indestructible and survives a destroy-all-creatures effect")
     void onlyTheEnchantedCreatureSurvivesDestroyAllCreatures() {
         Permanent enchanted = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
@@ -101,6 +146,12 @@ class AlmostPerfectTest extends BaseCardTest {
         addManaForAlmostPerfect();
         harness.castEnchantment(player1, 0, target.getId());
         harness.passBothPriorities();
+    }
+
+    private void castDiminish(Permanent target) {
+        harness.setHand(player1, List.of(new Diminish()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
     }
 
     private void addManaForAlmostPerfect() {
