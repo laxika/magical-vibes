@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlackKnight;
+import com.github.laxika.magicalvibes.cards.d.DemonicAppetite;
+import com.github.laxika.magicalvibes.cards.d.Domestication;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -18,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuraFinesse.class, GrizzlyBears.class, Island.class, Pacifism.class, RealityAcid.class})
+@CardUsed({AuraFinesse.class, BlackKnight.class, DemonicAppetite.class, Domestication.class, GrizzlyBears.class,
+        Island.class, Pacifism.class, RealityAcid.class})
 class AuraFinesseTest extends BaseCardTest {
 
     @Test
@@ -57,6 +61,7 @@ class AuraFinesseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Moves an Aura with enchant permanent from a land to an opponent's creature and keeps control of it")
     void movesEnchantPermanentAuraFromLandToCreature() {
         Permanent originalHost = harness.addToBattlefieldAndReturn(player1, new Island());
         Permanent destination = addCreature(player2);
@@ -76,6 +81,7 @@ class AuraFinesseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targeting the creature the Aura is already attached to doesn't move it but draws a card")
     void targetingCurrentHostStillDrawsCard() {
         Permanent host = addCreature(player1);
         Permanent aura = addAuraAttachedTo(player1, host);
@@ -92,6 +98,7 @@ class AuraFinesseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Aura stays put and a card is drawn if the target creature is gone")
     void missingDestinationPreventsMovementButStillDrawsCard() {
         Permanent host = addCreature(player1);
         Permanent destination = addCreature(player2);
@@ -110,6 +117,7 @@ class AuraFinesseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card is still drawn if the target Aura is gone")
     void missingAuraStillDrawsCard() {
         Permanent host = addCreature(player1);
         Permanent destination = addCreature(player2);
@@ -127,6 +135,7 @@ class AuraFinesseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No card is drawn if both targets are gone")
     void bothTargetsMissingPreventsCardDraw() {
         Permanent host = addCreature(player1);
         Permanent destination = addCreature(player2);
@@ -146,6 +155,7 @@ class AuraFinesseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Aura stays put and a card is drawn if an opponent gains control of the Aura")
     void auraChangingControllerPreventsMovementButStillDrawsCard() {
         Permanent host = addCreature(player1);
         Permanent destination = addCreature(player2);
@@ -161,6 +171,69 @@ class AuraFinesseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(aura.getAttachedTo()).isEqualTo(host.getId());
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @DisplayName("An Aura doesn't move to a creature with protection from its color, but a card is drawn")
+    void protectionPreventsMovementButStillDrawsCard() {
+        Permanent host = addCreature(player1);
+        Permanent destination = harness.addToBattlefieldAndReturn(player2, new BlackKnight());
+        Permanent aura = addAuraAttachedTo(player1, host);
+        Card drawnCard = new Island();
+
+        harness.setHand(player1, List.of(new AuraFinesse()));
+        harness.setLibrary(player1, List.of(drawnCard));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, List.of(aura.getId(), destination.getId()));
+
+        assertThat(aura.getAttachedTo()).isEqualTo(host.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @DisplayName("An Aura with enchant creature you control doesn't move to an opponent's creature, but a card is drawn")
+    void enchantRestrictionPreventsMovementButStillDrawsCard() {
+        Permanent host = addCreature(player1);
+        Permanent destination = addCreature(player2);
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new DemonicAppetite());
+        aura.setAttachedTo(host.getId());
+        Card drawnCard = new Island();
+
+        harness.setHand(player1, List.of(new AuraFinesse()));
+        harness.setLibrary(player1, List.of(drawnCard));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, List.of(aura.getId(), destination.getId()));
+
+        assertThat(aura.getAttachedTo()).isEqualTo(host.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @DisplayName("Moving a control Aura gives control of the new creature and returns the old one")
+    void movingControlAuraChangesWhichCreatureIsControlled() {
+        Permanent originalHost = addCreature(player2);
+        Permanent destination = addCreature(player2);
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new Domestication());
+        aura.setAttachedTo(originalHost.getId());
+        Card drawnCard = new Island();
+
+        harness.setHand(player1, List.of(new AuraFinesse()));
+        harness.setLibrary(player1, List.of(drawnCard));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, List.of(aura.getId(), destination.getId()));
+
+        assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(Permanent::getId)
+                .contains(destination.getId())
+                .doesNotContain(originalHost.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .extracting(Permanent::getId)
+                .contains(originalHost.getId())
+                .doesNotContain(destination.getId());
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
     }
 
