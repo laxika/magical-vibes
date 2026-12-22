@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.OtterPenguin;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AangsIceberg.class, OtterPenguin.class})
+@CardUsed({AangsIceberg.class, OtterPenguin.class, Island.class})
 class AangsIcebergTest extends BaseCardTest {
 
     @Test
@@ -134,5 +135,68 @@ class AangsIcebergTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Aang's Iceberg");
+    }
+
+    @Test
+    @DisplayName("The enters ability can target any other nonland permanent, and its controller may choose none")
+    void mayDeclineWithLegalTargets() {
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new OtterPenguin());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Island());
+        Permanent otherIceberg = harness.addToBattlefieldAndReturn(player2, new AangsIceberg());
+        harness.castFromHand(player1, new AangsIceberg(), "{2}{W}");
+        harness.passBothPriorities();
+
+        Permanent iceberg = findPermanent(player1, "Aang's Iceberg");
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds())
+                .contains(own.getId(), otherIceberg.getId())
+                .doesNotContain(land.getId(), iceberg.getId());
+        harness.handlePermanentChosen(player1, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Otter-Penguin");
+        harness.assertOnBattlefield(player2, "Aang's Iceberg");
+        assertThat(gd.exiledCards).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Sacrificing the Iceberg in response to its enters ability leaves the target on the battlefield")
+    void sacrificedBeforeEntersAbilityResolves() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new OtterPenguin());
+        harness.setHand(player1, List.of(new AangsIceberg()));
+        harness.setLibrary(player1, List.of(new OtterPenguin(), new AangsIceberg()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castEnchantment(player1, 0, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
+        harness.assertInGraveyard(player1, "Aang's Iceberg");
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
+        assertThat(gd.exiledCards).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Waterbend lets its player choose which creatures to tap when more are untapped than needed")
+    void waterbendAsksWhichCreaturesToTap() {
+        harness.addToBattlefield(player1, new AangsIceberg());
+        List<Permanent> creatures = List.of(
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()));
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(creatures).noneMatch(Permanent::isTapped);
     }
 }
