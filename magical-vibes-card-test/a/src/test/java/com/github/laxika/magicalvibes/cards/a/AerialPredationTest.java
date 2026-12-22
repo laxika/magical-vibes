@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CanopyClaws;
+import com.github.laxika.magicalvibes.cards.g.GolgariCharm;
 import com.github.laxika.magicalvibes.cards.k.KeeningApparition;
 import com.github.laxika.magicalvibes.cards.r.RootbornDefenses;
 import com.github.laxika.magicalvibes.cards.t.TowerDrake;
@@ -12,9 +14,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AerialPredation.class, TowerDrake.class, KeeningApparition.class, RootbornDefenses.class})
+@CardUsed({AerialPredation.class, TowerDrake.class, KeeningApparition.class, RootbornDefenses.class,
+        CanopyClaws.class, GolgariCharm.class})
 class AerialPredationTest extends BaseCardTest {
 
     @Test
@@ -95,6 +99,45 @@ class AerialPredationTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Tower Drake");
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Aerial Predation");
+    }
+
+    @Test
+    @DisplayName("Does nothing and gains no life if the target loses flying in response")
+    void doesNothingIfTargetLosesFlying() {
+        Permanent drake = harness.addToBattlefieldAndReturn(player2, new TowerDrake());
+        harness.setHand(player1, List.of(new AerialPredation()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castInstant(player1, 0, drake.getId());
+
+        harness.setHand(player2, List.of(new CanopyClaws()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player2, 0, drake.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Tower Drake");
+        harness.assertLife(player1, 20);
+        harness.assertInGraveyard(player1, "Aerial Predation");
+    }
+
+    @Test
+    @DisplayName("The target can be regenerated and the caster still gains 2 life")
+    void targetCanBeRegenerated() {
+        Permanent drake = harness.addToBattlefieldAndReturn(player2, new TowerDrake());
+        harness.setHand(player1, List.of(new AerialPredation()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castInstant(player1, 0, drake.getId());
+
+        harness.setHand(player2, List.of(new GolgariCharm()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.castInstant(player2, 0, 2, null);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Tower Drake");
+        assertThat(drake.isTapped()).isTrue();
+        harness.assertLife(player1, 22);
         harness.assertInGraveyard(player1, "Aerial Predation");
     }
 }
