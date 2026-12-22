@@ -65,6 +65,7 @@ class AjaniWiseCounselorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 gains no life when only the opponent controls a creature")
     void plusTwoWithNoCreaturesGainsNoLife() {
         Permanent ajani = addReadyAjani(player1, 5);
         harness.addToBattlefield(player2, new GreenwoodSentinel());
@@ -78,6 +79,7 @@ class AjaniWiseCounselorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 counts the creatures you control as it resolves")
     void plusTwoCountsCreaturesAtResolution() {
         Permanent ajani = addReadyAjani(player1, 5);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
@@ -91,6 +93,20 @@ class AjaniWiseCounselorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−3 boosts a creature that entered before it resolves")
+    void minusThreeBoostsCreatureEnteringBeforeResolution() {
+        Permanent ajani = addReadyAjani(player1, 5);
+
+        activate(ajani, 1);
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("−3 doesn't boost a creature that enters after it resolves, and wears off at end of turn")
     void minusThreeDoesNotBoostCreaturesEnteringAfterResolutionAndExpires() {
         Permanent ajani = addReadyAjani(player1, 5);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
@@ -113,6 +129,23 @@ class AjaniWiseCounselorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−9 counters don't change when your life total changes after it resolves")
+    void minusNineCountersStayWhenLifeChangesLater() {
+        Permanent ajani = addReadyAjani(player1, 9);
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
+        harness.setLife(player1, 7);
+
+        activate(ajani, 2, creature.getId());
+        harness.passBothPriorities();
+        harness.setLife(player1, 12);
+
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(7);
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(9);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("−9 uses your life total as it resolves, even though Ajani has left the battlefield")
     void minusNineUsesControllerLifeAtResolutionAfterAjaniLeaves() {
         Permanent ajani = addReadyAjani(player1, 9);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
@@ -130,6 +163,7 @@ class AjaniWiseCounselorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−9 puts no counters on a target that left the battlefield and returned")
     void minusNineDoesNotAffectCreatureThatLeavesAndReturns() {
         Permanent ajani = addReadyAjani(player1, 9);
         GreenwoodSentinel card = new GreenwoodSentinel();
@@ -145,6 +179,7 @@ class AjaniWiseCounselorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−9 can't target a noncreature permanent")
     void minusNineCannotTargetANoncreature() {
         Permanent ajani = addReadyAjani(player1, 10);
 
@@ -156,6 +191,7 @@ class AjaniWiseCounselorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−9 can't be activated with fewer than nine loyalty counters")
     void minusNineCannotBeActivatedWithInsufficientLoyalty() {
         Permanent ajani = addReadyAjani(player1, 8);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
