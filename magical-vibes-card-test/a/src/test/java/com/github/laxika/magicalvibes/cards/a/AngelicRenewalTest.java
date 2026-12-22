@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.StalkingStones;
 import com.github.laxika.magicalvibes.cards.s.StealEnchantment;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AngelicRenewal.class, CruelEdict.class, GrafdiggersCage.class, GrizzlyBears.class, WrathOfGod.class,
-        StealEnchantment.class})
+        StalkingStones.class, StealEnchantment.class})
 class AngelicRenewalTest extends BaseCardTest {
 
     /** Player 2 edicts away player 1's only creature, firing Angelic Renewal's death trigger. */
@@ -242,6 +243,41 @@ class AngelicRenewalTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Angelic Renewal");
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Returns an animated land that died as a creature, no longer animated")
+    void returnsAnimatedNoncreatureCard() {
+        Permanent stones = harness.addToBattlefieldAndReturn(player1, new StalkingStones());
+        harness.addToBattlefield(player1, new AngelicRenewal());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.isCreature(gd, stones)).isTrue();
+
+        putIntoGraveyard(stones);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Angelic Renewal");
+        harness.assertNotInGraveyard(player1, "Stalking Stones");
+        Permanent returned = findPermanent(player1, "Stalking Stones");
+        assertThat(returned.getId()).isNotEqualTo(stones.getId());
+        assertThat(gqs.isCreature(gd, returned)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Does not trigger when a noncreature permanent is put into your graveyard")
+    void doesNotTriggerForNoncreaturePermanent() {
+        harness.addToBattlefield(player1, new AngelicRenewal());
+        Permanent stones = harness.addToBattlefieldAndReturn(player1, new StalkingStones());
+
+        putIntoGraveyard(stones);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertOnBattlefield(player1, "Angelic Renewal");
+        harness.assertInGraveyard(player1, "Stalking Stones");
     }
 
     @Test
