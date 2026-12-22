@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BeaconOfCreation;
 import com.github.laxika.magicalvibes.cards.d.DevourInShadow;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.MagmaJet;
 import com.github.laxika.magicalvibes.cards.m.MyrServitor;
 import com.github.laxika.magicalvibes.cards.n.NimGrotesque;
+import com.github.laxika.magicalvibes.cards.v.VedalkenMastermind;
 import com.github.laxika.magicalvibes.cards.v.VulshokSorcerer;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.Card;
@@ -24,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AuriokChampion.class, MyrServitor.class, DevourInShadow.class, MagmaJet.class,
-        AvariceTotem.class, NimGrotesque.class, VulshokSorcerer.class})
+        AvariceTotem.class, NimGrotesque.class, VulshokSorcerer.class,
+        BeaconOfCreation.class, Forest.class, VedalkenMastermind.class})
 class AuriokChampionTest extends BaseCardTest {
 
     @Test
@@ -115,6 +119,51 @@ class AuriokChampionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers once for each creature token entering together, each with its own choice")
+    void triggersSeparatelyForEachTokenEnteringTogether() {
+        harness.addToBattlefield(player1, new AuriokChampion());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        harness.setLife(player1, 20);
+        harness.castFromHand(player1, new BeaconOfCreation(), "{3}{G}");
+
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+        harness.assertLife(player1, 21);
+
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 21);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("The trigger still resolves after Auriok Champion leaves the battlefield")
+    void triggerResolvesAfterChampionLeaves() {
+        Permanent champion = addCreatureReady(player1, new AuriokChampion());
+        addCreatureReady(player1, new VedalkenMastermind());
+        harness.setLife(player1, 20);
+        harness.castFromHand(player1, new MyrServitor(), "{1}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 1, null, champion.getId());
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Auriok Champion");
+
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Another Auriok Champion entering triggers only the one already on the battlefield")
     void anotherChampionTriggersOnlyTheChampionAlreadyOnTheBattlefield() {
         harness.addToBattlefield(player1, new AuriokChampion());
         harness.setLife(player1, 20);
@@ -130,6 +179,7 @@ class AuriokChampionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when a noncreature permanent enters")
     void noncreatureEnteringDoesNotTriggerLifeGain() {
         harness.addToBattlefield(player1, new AuriokChampion());
         harness.setLife(player1, 20);
@@ -144,6 +194,7 @@ class AuriokChampionTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    @DisplayName("Cannot be blocked by black or red creatures")
     void blackAndRedCreaturesCannotBlockChampion(boolean red) {
         addCreatureReady(player1, new AuriokChampion());
         Card blocker = red ? new VulshokSorcerer() : new NimGrotesque();
@@ -158,6 +209,7 @@ class AuriokChampionTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    @DisplayName("Can block black and red creatures and takes no damage from them")
     void championCanBlockBlackAndRedCreaturesAndPreventsTheirDamage(boolean red) {
         Card attacker = red ? new VulshokSorcerer() : new NimGrotesque();
         addCreatureReady(player1, attacker);
@@ -179,6 +231,7 @@ class AuriokChampionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Takes damage from colorless creatures as normal")
     void protectionDoesNotPreventDamageFromColorlessCreatures() {
         addCreatureReady(player1, new MyrServitor());
         addCreatureReady(player2, new AuriokChampion());
