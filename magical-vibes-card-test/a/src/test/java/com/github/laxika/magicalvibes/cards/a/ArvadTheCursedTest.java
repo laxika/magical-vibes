@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DeepFreeze;
+import com.github.laxika.magicalvibes.cards.e.Eviscerate;
 import com.github.laxika.magicalvibes.cards.p.PrimordialWurm;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArvadTheCursed.class, AdelizTheCinderWind.class, PrimordialWurm.class, DeepFreeze.class})
+@CardUsed({ArvadTheCursed.class, AdelizTheCinderWind.class, PrimordialWurm.class, DeepFreeze.class,
+        Eviscerate.class})
 class ArvadTheCursedTest extends BaseCardTest {
 
     @Test
@@ -119,6 +122,46 @@ class ArvadTheCursedTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Damage marked on a legendary creature becomes lethal when Arvad is destroyed")
+    void markedDamageBecomesLethalWhenArvadIsDestroyed() {
+        Permanent arvad = harness.addToBattlefieldAndReturn(player1, new ArvadTheCursed());
+        Permanent adeliz = harness.addToBattlefieldAndReturn(player1, new AdelizTheCinderWind());
+        adeliz.setMarkedDamage(3);
+        harness.runStateBasedActions();
+        harness.assertOnBattlefield(player1, "Adeliz, the Cinder Wind");
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Eviscerate()));
+        harness.addMana(player2, ManaColor.BLACK, 4);
+        harness.castAndResolveSorcery(player2, 0, arvad.getId());
+
+        harness.assertInGraveyard(player1, "Arvad the Cursed");
+        harness.assertInGraveyard(player1, "Adeliz, the Cinder Wind");
+    }
+
+    @Test
+    @DisplayName("A face-down legendary creature card isn't legendary and gets no bonus")
+    void doesNotBuffFaceDownLegendaryCreature() {
+        harness.addToBattlefield(player1, new ArvadTheCursed());
+        Permanent adeliz = faceDown(player1, new AdelizTheCinderWind());
+
+        assertThat(gqs.getEffectivePower(gd, adeliz)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, adeliz)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A face-down Arvad has no abilities and gives no bonus")
+    void faceDownArvadGivesNoBonus() {
+        faceDown(player1, new ArvadTheCursed());
+        Permanent adeliz = harness.addToBattlefieldAndReturn(player1, new AdelizTheCinderWind());
+
+        assertThat(gqs.getEffectivePower(gd, adeliz)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, adeliz)).isEqualTo(2);
     }
 
     @Test
