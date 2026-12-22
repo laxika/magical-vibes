@@ -62,6 +62,34 @@ class ArashinForemostTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The trigger can target a second Arashin Foremost but not its own source")
+    void canTargetAnotherArashinForemost() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new ArashinForemost());
+
+        harness.enterBattlefieldAndReturn(player1, new ArashinForemost());
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(first.getId());
+    }
+
+    @Test
+    @DisplayName("Casting Arashin Foremost triggers the double strike grant when it enters")
+    void castingGrantsDoubleStrike() {
+        Permanent warrior = harness.addToBattlefieldAndReturn(player1, new DromokaWarrior());
+        harness.setHand(player1, List.of(new ArashinForemost()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, warrior.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Arashin Foremost");
+        assertThat(gqs.hasKeyword(gd, warrior, Keyword.DOUBLE_STRIKE)).isTrue();
+    }
+
+    @Test
     @DisplayName("The granted double strike expires at the end of the turn")
     void doubleStrikeExpiresAtEndOfTurn() {
         Permanent warrior = harness.addToBattlefieldAndReturn(player1, new DromokaWarrior());
