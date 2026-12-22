@@ -8960,3 +8960,52 @@ amount as well.
 The failing test is AntiVenomHorrifyingHealerTest, "Simultaneous preventable and unpreventable combat damage all adds
 counters, and only the preventable part is prevented". It was not run during the review; the defect was confirmed by
 reading the code.
+
+---
+
+## 336. Antique Collector's death ability shuffles away and investigates for a creature in an opponent's graveyard, though it must be in your graveyard
+
+**Found:** 2026-12-22, card review of YMID 46 (Antique Collector).
+
+Antique Collector (YMID 46) perpetually gives creatures you control "When this creature dies, you may shuffle it into
+its owner's library if it's in your graveyard. If you do, investigate." A creature you control but an opponent owns goes
+to that opponent's graveyard when it dies. It isn't in your graveyard, so it can't be shuffled and you don't
+investigate.
+
+Instead you are offered the shuffle and, after accepting, get a Clue. The AntiqueCollector constructor wraps the
+MayEffect in a ConditionalEffect with SourceCardInGraveyard. ConditionEvaluationService.isSourceCardInGraveyard looks
+for the card in every player's graveyard and never compares the graveyard's owner with the ability's controller.
+ShuffleSelfFromGraveyardIntoLibraryEffectHandler.resolve then finds the card in the opponent's graveyard and shuffles it
+into that player's library.
+
+The likely fix is a form of the condition that requires the graveyard to be the controller's, used by this card. The
+existing condition should keep its meaning for cards such as Academy Rector, whose "you may exile it" doesn't care whose
+graveyard the card is in.
+
+The failing test is AntiqueCollectorTest, "A creature you control but don't own can't be shuffled from its owner's
+graveyard". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 337. An Antique Collector that enters again doesn't give creatures a second instance of its perpetual death ability
+
+**Found:** 2026-12-22, card review of YMID 46 (Antique Collector).
+
+Antique Collector (YMID 46) says "When this creature enters, creatures you control perpetually gain" a death ability.
+Each time the enters ability resolves, those creatures gain the ability again. Under CR 113.2c, if an object has
+multiple instances of the same ability, each instance functions independently. A creature that gained it twice must
+therefore trigger twice when it dies.
+
+If the same Antique Collector card enters twice, for example because of Cloudshift, or its enters ability triggers an
+additional time, the second grant does nothing and the creature triggers only once. For a set of creatures,
+PerpetuallyGrantTriggeredAbilityToTargetCreatureEffectHandler.resolve calls GameData.grantPerpetualAbilityOnce, which
+skips an ability equal to one the card already has. The ability object belongs to the Antique Collector card, so its
+repeated grants are equal. Two different Antique Collector cards do stack, but only because the Clue's ActivatedAbility
+inside the granted ability has no value equality and so differs between cards.
+
+The likely fix is to call GameData.grantPerpetualAbility in that branch, as the targeted branch of the same handler
+already does, and to correct the Javadoc of PerpetuallyGrantTriggeredAbilityToTargetCreatureEffect, which says a card
+that already has the ability doesn't get it again.
+
+The failing test is AntiqueCollectorTest, "The same Antique Collector entering again grants a second instance of the
+death ability". It was not run during the review; the defect was confirmed by reading the code.
