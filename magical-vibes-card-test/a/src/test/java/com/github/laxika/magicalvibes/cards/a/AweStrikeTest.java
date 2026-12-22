@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.cards.s.SpikeshotGoblin;
 import com.github.laxika.magicalvibes.cards.s.Shatter;
+import com.github.laxika.magicalvibes.cards.t.ThrashingWumpus;
 import com.github.laxika.magicalvibes.cards.t.Triskelion;
 import com.github.laxika.magicalvibes.cards.y.YotianSoldier;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,11 +16,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AweStrike.class, SpikeshotGoblin.class, YotianSoldier.class, Shatter.class, Triskelion.class})
+@CardUsed({AweStrike.class, SpikeshotGoblin.class, YotianSoldier.class, Shatter.class, Triskelion.class,
+        ThrashingWumpus.class, AgelessEntity.class})
 class AweStrikeTest extends BaseCardTest {
 
     @Test
@@ -163,6 +166,52 @@ class AweStrikeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Prevents all the damage the target creature deals to several creatures and players at once")
+    void preventsNoncombatDamageToEveryRecipientOfOneEvent() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        Permanent wumpus = addCreatureReady(player2, new ThrashingWumpus());
+        Permanent soldier = addCreatureReady(player1, new YotianSoldier());
+        castAweStrike(wumpus.getId());
+
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.activateAbility(player2, indexOf(player2, wumpus), null, null);
+        harness.passBothPriorities();
+
+        assertThat(wumpus.getMarkedDamage()).isZero();
+        assertThat(soldier.getMarkedDamage()).isZero();
+        harness.assertLife(player2, 20);
+        harness.assertLife(player1, 24);
+    }
+
+    @Test
+    @DisplayName("Combat damage prevented to two blockers is gained as one life-gain event")
+    void gainsLifeOnceForDamagePreventedToTwoBlockers() {
+        harness.setLife(player1, 20);
+        Permanent entity = addCreatureReady(player1, new AgelessEntity());
+        Permanent firstBlocker = addCreatureReady(player2, new YotianSoldier());
+        Permanent secondBlocker = addCreatureReady(player2, new YotianSoldier());
+        castAweStrike(entity.getId());
+        entity.setAttacking(true);
+        firstBlocker.setBlocking(true);
+        firstBlocker.addBlockingTarget(0);
+        secondBlocker.setBlocking(true);
+        secondBlocker.addBlockingTarget(0);
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveCombat();
+            harness.handleCombatDamageAssigned(player1, 0,
+                    Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 2));
+        });
+
+        assertThat(firstBlocker.getMarkedDamage()).isZero();
+        assertThat(secondBlocker.getMarkedDamage()).isZero();
+        harness.assertLife(player1, 24);
+        // One "whenever you gain life" ability for the total of 4, not one for each blocker.
+        assertThat(gd.stack).hasSize(1);
     }
 
     private void castAweStrike(java.util.UUID targetId) {
