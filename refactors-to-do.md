@@ -52,63 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 80. Every choice kind validates, clears and continues by hand
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
-
-**Problem.** Answers are routed by `InteractionHandlerRegistry` to 108 handler classes, but the generic shapes decide what
-to do through long `instanceof` chains over a context record. `ColorChoice` takes 165 `ChoiceContext` records,
-`PermanentChoice` 136 `PermanentChoiceContext` records and `MultiPermanentChoice` 82 `MultiPermanentChoiceContext`
-records, about 500 choice kinds in all.
-- `ChoiceHandlerService.handleListChoice` (about lines 308–1393) is one method with 162 context branches. Inside it,
-  "Not your turn to choose" is checked 14 times and option membership 37 times. Five handlers (Torment, Forbidden Ritual,
-  Eumidian Wastewaker, Villainous, Winter's Chill) are near copies.
-- `PermanentChoiceHandlerService.handlePermanentChosen` is about 325 lines of branches.
-- `MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen` is about 550 lines with 138 `instanceof`.
-- Across the engine: 367 `clearAwaitingInput()` calls in 112 files, and about 850 hand-picked epilogue calls of six
-  kinds.
-- 175 `@Lazy` / `ObjectProvider` / `@Autowired` lines in `service/input/` point to circular wiring.
-- Beyond the context records, many of the 116 `PendingInteraction` records are named after one card (`PlarggAndNassari*`,
-  `BrilliantUltimatum*`, `HostileNegotiations*`, `Werewhat*`, `Doomsday`, `AminatousAugury`, …). Each has its own
-  handler, a projector (96 registrations in the 1,778-line `InteractionPromptProjectionRegistry`) and `instanceof` cases
-  in `InteractionState.deepCopy`.
-
-**Why it matters.** Each handler gets the bookkeeping right or wrong on its own. Verified:
-- **Clear before validate.** `handleTriggeredModalChoice` clears the awaited input and then throws on an invalid,
-  target-less or repeated mode. The game is then left waiting for nothing, which the comments at
-  `PermanentChoiceHandlerService:436` and `MultiPermanentChoiceHandlerService:214` call wedging. The same happens in
-  `handleChooseUpToTwoColorsOnEnterChoice`.
-- **Answering player never checked centrally.** `InteractionHandlerRegistry.dispatchAnswer` and
-  `GameService.handleInteractionAnswer` never compare the answering player with `decidingPlayerId()`.
-  `ExiledCreatureCopyChoiceInteractionHandler.handleAnswer` doesn't check it either, so it accepts another player's
-  answer.
-- **Unknown list labels.** `GameService.withListLabelResolved` maps a label to a key but never rejects an unknown label.
-- **Epilogue bypassed.** There are 27 direct `resolveEffectsFrom` calls from `service/interaction` and `service/input`.
-  `resolution.md` says a completion handler ends through the epilogue; whether each call is sanctioned hasn't been
-  checked.
-
-**Proposed direction.** Each context record declares its options, its deciding player and its count and distinctness
-rules, and a `ChoiceContinuation<C>` bean keyed by the record's class holds only the "apply" step (as
-`ChosenOpponentContinuation` and `EffectHandlerRegistry` already work). The registry checks the decider, membership, count
-and duplicates, then clears, calls the continuation, and runs the epilogue the continuation's return value names.
-Stage two folds the card-named `PendingInteraction` records into the generic card, pile, order and list shapes with
-continuations. Estimated 2,500–3,500 lines for stage one and 2,000–3,000 more for stage two.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 80: one generic "validate the answer, clear, continue, epilogue" path for choices. Read
-AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/resolution.md. First write failing tests: an invalid
-mode answer to a triggered modal choice is rejected and the same choice is still awaited; a player who is not the decider
-can't answer the exiled-creature copy choice. Propose how a context record declares options, decider and count rules,
-the ChoiceContinuation registry, and how a continuation names its epilogue; show me before migrating. Migrate
-ChoiceContext first (handleListChoice's branches), then PermanentChoiceContext, then MultiPermanentChoiceContext, one batch
-of contexts per run, deleting the per-branch checks. Card-named PendingInteraction records are a later stage. Run only the
-touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 81. Per-card resolution progress lives on `GameData` instead of the resolving stack entry
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
@@ -1091,6 +1034,125 @@ one copy.
 Do refactors-to-do.md entry 104: the AI's remaining target estimates onto the engine's targetability, and one ward-cost
 read. Read AGENTS.md and agent-docs/architecture/triggers.md. Each estimate fix gets a failing SpellEvaluatorTest first;
 for the ward collector run the ward card tests (grep magical-vibes-card-test for Ward) by FQCN. Don't commit.
+```
+
+---
+
+## 105. Card-named interactions still have their own records, handlers and projectors
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices); stage two of entry 80, left open when
+stage one landed 2026-12-22
+
+**Problem.** Entry 80 put every `ChoiceContext`, `PermanentChoiceContext` and `MultiPermanentChoiceContext` record
+behind one `ChoiceContinuationRegistry` (validate, clear, apply, epilogue). The other `PendingInteraction` kinds still
+answer by hand, and many are named after one card: `PlarggAndNassari*`, `BrilliantUltimatum*`, `HostileNegotiations*`,
+`Werewhat*`, `DoomsdayChoice`, `AminatousAuguryChoice`, `ForbiddenRitualRepeatChoice`, `LimDulsVault*`,
+`TurtlesForever*`, `VerdantMastery*`, … Each has its own `*InteractionHandler`, a projector in the ~1,800-line
+`InteractionPromptProjectionRegistry` and `instanceof` cases in `InteractionState.deepCopy`. The opponent-pick
+continuations (`ChosenOpponentChoiceContinuation`) still keep five identical `ChooseOpponent*` records that differ only
+in what follows the pick.
+
+**Why it matters.** Each handler gets the clear-after-validate order and its ending right or wrong on its own, as the
+list, permanent and multi-permanent handlers did before entry 80 (it found four live wedges there).
+
+**Proposed direction.** Fold the card-named records into generic card, pile, order and list shapes whose answers run
+through the registry with a continuation per record (or per follow-up), and project them through the generic
+projectors. Fold the five `ChooseOpponent*` records into `ChooseOpponentThen` with a follow-up.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 105: fold the card-named PendingInteraction records onto generic shapes answered through
+ChoiceContinuationRegistry. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/resolution.md (the
+choice continuation section). Inventory every PendingInteraction record that is not ColorChoice, PermanentChoice or
+MultiPermanentChoice: its handler, projector, deepCopy case, which generic shape it fits, and where its handler clears
+before validating. Propose the shapes and the stage order and show me. Run only the touched test classes by FQCN.
+Don't commit.
+```
+
+---
+
+## 106. Choice answers end in inconsistent ways, and some resume the parked resolution first
+
+**Status:** open · **Found:** 2026-12-22, refactors entry 80 (decisions D3, D4)
+
+**Problem.** Entry 80 moved every list, permanent and multi-permanent choice onto a continuation that names its
+`Epilogue`, keeping each ending exactly as it was. Those endings disagree for the same kind of answer:
+- `UntapChosenPermanent` ends SBA-keeping-passes but `UntapChosenPermanents` keeps passes without SBA;
+  `ReturnTargetPermanentsToHand` keeps passes, `ForcedReturnToHand` runs SBA; resolution-cost payments end S or SP by
+  half; Clone's copy choice runs a hand-rolled `performStateBasedActions` then the plain epilogue where an Aura choice
+  returns `SBA_MAY_THEN_AUTO_PASS`. About 15 continuations still call `performStateBasedActions` and return
+  `MAY_THEN_AUTO_PASS`, which skips the SBA epilogue's suspended-prompt and departure resumption.
+- 24 sites resume the parked resolution before the epilogue's prelude, now through
+  `InputCompletionService.resumeParkedResolutionThen` (80z). Some do so on purpose (a may ability finishes the
+  resolution that asked before other queued "you may"s, CR 603.3); for the rest it was never decided.
+- `TriggerTargetQueueSupport.continueQueuedChoices` starts the next queued choice and ends with nothing even when that
+  choice asked nothing (a possible stall). `ToymakersTrapEffectHandler.completeGuess` ends with nothing when no
+  resolution is parked. `StackResolutionService.resumeWordOfCommandIfReady` repeats ICS's and `SubgameService` calls
+  `resolveEffectsFrom` directly, outside the ratchet.
+- `CardChoiceHandlerService`'s `hasPreboundTarget` branch is dead: `DiscardFollowUp.thenEffectTargetId` is never set.
+
+**Why it matters.** Whether SBA run, priority passes are kept or the parked resolution resumes before other pending
+choices decides when triggers go on the stack and who gets priority (CR 117.5, 603.3, 704.3).
+
+**Proposed direction.** Decide per family which ending the rules call for, with a test for each change; replace the
+hand-rolled SBA-then-epilogue with `SBA_MAY_THEN_AUTO_PASS` where equal; decide each `resumeParkedResolutionThen` caller
+(resume first, or end through the plain epilogue); end the queue-drain tail through an epilogue when nothing was asked;
+delete the dead branch.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 106: make choice endings consistent. Read AGENTS.md and agent-docs/architecture/
+resolution.md (epilogue kinds, resumeParkedResolutionThen). List every continuation in service/input/choice whose
+Epilogue differs from its siblings', every hand-rolled performStateBasedActions followed by an epilogue, and every
+resumeParkedResolutionThen caller; for each say which ending CR 117.5, 603.3 and 704.3 call for and which card test
+shows the difference. Show me before changing behaviour. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 107. Leftovers of the choice continuation migration
+
+**Status:** open · **Found:** 2026-12-22, refactors entry 80 (stages c3–e3)
+
+**Problem.**
+- Dead code: `MultiPermanentChoiceContext.SacrificeSelfToDestroy` has no begin site (only its own replay builds it);
+  `DestructionSupport.returnPlayerMatchingPermanents`, the only begin of `ForcedReturnToHand`, has no caller, and its
+  "return N" has no exact-count `selectionCount`.
+- `ProtectionColorChoice` with ARTIFACT or COLORLESS chosen and a non-empty `playerIds` throws a null pointer (no card
+  does both today).
+- `ReplacementOrderService.answer` can still throw after the clear if the chosen replacement stopped applying between
+  prompt and answer.
+- `InteractionState.permanentChoiceContext` (the pre-seed slot begin sites copy into `PermanentChoice.context`) can
+  outlive one interaction; continuations read only `PermanentChoice.context()`, but the slot still exists.
+- `MultiPermanentChoice` records hold `StackEntry`s that `InteractionState.deepCopy` shares with the real game in AI
+  simulation copies (only five records are deep-copied).
+- The 23 mana-colour records `ChosenManaContinuation` serves differ only in restriction and rider; they could be one
+  `RestrictedManaColorChoice` with parameters.
+- `InputHandlerEpilogueRatchetTest` doesn't scan the three effect helpers that call `invalidateAllPlayerViews`.
+- `ZndrsplatsJudgmentSelection` implements `PermanentChoiceContext` but is never a permanent choice.
+- Venture's continuation has no case for the Undercity; check whether a player can be asked to choose it there.
+- `CastAnnouncer`'s TARGETS step casts an effect-cast spell with no targets only for card target groups and (since the
+  Razor Demon fix) `ReturnTargetCardsFromGraveyardToBattlefieldEffect`. Other "up to N" graveyard effects
+  (`ReturnCardFromGraveyardEffect.upTo`, `TargetedGraveyardCardsEffect`) with nothing to target still throw "The spell
+  has no legal target" there; one predicate shared with `MayCastHandlerService.choosesUpToZeroGraveyardTargets` should
+  cover them all.
+
+**Why it matters.** Dead records and slots invite new code to use them; the deep-copy sharing lets a simulation change
+the real game's stack entries.
+
+**Proposed direction.** Delete the dead record and helper (or give `ForcedReturnToHand` its count), fix the null pointer
+and the race with tests, drop the pre-seed slot by passing the context at every begin, deep-copy the stack entries,
+fold the mana records, widen the ratchet, move `ZndrsplatsJudgmentSelection` out of the sealed hierarchy, and settle the
+Undercity question.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 107: clean up the choice continuation leftovers. Read AGENTS.md and
+agent-docs/architecture/resolution.md. Take the bullets one at a time, smallest first; each behaviour change gets a
+failing test first. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

@@ -426,3 +426,19 @@ ignores every other opponent.
 **Needs.** Opponent-aware target ranking and rollout evaluation (each opponent's threat), and one list of hands a
 player may cast from. Test: in a three-player game the AI's removal targets the strongest creature among both
 opponents.
+
+## 31. Choice deciders assume one player per decision and two players per game
+
+**Found:** 2026-12-22, refactors entry 80
+
+**Problem.** Since entry 80, `InteractionHandlerRegistry.dispatchAnswer` and `ChoiceContinuationRegistry` accept an
+answer only from the interaction's `decidingPlayerId()` (one seat, mapped through `ActingSeat`). In Two-Headed Giant a
+team makes some decisions together, and either teammate may send the answer. Choices several players make in APNAP order
+(votes, "each player chooses", per-player sacrifices) ask one player after another in turn order, which is only correct
+with two players. `ChosenOpponentChoiceContinuation`'s choose-an-opponent-to-choose-a-trigger-target refuses the
+controller and players who left, which only matters with three or more players; `ChosenOpponentSupport.chooseThen` skips
+the prompt with one opponent, so those paths are exercised only in multiplayer.
+
+**Needs.** A decider that can be a team (and the acting-seat check accepting any teammate), and APNAP ordering of
+choosers by turn order from the active player. Test: in a three-player vote the players are asked in turn order starting
+with the active player, and in Two-Headed Giant either teammate can answer the team's choice.
