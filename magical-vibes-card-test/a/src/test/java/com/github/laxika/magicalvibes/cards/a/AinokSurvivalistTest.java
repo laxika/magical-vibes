@@ -3,21 +3,27 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SoulSummons;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AinokSurvivalist.class, FountainOfYouth.class, GloriousAnthem.class, GrizzlyBears.class})
+@CardUsed({AinokSurvivalist.class, FountainOfYouth.class, GloriousAnthem.class, GrizzlyBears.class,
+        SoulSummons.class})
 class AinokSurvivalistTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Turned face up, it destroys the chosen artifact or enchantment an opponent controls")
     void turningFaceUpCanDestroyAnOpponentArtifactOrEnchantment() {
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         Permanent opponentEnchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
@@ -39,6 +45,7 @@ class AinokSurvivalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target your own artifacts and enchantments or an opponent's other permanents")
     void turningFaceUpHasNoTargetWhenOnlyOwnArtifactsOrEnchantmentsExist() {
         harness.addToBattlefield(player1, new FountainOfYouth());
         harness.addToBattlefield(player1, new GloriousAnthem());
@@ -56,6 +63,7 @@ class AinokSurvivalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Turned face up for its megamorph cost, it gets a +1/+1 counter even with nothing to target")
     void payingMegamorphCostAddsCounterEvenWithoutLegalTargets() {
         Permanent survivalist = castFaceDown();
 
@@ -67,6 +75,7 @@ class AinokSurvivalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The megamorph counter is placed before the destruction trigger resolves")
     void megamorphCounterIsPlacedBeforeEnchantmentDestructionResolves() {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         Permanent survivalist = castFaceDown();
@@ -83,6 +92,7 @@ class AinokSurvivalistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast face up, it gets no counter and destroys nothing")
     void castingFaceUpNeitherAddsCounterNorTriggersDestruction() {
         harness.addToBattlefield(player2, new FountainOfYouth());
         harness.castFromHand(player1, new AinokSurvivalist(), "{1}{G}");
@@ -93,6 +103,62 @@ class AinokSurvivalistTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player2, "Fountain of Youth");
+    }
+
+    @ParameterizedTest(name = "{0}: {1} counter(s)")
+    @CsvSource({"Mana cost, 0", "Morph cost, 1"})
+    @DisplayName("Manifested, it triggers for either equal cost but gets a counter only for the megamorph cost")
+    void manifestedSurvivalistGetsCounterOnlyForTheMegamorphCost(String chosenCost, int expectedCounters) {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        harness.setLibrary(player1, List.of(new AinokSurvivalist()));
+        harness.castFromHand(player1, new SoulSummons(), "{1}{W}");
+        harness.passBothPriorities();
+        Permanent survivalist = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isManifested)
+                .findFirst().orElseThrow();
+
+        turnFaceUp(survivalist);
+        harness.handleListChoice(player1, chosenCost);
+
+        assertThat(survivalist.isFaceDown()).isFalse();
+        assertThat(survivalist.getPlusOnePlusOneCounters()).isEqualTo(expectedCounters);
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Fountain of Youth");
+    }
+
+    @Test
+    @DisplayName("Turned face up by an effect, it triggers but gets no megamorph counter")
+    void turningFaceUpWithoutPayingStillDestroysButAddsNoCounter() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        Permanent survivalist = castFaceDown();
+
+        harness.inMutationScope(() -> {
+            gs.turnPermanentFaceUpWithoutPayingManaCost(gd, survivalist);
+            harness.beginTriggerChoices();
+        });
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Fountain of Youth");
+        assertThat(survivalist.getPlusOnePlusOneCounters()).isZero();
+    }
+
+    @Test
+    @DisplayName("The target isn't destroyed if an opponent no longer controls it on resolution")
+    void targetSurvivesIfTriggerControllerGainsControlOfIt() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        Permanent survivalist = castFaceDown();
+        turnFaceUp(survivalist);
+        harness.handlePermanentChosen(player1, artifact.getId());
+
+        gd.playerBattlefields.get(player2.getId()).remove(artifact);
+        gd.playerBattlefields.get(player1.getId()).add(artifact);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Fountain of Youth");
+        harness.assertNotInGraveyard(player2, "Fountain of Youth");
     }
 
     private Permanent castFaceDown() {
