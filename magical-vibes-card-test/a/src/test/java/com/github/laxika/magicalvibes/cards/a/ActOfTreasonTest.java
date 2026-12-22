@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.w.WakeThrasher;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ActOfTreason.class, RuneclawBear.class, Pacifism.class, WakeThrasher.class})
+@CardUsed({ActOfTreason.class, RuneclawBear.class, Pacifism.class, WakeThrasher.class, LlanowarElves.class})
 class ActOfTreasonTest extends BaseCardTest {
 
     @Test
@@ -163,6 +164,38 @@ class ActOfTreasonTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
         assertThat(gd.stack.getFirst().getSourcePermanentId()).isEqualTo(target.getId());
+    }
+
+    @Test
+    @DisplayName("Gaining control of a creature doesn't give control of an Aura attached to it")
+    void attachedAuraKeepsItsController() {
+        Permanent target = addCreatureReady(player2, new RuneclawBear());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new Pacifism());
+        aura.setAttachedTo(target.getId());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveSorcery(player1, 0, target.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(target).doesNotContain(aura);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(aura);
+        assertThat(aura.getAttachedTo()).isEqualTo(target.getId());
+    }
+
+    @Test
+    @DisplayName("The stolen creature's tap ability can be activated this turn by its new controller")
+    void stolenCreatureCanUseTapAbility() {
+        Permanent target = addCreatureReady(player2, new LlanowarElves());
+        target.tap();
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveSorcery(player1, 0, target.getId());
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(target));
+
+        assertThat(target.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isZero();
     }
 
     @Test
