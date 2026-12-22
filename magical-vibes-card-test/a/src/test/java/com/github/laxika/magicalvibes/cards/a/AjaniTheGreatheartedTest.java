@@ -110,6 +110,38 @@ class AjaniTheGreatheartedTest extends BaseCardTest {
         assertThat(sarkhan.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
     }
 
+    @Test
+    @DisplayName("-2 puts only +1/+1 counters on Ajani and Sarkhan while they are creatures and not planeswalkers")
+    void minusTwoWhileAnimatedPutsOnlyCreatureCounters() {
+        Permanent ajani = addReadyAjani(5);
+        Permanent sarkhan = harness.addToBattlefieldAndReturn(player1, new SarkhanTheMasterless());
+        sarkhan.setCounterCount(CounterType.LOYALTY, 5);
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(ajani.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        assertThat(sarkhan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(sarkhan.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Creatures lose vigilance once Ajani leaves the battlefield")
+    void vigilanceEndsWhenAjaniLeaves() {
+        addReadyAjani(2);
+        Permanent druid = harness.addToBattlefieldAndReturn(player1, new PollenbrightDruid());
+        assertThat(gqs.hasKeyword(gd, druid, Keyword.VIGILANCE)).isTrue();
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Ajani, the Greathearted");
+        assertThat(gqs.hasKeyword(gd, druid, Keyword.VIGILANCE)).isFalse();
+    }
+
     private Permanent addReadyAjani(int loyalty) {
         Permanent ajani = harness.addToBattlefieldAndReturn(player1, new AjaniTheGreathearted());
         ajani.setCounterCount(CounterType.LOYALTY, loyalty);
