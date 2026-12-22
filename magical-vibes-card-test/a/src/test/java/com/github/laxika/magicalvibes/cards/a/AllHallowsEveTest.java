@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.h.HeadlessHorseman;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AllHallowsEve.class, HeadlessHorseman.class})
+@CardUsed({AllHallowsEve.class, HeadlessHorseman.class, LeylineOfTheVoid.class})
 class AllHallowsEveTest extends BaseCardTest {
 
     @Test
@@ -170,6 +171,43 @@ class AllHallowsEveTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature);
+    }
+
+    @Test
+    @DisplayName("Creatures still return when a replacement effect exiles the spell card instead of putting it into the graveyard")
+    void returnsCreaturesWhenGraveyardMoveIsReplaced() {
+        AllHallowsEve card = exileWithScreamCounters(1);
+        Card ownCreature = new HeadlessHorseman();
+        Card opposingCreature = new HeadlessHorseman();
+        harness.setGraveyard(player1, List.of(ownCreature));
+        harness.setGraveyard(player2, List.of(opposingCreature));
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(card.getId())).isNotNull();
+        assertThat(gd.exiledCardsWithCounter(CounterType.SCREAM)).doesNotContainKey(card.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        harness.assertOnBattlefield(player1, "Headless Horseman");
+        harness.assertOnBattlefield(player2, "Headless Horseman");
+    }
+
+    @Test
+    @DisplayName("A creature card that reaches a graveyard while the last upkeep trigger is on the stack returns too")
+    void returnsCreatureThatReachedGraveyardInResponse() {
+        exileWithScreamCounters(1);
+        harness.setGraveyard(player2, List.of());
+
+        advanceToUpkeep(player1);
+        Card creature = new HeadlessHorseman();
+        harness.setGraveyard(player2, List.of(creature));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        harness.assertOnBattlefield(player2, "Headless Horseman");
+        harness.assertNotOnBattlefield(player1, "Headless Horseman");
     }
 
     private AllHallowsEve exileWithScreamCounters(int counters) {
