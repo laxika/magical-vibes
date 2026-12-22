@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarksteelMyr;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MagnifyingGlass;
+import com.github.laxika.magicalvibes.cards.s.SorinGrimNemesis;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +19,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnguishedUnmaking.class, Forest.class, GrizzlyBears.class, MagnifyingGlass.class})
+@CardUsed({AnguishedUnmaking.class, AlwaysWatching.class, DarksteelMyr.class, Forest.class, GrizzlyBears.class,
+        MagnifyingGlass.class, SorinGrimNemesis.class})
 class AnguishedUnmakingTest extends BaseCardTest {
 
     @Test
@@ -110,6 +115,55 @@ class AnguishedUnmakingTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Magnifying Glass"));
         harness.assertLife(player1, lifeBefore - 3);
     }
+
+    @Test
+    @DisplayName("Exiles a noncreature enchantment and loses 3 life")
+    void exilesNoncreatureEnchantment() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new AlwaysWatching()).getId();
+        int lifeBefore = gd.getLife(player1.getId());
+
+        castAnguishedUnmaking(targetId);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Always Watching");
+        harness.assertNotInGraveyard(player2, "Always Watching");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(card -> card.getName().equals("Always Watching"));
+        harness.assertLife(player1, lifeBefore - 3);
+    }
+
+    @Test
+    @DisplayName("Exiles a planeswalker and loses 3 life")
+    void exilesPlaneswalker() {
+        Permanent sorin = harness.addToBattlefieldAndReturn(player2, new SorinGrimNemesis());
+        sorin.setCounterCount(CounterType.LOYALTY, 6);
+        int lifeBefore = gd.getLife(player1.getId());
+
+        castAnguishedUnmaking(sorin.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Sorin, Grim Nemesis");
+        harness.assertNotInGraveyard(player2, "Sorin, Grim Nemesis");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(card -> card.getName().equals("Sorin, Grim Nemesis"));
+        harness.assertLife(player1, lifeBefore - 3);
+    }
+
+    @Test
+    @DisplayName("Exiles an indestructible permanent because exiling isn't destroying")
+    void exilesIndestructiblePermanent() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new DarksteelMyr()).getId();
+        int lifeBefore = gd.getLife(player1.getId());
+
+        castAnguishedUnmaking(targetId);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Darksteel Myr");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(card -> card.getName().equals("Darksteel Myr"));
+        harness.assertLife(player1, lifeBefore - 3);
+    }
+
     private void castAnguishedUnmaking(UUID targetId) {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new AnguishedUnmaking()));
