@@ -1466,3 +1466,30 @@ AccursedDuneyard, leaving only PermanentHasAnySubtypePredicate. RegenerateEffect
 permanent.
 
 The failing test is in AccursedDuneyardTest: "Can regenerate a noncreature permanent with a listed creature type".
+
+---
+
+## 63. A cast trigger of a card in exile still affects that card after it left exile before the ability resolved
+
+**Found:** 2026-12-22, card review of YWOE 16 (Accident-Prone Apprentice // Amphibian Accident).
+
+Accident-Prone Apprentice (YWOE 16) has "Whenever you cast a noncreature spell, Accident-Prone Apprentice perpetually
+gets +1/+1. This ability also triggers if this card is in exile." An object that moves from one zone to another becomes
+a new object with no relation to its previous existence (CR 400.7). So if the exiled card is put into its owner's
+graveyard in response to the ability, for example with Pull from Eternity, or leaves exile and is exiled again, the
+ability must not boost it.
+
+The engine boosts it anyway. SpellTriggers goes through the face-up exiled cards and calls dispatchCardSpellAbilities,
+which reaches handleGenericSpellCastTrigger. The record that method stamps on the stack entry never calls
+StackEntry.setSourceExileEntryVersion, although the block, step and activated-ability paths do. As the ability resolves,
+PerpetuallyBoostCardEffectHandler asks SubjectResolutionService.sourceObjectCard for the source. With no recorded stay,
+that method falls back to looking for the card by id in the hand, exile and graveyard, so it finds the new object and
+gives it a permanent +1/+1. Other cards whose cast abilities work from exile, such as Hex, Kellan's Companion, go
+through the same reader.
+
+The likely fix is to have SpellTriggers record the source card's current exile entry version
+(GameData.exileEntryVersionsOf) on the stack entry when it dispatches an ability from Zone.EXILE, as BlockTriggers and
+RulesEventPipeline do. sourceObjectCard then already returns nothing once that stay has ended.
+
+The failing test is in AccidentProneApprenticeTest: "The exile trigger doesn't boost the card if it left exile before
+the ability resolved". It has not been run yet.
