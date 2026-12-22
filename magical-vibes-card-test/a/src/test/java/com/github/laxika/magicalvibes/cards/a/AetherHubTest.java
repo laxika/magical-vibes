@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AetherHubTest extends BaseCardTest {
 
     @Test
+    @DisplayName("You get one energy counter when Aether Hub enters")
     void entersWithOneEnergyCounter() {
         harness.setHand(player1, List.of(new AetherHub()));
         harness.playLand(player1, 0);
@@ -27,6 +29,7 @@ class AetherHubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Taps for one colorless mana")
     void tapsForColorlessMana() {
         Permanent hub = addCreatureReady(player1, new AetherHub());
 
@@ -37,6 +40,7 @@ class AetherHubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pays one energy and taps for mana of the chosen color without using the stack")
     void paysEnergyAndTapsForAnyColorMana() {
         Permanent hub = addCreatureReady(player1, new AetherHub());
         gd.playerEnergyCounters.put(player1.getId(), 1);
@@ -55,6 +59,7 @@ class AetherHubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The any-color ability can't be activated without energy")
     void cannotTapForAnyColorWithoutEnergy() {
         addCreatureReady(player1, new AetherHub());
 
@@ -65,6 +70,7 @@ class AetherHubTest extends BaseCardTest {
 
     @ParameterizedTest
     @EnumSource(value = ManaColor.class, names = {"WHITE", "BLUE", "BLACK", "RED", "GREEN"})
+    @DisplayName("Produces one mana of each choosable color and pays only one energy")
     void producesEachColorAndPaysOnlyOneEnergy(ManaColor color) {
         Permanent hub = addCreatureReady(player1, new AetherHub());
         gd.playerEnergyCounters.put(player1.getId(), 3);
@@ -80,6 +86,7 @@ class AetherHubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can tap for colorless mana while its enters trigger is on the stack")
     void canTapForColorlessBeforeEntryTriggerResolves() {
         harness.setHand(player1, List.of(new AetherHub()));
         harness.playLand(player1, 0);
@@ -96,6 +103,7 @@ class AetherHubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The colorless ability doesn't spend energy")
     void colorlessAbilityDoesNotSpendEnergy() {
         addCreatureReady(player1, new AetherHub());
         gd.playerEnergyCounters.put(player1.getId(), 2);
@@ -108,6 +116,7 @@ class AetherHubTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Aether Hub can't be activated again and no energy is spent")
     void cannotActivateTappedHubAndDoesNotSpendEnergy() {
         Permanent hub = addCreatureReady(player1, new AetherHub());
         gd.playerEnergyCounters.put(player1.getId(), 2);
@@ -120,5 +129,40 @@ class AetherHubTest extends BaseCardTest {
         assertThat(hub.isTapped()).isTrue();
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Two Aether Hubs share their controller's energy, so one energy pays for only one of them")
+    void twoHubsShareTheControllersEnergy() {
+        Permanent firstHub = addCreatureReady(player1, new AetherHub());
+        Permanent secondHub = addCreatureReady(player1, new AetherHub());
+        gd.playerEnergyCounters.put(player1.getId(), 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 1, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(firstHub.isTapped()).isTrue();
+        assertThat(secondHub.isTapped()).isFalse();
+
+        harness.activateAbility(player1, 1, 0, null, null);
+
+        assertThat(secondHub.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An opponent's energy can't pay for the any-color ability")
+    void cannotPayWithOpponentsEnergy() {
+        Permanent hub = addCreatureReady(player1, new AetherHub());
+        gd.playerEnergyCounters.put(player2.getId(), 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(hub.isTapped()).isFalse();
+        assertThat(gd.playerEnergyCounters.get(player2.getId())).isEqualTo(1);
     }
 }
