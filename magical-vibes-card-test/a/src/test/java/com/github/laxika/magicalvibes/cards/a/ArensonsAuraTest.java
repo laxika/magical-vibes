@@ -195,6 +195,67 @@ class ArensonsAuraTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An enchantment controlled by an opponent can't be sacrificed to pay the cost")
+    void cannotSacrificeOpponentsEnchantment() {
+        harness.addToBattlefield(player1, new ArensonsAura());
+        harness.addToBattlefield(player1, new BadMoon());
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new BadMoon()).getId();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, 0, null, targetId);
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, targetId))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Bad Moon");
+        harness.assertNotInGraveyard(player2, "Bad Moon");
+    }
+
+    @Test
+    @DisplayName("Counter ability cannot target an activated ability of an enchantment")
+    void counterCannotTargetEnchantmentAbility() {
+        harness.addToBattlefield(player1, new ArensonsAura());
+        UUID targetId = harness.addToBattlefieldAndReturn(player1, new BadMoon()).getId();
+        harness.addToBattlefield(player2, new ArensonsAura());
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.addMana(player2, ManaColor.WHITE, 1);
+
+        harness.forceActivePlayer(player2);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player2, 0, 0, null, targetId);
+        harness.passPriority(player2);
+
+        UUID abilityCardId = gd.stack.getFirst().getCard().getId();
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, abilityCardId))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Counter ability still resolves after Arenson's Aura is sacrificed in response")
+    void counterResolvesAfterSourceIsSacrificed() {
+        harness.addToBattlefield(player1, new ArensonsAura());
+        UUID permanentId = harness.addToBattlefieldAndReturn(player2, new BadMoon()).getId();
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        BadMoon spell = new BadMoon();
+        harness.forceActivePlayer(player2);
+        harness.clearPriorityPassed();
+        harness.castFromHand(player2, spell, "{1}{B}");
+        harness.passPriority(player2);
+
+        harness.activateAbility(player1, 0, 1, null, spell.getId());
+        harness.activateAbility(player1, 0, 0, null, permanentId);
+        harness.assertInGraveyard(player1, "Arenson's Aura");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Bad Moon");
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
     @CardUsed(HammerOfPurphoros.class)
     @DisplayName("Counter ability can target an artifact-enchantment spell")
     void countersArtifactEnchantmentSpell() {
