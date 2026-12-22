@@ -1,25 +1,31 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinPiledriver;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AphettoDredging.class, GoblinPiledriver.class, AirdropCondor.class,
-        Shock.class, WoodlandChangeling.class})
+        Shock.class, WoodlandChangeling.class, GroundSeal.class})
 class AphettoDredgingTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Offers and returns only creature cards of the chosen type, changelings included")
     void choosesUpToThreeCreaturesOfTheChosenType() {
         Card goblin = new GoblinPiledriver();
         Card bird = new AirdropCondor();
@@ -46,6 +52,7 @@ class AphettoDredgingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Is cast with no targets when no creature card of the chosen type is in the graveyard")
     void noMatchingCardsPutsTheSpellOnTheStackWithoutAPrompt() {
         harness.setGraveyard(player1, List.of(new AirdropCondor()));
         harness.setHand(player1, List.of(new AphettoDredging()));
@@ -60,6 +67,7 @@ class AphettoDredgingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target at most three matching creature cards")
     void doesNotReturnMoreThanThreeMatchingCreatures() {
         List<Card> goblins = List.of(
                 new GoblinPiledriver(), new GoblinPiledriver(),
@@ -88,6 +96,7 @@ class AphettoDredgingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target only cards in its controller's graveyard")
     void onlyOffersCardsFromTheCastersGraveyard() {
         Card ownGoblin = new GoblinPiledriver();
         Card opponentGoblin = new GoblinPiledriver();
@@ -111,6 +120,7 @@ class AphettoDredgingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May be cast with no targets even when matching creature cards exist")
     void mayChooseZeroTargetsEvenWhenMatchingCreaturesExist() {
         Card goblin = new GoblinPiledriver();
         harness.setGraveyard(player1, List.of(goblin));
@@ -128,6 +138,7 @@ class AphettoDredgingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May target just one of several matching creature cards")
     void mayReturnOnlyOneOfSeveralMatchingCreatures() {
         Card selected = new GoblinPiledriver();
         Card unselected = new GoblinPiledriver();
@@ -147,6 +158,7 @@ class AphettoDredgingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still returns the remaining target when another target left the graveyard")
     void returnsRemainingLegalTargetWhenAnotherTargetLeavesTheGraveyard() {
         Card remaining = new GoblinPiledriver();
         Card removed = new GoblinPiledriver();
@@ -163,5 +175,61 @@ class AphettoDredgingTest extends BaseCardTest {
                 .containsExactly(remaining.getId());
         harness.assertNotInGraveyard(player1, "Goblin Piledriver");
         harness.assertInGraveyard(player1, "Aphetto Dredging");
+    }
+
+    @Test
+    @DisplayName("Doesn't return its target if cards in graveyards can't be targeted as it resolves")
+    void doesNotReturnTargetsOnceGraveyardCardsCannotBeTargeted() {
+        Card goblin = new GoblinPiledriver();
+        harness.setGraveyard(player1, List.of(goblin));
+        harness.setHand(player1, List.of(new AphettoDredging()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castSorceryWithChosenCreatureType(player1, 0, 0, CardSubtype.GOBLIN, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(goblin.getId()));
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Goblin Piledriver");
+        harness.assertInGraveyard(player1, "Aphetto Dredging");
+    }
+
+    @Test
+    @DisplayName("Can be cast with no targets while cards in graveyards can't be targeted")
+    void canBeCastWithNoTargetsUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(new GoblinPiledriver()));
+        harness.setHand(player1, List.of(new AphettoDredging()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castSorceryWithChosenCreatureType(player1, 0, 0, CardSubtype.GOBLIN, List.of());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Goblin Piledriver");
+        harness.assertInGraveyard(player1, "Aphetto Dredging");
+    }
+
+    @Test
+    @DisplayName("Cast step by step, it asks for the creature type before the targets")
+    void stepwiseCastAsksForCreatureTypeBeforeTargets() {
+        Card goblin = new GoblinPiledriver();
+        Card bird = new AirdropCondor();
+        harness.setGraveyard(player1, List.of(goblin, bird));
+        harness.setHand(player1, List.of(new AphettoDredging()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).openSteps(EnumSet.allOf(CastStep.class)).build());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(PendingInteraction.ColorChoice.class,
+                choice -> assertThat(choice.keys()).contains("GOBLIN", "BIRD"));
+        harness.handleListChoice(player1, "GOBLIN");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(
+                PendingInteraction.MultiGraveyardChoice.class,
+                choice -> assertThat(choice.validCardIds()).containsExactly(goblin.getId()));
     }
 }
