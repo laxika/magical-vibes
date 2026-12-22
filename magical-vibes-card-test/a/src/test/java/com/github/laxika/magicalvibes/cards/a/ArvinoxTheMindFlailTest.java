@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.s.SowerOfTemptation;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -122,6 +125,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't cast an exiled instant card")
     void cannotCastExiledInstant() {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -135,6 +139,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled creature card can't be cast during the end step")
     void permanentSpellsStillRequireNormalTiming() {
         harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
         Card creature = new GrizzlyBears();
@@ -147,6 +152,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the ability's controller may look at an exiled land card, even after Arvinox leaves")
     void mayStillLookAtExiledLandAfterArvinoxLeaves() {
         Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
         harness.setLibrary(player2, List.of(new Forest()));
@@ -161,6 +167,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A new controller of Arvinox can't cast cards exiled under its previous controller")
     void newControllerCannotCastCardsExiledByPreviousController() {
         Permanent arvinox = createCreatureArvinox();
         Card exiled = new GrizzlyBears();
@@ -174,6 +181,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The previous controller may still look at the exiled cards after Arvinox changes control")
     void lookPermissionStaysWithPreviousController() {
         Permanent arvinox = createCreatureArvinox();
         harness.setLibrary(player2, List.of(new Forest()));
@@ -188,6 +196,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A trigger on the stack still exiles and lets the card be cast after Arvinox leaves")
     void pendingTriggerStillExilesAndGrantsPermissionAfterSourceLeaves() {
         Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
         Card creature = new GrizzlyBears();
@@ -210,6 +219,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stops being a creature when its controller drops below three permanents they don't own")
     void stopsBeingCreatureWhenStolenPermanentReturnsToOwner() {
         Permanent arvinox = createCreatureArvinox();
         Permanent sower = gd.playerBattlefields.get(player1.getId()).stream()
@@ -224,6 +234,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger at the beginning of an opponent's end step")
     void doesNotTriggerOnOpponentsEndStep() {
         Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
         Card bottom = new GrizzlyBears();
@@ -237,6 +248,103 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getCardsExiledByPermanent(arvinox.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(bottom);
+    }
+
+    @Test
+    @CardUsed(MycosynthLattice.class)
+    @DisplayName("Keeps the artifact type it has gained while it isn't a creature (CR 205.1a)")
+    void keepsOtherCardTypesWhileNotACreature() {
+        harness.enterBattlefieldAndReturn(player1, new MycosynthLattice());
+        Permanent arvinox = harness.enterBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
+
+        assertThat(gqs.isCreature(gd, arvinox)).isFalse();
+        assertThat(gqs.isEnchantment(gd, arvinox)).isTrue();
+        assertThat(gqs.isArtifact(gd, arvinox)).isTrue();
+    }
+
+    @Test
+    @CardUsed(MatterReshaper.class)
+    @DisplayName("Colored mana can't pay the {C} in an exiled spell's cost (CR 107.4c)")
+    void coloredManaCannotPayColorlessSymbol() {
+        harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
+        Card exiled = new MatterReshaper();
+        harness.setLibrary(player2, List.of(new Forest(), exiled));
+        resolveEndStep(player1);
+        startMainPhase();
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
+    }
+
+    @Test
+    @CardUsed(MatterReshaper.class)
+    @DisplayName("Colorless mana pays the {C} in an exiled spell's cost")
+    void colorlessManaPaysColorlessSymbol() {
+        harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
+        Card exiled = new MatterReshaper();
+        harness.setLibrary(player2, List.of(new Forest(), exiled));
+        resolveEndStep(player1);
+        startMainPhase();
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castFromExile(player1, exiled.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Matter Reshaper");
+    }
+
+    @Test
+    @CardUsed(BonecrusherGiant.class)
+    @DisplayName("An exiled creature card can't be cast as its instant Adventure (CR 716.3a)")
+    void cannotCastInstantAdventureOfExiledCreatureCard() {
+        harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
+        Card exiled = new BonecrusherGiant();
+        harness.setLibrary(player2, List.of(new Forest(), exiled));
+        resolveEndStep(player1);
+        startMainPhase();
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> harness.castAdventureFromExile(player1, exiled.getId(), player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
+    }
+
+    @Test
+    @CardUsed(BonecrusherGiant.class)
+    @DisplayName("An exiled creature card with an Adventure can be cast as the creature")
+    void castsExiledAdventurerCardAsCreature() {
+        harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
+        Card exiled = new BonecrusherGiant();
+        harness.setLibrary(player2, List.of(new Forest(), exiled));
+        resolveEndStep(player1);
+        startMainPhase();
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castFromExile(player1, exiled.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Bonecrusher Giant");
+    }
+
+    @Test
+    @DisplayName("Exiles nothing when the opponent's library is empty")
+    void exilesNothingFromEmptyLibrary() {
+        Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
+        harness.setLibrary(player2, List.of());
+
+        resolveEndStep(player1);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getCardsExiledByPermanent(arvinox.getId())).isEmpty();
+    }
+
+    private void startMainPhase() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 
     private Permanent createCreatureArvinox() {
