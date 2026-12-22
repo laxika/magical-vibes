@@ -130,6 +130,26 @@ class AlchemaxSlayerBotsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters ability does nothing if you gain control of its target before resolution")
+    void targetChangesControlBeforeResolution() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AlchemaxSlayerBots());
+        harness.setHand(player1, List.of(new AlchemaxSlayerBots()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castCreature(player1, 0, 0, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        gd.playerBattlefields.get(player2.getId()).remove(target);
+        gd.playerBattlefields.get(player1.getId()).add(target);
+        resolveAllTriggers();
+
+        assertThat(target.isTapped()).isFalse();
+        assertThat(target.getCounterCount(CounterType.STUN)).isZero();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     @DisplayName("Enters ability resolves even when its source leaves the battlefield")
     void sourceLeavesBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AlchemaxSlayerBots());
