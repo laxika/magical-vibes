@@ -3977,3 +3977,38 @@ including the cycleAgonasaurRex helper, must then drop that answer.
 
 Failing tests: AgonasaurRexTest, "The cycling trigger's controller may choose no target even though a creature is a
 legal target" and "Once a target is chosen, the cycling trigger puts the counters on it without a further choice".
+
+---
+
+## 154. Delayed end-step returns set up by a "whenever a creature dies" ability return no card of a melded creature and only one card of a mutated creature
+
+**Found:** 2026-12-22, card review of OHOP 3 (Agyrem).
+
+Agyrem says "Whenever a white creature dies, return it to the battlefield under its owner's control at the beginning of
+the next end step" and "Whenever a nonwhite creature dies, return it to its owner's hand at the beginning of the next
+end step." If an effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds
+both cards and takes the same actions on each of them (CR 713.8c), and the same is true of all the components of a
+merged permanent (CR 731.3c). A Chittering Host that dies while Agyrem is face up must therefore put both Graf Rats and
+Midnight Scavengers into their owner's hand at the next end step.
+
+ZoneChangeRequests.zoneChangeRecord records every card from cardsLeavingBattlefield() only for an ability about the
+enchanted permanent. For a "whenever a creature dies" ability it records only movedCard, the permanent's original card.
+For a melded permanent that is the meld result card, which is never put into a graveyard. The two handlers that schedule
+the return then keep one card as well. RegisterDelayedStepTriggerEffectHandler.registerAboutCard, used by the nonwhite
+ability, takes the first graveyard card its subject names and creates nothing when there is none.
+RegisterDelayedReturnDyingCreatureUnderControlEffectHandler.resolve, used by the white ability, reads only
+entry.getTriggeringCardId() and builds its return from that single id. So no card of a melded creature returns, and for
+a mutated creature only the component that is the original card can return. Other cards that use the second handler,
+such as Lifeline and Grave Betrayal, have the same problem.
+
+This is related to entry 80, which covers the delayed ability made by ReturnTargetCardOnDeathThisTurnEffectHandler, and
+to entry 40, which covers Subjects.sourceObjectCard(). Correcting the event record for those abilities would not fix
+this one, because the two scheduling handlers would still keep a single card.
+
+The likely fix is for zoneChangeRecord to record all of the dead permanent's cardsLeavingBattlefield() with their
+graveyard stays for these abilities too, and for both handlers to bind the delayed ability to every recorded card, each
+in its own stay. DelayedReferents.graveyardCard holds one card and one entry version, so it would need a form that holds
+several.
+
+The failing test is AgyremTest, "When a melded nonwhite creature dies, both cards that represented it return to their
+owner's hand". It was not run during the review; the defect was confirmed by reading the code.
