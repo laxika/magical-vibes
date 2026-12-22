@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Panopticon;
 import com.github.laxika.magicalvibes.cards.s.StrionicResonator;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -13,7 +14,11 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -114,6 +119,65 @@ class AretopolisTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(beforeHand + 3);
+    }
+
+    @Test
+    @DisplayName("Turning Aretopolis face up by planeswalking puts a scroll counter on it and gains 1 life")
+    void actuallyPlaneswalkingToAretopolisTriggersIt() {
+        gd.planechase.faceUp.clear();
+        gd.planechase.faceUp.add(new PlanarObject(new Panopticon(), gd.nextTimestamp()));
+        gd.planechase.deck.clear();
+        gd.planechase.deck.add(new Aretopolis());
+        harness.setLife(player1, 20);
+
+        harness.inMutationScope(() -> planar.planeswalk(gd));
+        harness.passBothPriorities();
+
+        PlanarObject arrived = gd.planechase.faceUp.getFirst();
+        assertThat(arrived.getCard()).isInstanceOf(Aretopolis.class);
+        assertThat(arrived.getCounters()).containsEntry(CounterType.SCROLL, 1);
+        harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Nine scroll counters don't make its controller planeswalk")
+    void ninthScrollCounterDoesNotPlaneswalk() {
+        source.getCounters().put(CounterType.SCROLL, 8);
+        harness.setLife(player1, 20);
+
+        harness.inMutationScope(() -> planar.trigger(
+                gd, source, Triggers.planeswalkToThis(), player1.getId()));
+        harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
+
+        assertThat(source.getCounters()).containsEntry(CounterType.SCROLL, 9);
+        harness.assertLife(player1, 29);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.planechase.faceUp).containsExactly(source);
+    }
+
+    @Test
+    @CardUsed(Forest.class)
+    @DisplayName("A chaos ability still on the stack after planeswalking away draws for the counters Aretopolis last had")
+    void pendingChaosCountsCountersAddedAfterItTriggered() {
+        harness.setLibrary(player1, Stream.generate(Forest::new).limit(30).toList());
+        harness.setHand(player1, List.of());
+        source.getCounters().put(CounterType.SCROLL, 9);
+        harness.inMutationScope(() -> planar.chaos(gd));
+        harness.inMutationScope(() -> planar.chaos(gd));
+
+        // The first chaos ability puts the tenth counter and draws ten; the state trigger goes above the second one.
+        harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(10);
+        harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
+        assertThat(gd.planechase.faceUp).extracting(object -> object.getCard().getName())
+                .containsExactly("Panopticon");
+        // Panopticon's own ability draws one card.
+        harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(11);
+
+        harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(21);
     }
 
     @Test
