@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AstrologiansPlanisphere.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AstrologiansPlanisphere.class, DoublingSeason.class, GrizzlyBears.class, Shock.class})
 class AstrologiansPlanisphereTest extends BaseCardTest {
 
     @Test
@@ -88,6 +89,7 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attaching the Equipment after the third draw doesn't make the fourth draw trigger")
     void attachingAfterThirdDrawDoesNotTriggerOnFourthDraw() {
         Permanent planisphere = addPlanisphereReady(player1);
         Permanent creature = addCreatureReady(player1);
@@ -105,6 +107,7 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The third draw triggers even if the Equipment was attached only after the second draw")
     void attachingAfterSecondDrawTriggersOnThirdDraw() {
         Permanent planisphere = addPlanisphereReady(player1);
         Permanent creature = addCreatureReady(player1);
@@ -121,6 +124,7 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Planispheres on one creature each trigger on the third draw")
     void twoPlanispheresEachTriggerOnThirdDraw() {
         Permanent first = addPlanisphereReady(player1);
         Permanent second = addPlanisphereReady(player1);
@@ -141,6 +145,7 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a creature spell doesn't trigger the granted ability")
     void creatureSpellDoesNotAddCounter() {
         Permanent planisphere = addPlanisphereReady(player1);
         Permanent creature = addCreatureReady(player1);
@@ -153,6 +158,7 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A draw trigger on the stack still puts its counter on the original creature after the Equipment moves")
     void drawTriggerStillCountersOriginalCreatureAfterEquipmentMoves() {
         Permanent planisphere = addPlanisphereReady(player1);
         Permanent original = addCreatureReady(player1);
@@ -174,6 +180,7 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip {2} attaches the Equipment and the creature keeps its other types")
     void equipAbilityAttachesForTwoMana() {
         Permanent planisphere = addPlanisphereReady(player1);
         Permanent creature = addCreatureReady(player1);
@@ -187,6 +194,7 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted ability watches spells cast by the creature's controller, not the Equipment's controller")
     void grantedAbilityUsesCreatureControllerRatherThanEquipmentController() {
         Permanent planisphere = addPlanisphereReady(player1);
         Permanent creature = addCreatureReady(player2);
@@ -204,6 +212,75 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The noncreature spell trigger resolves before the spell that caused it")
+    void spellTriggerResolvesBeforeSpell() {
+        Permanent planisphere = addPlanisphereReady(player1);
+        Permanent creature = addCreatureReady(player1);
+        planisphere.setAttachedTo(creature.getId());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("An opponent's third draw doesn't trigger the granted ability")
+    void opponentsThirdDrawDoesNotTrigger() {
+        Permanent planisphere = addPlanisphereReady(player1);
+        Permanent creature = addCreatureReady(player1);
+        planisphere.setAttachedTo(creature.getId());
+        harness.setLibrary(player2, List.of(
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+
+        draw(player2);
+        draw(player2);
+        draw(player2);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("The Equipment stays on the battlefield unattached when the Hero token dies")
+    void equipmentStaysWhenHeroDies() {
+        harness.castFromHand(player1, new AstrologiansPlanisphere(), "{1}{U}");
+        resolveAllTriggers();
+        Permanent hero = findPermanent(player1, "Hero");
+        // The opponent casts Shock, so the Hero gets no counter that would let it survive.
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, hero.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Hero");
+        assertThat(findPermanent(player1, "Astrologian's Planisphere").getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("When job select creates two Hero tokens, the Equipment is attached to only one of them")
+    void doubledHeroOnlyOneEquipped() {
+        harness.addToBattlefield(player1, new DoublingSeason());
+        harness.castFromHand(player1, new AstrologiansPlanisphere(), "{1}{U}");
+        resolveAllTriggers();
+
+        List<Permanent> heroes = findPermanents(player1, "Hero");
+        Permanent planisphere = findPermanent(player1, "Astrologian's Planisphere");
+        assertThat(heroes).hasSize(2);
+        assertThat(heroes).filteredOn(hero -> hero.getId().equals(planisphere.getAttachedTo())).hasSize(1);
+        assertThat(heroes)
+                .filteredOn(hero -> gqs.effectiveCreatureSubtypes(gd, hero).contains(CardSubtype.WIZARD))
+                .hasSize(1);
     }
 
     private Permanent addPlanisphereReady(Player player) {
