@@ -1,8 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.c.Clone;
-import com.github.laxika.magicalvibes.cards.m.Murder;
+import com.github.laxika.magicalvibes.cards.f.FountainOfRenewal;
+import com.github.laxika.magicalvibes.cards.g.GoblinInstigator;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,8 +21,11 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbnormalEndurance.class, GreenwoodSentinel.class, Murder.class, Clone.class})
+@CardUsed({AbnormalEndurance.class, GreenwoodSentinel.class, Murder.class, Clone.class, ActOfTreason.class,
+        GoblinInstigator.class, FountainOfRenewal.class, GrafRats.class, MidnightScavengers.class,
+        ChitteringHost.class})
 class AbnormalEnduranceTest extends BaseCardTest {
 
     private void castOn(Permanent target) {
@@ -177,6 +185,100 @@ class AbnormalEnduranceTest extends BaseCardTest {
         assertThat(returned.getOriginalCard().getId()).isEqualTo(cloneCard.getId());
         assertThat(returned.isTapped()).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).noneMatch(c -> c.getId().equals(cloneCard.getId()));
+    }
+
+    @Test
+    @DisplayName("A stolen creature's death trigger is its controller's, but the creature returns to its owner")
+    void stolenCreatureReturnsToItsOwner() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GreenwoodSentinel());
+        Card creatureCard = creature.getCard();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, creature.getId());
+        harness.assertOnBattlefield(player1, "Greenwood Sentinel");
+
+        castOn(creature);
+        murder(player1, creature);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getControllerId()).isEqualTo(player1.getId()));
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Greenwood Sentinel");
+        Permanent returned = findPermanent(player2, "Greenwood Sentinel");
+        assertThat(returned.getCard().getId()).isEqualTo(creatureCard.getId());
+        assertThat(returned.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature token that dies does not return")
+    void tokenDoesNotReturn() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(player1, new GoblinInstigator(), "{1}{R}");
+        resolveAllTriggers();
+        Permanent token = findPermanent(player1, "Goblin");
+
+        castOn(token);
+        murder(player2, token);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Goblin");
+        harness.assertNotInGraveyard(player1, "Goblin");
+    }
+
+    @Test
+    @DisplayName("A creature killed in response does not return")
+    void creatureKilledInResponseDoesNotReturn() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new AbnormalEndurance(), new Murder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castInstant(player1, 0, creature.getId());
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Greenwood Sentinel");
+        harness.assertInGraveyard(player1, "Greenwood Sentinel");
+        harness.assertInGraveyard(player1, "Abnormal Endurance");
+    }
+
+    @Test
+    @DisplayName("Cannot target a noncreature permanent")
+    void cannotTargetNoncreature() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new FountainOfRenewal());
+
+        assertThatThrownBy(() -> castOn(artifact)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("When a melded creature dies, both cards that represented it return tapped")
+    void meldedCreatureReturnsBothCards() {
+        harness.addToBattlefield(player1, new GrafRats());
+        harness.addToBattlefield(player1, new MidnightScavengers());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggers();
+        Permanent host = findPermanent(player1, "Chittering Host");
+
+        castOn(host);
+        murder(player2, host);
+        harness.passBothPriorities(); // resolve the granted death trigger
+
+        assertThat(findPermanents(player1, "Graf Rats")).singleElement().matches(Permanent::isTapped);
+        assertThat(findPermanents(player1, "Midnight Scavengers")).singleElement().matches(Permanent::isTapped);
+        harness.assertNotInGraveyard(player1, "Graf Rats");
+        harness.assertNotInGraveyard(player1, "Midnight Scavengers");
     }
 
     @Test
