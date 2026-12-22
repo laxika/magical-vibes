@@ -15344,3 +15344,32 @@ already records how many counters were really put in that step.
 
 The failing test is AvenMimeomancerTest, "When an opponent's Vorinclex reduces the new feather counter to zero, an older
 feather counter doesn't let the effect apply again". It was not run locally.
+
+---
+
+## 565. Looking at a face-down creature that is a copy shows the copied creature's card instead of the physical card
+
+**Found:** 2026-12-23, card review of ONS 8 (Aven Soulgazer).
+
+Aven Soulgazer (ONS 8) says "Look at target face-down creature." Looking at a card follows the rules for revealing it,
+except that only the specified player is shown the card (CR 701.20e), and revealing means showing that card (CR
+701.20a). The player should therefore see the physical card under the face-down permanent. When Clone enters as a copy
+of Ascending Aven and Backslide turns it face down, the card that is looked at is Clone. The copy effect only changes
+the permanent's copiable values (CR 707.2), and it doesn't change what is printed on the card.
+
+LookAtFaceDownCreatureEffectHandler.resolve calls CardRevealService.lookAtFaceDownPermanent, which reveals
+permanent.getCard(). For a copy, PermanentCopierService.applyCloneCopy has replaced that card with a newly created Card
+holding the copied name, text and printing, and TurnFaceDownEffectHandler.turnFaceDown leaves it in place for an
+ordinary copy. The private REVEAL_PERMANENT message therefore shows Ascending Aven. The physical Clone card is kept in
+Permanent.getOriginalCard(). Every card using LookAtFaceDownCreatureEffect is affected, including Smoke Teller, Spy
+Network and Revealing Wind.
+
+The likely fix is to reveal permanent.getOriginalCard() in lookAtFaceDownPermanent.
+PrivateInformationProjectionFactory.findCard must change with it, because on the battlefield it compares only the id of
+Permanent.getCard() and throws an IllegalStateException when the card isn't found. It should also match the original
+card's id and return the original card. RevealTargetFaceDownPermanentAndMayTurnFaceUpEffectHandler already reveals
+getOriginalCard(), so its reveal of a face-down copy depends on the same lookup and should be checked together with this
+fix.
+
+The failing test is AvenSoulgazerTest, "Looking at a face-down Clone shows the Clone card, not the creature it copied".
+It has not been run.
