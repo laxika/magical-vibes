@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CoffinPurge;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GnollHunter;
 import com.github.laxika.magicalvibes.cards.e.ErrantEphemeron;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlaundoTheSeer.class, GrizzlyBears.class, GnollHunter.class, ErrantEphemeron.class, Island.class})
+@CardUsed({AlaundoTheSeer.class, GrizzlyBears.class, GnollHunter.class, ErrantEphemeron.class, Island.class,
+        PullFromEternity.class, CoffinPurge.class})
 class AlaundoTheSeerTest extends BaseCardTest {
 
     @Test
@@ -253,6 +257,65 @@ class AlaundoTheSeerTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gqs.hasKeyword(gd, cast, Keyword.HASTE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The exiled card can't be cast if it left exile before the casting ability resolved")
+    void castingAbilityDoesNothingAfterTheCardLeavesExile() {
+        GnollHunter exiled = exiledCardWithCastingAbilityOnStack();
+        harness.setHand(player1, List.of(new PullFromEternity()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, exiled.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(exiled);
+
+        resolveCastingAbilityAcceptingAnyOffer();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(exiled);
+        harness.assertNotOnBattlefield(player1, "Gnoll Hunter");
+    }
+
+    @Test
+    @DisplayName("The casting ability can't cast the card after it left exile and was exiled again")
+    void castingAbilityDoesNotFollowTheCardIntoANewExileStay() {
+        GnollHunter exiled = exiledCardWithCastingAbilityOnStack();
+        harness.setHand(player1, List.of(new PullFromEternity(), new CoffinPurge()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, exiled.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(exiled);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castInstant(player1, 0, exiled.getId());
+        harness.passBothPriorities();
+        assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
+        assertThat(gd.stack).hasSize(1);
+
+        resolveCastingAbilityAcceptingAnyOffer();
+
+        assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
+        harness.assertNotOnBattlefield(player1, "Gnoll Hunter");
+    }
+
+    private GnollHunter exiledCardWithCastingAbilityOnStack() {
+        Permanent alaundo = alaundo();
+        GnollHunter exiled = new GnollHunter();
+        harness.setHand(player1, List.of(exiled));
+        harness.setLibrary(player1, List.of(new GnollHunter(), new GnollHunter()));
+        activateAndChoose(alaundo);
+        gd.setExiledCardCounters(exiled.getId(), CounterType.TIME, 1);
+        harness.performUntapStep(player1);
+        activateAndChoose(alaundo);
+        assertThat(gd.stack).hasSize(1);
+        return exiled;
+    }
+
+    private void resolveCastingAbilityAcceptingAnyOffer() {
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.passBothPriorities();
+            if (gd.interaction.isAwaitingInput()) {
+                harness.handleMayAbilityChosen(player1, true);
+            }
+        });
     }
 
     private Permanent alaundo() {
