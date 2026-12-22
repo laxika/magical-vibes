@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BubblingMuck;
 import com.github.laxika.magicalvibes.cards.h.HulkingOgre;
+import com.github.laxika.magicalvibes.cards.m.Metalworker;
+import com.github.laxika.magicalvibes.cards.r.Rescue;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -9,9 +12,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AetherSting.class, HulkingOgre.class, BubblingMuck.class})
+@CardUsed({AetherSting.class, HulkingOgre.class, BubblingMuck.class, Metalworker.class, Rescue.class})
 class AetherStingTest extends BaseCardTest {
 
     @Test
@@ -113,6 +118,40 @@ class AetherStingTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Hulking Ogre");
         harness.assertLife(player1, casterLifeBefore - 1);
+    }
+
+    @Test
+    @DisplayName("Triggers for an opponent's artifact creature spell")
+    void opponentArtifactCreatureSpellDealsDamage() {
+        setUpOpponentTurn();
+        int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.castFromHand(player2, new Metalworker(), "{3}");
+
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, opponentLifeBefore - 1);
+    }
+
+    @Test
+    @DisplayName("Still deals damage if Aether Sting leaves the battlefield before its ability resolves")
+    void dealsDamageAfterLeavingBattlefield() {
+        setUpOpponentTurn();
+        int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
+        harness.castFromHand(player2, new HulkingOgre(), "{2}{R}");
+
+        harness.setHand(player1, List.of(new Rescue()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Aether Sting"));
+
+        harness.assertInHand(player1, "Aether Sting");
+        harness.assertLife(player2, opponentLifeBefore);
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, opponentLifeBefore - 1);
     }
 
     private void setUpOpponentTurn() {
