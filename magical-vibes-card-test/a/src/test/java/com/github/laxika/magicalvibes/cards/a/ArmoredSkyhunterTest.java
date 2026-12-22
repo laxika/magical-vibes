@@ -4,7 +4,11 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SlipperyBogle;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
+import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -19,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmoredSkyhunter.class, GrizzlyBears.class, HolyStrength.class, LeoninScimitar.class, Shock.class})
+@CardUsed({ArmoredSkyhunter.class, GrizzlyBears.class, HolyStrength.class, LeoninScimitar.class, Shock.class,
+        SlipperyBogle.class, SwordsToPlowshares.class, WildGrowth.class})
 class ArmoredSkyhunterTest extends BaseCardTest {
 
     @Test
@@ -224,6 +229,65 @@ class ArmoredSkyhunterTest extends BaseCardTest {
         assertThat(deck.subList(1, 7)).containsExactlyInAnyOrderElementsOf(topSix);
         harness.assertNotOnBattlefield(player1, "Leonin Scimitar");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({ArmoredSkyhunter.class, HolyStrength.class, SlipperyBogle.class})
+    @DisplayName("The Aura doesn't target, so it can enter attached to an opponent's creature with hexproof")
+    void auraCanEnchantOpponentsHexproofCreature() {
+        addCreatureReady(player1, new ArmoredSkyhunter());
+        Permanent hexproofCreature = addCreatureReady(player2, new SlipperyBogle());
+        Card aura = new HolyStrength();
+        harness.setLibrary(player1, List.of(aura));
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        harness.handlePermanentChosen(player1, hexproofCreature.getId());
+
+        assertThat(findPermanent(player1, "Holy Strength").getAttachedTo())
+                .isEqualTo(hexproofCreature.getId());
+    }
+
+    @Test
+    @CardUsed({ArmoredSkyhunter.class, LeoninScimitar.class, WildGrowth.class})
+    @DisplayName("An Aura that can't legally be attached to anything can't be chosen")
+    void auraWithNothingToEnchantCannotBeChosen() {
+        addCreatureReady(player1, new ArmoredSkyhunter());
+        Card landAura = new WildGrowth();
+        Card equipment = new LeoninScimitar();
+        harness.setLibrary(player1, List.of(landAura, equipment));
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validCardIds()).containsExactly(equipment.getId());
+    }
+
+    @Test
+    @CardUsed({ArmoredSkyhunter.class, LeoninScimitar.class, Shock.class, SwordsToPlowshares.class})
+    @DisplayName("With no creature left to equip, the Equipment enters unattached and no attach choice is offered (CR 608.2d)")
+    void noAttachChoiceWithoutACreature() {
+        Permanent skyhunter = addCreatureReady(player1, new ArmoredSkyhunter());
+        Card equipment = new LeoninScimitar();
+        Card remainder = new Shock();
+        harness.setLibrary(player1, List.of(equipment, remainder));
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+
+        declareAttackers(player1, List.of(0));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, skyhunter.getId());
+        harness.assertNotOnBattlefield(player1, "Armored Skyhunter");
+
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
+
+        assertThat(findPermanent(player1, "Leonin Scimitar").getAttachedTo()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainder);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
