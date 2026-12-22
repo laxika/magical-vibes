@@ -1,14 +1,21 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BriselaVoiceOfNightmares;
+import com.github.laxika.magicalvibes.cards.b.BrunaTheFadingLight;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GiselaTheBrokenBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.r.RubblebackRhino;
+import com.github.laxika.magicalvibes.cards.s.SlipOutTheBack;
 import com.github.laxika.magicalvibes.cards.u.UltimatePrice;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +29,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AngelOfSerenity.class, GrizzlyBears.class, HillGiant.class, Mountain.class, Unsummon.class,
-        ArmoryGuard.class, RubblebackRhino.class, UltimatePrice.class, Humble.class})
+        ArmoryGuard.class, RubblebackRhino.class, UltimatePrice.class, Humble.class,
+        AwakenerDruid.class, Forest.class, GroundSeal.class, SlipOutTheBack.class, GiselaTheBrokenBlade.class,
+        BrunaTheFadingLight.class, BriselaVoiceOfNightmares.class})
 class AngelOfSerenityTest extends BaseCardTest {
 
     private AngelOfSerenity castAngel() {
@@ -103,6 +112,7 @@ class AngelOfSerenityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards stay exiled when the Angel lost its abilities before leaving the battlefield")
     void losingAbilitiesBeforeLeavingKeepsLinkedCardsExiled() {
         UUID bearsId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getCard().getId();
         castAngel();
@@ -227,5 +237,155 @@ class AngelOfSerenityTest extends BaseCardTest {
 
         harness.assertNotInGraveyard(player2, "Rubbleback Rhino");
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(rhino);
+    }
+
+    @Test
+    @DisplayName("Leaves trigger goes on the stack and returns nothing when the Angel leaves before its enters ability resolves")
+    void leavesTriggerIsPutOnStackBeforeAnythingIsExiled() {
+        ArmoryGuard guard = new ArmoryGuard();
+        harness.addToBattlefield(player2, guard);
+        castAngel();
+        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+
+        bounceAngel();
+
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Armory Guard");
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Targets are exiled indefinitely when the Angel leaves before its enters ability resolves")
+    void targetsStayExiledWhenAngelLeavesFirst() {
+        ArmoryGuard guard = new ArmoryGuard();
+        harness.addToBattlefield(player2, guard);
+        castAngel();
+        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+
+        bounceAngel();
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Angel of Serenity");
+        harness.assertNotOnBattlefield(player2, "Armory Guard");
+        harness.assertNotInHand(player2, "Armory Guard");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(guard);
+    }
+
+    @Test
+    @DisplayName("A Forest animated by Awakener Druid is exiled together with the Druid")
+    void creatureAnimatedByAnotherTargetIsExiledToo() {
+        Forest forest = new Forest();
+        UUID forestPermanentId = harness.addToBattlefieldAndReturn(player1, forest).getId();
+        AwakenerDruid druid = new AwakenerDruid();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(druid));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castCreature(player1, 0, 0, forestPermanentId);
+        resolveAllTriggers();
+
+        castAngel();
+        harness.handleMultipleCardsChosen(player1, List.of(druid.getId(), forest.getId()));
+        resolveExileTrigger();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(druid, forest);
+        harness.assertNotOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("A graveyard target isn't exiled once cards in graveyards can't be targeted, while a creature target still is")
+    void untargetableGraveyardCardIsNotExiled() {
+        ArmoryGuard guard = new ArmoryGuard();
+        HillGiant giant = new HillGiant();
+        harness.addToBattlefield(player2, guard);
+        harness.setGraveyard(player2, List.of(giant));
+        castAngel();
+        harness.handleMultipleCardsChosen(player1, List.of(guard.getId(), giant.getId()));
+
+        harness.addToBattlefield(player2, new GroundSeal());
+        resolveExileTrigger();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(guard).doesNotContain(giant);
+        harness.assertInGraveyard(player2, "Hill Giant");
+    }
+
+    @Test
+    @DisplayName("Both cards of an exiled melded creature return to hand when the Angel leaves")
+    void bothCardsOfMeldedCreatureReturn() {
+        harness.addToBattlefield(player1, new GiselaTheBrokenBlade());
+        harness.addToBattlefield(player1, new BrunaTheFadingLight());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+        Permanent brisela = findPermanent(player1, "Brisela, Voice of Nightmares");
+
+        castAngel();
+        harness.handleMultipleCardsChosen(player1, List.of(brisela.getCard().getId()));
+        resolveExileTrigger();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
+
+        bounceAngel();
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Gisela, the Broken Blade");
+        harness.assertInHand(player1, "Bruna, the Fading Light");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cards exiled while the Angel is phased out return to hand when it later leaves the battlefield")
+    void cardsExiledWhileAngelIsPhasedOutReturnLater() {
+        ArmoryGuard guard = new ArmoryGuard();
+        harness.addToBattlefield(player2, guard);
+        castAngel();
+        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+
+        harness.setHand(player1, List.of(new SlipOutTheBack()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Angel of Serenity"));
+        harness.assertNotOnBattlefield(player1, "Angel of Serenity");
+        resolveExileTrigger();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(guard);
+
+        harness.forceStep(TurnStep.CLEANUP);
+        harness.passUntil(player2, TurnStep.UPKEEP);
+        harness.forceStep(TurnStep.CLEANUP);
+        harness.passUntil(player1, TurnStep.UPKEEP);
+        harness.assertOnBattlefield(player1, "Angel of Serenity");
+
+        bounceAngel();
+        resolveAllTriggers();
+
+        harness.assertInHand(player2, "Armory Guard");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(guard);
+    }
+
+    @Test
+    @DisplayName("A stolen creature's card returns to its owner's hand, not its former controller's")
+    void stolenCreatureReturnsToOwnersHand() {
+        ArmoryGuard guard = new ArmoryGuard();
+        Permanent stolen = harness.addToBattlefieldAndReturn(player1, guard);
+        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        castAngel();
+        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+        resolveExileTrigger();
+
+        bounceAngel();
+        resolveAllTriggers();
+
+        harness.assertInHand(player2, "Armory Guard");
+        harness.assertNotInHand(player1, "Armory Guard");
+    }
+
+    private void bounceAngel() {
+        UUID angelPermanentId = harness.getPermanentId(player1, "Angel of Serenity");
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, angelPermanentId);
     }
 }
