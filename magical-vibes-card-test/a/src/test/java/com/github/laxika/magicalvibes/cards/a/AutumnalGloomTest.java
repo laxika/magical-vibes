@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AutumnalGloomTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Activated ability mills one card")
     void activatedAbilityMillsOneCard() {
         harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
         Card milledCard = new DevilthornFox();
@@ -38,6 +40,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforms at its controller's end step with delirium")
     void transformsAtEndStepWithDelirium() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot(), new MagnifyingGlass()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
@@ -49,6 +52,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger at the end step without delirium")
     void doesNotTransformAtEndStepWithoutDelirium() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
@@ -60,6 +64,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mill ability can be activated repeatedly without tapping and mills only its controller")
     void canMillRepeatedlyWithoutTapping() {
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
         Card first = new DevilthornFox();
@@ -80,6 +85,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Milling with an empty library does not lose the game")
     void millingEmptyLibraryDoesNotLoseTheGame() {
         harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
         harness.setLibrary(player1, List.of());
@@ -93,6 +99,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not transform if delirium is lost before the trigger resolves")
     void deliriumIsCheckedAgainWhenTriggerResolves() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot(), new MagnifyingGlass()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
@@ -107,6 +114,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gaining delirium after the end step begins does not trigger the transformation")
     void gainingDeliriumAfterEndStepBeginsDoesNotTriggerTransformation() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot()));
         harness.setLibrary(player1, List.of(new MagnifyingGlass()));
@@ -125,6 +133,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger during an opponent's end step")
     void doesNotTransformDuringOpponentsEndStep() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot(), new MagnifyingGlass()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
@@ -138,6 +147,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Card types in an opponent's graveyard do not enable delirium")
     void opponentsGraveyardDoesNotEnableDelirium() {
         harness.setGraveyard(player2, List.of(new DevilthornFox(), new Forest(), new DualShot(), new MagnifyingGlass()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
@@ -149,6 +159,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Four cards with only three card types do not enable delirium")
     void fourCardsWithOnlyThreeTypesDoNotEnableDelirium() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new DevilthornFox(), new Forest(), new DualShot()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
@@ -160,6 +171,46 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The back face of a double-faced card in the graveyard does not count for delirium")
+    void backFaceTypesInGraveyardDoNotEnableDelirium() {
+        harness.setGraveyard(player1, List.of(new AutumnalGloom(), new Forest(), new DualShot()));
+        Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
+
+        advanceToEndStep();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gloom.isTransformed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Still transforms if the card types change in response but there are still four")
+    void transformsWhenTypesChangeButCountStaysAtFour() {
+        harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot(), new MagnifyingGlass()));
+        Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
+
+        advanceToEndStep();
+        assertThat(gd.stack).hasSize(1);
+        harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot(), new AutumnalGloom()));
+        harness.passBothPriorities();
+
+        assertThat(gloom.isTransformed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Ancient of the Equinox does not have the mill ability")
+    void transformedFaceHasNoMillAbility() {
+        transformGloom();
+        Card topCard = new DevilthornFox();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
+    }
+
+    @Test
+    @DisplayName("Ancient of the Equinox can't be targeted by an opponent's spell")
     void transformedFaceCannotBeTargetedByOpponent() {
         Permanent ancient = transformGloom();
         harness.setHand(player2, List.of(new DualShot()));
@@ -173,6 +224,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ancient of the Equinox can be targeted by its controller's spell")
     void transformedFaceCanBeTargetedByController() {
         Permanent ancient = transformGloom();
         harness.setHand(player1, List.of(new DualShot()));
@@ -185,6 +237,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ancient of the Equinox tramples over a blocker")
     void transformedFaceDealsExcessCombatDamageToDefendingPlayer() {
         Permanent ancient = transformGloom();
         ancient.setSummoningSick(false);
@@ -202,6 +255,7 @@ class AutumnalGloomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ancient of the Equinox does not transform back at the next end step")
     void transformedFaceDoesNotTransformBackAtNextEndStep() {
         Permanent ancient = transformGloom();
         harness.setHand(player1, List.of());
@@ -219,6 +273,7 @@ class AutumnalGloomTest extends BaseCardTest {
 
     @Test
     @CardUsed({StrionicResonator.class})
+    @DisplayName("A copy of the end step trigger does not transform Ancient of the Equinox back")
     void copiedEndStepTriggerDoesNotTransformAncientBack() {
         harness.setGraveyard(player1, List.of(new DevilthornFox(), new Forest(), new DualShot(), new MagnifyingGlass()));
         Permanent gloom = harness.addToBattlefieldAndReturn(player1, new AutumnalGloom());
