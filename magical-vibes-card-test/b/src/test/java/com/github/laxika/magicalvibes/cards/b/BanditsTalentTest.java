@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BanditsTalent.class, Forest.class, GrizzlyBears.class, ContagionClasp.class})
 class BanditsTalentTest extends BaseCardTest {
@@ -86,6 +87,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 1, an opponent with an empty hand loses no life on their upkeep")
     void levelOneDoesNotPunishSmallOpponentHand() {
         harness.addToBattlefield(player1, new BanditsTalent());
         harness.setHand(player2, List.of());
@@ -98,6 +100,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 2, an opponent with two cards in hand loses no life on their upkeep")
     void levelTwoDoesNotPunishOpponentWithTwoCards() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
         levelUp(talent, 0, 0);
@@ -111,6 +114,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The level 2 ability does nothing if the opponent has two cards in hand as it resolves")
     void upkeepRechecksOpponentHandOnResolution() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
         levelUp(talent, 0, 0);
@@ -140,6 +144,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent whose only card is a land discards it")
     void opponentWithOnlyOneLandDiscardsIt() {
         harness.setHand(player1, List.of(new BanditsTalent()));
         harness.setHand(player2, List.of(new Forest()));
@@ -153,6 +158,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent with an empty hand is asked nothing when it enters")
     void emptyOpponentHandDoesNotRequireDiscardChoice() {
         harness.setHand(player1, List.of(new BanditsTalent()));
         harness.setHand(player2, List.of());
@@ -163,6 +169,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 2, its controller draws no additional card")
     void levelTwoDoesNotDrawAdditionalCard() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
         levelUp(talent, 0, 0);
@@ -172,6 +179,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 3, draws one additional card for an opponent with an empty hand")
     void levelThreeDrawsAdditionalCardForEmptyOpponentHand() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
         levelUp(talent, 0, 0);
@@ -182,6 +190,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 3, draws no additional card for an opponent with two cards in hand")
     void levelThreeDoesNotDrawAdditionalCardForTwoCardOpponentHand() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
         levelUp(talent, 0, 0);
@@ -192,6 +201,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Class level isn't a counter, so the Class can't be chosen for proliferate")
     void classLevelDoesNotMakeTalentEligibleForProliferate() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
         levelUp(talent, 0, 0);
@@ -204,6 +214,7 @@ class BanditsTalentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 2, nothing triggers in its controller's draw step")
     void levelTwoHasNoDrawStepTrigger() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
         levelUp(talent, 0, 0);
@@ -211,6 +222,58 @@ class BanditsTalentTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @DisplayName("The level 3 ability triggers in the draw step, after the normal draw, not in the upkeep")
+    void levelThreeTriggersInDrawStep() {
+        Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
+        levelUp(talent, 0, 0);
+        levelUp(talent, 1, 3);
+        beginDrawWithOpponentHand(List.of());
+
+        // Only the turn-based draw has happened; the additional draw is still on the stack.
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).hasSize(1);
+
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("At level 3, the level 2 ability still makes an opponent lose 2 life")
+    void levelThreeKeepsLevelTwoAbility() {
+        Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
+        levelUp(talent, 0, 0);
+        levelUp(talent, 1, 3);
+        harness.setHand(player2, List.of());
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        advanceToUpkeep(player2);
+        resolveAllTriggers();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @DisplayName("The level 3 ability can't be activated at level 1, nor the level 2 ability at level 2")
+    void levelsMustBeGainedInOrder() {
+        Permanent talent = harness.addToBattlefieldAndReturn(player1, new BanditsTalent());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        levelUp(talent, 0, 0);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
     private void drawWithOpponentHand(List<Card> opponentHand) {
         beginDrawWithOpponentHand(opponentHand);
         resolveAllTriggers();
