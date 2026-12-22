@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.FaramirStewardOfGondor;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArchivistOfGondorTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Your commander dealing combat damage to a player makes you the monarch if there is no monarch")
     void commanderCombatDamageMakesItsControllerTheMonarchWhenThereIsNoMonarch() {
         Card commanderCard = new FaramirStewardOfGondor();
         gd.makeCommander(player1.getId(), commanderCard);
@@ -28,6 +32,27 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Your commander's combat damage still makes you the monarch if Archivist dies in the same damage step")
+    void archivistDyingInTheSameCombatDamageStepStillTriggers() {
+        Card commanderCard = new FaramirStewardOfGondor();
+        gd.makeCommander(player1.getId(), commanderCard);
+        Permanent archivist = addCreatureReady(player1, new ArchivistOfGondor());
+        archivist.setMarkedDamage(1);
+        addCreatureReady(player1, commanderCard);
+        addCreatureReady(player2, new ArchivistOfGondor());
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
+        harness.assertInGraveyard(player1, "Archivist of Gondor");
+        assertThat(gd.monarchPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("A creature that isn't a commander doesn't make you the monarch")
     void noncommanderCombatDamageDoesNotMakeItsControllerTheMonarch() {
         addCreatureReady(player1, new ArchivistOfGondor());
         addCreatureReady(player1, new ArchivistOfGondor());
@@ -39,6 +64,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The monarch draws from both Archivist and the inherent monarch ability")
     void monarchDrawsFromBothArchivistAndTheInherentMonarchAbility() {
         harness.addToBattlefield(player1, new ArchivistOfGondor());
         harness.setLibrary(player2, List.of(new ArchivistOfGondor(), new ArchivistOfGondor()));
@@ -51,6 +77,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No one draws at the end step of a player who isn't the monarch")
     void doesNotDrawAtANonmonarchEndStep() {
         harness.addToBattlefield(player1, new ArchivistOfGondor());
         harness.setLibrary(player2, List.of(new ArchivistOfGondor()));
@@ -64,6 +91,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's commander under your control doesn't make you the monarch")
     void opponentsCommanderControlledByYouDoesNotMakeYouMonarch() {
         Card commanderCard = new FaramirStewardOfGondor();
         gd.makeCommander(player2.getId(), commanderCard);
@@ -77,6 +105,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Your commander under an opponent's control dealing combat damage to you makes you the monarch")
     void yourCommanderControlledByAnOpponentStillMakesYouMonarch() {
         Card commanderCard = new FaramirStewardOfGondor();
         gd.makeCommander(player1.getId(), commanderCard);
@@ -92,6 +121,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Your commander's combat damage doesn't trigger Archivist while there is a monarch")
     void commanderDamageDoesNotTriggerArchivistWhenAMonarchAlreadyExists() {
         Card commanderCard = new FaramirStewardOfGondor();
         gd.makeCommander(player1.getId(), commanderCard);
@@ -111,6 +141,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No one draws at the end step while there is no monarch")
     void noMonarchMeansNoEndStepDraw() {
         harness.addToBattlefield(player1, new ArchivistOfGondor());
         harness.setLibrary(player2, List.of(new ArchivistOfGondor()));
@@ -123,6 +154,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The commander trigger does nothing if a player became the monarch before it resolves")
     void becomingMonarchBeforeCommanderTriggerResolvesPreventsTakingTheCrown() {
         Card commanderCard = new FaramirStewardOfGondor();
         gd.makeCommander(player1.getId(), commanderCard);
@@ -142,6 +174,7 @@ class ArchivistOfGondorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player who was the monarch as the end step began draws even if the monarch changes")
     void endStepDrawStillGoesToThePlayerWhoWasMonarchWhenItTriggered() {
         harness.addToBattlefield(player1, new ArchivistOfGondor());
         harness.setLibrary(player2, List.of(new ArchivistOfGondor(), new ArchivistOfGondor()));
