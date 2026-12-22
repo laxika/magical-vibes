@@ -7885,3 +7885,29 @@ mills for the full amount and removes only preventable damage. The view should a
 preventable, so that applyAngelOfSufferingReplacement gets the right preventableDamage: its log, its prevented-damage
 notice and the extra mills of a second Angel for the remaining damage all depend on that number. The failing test is
 AngelOfSufferingTest, "Only the preventable part of simultaneous combat damage is prevented, and all of it mills".
+
+---
+
+## 297. Angel of Salvation's divided prevention still protects a targeted player who has become an illegal target
+
+**Found:** 2026-12-22, card review of FUT 1 (Angel of Salvation).
+
+Angel of Salvation's enters ability prevents the next 5 damage that would be dealt this turn to any number of targets,
+divided as its controller chooses. CR 608.2b says that illegal targets aren't affected by a resolving ability, and the
+card's ruling says that the prevention effects that would have been created for illegal targets aren't created at all.
+If a targeted opponent gains hexproof in response (CR 702.11c), for example with Blossoming Calm, and another target is
+still legal, the ability resolves but that opponent must get no prevention.
+
+The engine gives the opponent the shield anyway. The announced division is recorded with
+StackEntry.announceDamageAssignments, which also fills the entry's target list, and
+TargetLegalityService.isTargetIllegalOnResolution marks the player's position illegal.
+PreventDividedDamageEffectHandler.resolve then ignores that mark: it calls StackEntry.isAssignmentTargetLegal only when
+the effect's etbAssignments flag is false. For a triggered ability it repeats some checks for permanents, but the branch
+for players has no legality check, so addPlayerDamagePreventionShield is always called. The same gap applies to shroud
+and protection on a player.
+
+The likely fix is to drop the etbAssignments exception and skip every target for which isAssignmentTargetLegal returns
+false, as DealDividedDamageEffectHandler.dealToAssignments already does for both spells and triggered abilities.
+
+The failing test is AngelOfSalvationTest, "A targeted opponent who gains hexproof in response gets no prevention while
+the other target still does". It was not run during the review; the defect was confirmed by reading the code.
