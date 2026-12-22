@@ -118,6 +118,43 @@ class AmokTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
     }
 
+    @Test
+    @DisplayName("Ability still puts the counter on its target after Amok leaves the battlefield")
+    void resolvesAfterSourceLeavesBattlefield() {
+        Permanent amok = harness.addToBattlefieldAndReturn(player1, new Amok());
+        Permanent monk = harness.addToBattlefieldAndReturn(player1, new VenerableMonk());
+        harness.setHand(player1, List.of(new VenerableMonk()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, battlefieldIndex(player1, "Amok"), null, monk.getId());
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, amok);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Amok");
+        assertThat(monk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A target that left and returned gets no counter, and the discard stays paid")
+    void returnedCreatureIsNotTheOriginalTarget() {
+        harness.addToBattlefield(player1, new Amok());
+        VenerableMonk monkCard = new VenerableMonk();
+        Permanent original = harness.addToBattlefieldAndReturn(player2, monkCard);
+        harness.setHand(player1, List.of(new VenerableMonk()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, battlefieldIndex(player1, "Amok"), null, original.getId());
+        harness.getPermanentRemovalService().removePermanentToHand(gd, original);
+        harness.setHand(player2, List.of());
+        Permanent returned = harness.addToBattlefieldAndReturn(player2, monkCard);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Venerable Monk");
+    }
+
     private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, String cardName) {
         return gd.playerBattlefields.get(player.getId()).indexOf(findPermanent(player, cardName));
     }
