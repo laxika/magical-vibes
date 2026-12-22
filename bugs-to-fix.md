@@ -9378,3 +9378,33 @@ dethrone loop does.
 
 The failing test is ApprenticeSharpshooterTest, "Printed training and training granted by Warrior's Resolve trigger
 separately". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 351. Applied Geometry's token enters with its six +1/+1 counters instead of entering as a 0/0 and getting them afterwards
+
+**Found:** 2026-12-22, card review of SOS 172 (Applied Geometry).
+
+Applied Geometry (SOS 172) says "Create a token that's a copy of target non-Aura permanent you control, except it's a
+0/0 Fractal creature in addition to its other types. Put six +1/+1 counters on it." These are two instructions followed
+in the order written (CR 608.2c). The token enters as a 0/0, and the counters are put on it while it is already on the
+battlefield. It isn't an "enters with" replacement effect (CR 614.1c). Enters abilities are checked against the
+permanent as it exists immediately after it enters (CR 603.6a, 603.10), so Elemental Bond's "Whenever a creature you
+control with power 3 or greater enters" must not trigger for a token whose copied values give it no other power bonus.
+
+The AppliedGeometry constructor passes the six counters as the initialCounters of
+CreateTokenCopyOfTargetPermanentEffect. TokenCopySupport.putPreparedTokenCopiesOntoBattlefield gives those to
+Permanent.enterWithCounters before it calls putPermanentOntoBattlefield, and BattlefieldPlacementService adds them to
+the counters the permanent enters with. The token is therefore a 6/6 when enters abilities are matched, and Elemental
+Bond triggers. Evolve (CR 702.100a) compares power and toughness at the same moment and is affected in the same way. The
+six counters are also merged with any counters the token enters with from other effects, so a counter replacement such
+as Hardened Scales applies once to the total instead of once to each placement.
+
+The likely fix is in the card class: create the copy without initial counters, then add a second spell effect in the
+same target group's spell, PutCountersEffect on Subjects.createdThisResolution() with six +1/+1 counters, as
+BodyOfResearch does for its Fractal token. TokenCopySupport already records the created tokens on the stack entry, so
+that subject should find them. The initialCounters component itself is correct for cards that really say the token
+enters with counters, such as Littjara Mirrorlake.
+
+The failing test is AppliedGeometryTest, "The token enters as a 0/0 and gets its counters afterwards, so Elemental Bond
+doesn't trigger". It was not run during the review; the defect was confirmed by reading the code.
