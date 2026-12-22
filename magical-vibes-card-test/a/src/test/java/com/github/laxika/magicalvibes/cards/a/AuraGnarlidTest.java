@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PreysVengeance;
 import com.github.laxika.magicalvibes.cards.u.UnholyStrength;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuraGnarlid.class, GrizzlyBears.class, UnholyStrength.class})
+@CardUsed({AuraGnarlid.class, GrizzlyBears.class, PreysVengeance.class, UnholyStrength.class})
 class AuraGnarlidTest extends BaseCardTest {
 
     @Test
@@ -118,6 +120,29 @@ class AuraGnarlidTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
 
         assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Raising the Gnarlid's power after blockers are declared doesn't undo the block")
+    void laterPowerIncreaseDoesNotUndoBlock() {
+        Permanent gnarlid = harness.addToBattlefieldAndReturn(player1, new AuraGnarlid());
+        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new PreysVengeance()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        gnarlid.setAttacking(true);
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        harness.castAndResolveInstant(player1, 0, gnarlid.getId());
+
+        assertThat(gqs.getEffectivePower(gd, gnarlid)).isEqualTo(4);
+        assertThat(blocker.isBlocking()).isTrue();
+
+        resolveCombat();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Aura Gnarlid");
+        harness.assertLife(player2, 20);
     }
 
     private Permanent addAura(com.github.laxika.magicalvibes.model.Player player, Permanent host) {
