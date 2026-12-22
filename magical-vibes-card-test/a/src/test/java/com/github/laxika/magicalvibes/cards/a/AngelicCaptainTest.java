@@ -108,6 +108,21 @@ class AngelicCaptainTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two attacking Captains each count the other but not themselves")
+    void twoCaptainsCountEachOther() {
+        Permanent first = addCreatureReady(player1, new AngelicCaptain());
+        Permanent second = addCreatureReady(player1, new AngelicCaptain());
+
+        declareAttackers(List.of(0, 1));
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, first)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, first)).isEqualTo(1);
+        assertThat(PermanentGrants.powerBoostOf(gd, second)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, second)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Other attacking Allies do not trigger a Captain that stays back")
     void doesNotTriggerUnlessCaptainAttacks() {
         Permanent captain = addCreatureReady(player1, new AngelicCaptain());
