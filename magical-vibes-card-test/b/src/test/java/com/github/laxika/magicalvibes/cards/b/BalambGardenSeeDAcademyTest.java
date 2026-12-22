@@ -1,14 +1,15 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AdventurersInn;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.TestCards;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,10 +17,12 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalambGardenSeeDAcademy.class, BalambGardenAirborne.class, Forest.class, GrizzlyBears.class})
+@CardUsed({BalambGardenSeeDAcademy.class, BalambGardenAirborne.class, AdventurersInn.class, Forest.class,
+        GrizzlyBears.class})
 class BalambGardenSeeDAcademyTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enters tapped and can add blue mana once untapped")
     void entersTappedAndAddsEitherGreenOrBlueMana() {
         harness.setHand(player1, List.of(new BalambGardenSeeDAcademy()));
 
@@ -37,9 +40,10 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("One other Town you control reduces the transform cost by {1}")
     void transformsWithOneOtherTownReducingTheGenericCost() {
         Permanent garden = addReadyGarden();
-        addTown();
+        harness.addToBattlefield(player1, new AdventurersInn());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -52,6 +56,7 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The crewed Vehicle can attack and draws a card when it does")
     void crewingTheBackFaceLetsItAttackAndDraw() {
         Permanent garden = addTransformedGarden();
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -71,6 +76,7 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The mana ability can add green mana")
     void canChooseGreenMana() {
         Permanent garden = addReadyGarden();
 
@@ -83,6 +89,7 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Neither the land itself nor an opponent's Town reduces the transform cost")
     void sourceAndOpposingTownsDoNotReduceTheCost() {
         Permanent garden = addReadyGarden();
         harness.addToBattlefield(player2, new BalambGardenSeeDAcademy());
@@ -107,6 +114,7 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("More than five other Towns still leave {G}{U} to pay")
     void extraTownsCannotReduceTheColoredManaRequirement() {
         Permanent garden = addReadyGarden();
         for (int i = 0; i < 6; i++) {
@@ -128,6 +136,7 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning sick creature can crew the Vehicle")
     void summoningSickCreatureCanCrewTheBackFace() {
         Permanent garden = addTransformedGarden();
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -139,6 +148,43 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
         assertThat(bear.isTapped()).isTrue();
         assertThat(garden.isTapped()).isFalse();
         assertThat(gqs.isCreature(gd, garden)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A second transform activation does nothing once the first one has transformed the land")
+    void secondActivationDoesNotTransformItBack() {
+        Permanent garden = addReadyGarden();
+        addTransformMana(5);
+        harness.activateAbility(player1, 0, 1, null, null);
+        garden.untap();
+        addTransformMana(5);
+        harness.activateAbility(player1, 0, 1, null, null);
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        assertThat(garden.isTransformed()).isTrue();
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(garden.isTransformed()).isTrue();
+        assertThat(garden.getCard()).isInstanceOf(BalambGardenAirborne.class);
+    }
+
+    @Test
+    @DisplayName("Transforming a second Garden applies the legend rule to the two Vehicles")
+    void transformingASecondGardenAppliesTheLegendRule() {
+        Permanent garden = addReadyGarden();
+        Permanent airborne = addTransformedGarden();
+        addTransformMana(5);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.permanentChoiceContext()).isInstanceOf(PermanentChoiceContext.LegendRule.class);
+        harness.handlePermanentChosen(player1, garden.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(garden);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(airborne.getOriginalCard());
     }
 
     private Permanent addReadyGarden() {
@@ -156,8 +202,9 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
         return garden;
     }
 
-    private void addTown() {
-        Permanent town = harness.addToBattlefieldAndReturn(player1, new Forest());
-        TestCards.mutableCard(town).setSubtypes(List.of(CardSubtype.TOWN));
+    private void addTransformMana(int generic) {
+        harness.addMana(player1, ManaColor.COLORLESS, generic);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
     }
 }
