@@ -12084,3 +12084,32 @@ ResolutionCostPaymentService already does for a draw of several cards.
 
 The failing test is ArmorWarsTest, "Chapter I isn't offered when it would draw two cards and its controller can draw
 only one this turn". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 447. Changing the text of an Aura or Equipment that boosts its creature by a count, such as Armored Ascension, doesn't change what it counts
+
+**Found:** 2026-12-22, card review of M10 3 (Armored Ascension).
+
+Armored Ascension (M10 3) says "Enchanted creature gets +1/+1 for each Plains you control and has flying." Mind Bend
+(10E 93) says "Change the text of target permanent by replacing all instances of one color word with another or one
+basic land type with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and
+it changes a land type word used as a land type (CR 612.2). If Plains becomes Forest on Armored Ascension, the enchanted
+creature must get +1/+1 for each Forest the Aura's controller controls.
+
+The engine keeps counting Plains. When GameQueryService assembles a permanent's static bonuses, it passes each static
+effect of the source through TextChangeTransformer.transform with the source's text replacements and any global
+color-word change. The private TextChangeTransformer.apply(CardEffect, Substitution) has no case for
+AttachedBoostEffect, so the effect reaches the default branch and is returned unchanged. AttachedBoostEffectHandler then
+evaluates the original PermanentCount filtered by PermanentHasSubtypePredicate(PLAINS). Other Auras and Equipment that
+pass AttachedBoostEffect a count naming a basic land type, a creature type or a color have the same defect, for example
+Blanchwood Armor.
+
+The likely fix is an AttachedBoostEffect case in TextChangeTransformer.apply that rewrites powerBoost and toughnessBoost
+with the existing apply(DynamicAmount, Substitution), keeps subject and amountsFromAttachedCreature, and returns the
+same instance when nothing changes. The PermanentCount case that Armored Ascension needs already exists there. This is
+related to the entry about An-Havva Constable, but that one concerns SetPowerToughnessToAmountEffect, a different effect
+that the transformer doesn't handle.
+
+The failing test is in ArmoredAscensionTest: "Changing Plains to Forest in its text makes it count Forests instead of
+Plains". It was not run during the review; the defect was confirmed by reading the code.
