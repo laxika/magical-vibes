@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.e.EmberWeaver;
 import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.n.NicolBolasPlaneswalker;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -223,6 +225,44 @@ class ApocalypseHydraTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findHydra(player1).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(11);
+    }
+
+    @Test
+    @CardUsed({NicolBolasPlaneswalker.class})
+    @DisplayName("Ability deals 1 damage to a planeswalker, removing one loyalty counter")
+    void abilityDealsDamageToPlaneswalker() {
+        Permanent hydra = addReadyHydra(player1, 2);
+        Permanent bolas = harness.addToBattlefieldAndReturn(player2, new NicolBolasPlaneswalker());
+        bolas.setCounterCount(CounterType.LOYALTY, 5);
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, null, bolas.getId());
+        harness.passBothPriorities();
+
+        assertThat(bolas.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({Clone.class})
+    @DisplayName("A Clone copying the Hydra has X equal to 0, so it enters without counters and dies")
+    void cloneOfHydraEntersWithoutCounters() {
+        Permanent hydra = addReadyHydra(player2, 10);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, hydra.getId());
+
+        harness.assertNotOnBattlefield(player1, "Apocalypse Hydra");
+        harness.assertInGraveyard(player1, "Clone");
+        assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(10);
     }
 
     private Permanent addReadyHydra(Player player, int counters) {
