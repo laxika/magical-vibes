@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BenalishInfantry;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.n.NaturesResurgence;
+import com.github.laxika.magicalvibes.cards.s.SandbarMerfolk;
+import com.github.laxika.magicalvibes.cards.s.StripedBears;
 import com.github.laxika.magicalvibes.cards.v.Vitalize;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Abeyance.class, BenalishInfantry.class, MindStone.class,
-        NaturesResurgence.class, Vitalize.class})
+        NaturesResurgence.class, SandbarMerfolk.class, StripedBears.class, Vitalize.class})
 class AbeyanceTest extends BaseCardTest {
 
     /** Player1 casts Abeyance at player2 on player1's postcombat main phase. */
@@ -138,6 +140,37 @@ class AbeyanceTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Target player can't activate a cycling ability of a card in hand")
+    void targetCantActivateAbilityFromHand() {
+        castAbeyanceAtPlayer2();
+
+        SandbarMerfolk cyclingCard = new SandbarMerfolk();
+        harness.setHand(player2, List.of(cyclingCard));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player2, 0, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("aren't mana abilities");
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(cyclingCard);
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Target player's triggered abilities still trigger and resolve")
+    void triggeredAbilitiesAreUnaffected() {
+        castAbeyanceAtPlayer2();
+
+        BenalishInfantry drawnCard = new BenalishInfantry();
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(drawnCard));
+        harness.enterBattlefieldAndReturn(player2, new StripedBears());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(drawnCard);
     }
 
     @Test
