@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.t.TransguildCourier;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,8 +15,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuroraEidolon.class, MistralCharger.class, SealOfFire.class, TransguildCourier.class})
+@CardUsed({AuroraEidolon.class, AzoriusChancery.class,MistralCharger.class, SealOfFire.class, TransguildCourier.class})
 class AuroraEidolonTest extends BaseCardTest {
 
     @Test
@@ -62,6 +64,70 @@ class AuroraEidolonTest extends BaseCardTest {
 
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Unused prevention expires at the end of the turn")
+    void unusedPreventionExpiresAtEndOfTurn() {
+        harness.addToBattlefield(player1, new AuroraEidolon());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateAbility(player1, 0, 0, null, player1.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(3);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.passUntil(player2, TurnStep.UPKEEP);
+
+        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player1.getId());
+    }
+
+    @Test
+    @DisplayName("The prevention ability cannot target a land and nothing is sacrificed for the attempt")
+    void preventionAbilityCannotTargetLand() {
+        harness.addToBattlefield(player1, new AuroraEidolon());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new AzoriusChancery());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, land.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Aurora Eidolon");
+    }
+
+    @Test
+    @DisplayName("Aurora Eidolon can target itself, but it is sacrificed as a cost and nothing is shielded")
+    void targetingItselfShieldsNothing() {
+        Permanent eidolon = harness.addToBattlefieldAndReturn(player1, new AuroraEidolon());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, 0, null, eidolon.getId());
+
+        harness.assertNotOnBattlefield(player1, "Aurora Eidolon");
+        harness.assertInGraveyard(player1, "Aurora Eidolon");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.permanentDamagePreventionShield(eidolon.getId())).isZero();
+        assertThat(gd.playerDamagePreventionShields()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each Aurora Eidolon in the graveyard triggers separately for one multicolored spell")
+    void eachGraveyardEidolonHasItsOwnChoice() {
+        AuroraEidolon first = new AuroraEidolon();
+        AuroraEidolon second = new AuroraEidolon();
+        harness.setGraveyard(player1, List.of(first, second));
+
+        harness.castFromHand(player1, new TransguildCourier(), "{4}");
+
+        assertThat(gd.stack).hasSize(3);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.playerHands.get(player1.getId())).filteredOn(AuroraEidolon.class::isInstance).hasSize(1);
+        assertThat(gd.playerGraveyards.get(player1.getId())).filteredOn(AuroraEidolon.class::isInstance).hasSize(1);
     }
 
     @Test
