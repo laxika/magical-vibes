@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.m.MistralCharger;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AquastrandSpider.class, MistralCharger.class, AzoriusSignet.class})
+@CardUsed({AquastrandSpider.class, MistralCharger.class, AzoriusSignet.class, GloriousAnthem.class})
 class AquastrandSpiderTest extends BaseCardTest {
 
     @Test
@@ -213,6 +214,38 @@ class AquastrandSpiderTest extends BaseCardTest {
         assertThat(charger.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertNotOnBattlefield(player1, "Aquastrand Spider");
         harness.assertInGraveyard(player1, "Aquastrand Spider");
+    }
+
+    @Test
+    @DisplayName("Graft does not trigger while the Spider has no +1/+1 counter")
+    void graftDoesNotTriggerWithoutCounter() {
+        harness.addToBattlefield(player1, new GloriousAnthem());
+        Permanent spider = addSpider(player1);
+        spider.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
+        harness.castFromHand(player1, new MistralCharger(), "{1}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Mistral Charger");
+        harness.assertOnBattlefield(player1, "Aquastrand Spider");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Graft does nothing if the Spider loses its last +1/+1 counter before the ability resolves")
+    void graftDoesNothingWhenCounterIsLostBeforeResolution() {
+        harness.addToBattlefield(player1, new GloriousAnthem());
+        Permanent spider = addSpider(player1);
+        harness.castFromHand(player1, new MistralCharger(), "{1}{W}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        spider.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Aquastrand Spider");
+        assertThat(spider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(findPermanent(player1, "Mistral Charger").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private Permanent addSpider(Player player) {
