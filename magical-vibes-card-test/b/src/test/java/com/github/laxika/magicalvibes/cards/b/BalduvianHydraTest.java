@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.z.ZuranSpellcaster;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalduvianHydra.class, BalduvianBears.class, ZuranSpellcaster.class})
+@CardUsed({BalduvianHydra.class, BalduvianBears.class, Incinerate.class, ZuranSpellcaster.class})
 class BalduvianHydraTest extends BaseCardTest {
 
     @Test
@@ -216,6 +217,58 @@ class BalduvianHydraTest extends BaseCardTest {
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("One counter removal doesn't save it from a 3-damage spell")
+    void singleShieldDoesNotStopLargerDamage() {
+        Permanent hydra = addCreatureReady(player1, new BalduvianHydra());
+        hydra.setCounterCount(CounterType.PLUS_ONE_PLUS_ZERO, 3);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Incinerate()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, hydra.getId());
+
+        harness.assertInGraveyard(player1, "Balduvian Hydra");
+    }
+
+    @Test
+    @DisplayName("Damage dealt in response to the prevention ability is not prevented")
+    void damageInResponseIsNotPrevented() {
+        Permanent hydra = addCreatureReady(player1, new BalduvianHydra());
+        hydra.setCounterCount(CounterType.PLUS_ONE_PLUS_ZERO, 3);
+        addCreatureReady(player1, new ZuranSpellcaster());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 1, null, hydra.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Balduvian Hydra");
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("The upkeep ability can be activated repeatedly in one upkeep, even with no counters on it")
+    void upkeepAbilityCanBeActivatedRepeatedly() {
+        Permanent hydra = addCreatureReady(player1, new BalduvianHydra());
+
+        advanceToUpkeep(player1);
+        harness.addMana(player1, ManaColor.RED, 6);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ZERO)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, hydra)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, hydra)).isEqualTo(1);
     }
 
     @Test
