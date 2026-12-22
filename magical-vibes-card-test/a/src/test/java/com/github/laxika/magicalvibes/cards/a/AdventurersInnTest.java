@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AdventurersInnTest extends BaseCardTest {
 
     @Test
+    @DisplayName("You gain 2 life when the land enters")
     void entersAndGainsLife() {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new AdventurersInn()));
@@ -25,6 +27,7 @@ class AdventurersInnTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping the land adds one colorless mana")
     void tapsForColorlessMana() {
         Permanent inn = harness.addToBattlefieldAndReturn(player1, new AdventurersInn());
         inn.setSummoningSick(false);
@@ -36,6 +39,7 @@ class AdventurersInnTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land can be tapped for mana while its life gain trigger is on the stack")
     void canTapImmediatelyWhileLifeGainTriggerIsPending() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
