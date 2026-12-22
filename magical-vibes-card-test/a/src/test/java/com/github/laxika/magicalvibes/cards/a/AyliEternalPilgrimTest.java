@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AyliEternalPilgrimTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Gains life equal to the sacrificed creature's toughness")
     void gainsLifeEqualToSacrificedCreatureToughness() {
         Permanent ayli = addAyliReady(player1);
         addCreatureReady(player1, new GrizzlyBears());
@@ -33,6 +35,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't sacrifice Ayli to its own life gain ability")
     void cannotSacrificeAyliItself() {
         Permanent ayli = addAyliReady(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -42,6 +45,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles target nonland permanent at exactly 10 life above the starting life total")
     void exilesTargetNonlandPermanentAtThirtyLife() {
         Permanent ayli = addAyliReady(player1);
         addCreatureReady(player1, new GrizzlyBears());
@@ -57,6 +61,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't activate the exile ability at 9 life above the starting life total")
     void cannotActivateExileAbilityBelowLifeThreshold() {
         Permanent ayli = addAyliReady(player1);
         Permanent victim = addCreatureReady(player1, new GrizzlyBears());
@@ -72,6 +77,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a land with the exile ability")
     void cannotTargetLandWithExileAbility() {
         Permanent ayli = addAyliReady(player1);
         addCreatureReady(player1, new GrizzlyBears());
@@ -84,6 +90,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't activate the exile ability at 49 life in Commander")
     void cannotActivateExileAbilityBelowCommanderLifeThreshold() {
         gd.format = DeckFormat.COMMANDER;
         Permanent ayli = addAyliReady(player1);
@@ -101,6 +108,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can activate the exile ability at 50 life in Commander")
     void exilesAtCommanderLifeThreshold() {
         gd.format = DeckFormat.COMMANDER;
         Permanent ayli = addAyliReady(player1);
@@ -117,6 +125,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exile ability still resolves if life drops below the threshold after activation")
     void exileStillResolvesAfterLifeDropsBelowThreshold() {
         Permanent ayli = addAyliReady(player1);
         Permanent victim = addCreatureReady(player1, new GrizzlyBears());
@@ -135,6 +144,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Life gained counts the +1/+1 counters the creature had when sacrificed")
     void gainsLifeUsingToughnessWithCountersBeforeSacrifice() {
         Permanent ayli = addAyliReady(player1);
         Permanent victim = addCreatureReady(player1, new GrizzlyBears());
@@ -151,6 +161,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With several other creatures, the chosen one is sacrificed and its toughness is used")
     void choosesAnotherCreatureAndUsesItsModifiedToughness() {
         Permanent ayli = addAyliReady(player1);
         Permanent unchosen = addCreatureReady(player1, new GrizzlyBears());
@@ -169,6 +180,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't sacrifice Ayli or an opponent's creature to the exile ability")
     void cannotSacrificeAyliToExileAbility() {
         Permanent ayli = addAyliReady(player1);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -183,6 +195,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can exile a noncreature artifact you control")
     void exilesNoncreatureArtifactYouControl() {
         Permanent ayli = addAyliReady(player1);
         addCreatureReady(player1, new GrizzlyBears());
@@ -198,6 +211,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can activate the life gain ability while Ayli is tapped and summoning sick")
     void canGainLifeWhileAyliIsTappedAndSummoningSick() {
         Permanent ayli = harness.addToBattlefieldAndReturn(player1, new AyliEternalPilgrim());
         ayli.setSummoningSick(true);
@@ -214,6 +228,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing the exile ability's own target leaves that card in the graveyard")
     void sacrificingTheExileTargetMakesTheAbilityFailToResolve() {
         Permanent ayli = addAyliReady(player1);
         Permanent victim = addCreatureReady(player1, new GrizzlyBears());
@@ -227,6 +242,30 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(victim.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ayli).doesNotContain(victim);
     }
+
+    @Test
+    @DisplayName("The life gained by the first ability can enable the exile ability")
+    void lifeGainedEnablesExileAbility() {
+        Permanent ayli = addAyliReady(player1);
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        harness.setLife(player1, 28);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, indexOf(player1, ayli), 0, null, null);
+        harness.handlePermanentChosen(player1, first.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player1, 30);
+
+        addExileAbilityMana(player1);
+        harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(ayli).doesNotContain(first, second);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
+    }
+
     private Permanent addAyliReady(Player player) {
         return addCreatureReady(player, new AyliEternalPilgrim());
     }
