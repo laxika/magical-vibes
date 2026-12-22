@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BoneOffering;
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.l.LurkingRoper;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltarOfBhaal.class, BoneOffering.class, LurkingRoper.class})
+@CardUsed({AltarOfBhaal.class, BoneOffering.class, Cancel.class, LurkingRoper.class, MarchOfTheMachines.class})
 class AltarOfBhaalTest extends BaseCardTest {
 
     @Test
@@ -86,6 +88,65 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A countered Bone Offering goes to the graveyard and creates no Skeleton")
+    @CardUsed({AltarOfBhaal.class, Cancel.class})
+    void counteredAdventureGoesToGraveyard() {
+        AltarOfBhaal altar = new AltarOfBhaal();
+        harness.setHand(player1, List.of(altar));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castAdventure(player1, 0, List.of());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, gd.stack.getFirst().getTargetableId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Altar of Bhaal");
+        assertThat(gd.findExiledCard(altar.getId())).isNull();
+        assertThat(countPermanents(player1, "Skeleton")).isZero();
+    }
+
+    @Test
+    @DisplayName("Bone Offering can't be cast during its controller's upkeep")
+    void cannotCastAdventureAtInstantSpeed() {
+        AltarOfBhaal altar = new AltarOfBhaal();
+        harness.setHand(player1, List.of(altar));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+
+        assertThatThrownBy(() -> harness.castAdventure(player1, 0, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).contains(altar);
+    }
+
+    @Test
+    @DisplayName("Altar of Bhaal can exile itself for its own cost while it's a creature")
+    @CardUsed({AltarOfBhaal.class, LurkingRoper.class, MarchOfTheMachines.class})
+    void animatedAltarCanExileItself() {
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        Permanent altar = addCreatureReady(player1, new AltarOfBhaal());
+        LurkingRoper target = new LurkingRoper();
+        harness.setGraveyard(player1, List.of(target));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 1, 0, null, target.getId(), Zone.GRAVEYARD);
+        assertThat(gd.findExiledCard(altar.getCard().getId())).isNotNull();
+        harness.assertNotOnBattlefield(player1, "Altar of Bhaal");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Lurking Roper");
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(target);
+    }
+
+    @Test
+    @DisplayName("The artifact can be cast from exile after its Adventure and exile the Skeleton token for its cost")
     void canCastArtifactAfterAdventureAndExileItsTokenToReturnCreature() {
         AltarOfBhaal altar = new AltarOfBhaal();
         LurkingRoper target = new LurkingRoper();
@@ -119,6 +180,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature card in an opponent's graveyard")
     void cannotTargetOpponentsGraveyard() {
         LurkingRoper target = prepareActivation();
         harness.setGraveyard(player1, List.of());
@@ -132,6 +194,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated outside a main phase")
     void cannotActivateOutsideMainPhase() {
         LurkingRoper target = prepareActivation();
         harness.forceStep(TurnStep.UPKEEP);
@@ -142,6 +205,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated during an opponent's main phase")
     void cannotActivateDuringOpponentsMainPhase() {
         LurkingRoper target = prepareActivation();
         harness.forceActivePlayer(player2);
@@ -152,6 +216,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated while a spell is on the stack")
     void cannotActivateWithNonemptyStack() {
         LurkingRoper target = prepareActivation();
         harness.setHand(player1, List.of(new AltarOfBhaal()));
@@ -165,6 +230,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated while tapped")
     void cannotActivateTappedAltar() {
         LurkingRoper target = prepareActivation();
         findPermanent(player1, "Altar of Bhaal").tap();
@@ -177,6 +243,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't exile an opponent's creature to pay the cost")
     void cannotExileOpponentsCreatureToPayCost() {
         LurkingRoper target = prepareActivation();
         gd.playerBattlefields.get(player1.getId()).remove(1);
@@ -189,6 +256,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target that left the graveyard isn't returned and the costs stay paid")
     void removedTargetDoesNotReturnAndCostsRemainPaid() {
         LurkingRoper target = prepareActivation();
         Permanent costCreature = findPermanent(player1, "Lurking Roper");
@@ -204,6 +272,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller chooses which creature to exile when they control several")
     void choosesWhichCreatureToExileWhenSeveralAreAvailable() {
         LurkingRoper target = prepareActivation();
         Permanent unchosen = findPermanent(player1, "Lurking Roper");
@@ -223,6 +292,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still returns the creature after the Altar leaves the battlefield")
     void abilityStillReturnsCreatureAfterAltarLeavesBattlefield() {
         LurkingRoper target = prepareActivation();
         Permanent altar = findPermanent(player1, "Altar of Bhaal");
@@ -239,6 +309,7 @@ class AltarOfBhaalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without enough mana no creature is exiled and the Altar stays untapped")
     void insufficientManaDoesNotExileCreatureOrTapAltar() {
         Permanent altar = harness.addToBattlefieldAndReturn(player1, new AltarOfBhaal());
         Permanent costCreature = harness.addToBattlefieldAndReturn(player1, new LurkingRoper());
