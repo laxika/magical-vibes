@@ -89,6 +89,28 @@ class BarbarianRiftcutterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing if the target land is gone, and the Riftcutter stays sacrificed")
+    void doesNothingWhenTargetLandIsAlreadyDestroyed() {
+        harness.addToBattlefield(player1, new BarbarianRiftcutter());
+        harness.addToBattlefield(player1, new BarbarianRiftcutter());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.addToBattlefield(player2, new VituGhaziTheCityTree());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Forest");
+
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Barbarian Riftcutter");
+        harness.assertInGraveyard(player1, "Barbarian Riftcutter");
+        harness.assertOnBattlefield(player2, "Vitu-Ghazi, the City-Tree");
+    }
+
+    @Test
     @DisplayName("A tapped, summoning-sick Riftcutter can destroy its controller's land")
     void canActivateWhileTappedAndSummoningSickTargetingOwnLand() {
         Permanent riftcutter = harness.addToBattlefieldAndReturn(player1, new BarbarianRiftcutter());
