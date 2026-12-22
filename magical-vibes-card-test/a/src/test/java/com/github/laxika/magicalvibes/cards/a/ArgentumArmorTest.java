@@ -19,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArgentumArmor.class, GlintHawk.class, DarksteelMyr.class})
+@CardUsed({ArgentumArmor.class, Asceticism.class, GlintHawk.class, DarksteelMyr.class})
 class ArgentumArmorTest extends BaseCardTest {
 
     @Test
@@ -309,6 +309,84 @@ class ArgentumArmorTest extends BaseCardTest {
 
         assertThat(armor.getAttachedTo()).isEqualTo(first.getId());
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(8);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Attack trigger must target the controller's own permanent when no other player controls one")
+    void attackTriggerMustTargetOwnPermanent() {
+        Permanent creature = addCreatureReady(player1, new GlintHawk());
+        Permanent armor = addArmorReady(player1);
+        armor.setAttachedTo(creature.getId());
+
+        declareAttackers(player1, List.of(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(creature.getId(), armor.getId());
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(armor);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature.getCard());
+        assertThat(armor.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("Attack trigger can't target an opponent's hexproof creature but can target the enchantment granting hexproof")
+    void attackTriggerRespectsHexproof() {
+        Permanent creature = addCreatureReady(player1, new GlintHawk());
+        Permanent armor = addArmorReady(player1);
+        armor.setAttachedTo(creature.getId());
+        Permanent hexproofCreature = addCreatureReady(player2, new GlintHawk());
+        Permanent asceticism = harness.addToBattlefieldAndReturn(player2, new Asceticism());
+
+        declareAttackers(player1, List.of(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(asceticism.getId())
+                .doesNotContain(hexproofCreature.getId());
+        harness.handlePermanentChosen(player1, asceticism.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .contains(hexproofCreature)
+                .doesNotContain(asceticism);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(asceticism.getCard());
+    }
+
+    @Test
+    @DisplayName("Attack trigger still destroys its target after the equipped creature leaves")
+    void attackTriggerSurvivesAttackerRemoval() {
+        Permanent creature = addCreatureReady(player1, new GlintHawk());
+        Permanent armor = addArmorReady(player1);
+        armor.setAttachedTo(creature.getId());
+        Permanent target = addArmorReady(player2);
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(creature);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(target.getCard());
+    }
+
+    @Test
+    @DisplayName("Attack trigger destroys nothing when its target has left the battlefield")
+    void attackTriggerDoesNothingWhenTargetLeft() {
+        Permanent creature = addCreatureReady(player1, new GlintHawk());
+        Permanent armor = addArmorReady(player1);
+        armor.setAttachedTo(creature.getId());
+        Permanent target = addArmorReady(player2);
+        Permanent other = addArmorReady(player2);
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(other);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature, armor);
         assertThat(gd.stack).isEmpty();
     }
 
