@@ -11114,3 +11114,36 @@ BoostEffectHandler.applyBoost, skipping the grant when no keyword is left.
 
 The failing test is ArchetypeOfImaginationTest, "Flying from an animation that resolved under Archetype does not appear
 after Archetype leaves". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 413. A permanent returned by persist, undying and several other graveyard returns doesn't count as having entered from a graveyard for its own "if it entered from your graveyard" ability
+
+**Found:** 2026-12-22, card review of M21 88 (Archfiend's Vessel).
+
+Archfiend's Vessel (M21 88) says "When this creature enters, if it entered from your graveyard or you cast it from your
+graveyard, exile it. If you do, create a 5/5 black Demon creature token with flying." Undying returns the permanent from
+the graveyard to the battlefield under its owner's control (CR 702.93a), and persist does the same with a -1/-1 counter
+(CR 702.79a). If the Vessel's owner controls it when it returns this way, it entered from their graveyard, so the
+intervening "if" condition is true (CR 603.4) and the ability must trigger.
+
+The engine doesn't trigger it. PersistReturnEffectHandler.resolve, which handles both keywords, creates the permanent
+with new Permanent(card) and calls setEnteredFromGraveyardOwnerId, but never sets enteredFromZone.
+BattlefieldEntryService.putPermanentOntoBattlefield doesn't fill it in either. The EnteredFromZone case of
+ConditionEvaluationService requires getEnteredFromZone() to be the graveyard before it compares the graveyard's owner,
+so the condition is false and the Vessel stays on the battlefield without a Demon.
+
+Other paths set only the owner in the same way: ReturnDyingCreatureToOwnerBattlefieldEffectHandler, the battlefield
+destination in GraveyardChoiceHandlerService, TargetOpponentChoosesCardFromGraveyardEffectHandler,
+PutTargetCreatureCardFromControllerGraveyardUnderTargetPlayerEffectHandler and
+PutRandomCreatureFromRandomGraveyardOntoBattlefieldAndDealManaValueDamageEffectHandler. Phyrexian Dragon Engine uses the
+same condition and is affected too. This differs from entry 137, where GraveyardReturnSupport.stealFromGraveyard sets
+neither field: here the owner is recorded, so PermanentEnteredOrCastFromZonePredicate works and only the EnteredFromZone
+condition fails.
+
+The likely fix is to create these permanents with new Permanent(card, Zone.GRAVEYARD), or to have
+Permanent.setEnteredFromGraveyardOwnerId also set enteredFromZone to the graveyard when the owner isn't null, so that
+the two fields can't disagree.
+
+The failing test is ArchfiendsVesselTest, "Returning it from your graveyard with undying exiles it and creates a Demon".
+It was not run during the review; the defect was confirmed by reading the code.
