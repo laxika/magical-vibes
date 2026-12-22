@@ -13443,3 +13443,34 @@ too late to stop it.
 
 The failing test is AshesOfTheFallenTest, "A face-down Ashes of the Fallen has no abilities, so it gives no creature
 type". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 496. A creature card returned from exile under a non-owner's control stays with its owner after the owner's temporary control effect ends
+
+**Found:** 2026-12-22, card review of THS 188 (Ashiok, Nightmare Weaver).
+
+Ashiok, Nightmare Weaver (THS 188) says "Put a creature card with mana value X exiled with Ashiok onto the battlefield
+under your control." A permanent's controller is, by default, the player under whose control it entered the battlefield
+(CR 110.2). If the creature's owner then gains control of it until end of turn, for example with Act of Treason, that
+effect ends during the cleanup step (CR 514.2) and the creature must go back to Ashiok's controller.
+
+The engine leaves the creature with its owner for good.
+ReturnCardExiledWithSourceToBattlefieldEffectHandler.returnToBattlefield puts the permanent onto the battlefield through
+BattlefieldEntryService.putPermanentOntoBattlefield, but records neither an entry in GameData.stolenCreatures nor a
+lasting control effect. The placement code doesn't do so either. When the temporary effect ends,
+GameData.deriveControllerOf finds no control effect and calls GameData.defaultControllerOf, which returns the owner
+stamped on the card at game setup. CreatureControlService.reconcileControl therefore never moves the creature back. Any
+other control effect on the creature that ends has the same result.
+
+The handler is shared, so other cards that use ReturnCardExiledWithSourceToBattlefieldEffect and can return a card owned
+by another player, such as Sisters of Stone Death, should be checked for the same fault. Sibling handlers such as
+ReturnAllCardsExiledWithSourceEffectHandler already call GraveyardReturnSupport.trackStolenCreature for this case.
+
+The likely fix is to read the card's owner from its exile entry before it is removed from exile and, when the permanent
+enters under another player's control, call GraveyardReturnSupport.trackStolenCreature after placement. It should pass
+the player the permanent actually entered under rather than the ability's controller, so that it doesn't repeat the
+Gather Specimens fault described in entry 491.
+
+The failing test is AshiokNightmareWeaverTest, "A returned creature goes back to Ashiok's controller after its owner's
+Act of Treason ends". It was not run during the review; the defect was confirmed by reading the code.
