@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.e.EpicConfrontation;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WallOfVines;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -166,6 +168,55 @@ class AssaultFormationTest extends BaseCardTest {
 
         assertThat(gqs.isLand(gd, formation)).isTrue();
         assertThat(gqs.getEffectiveCombatDamage(gd, wall)).isZero();
+    }
+
+    @Test
+    @CardUsed({AssaultFormation.class, WallOfVines.class, GrizzlyBears.class, EpicConfrontation.class})
+    @DisplayName("A fighting creature still deals damage equal to its power, not its toughness")
+    void fightUsesPower() {
+        addFormation();
+        Permanent wall = addCreatureReady(player1, new WallOfVines());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new EpicConfrontation()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(wall.getId(), bears.getId()));
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(bears.getMarkedDamage()).isEqualTo(1);
+        assertThat(wall.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Your blocking creature deals combat damage equal to its toughness")
+    void blockerDealsToughnessDamage() {
+        addFormation();
+        Permanent wall = addCreatureReady(player1, new WallOfVines());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, bears)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
+                battlefieldIndex(player1, wall), battlefieldIndex(player2, bears))));
+        resolveCombat(player2);
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Wall of Vines");
+    }
+
+    @Test
+    @DisplayName("The defender permission does not let a summoning-sick creature attack")
+    void permissionDoesNotGrantHaste() {
+        Permanent formation = addFormation();
+        Permanent wall = addCreatureReady(player1, new WallOfVines());
+        wall.setSummoningSick(true);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.activateAbility(player1, battlefieldIndex(player1, formation), 0, null, wall.getId());
+        harness.passBothPriorities();
+
+        assertThat(harness.getAttackLegalityService().canAttack(gd, wall, player1.getId())).isFalse();
+        wall.setSummoningSick(false);
+        assertThat(harness.getAttackLegalityService().canAttack(gd, wall, player1.getId())).isTrue();
     }
 
     private Permanent addFormation() {
