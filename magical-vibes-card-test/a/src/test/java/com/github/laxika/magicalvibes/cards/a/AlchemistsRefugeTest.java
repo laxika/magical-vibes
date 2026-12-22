@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
+import com.github.laxika.magicalvibes.cards.b.BumpInTheNight;
 import com.github.laxika.magicalvibes.cards.f.FavorableWinds;
 import com.github.laxika.magicalvibes.cards.w.WanderingWolf;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlchemistsRefuge.class, WanderingWolf.class, FavorableWinds.class})
+@CardUsed({AlchemistsRefuge.class, WanderingWolf.class, FavorableWinds.class, BumpInTheNight.class})
 class AlchemistsRefugeTest extends BaseCardTest {
 
     private void addRefuge(Player player) {
@@ -193,6 +194,33 @@ class AlchemistsRefugeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard() instanceof FavorableWinds)
                 .hasSize(2);
+    }
+
+    @Test
+    @CardUsed(BumpInTheNight.class)
+    @DisplayName("A sorcery with flashback can be cast from the graveyard on an opponent's turn only after the flash ability resolves")
+    void appliesToSorceryCastWithFlashback() {
+        addRefuge(player1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.setGraveyard(player1, List.of(new BumpInTheNight()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.addMana(player1, ManaColor.RED, 6);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInGraveyard(player1, "Bump in the Night");
+
+        harness.passBothPriorities();
+        harness.castAndResolveFlashback(player1, 0, player2.getId());
+
+        harness.assertLife(player2, 17);
+        harness.assertNotInGraveyard(player1, "Bump in the Night");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card instanceof BumpInTheNight);
     }
 
     @Test
