@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SewerCrocodile;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -18,8 +19,54 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ALittleChat.class, SewerCrocodile.class, BloodbraidElf.class})
+@CardUsed({ALittleChat.class, SewerCrocodile.class, BloodbraidElf.class, Ornithopter.class,
+        AnOfferYouCantRefuse.class})
 class ALittleChatTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Casualty cannot sacrifice a creature with power 0")
+    void cannotSacrificeCreatureWithTooLittlePower() {
+        Permanent ornithopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        Card spell = new ALittleChat();
+        harness.setHand(player1, List.of(spell));
+        addMana();
+
+        assertThatThrownBy(() -> harness.castInstantWithSacrifice(player1, 0, null, ornithopter.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(ornithopter);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Casualty still copies the spell when the original is countered in response to the trigger")
+    void copiesSpellCounteredInResponseToCasualtyTrigger() {
+        Permanent crocodile = harness.addToBattlefieldAndReturn(player1, new SewerCrocodile());
+        Card first = new SewerCrocodile();
+        Card second = new SewerCrocodile();
+        Card untouched = new SewerCrocodile();
+        harness.setLibrary(player1, List.of(first, second, untouched));
+        Card spell = new ALittleChat();
+        harness.setHand(player1, List.of(spell));
+        addMana();
+        harness.setHand(player2, List.of(new AnOfferYouCantRefuse()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstantWithSacrifice(player1, 0, null, crocodile.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, spell.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(spell);
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched, second);
+        assertThat(gd.stack).isEmpty();
+    }
 
     @Test
     @DisplayName("Puts one of the top two cards into hand and the other on the bottom")
