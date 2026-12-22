@@ -16043,3 +16043,58 @@ agent-docs entries for this trigger still say it fires once per damage source an
 
 The failing test is AzorsElocutorsTest, "Two attackers dealing combat damage at the same time remove two counters". It
 was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 589. A creature put onto the battlefield with ninjutsu is still attacking when the planeswalker or battle it would attack has left the battlefield
+
+**Found:** 2026-12-23, card review of MH1 79 (Azra Smokeshaper).
+
+Azra Smokeshaper (MH1 79) has ninjutsu. CR 702.49c says the creature enters attacking the same player, planeswalker or
+battle as the creature that was returned to its owner's hand. CR 508.4a says that if a creature would be put onto the
+battlefield attacking a planeswalker or battle that is no longer on the battlefield, is no longer a planeswalker or
+battle, or is no longer controlled or protected by a defending player, the creature is put onto the battlefield but is
+never considered an attacking creature. So if the attacked planeswalker is destroyed in response to the ninjutsu
+ability, Azra must enter tapped and not attacking.
+
+AbilityActivationPipeline.returnNinjutsuAttacker records the id of what the returned creature was attacking, and that id
+travels on the NinjutsuEffect. NinjutsuEffectHandler.resolve then always calls enterAttacking(true) and setAttackTarget
+with that id, without checking that it still names a legal object to attack. The creature is therefore an attacking
+creature with the id of a missing permanent as its attack target, and anything that counts, targets or affects attacking
+creatures wrongly includes it. LibraryNinjutsuEffectHandler also calls enterAttacking(true) unconditionally and should
+be checked, as should the copy path that starts in CloneService.prepareNinjutsuCloneReplacementEffect.
+
+This is separate from entry 457, where an effect that doesn't say what the creature attacks must fall back to the
+defending player. Ninjutsu specifies what is attacked, so the creature must not attack at all, and the code is in a
+different class.
+
+The likely fix is to check, as the ability resolves, that the recorded id is still a player in the game, a planeswalker
+controlled by a defending player or a battle protected by one, and to mark the creature as attacking only then. It still
+enters tapped in either case.
+
+The failing test is in AzraSmokeshaperTest: "Azra enters tapped but not attacking if the attacked planeswalker left
+before ninjutsu resolved". It has not been run yet.
+
+---
+
+## 590. Ninjutsu still puts its card onto the battlefield after the card left the hand and returned to it before the ability resolved
+
+**Found:** 2026-12-23, card review of MH1 79 (Azra Smokeshaper).
+
+Azra Smokeshaper (MH1 79) has ninjutsu, which puts "this card" onto the battlefield from its owner's hand. An object
+that moves from one zone to another becomes a new object with no relation to its previous existence (CR 400.7), and the
+card's official ruling (2019-06-14) says that if the Ninja leaves the hand before the ability resolves, it won't enter
+the battlefield at all. So if its owner responds with Brainstorm, puts Azra on top of the library and draws it again
+with a second Brainstorm, the ninjutsu ability must do nothing.
+
+The engine puts it onto the battlefield anyway. NinjutsuEffectHandler.resolve only checks that the card can be removed
+from the controller's hand, which succeeds for the redrawn card. GameData.addCardToHand does count every entry into the
+hand in handEntryVersions, but AbilityStackEntryFactory.handEntry returns early for a ninjutsu ability and never records
+that version on the stack entry. It records it only for abilities whose source stays in hand.
+
+The likely fix is to call setSourceHandEntryVersion for ninjutsu entries in AbilityStackEntryFactory.handEntry, and to
+have NinjutsuEffectHandler do nothing when the card's current hand entry version differs from the recorded one. Every
+card with ninjutsu is affected.
+
+The failing test is in AzraSmokeshaperTest: "Ninjutsu doesn't put Azra onto the battlefield if it left the hand and was
+drawn again in response". It has not been run yet.
