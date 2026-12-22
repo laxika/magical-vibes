@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SphereOfTheSuns;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MastersCall;
+import com.github.laxika.magicalvibes.cards.m.MyrSire;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.Card;
@@ -24,7 +26,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BanishmentDecree.class, GrizzlyBears.class, Ornithopter.class, Pacifism.class, Forest.class, SphereOfTheSuns.class})
+@CardUsed({BanishmentDecree.class, GrizzlyBears.class, Ornithopter.class, Pacifism.class, Forest.class, SphereOfTheSuns.class,
+        MastersCall.class, MyrSire.class})
 class BanishmentDecreeTest extends BaseCardTest {
 
     // ===== Casting =====
@@ -53,27 +56,13 @@ class BanishmentDecreeTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a land")
     void cannotTargetLand() {
-        // Player1 has a land on the battlefield (from setup)
-        List<Permanent> bf = harness.getGameData().playerBattlefields.get(player1.getId());
-        UUID landId = null;
-        for (Permanent p : bf) {
-            if (p.getCard().getType() == com.github.laxika.magicalvibes.model.CardType.LAND) {
-                landId = p.getId();
-                break;
-            }
-        }
-        // If no land exists, add one manually
-        if (landId == null) {
-            harness.addToBattlefield(player1, new Forest());
-            landId = harness.getPermanentId(player1, "Forest");
-        }
+        UUID landId = harness.addToBattlefieldAndReturn(player1, new Forest()).getId();
 
         harness.setHand(player2, List.of(new BanishmentDecree()));
         harness.addMana(player2, ManaColor.WHITE, 5);
         harness.passPriority(player1);
 
-        UUID finalLandId = landId;
-        assertThatThrownBy(() -> harness.castInstant(player2, 0, finalLandId))
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, landId))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -249,5 +238,43 @@ class BanishmentDecreeTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Pacifism");
         harness.assertInGraveyard(player2, "Pacifism");
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A token put on top of a library ceases to exist and leaves the library unchanged")
+    void tokenDoesNotStayInLibrary() {
+        harness.setHand(player1, List.of(new MastersCall(), new BanishmentDecree()));
+        harness.addMana(player1, ManaColor.WHITE, 8);
+        harness.castAndResolveInstant(player1, 0);
+
+        GameData gd = harness.getGameData();
+        List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .toList();
+        assertThat(tokens).hasSize(2);
+        List<Card> libraryBefore = List.copyOf(gd.playerDecks.get(player1.getId()));
+
+        harness.castAndResolveInstant(player1, 0, tokens.getFirst().getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .contains(tokens.get(1))
+                .doesNotContain(tokens.getFirst());
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(libraryBefore);
+    }
+
+    @Test
+    @DisplayName("A creature put on top of its owner's library doesn't die, so its dies ability doesn't trigger")
+    void doesNotTriggerDiesAbility() {
+        MyrSire sire = new MyrSire();
+        Permanent target = harness.addToBattlefieldAndReturn(player2, sire);
+        harness.setHand(player1, List.of(new BanishmentDecree()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        GameData gd = harness.getGameData();
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(sire);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
     }
 }
