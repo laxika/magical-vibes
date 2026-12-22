@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.p.PennonBlade;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,8 +14,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AffaGuardHound.class})
+@CardUsed({AffaGuardHound.class, PennonBlade.class})
 class AffaGuardHoundTest extends BaseCardTest {
 
     @Test
@@ -24,13 +26,9 @@ class AffaGuardHoundTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.setHand(player1, List.of(new AffaGuardHound()));
-        harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
-
         gs.passPriority(gd, player2);
 
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AffaGuardHound(), "{2}{W}");
 
         assertThat(gd.stack).hasSize(1);
     }
@@ -82,11 +80,7 @@ class AffaGuardHoundTest extends BaseCardTest {
     @Test
     @DisplayName("Can enter an empty battlefield and target itself")
     void canTargetItselfOnEntry() {
-        harness.setHand(player1, List.of(new AffaGuardHound()));
-        harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
-
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AffaGuardHound(), "{2}{W}");
         harness.passBothPriorities();
 
         Permanent hound = findPermanent(player1, "Affa Guard Hound");
@@ -95,6 +89,29 @@ class AffaGuardHoundTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, hound)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, hound)).isEqualTo(5);
+    }
+
+    @Test
+    @CardUsed({AffaGuardHound.class, PennonBlade.class})
+    @DisplayName("ETB can't target a noncreature permanent, and boosts only the chosen creature")
+    void etbTargetsOnlyCreatures() {
+        Permanent blade = harness.addToBattlefieldAndReturn(player1, new PennonBlade());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new AffaGuardHound());
+
+        harness.castFromHand(player1, new AffaGuardHound(), "{2}{W}");
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, blade.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handlePermanentChosen(player1, target.getId());
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(5);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard() instanceof AffaGuardHound && permanent != target)
+                .singleElement()
+                .satisfies(entered -> assertThat(gqs.getEffectiveToughness(gd, entered)).isEqualTo(2));
     }
 
     @Test
