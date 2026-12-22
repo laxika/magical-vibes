@@ -662,3 +662,52 @@ including those a replacement moved to a hidden zone, and have only the "was mil
 list. GraveyardService.resolveMillPlayerAndReturnAllMilledCards already returns such a list for other effects.
 
 Failing test: AberrantResearcherTest, "Transforms when the milled instant is put on the bottom of the library instead".
+
+---
+
+## 33. A permanent that enters under the control of an opponent of your choice still does so after losing that ability
+
+**Found:** 2026-12-22, card review of SLD 2202 (Abby, Merciless Soldier).
+
+Abby, Merciless Soldier says "Abby enters under the control of an opponent of your choice." That is a replacement effect
+from the permanent's own static ability. CR 614.12 says to determine which such effects apply by checking the
+permanent's characteristics as it would exist on the battlefield, including continuous effects that already exist and
+would apply to it. With Humility on the battlefield Abby would have no abilities there, so the replacement doesn't apply
+and she enters under her caster's control. Xantcha, Sleeper Agent uses the same static effect and is affected too.
+
+ChooseOpponentGainsControlOfSourceEffectHandler.resolveEnteringController only checks that the permanent is not face
+down and that its card's getStaticEffects() contains the effect. It never checks whether the entering permanent has lost
+its printed abilities, so Abby goes to the opponent anyway.
+
+The likely fix is to return the intended controller when GameQueryService.hasLostPrintedAbilitiesAsEntering is true for
+that controller and permanent, as BattlefieldPlacementService already does for other entry replacements.
+
+The failing test is AbbyMercilessSoldierTest, "Abby enters under her caster's control when creatures lose all
+abilities".
+
+---
+
+## 34. No enters-the-battlefield ability triggers when a reanimated or copied permanent's own ability makes it enter under an opponent's control
+
+**Found:** 2026-12-22, card review of SLD 2202 (Abby, Merciless Soldier).
+
+CR 603.6a says that each time an event puts a permanent onto the battlefield, all permanents on the battlefield are
+checked for matching enters-the-battlefield triggers. If Abby, Merciless Soldier is returned with Reanimate, or a Clone
+enters as a copy of her (CR 707.5 lets the copied entry replacement take effect), she enters under the opponent's
+control and that player's Angelic Chorus must trigger.
+
+BattlefieldPlacementService.place resolves the new controller internally and puts the permanent on the opponent's
+battlefield, but its callers keep the original controller id. GraveyardReturnSupport.handleCreatureEtbAndLegendRule and
+CloneService.completeCloneEntry then pass that id to BattlefieldEntryService.handleCreatureEnteredBattlefield.
+AsEntersInteractionService.handleCreatureEnteredBattlefield looks for the card only on that player's battlefield,
+doesn't find it and returns, so neither the permanent's own enter abilities nor those of any other permanent trigger.
+The legend rule check and the clone's log entry also use the wrong player. Casting Abby normally is not affected,
+because StackResolutionService resolves the entering controller before it places the permanent and reuses it afterwards.
+
+The likely fix is for these callers to use the permanent's actual controller after placement, for example through
+GameQueryService.findPermanentController. Alternatively, AsEntersInteractionService.resolveTokenControllerForEntry,
+which already finds the real controller of an entering token, could cover nontoken permanents too, while still ignoring
+an entry that was replaced or deferred.
+
+The failing tests are in AbbyMercilessSoldierTest: "A reanimated Abby triggers the opponent's ability for a creature
+they control entering" and "A Clone copying Abby triggers the opponent's ability for a creature they control entering".
