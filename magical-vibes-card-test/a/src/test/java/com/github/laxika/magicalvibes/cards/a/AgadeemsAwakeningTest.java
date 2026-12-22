@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
+import com.github.laxika.magicalvibes.cards.v.VerazolTheSplitCurrent;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -26,6 +28,86 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AgadeemsAwakeningTest extends BaseCardTest {
 
     @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy can be given a different creature card in the graveyard as its new target")
+    void copyCanChooseANewGraveyardTarget() {
+        Card original = new GrizzlyBears();
+        Card replacement = new ElvishMystic();
+        AgadeemsAwakening awakening = new AgadeemsAwakening();
+        harness.setGraveyard(player1, List.of(original, replacement));
+        harness.setHand(player1, List.of(awakening, new Twincast()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castModalSorceryWithModesForX(player1, 0, 1, new int[]{0}, 2, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(original.getId()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, awakening.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validIds()).contains(replacement.getId());
+        harness.handlePermanentChosen(player1, replacement.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Elvish Mystic");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy that keeps its targets returns them with the original's X, and the original then does nothing")
+    void copyKeepingItsTargetsUsesTheOriginalX() {
+        Card oneManaCreature = new ElvishMystic();
+        AgadeemsAwakening awakening = new AgadeemsAwakening();
+        harness.setGraveyard(player1, List.of(oneManaCreature));
+        harness.setHand(player1, List.of(awakening, new Twincast()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castModalSorceryWithModesForX(player1, 0, 1, new int[]{0}, 1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(oneManaCreature.getId()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, awakening.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Elvish Mystic");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Agadeem's Awakening");
+    }
+
+    @Test
+    @CardUsed({VerazolTheSplitCurrent.class})
+    @DisplayName("X in a graveyard card's mana cost counts as 0 for its mana value")
+    void graveyardCardWithXInItsCostHasXZero() {
+        Card verazol = new VerazolTheSplitCurrent();
+        Card twoManaCreature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(verazol, twoManaCreature));
+        harness.setHand(player1, List.of(new AgadeemsAwakening()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castModalSorceryWithModesForX(player1, 0, 1, new int[]{0}, 2, List.of());
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(verazol.getId(), twoManaCreature.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(verazol.getId(), twoManaCreature.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different mana values");
+    }
+
+    @Test
+    @DisplayName("Returns up to one creature card of each mana value X or less")
     void returnsUpToOneCreatureOfEachManaValueAtMostX() {
         Card zeroManaCreature = new Memnite();
         Card oneManaCreature = new ElvishMystic();
@@ -62,6 +144,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target two creature cards with the same mana value")
     void rejectsTwoChosenCreaturesWithTheSameManaValue() {
         Card firstTwoManaCreature = new GrizzlyBears();
         Card secondTwoManaCreature = new GrizzlyBears();
@@ -79,6 +162,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land face enters untapped when 3 life is paid, and taps for black mana")
     void landFaceMayEnterUntappedForThreeLifeAndProducesBlackMana() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -101,6 +185,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land face enters tapped when the life payment is declined")
     void landFaceEntersTappedWhenLifePaymentIsDeclined() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -113,6 +198,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land face returned to hand is the front face again")
     void returningTheLandFaceToHandRestoresTheFrontFace() {
         harness.setHand(player1, List.of(new AgadeemsAwakening()));
         gs.playCard(gd, player1, 0, 1, null, null);
@@ -128,6 +214,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With X 0 it returns one creature card with mana value 0")
     void zeroXReturnsOneZeroManaCreature() {
         Card creature = new Memnite();
         harness.setGraveyard(player1, List.of(creature));
@@ -144,6 +231,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May choose no targets even when legal creature cards exist")
     void mayChooseNoTargetsEvenWhenLegalCreaturesExist() {
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(creature));
@@ -161,6 +249,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast with an empty graveyard and returns nothing")
     void canCastWithAnEmptyGraveyard() {
         harness.setGraveyard(player1, List.of());
         harness.setHand(player1, List.of(new AgadeemsAwakening()));
@@ -175,6 +264,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target only creature cards with mana value X or less in its caster's graveyard")
     void onlyOwnCreatureCardsWithManaValueAtMostXAreEligible() {
         Card eligible = new Memnite();
         Card tooExpensive = new ElvishMystic();
@@ -198,6 +288,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still returns the remaining target when another target has left the graveyard")
     void remainingLegalTargetReturnsWhenAnotherTargetLeavesTheGraveyard() {
         Card removed = new Memnite();
         Card remaining = new GrizzlyBears();
@@ -219,6 +310,7 @@ class AgadeemsAwakeningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land face enters tapped without offering the payment to a player with less than 3 life")
     void landEntersTappedWithoutOfferingPaymentWhenLifeIsInsufficient() {
         harness.setLife(player1, 2);
         harness.setHand(player1, List.of(new AgadeemsAwakening()));
