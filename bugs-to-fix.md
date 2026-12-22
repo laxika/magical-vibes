@@ -10404,3 +10404,57 @@ its own copy of the printed-generic calculation, so the two must stay consistent
 
 The failing test is ArcaneMeleeTest, "The reduction is taken only once from an X spell cast with buyback". It was added
 without being run.
+
+---
+
+## 388. Whether a prototyped spell may be cast is judged by the card's normal color, mana value and size instead of its prototype ones
+
+**Found:** 2026-12-22, card review of BRO 75 (Arcane Proxy).
+
+Arcane Proxy (BRO 75) has Prototype {1}{U}{U} — 2/1. While casting a prototyped spell, only its alternative power,
+toughness and mana cost are used to see if it can be cast (CR 719.3a), and a prototyped spell with colored mana symbols
+in that cost is that color (CR 719.3b). A prototyped Arcane Proxy is therefore a blue creature spell with mana value 3,
+and an opponent's Llawan, Cephalid Empress ("Your opponents can't cast blue creature spells") must stop it. The normal
+cast for {7} is colorless and stays legal.
+
+The engine allows the prototyped cast. SpellCastingService.chooseCastFace builds the CastCandidate it gives to
+CastLegality.check from handCardForTiming. That variable has cases for an Adventure, a modal back face, a transformed
+cast, an aftermath half, bestow and a face-down cast, but none for prototype, so the colorless seven-mana card is
+judged. The prototype characteristics are only applied later, by prototypeRuntimeCopyForHandCast in prepareSpell, and
+the legality check isn't run again. The same mistake can wrongly refuse a legal prototyped cast when a restriction
+matches only the normal characteristics. Casts from other zones pass the same face to checkSourceCast, so a permission
+limited by color or mana value is judged by the wrong characteristics too. Every card that uses Card.addPrototype is
+affected.
+
+The likely fix is to build the prototyped runtime copy in chooseCastFace when the cast uses the prototype option, as is
+already done for bestow, and use it as handCardForTiming. The availability side in CastLegality should judge the normal
+and the prototyped way of casting separately.
+
+The failing test is ArcaneProxyTest, "A ban on blue creature spells stops the blue prototyped cast".
+
+---
+
+## 389. A prototype card can't be cast prototyped without paying its mana cost or for another alternative cost
+
+**Found:** 2026-12-22, card review of BRO 75 (Arcane Proxy).
+
+Prototype lets a player choose to cast the card with its alternative power, toughness and mana cost (CR 702.160a,
+719.3). It isn't an alternative cost. Arcane Proxy's official ruling says that casting a prototyped spell isn't the same
+as casting it for an alternative cost, that an alternative cost may be applied to a spell cast this way, and that an
+effect letting a player cast an artifact card without paying its mana cost allows either the normal or the prototyped
+cast. With Omniscience on the battlefield, its controller may cast Arcane Proxy for free as a 2/1 blue creature.
+
+The engine models prototype as an AlternateHandCast, made by AlternateHandCast.prototype and listed by
+GameQueryService.handAlternativeCosts as the card's printed alternative cost. A cast can name only one alternative cost
+(CR 118.9a), so the prototype option and Omniscience's cost exclude each other.
+SpellCastingService.chooseHandAlternativeCost picks a single one, and a forced cast that names none is refused because
+there are two. SpellCastingService.prepareSpell uses the prototype characteristics only when the printed alternative
+cost is the one being paid. Free plays from other zones have the same limit: checkLibraryTopCast, for example, treats a
+cast as free only when no alternative cost is chosen. Every card that uses Card.addPrototype is affected.
+
+The likely fix is to make casting prototyped a separate choice on the cast request that selects the spell's
+characteristics, as choosing a face does, with the prototype mana cost as that spell's own mana cost. Alternative costs
+and free casts could then be applied on top of it.
+
+The failing test is ArcaneProxyTest, "Can be cast prototyped without paying its mana cost". It uses the current
+alternate-cost harness call to ask for the prototyped cast, so that call may need to change with the fix.
