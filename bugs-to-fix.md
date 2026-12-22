@@ -5103,3 +5103,30 @@ frozen.
 
 The failing test is in AlchemistsRetrievalTest: "It is offered as castable for its cleave cost when only an opponent
 controls a nonland permanent". It covers the castability check and not the target listings. It has not been run yet.
+
+---
+
+## 195. A Clone returned from a graveyard tapped and attacking doesn't let its controller choose what it attacks
+
+**Found:** 2026-12-22, card review of FRF 90 (Alesha, Who Smiles at Death).
+
+Alesha, Who Smiles at Death returns a creature card with power 2 or less to the battlefield tapped and attacking. CR
+508.4 says the creature's controller chooses which defending player, planeswalker or battle it is attacking as it
+enters, and Alesha's official ruling (2021-03-19) says it doesn't have to attack the same player or planeswalker as
+Alesha. That also holds for a returned Clone, a 0/0 card that Alesha can target.
+
+GraveyardReturnSupport.resolvePreTargetedById puts the card onto the battlefield, sets its attack target to the one
+Alesha is attacking, and then calls MakeChosenPermanentAttackingEffectHandler.resolve to offer the real choice. For a
+Clone, the placement pauses for the copy choice (CloneService.beginEntryCopyChoice), so the permanent isn't on the
+battlefield yet. The handler's findPermanentById call returns null and it returns without asking. When the copy choice
+is answered, CloneService.completeCloneEntry places the permanent and never offers the attack choice. With the opponent
+controlling a planeswalker and Alesha attacking the player, the Clone always attacks the player. Other cards whose
+targeted graveyard return uses enterAttacking go through the same path.
+
+The likely fix is to defer the attack choice when the returned permanent is still waiting for its copy choice. For
+example, resolvePreTargetedById could insert a MakeChosenPermanentAttackingEffect for that permanent into the parked
+stack entry, as the same method already does for its created-tokens-if-subtype check, so that it runs once the copy has
+entered.
+
+The failing test is in AleshaWhoSmilesAtDeathTest: "A returned Clone that enters as a copy can attack a planeswalker
+while Alesha attacks the player". It has not been run yet.
