@@ -4,8 +4,13 @@ import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.c.CircleOfProtectionBlack;
 import com.github.laxika.magicalvibes.cards.e.EnergyStorm;
 import com.github.laxika.magicalvibes.cards.e.EnduringRenewal;
+import com.github.laxika.magicalvibes.cards.k.KjeldoranWarrior;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.cards.o.Ovinize;
 import com.github.laxika.magicalvibes.cards.z.ZuranSpellcaster;
+import com.github.laxika.magicalvibes.cards.z.ZursWeirding;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TextReplacement;
@@ -15,11 +20,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BalduvianShaman.class, CircleOfProtectionBlack.class, EnergyStorm.class, EnduringRenewal.class,
-        ZuranSpellcaster.class})
+        ZuranSpellcaster.class, ZursWeirding.class, KjeldoranWarrior.class, Opalescence.class, Ovinize.class})
 class BalduvianShamanTest extends BaseCardTest {
 
     @BeforeEach
@@ -261,6 +268,65 @@ class BalduvianShamanTest extends BaseCardTest {
 
         assertThat(gd.textReplacements(renewal.getId())).containsExactly(new TextReplacement("black", "blue"));
         assertThat(gqs.hasCumulativeUpkeep(gd, renewal)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Can target a white enchantment that lost its printed cumulative upkeep")
+    @CardUsed({BalduvianShaman.class, EnergyStorm.class, Opalescence.class, Ovinize.class})
+    void canTargetEnchantmentThatLostCumulativeUpkeep() {
+        Permanent shaman = addCreatureReady(player1, new BalduvianShaman());
+        Permanent storm = harness.addToBattlefieldAndReturn(player1, new EnergyStorm());
+        harness.addToBattlefield(player1, new Opalescence());
+        harness.setHand(player1, List.of(new Ovinize()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, storm.getId());
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(shaman),
+                null, storm.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLACK");
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.textReplacements(storm.getId())).containsExactly(new TextReplacement("black", "blue"));
+        assertThat(gqs.hasCumulativeUpkeep(gd, storm)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A color word cannot be replaced with the same color word")
+    void cannotReplaceColorWordWithItself() {
+        Permanent shaman = addCreatureReady(player1, new BalduvianShaman());
+        Permanent cop = harness.addToBattlefieldAndReturn(player1, new CircleOfProtectionBlack());
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(shaman), null, cop.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "BLACK"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(gd.textReplacements(cop.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cannot target a nonwhite enchantment")
+    void cannotTargetNonwhiteEnchantment() {
+        Permanent shaman = addCreatureReady(player1, new BalduvianShaman());
+        Permanent weirding = harness.addToBattlefieldAndReturn(player1, new ZursWeirding());
+
+        int shamanIdx = gd.playerBattlefields.get(player1.getId()).indexOf(shaman);
+        assertThatThrownBy(() -> harness.activateAbility(player1, shamanIdx, null, weirding.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Cannot target a white permanent that is not an enchantment")
+    void cannotTargetWhiteNonenchantment() {
+        Permanent shaman = addCreatureReady(player1, new BalduvianShaman());
+        Permanent warrior = addCreatureReady(player1, new KjeldoranWarrior());
+
+        int shamanIdx = gd.playerBattlefields.get(player1.getId()).indexOf(shaman);
+        assertThatThrownBy(() -> harness.activateAbility(player1, shamanIdx, null, warrior.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
