@@ -38,6 +38,7 @@ class AlpineMeadowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters tapped when put onto the battlefield without being played")
     void entersTappedWhenPutOntoBattlefield() {
         Permanent land = harness.enterBattlefieldAndReturn(player1, new AlpineMeadow());
 
@@ -45,6 +46,7 @@ class AlpineMeadowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be tapped for mana right after being played because it entered tapped")
     void cannotActivateWhileTapped() {
         harness.setHand(player1, List.of(new AlpineMeadow()));
         harness.playLand(player1, 0);
@@ -57,6 +59,7 @@ class AlpineMeadowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Red mana it produces is recorded as coming from a snow source")
     void redManaCanPaySnowCosts() {
         tapFor(ManaColor.RED);
 
@@ -64,10 +67,24 @@ class AlpineMeadowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("White mana it produces is recorded as coming from a snow source")
     void whiteManaCanPaySnowCosts() {
         tapFor(ManaColor.WHITE);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, ManaColor.WHITE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Cannot produce a color other than red or white")
+    void cannotProduceOtherColors() {
+        harness.addToBattlefield(player1, new AlpineMeadow());
+        harness.activateAbility(player1, 0, null, null);
+
+        for (ManaColor color : List.of(ManaColor.BLUE, ManaColor.BLACK, ManaColor.GREEN)) {
+            assertThatThrownBy(() -> harness.handleListChoice(player1, color.name()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isZero();
+        }
     }
 
     private void tapFor(ManaColor color) {
