@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.j.JawboneDuelist;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,7 +12,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ApostleOfInvasion.class})
+@CardUsed({ApostleOfInvasion.class, JawboneDuelist.class})
 class ApostleOfInvasionTest extends BaseCardTest {
 
     @Test
@@ -107,5 +108,22 @@ class ApostleOfInvasionTest extends BaseCardTest {
         resolveCombat();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
+    }
+
+    @Test
+    @DisplayName("Deals damage only once when the third poison counter comes from the first combat damage step")
+    void gainsDoubleStrikeBetweenCombatDamageSteps() {
+        Permanent apostle = addCreatureReady(player1, new ApostleOfInvasion());
+        addCreatureReady(player1, new JawboneDuelist());
+        harness.setLife(player2, 20);
+        gd.playerPoisonCounters.put(player2.getId(), 2);
+
+        declareAttackers(List.of(0, 1));
+        resolveCombat();
+
+        // The Duelist deals 1 in each step; the Apostle deals its 4 in the second step only.
+        assertThat(gd.getLife(player2.getId())).isEqualTo(14);
+        assertThat(gd.playerPoisonCounters.get(player2.getId())).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, apostle, Keyword.DOUBLE_STRIKE)).isTrue();
     }
 }
