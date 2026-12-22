@@ -15233,3 +15233,30 @@ game data and the graveyard's owner, keeping the existing token check.
 
 The failing test is AvatarOfWoeTest, "Grist in a graveyard is a creature card and counts toward the ten creature cards".
 It was added without being run; the defect was confirmed by reading the code.
+
+---
+
+## 561. A flashforward card can be cast from exile while an effect such as Avatar's Wrath says its owner can't cast spells from anywhere other than their hand
+
+**Found:** 2026-12-23, card review of TLA 12 (Avatar's Wrath).
+
+Avatar's Wrath (TLA 12) says "Until your next turn, your opponents can't cast spells from anywhere other than their
+hands." Boltfire's flashforward lets its owner cast it from exile for its flashforward cost, and exile is not the hand.
+A player can begin to cast a spell only if no rule or effect prohibits that player from casting it (CR 601.3), and a
+"can't" effect takes precedence over one that allows something (CR 101.2), so the flashforward cast must be refused.
+
+The engine accepts it when the request announces the whole cast. SpellCastingService.checkExileCast asks
+GameQueryService.canCastSpellFromZone for Zone.EXILE only when the card has no FlashforwardCast option (the condition
+contains "!hasFlashforwardOption"), so the zone restriction is never checked for such a card. CastLegality.check, which
+runs afterwards, checks zone restrictions only for casts from a hand. A cast begun step by step is still refused,
+because CastAnnouncer.announcePlayerFace checks the zone, and CastLegality.exileSpellAvailable doesn't list the card as
+castable. PlayCardRequestDispatchService also accepts casts announced in full, and those leave no face step open and
+skip that check. Drannith Magistrate and every other restriction that covers casting from exile are bypassed in the same
+way.
+
+The likely fix is to remove the "!hasFlashforwardOption" condition from checkExileCast, so that every cast from exile
+its player begins asks canCastSpellFromZone. BoltfireTest expects a normal-cost cast from exile to fail with a message
+about permission, which still holds when no zone restriction is in force.
+
+The failing test, added from reading the code and not run, is AvatarsWrathTest, "Opponents can't cast flashforward
+spells from exile".
