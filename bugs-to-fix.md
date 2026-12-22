@@ -2235,3 +2235,28 @@ the choice that "may" requires. The client should ask for X or for the choice of
 
 Failing tests: AdvancingTheSpiritTest, "X can't be more than 0 for a power-up ability activated without mana for {0}"
 and "Can pay the full power-up cost instead of {0} to choose a nonzero X".
+
+---
+
+## 91. Adventurers' Guildhouse, Seafarer's Quay and Cathedral of Serra don't grant "bands with other legendary creatures" to themselves when they are qualifying legendary creatures
+
+**Found:** 2026-12-22, card review of LEG 300 (Adventurers' Guildhouse).
+
+Adventurers' Guildhouse (LEG 300) says "Green legendary creatures you control have 'bands with other legendary
+creatures.'" The wording is not "other green legendary creatures", so the Guildhouse has the ability itself while it is
+a green legendary creature, for example after Awakening of Vitu-Ghazi makes it a legendary creature and Lifelace makes
+it green. CR 702.22c then lets it attack in a band with any number of other legendary creatures.
+
+The AdventurersGuildhouse constructor registers the grant as a GrantEffectEffect whose subject is
+Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
+GrantEffectSelfEffectHandler finds that the grant doesn't name the source and the Guildhouse gets no
+BandsWithOtherEffect. CombatAttackService.validateBands then rejects the band with "A band must contain at least one
+creature with banding". The SeafarersQuay and CathedralOfSerra constructors use the same subject for the same sentence
+with their own colors and have the same defect.
+
+The likely fix is to use Subjects.creaturesYouControl() with the same color and legendary filter in all three classes,
+as UnholyCitadel and MountainStronghold already do. GrantEffectSelfEffectHandler already evaluates the grant's subject
+and filter against the source.
+
+The failing test is in AdventurersGuildhouseTest: "Adventurers' Guildhouse grants itself bands with other when it
+becomes a green legendary creature".
