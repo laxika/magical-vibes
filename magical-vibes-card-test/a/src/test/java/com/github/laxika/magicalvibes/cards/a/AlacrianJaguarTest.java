@@ -108,6 +108,59 @@ class AlacrianJaguarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Becoming saddled after attackers are declared does not give the attack bonus")
+    void checksSaddledAsAttackersAreDeclared() {
+        Permanent jaguar = addCreatureReady(player1, new AlacrianJaguar());
+
+        declareAttackers(player1, List.of(0));
+        jaguar.setSaddled(true);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, jaguar)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, jaguar)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("An already saddled Jaguar can be saddled again but gets the attack bonus only once")
+    void saddlingAgainDoesNotIncreaseTheBonus() {
+        Permanent jaguar = addCreatureReady(player1, new AlacrianJaguar());
+        Permanent firstHelper = addCreatureReady(player1, new AlacrianJaguar());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        Permanent secondHelper = addCreatureReady(player1, new AlacrianJaguar());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(firstHelper.isTapped()).isTrue();
+        assertThat(secondHelper.isTapped()).isTrue();
+        assertThat(jaguar.isSaddled()).isTrue();
+
+        declareAttackers(player1, List.of(0));
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, jaguar)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, jaguar)).isEqualTo(6);
+        assertThat(gqs.getEffectivePower(gd, firstHelper)).isEqualTo(4);
+        assertThat(gqs.getEffectivePower(gd, secondHelper)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Saddle cannot be activated while another ability is on the stack")
+    void saddleRequiresEmptyStack() {
+        addCreatureReady(player1, new AlacrianJaguar());
+        addCreatureReady(player1, new AlacrianJaguar());
+        harness.activateAbility(player1, 0, null, null);
+        Permanent secondHelper = addCreatureReady(player1, new AlacrianJaguar());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(secondHelper.isTapped()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
     @DisplayName("Saddle cannot be activated during combat")
     void saddleRequiresSorceryTiming() {
         Permanent jaguar = addCreatureReady(player1, new AlacrianJaguar());
