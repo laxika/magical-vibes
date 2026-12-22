@@ -2640,3 +2640,31 @@ creature, including on the stack entries' source snapshots that it updates there
 in PermanentRemovalService that set the last known power as a permanent leaves.
 
 The failing test is in AerieOuphesTest: "Deals no damage if Aerie Ouphes wasn't a creature when it was sacrificed".
+
+---
+
+## 106. "Vehicles you control have" a keyword leaves out its own source when that source is a Vehicle
+
+**Found:** 2026-12-22, card review of AER 2 (Aeronaut Admiral).
+
+Aeronaut Admiral (AER 2) reads "Vehicles you control have flying". The wording is not "other Vehicles", so the ability
+also applies to the Admiral whenever it is itself a Vehicle, for example while enchanted by Swift Reconfiguration. The
+Admiral's printed flying usually hides this. It shows when an older effect removes flying: with Gravity Sphere already
+on the battlefield when the Admiral enters, a crewed Admiral enchanted by Swift Reconfiguration loses its printed flying
+to Gravity Sphere and then regains flying from its own ability, because within a layer an effect with a later timestamp
+applies after one with an earlier timestamp (CR 613.7), and a static ability's effect normally has its object's
+timestamp (CR 613.7a).
+
+The AeronautAdmiral constructor registers the grant as GrantKeywordEffect(Keyword.FLYING,
+Subjects.otherPermanentsYouControl(), Vehicle). That subject excludes the source, so GrantKeywordSelfEffectHandler.apply
+never adds the keyword to the Admiral and it stays without flying. MuYanlingWindRider (DFT 52), FearlessSwashbuckler
+(DFT 204) and KolodinTriumphCaster (DFT 210) use the same subject for "Vehicles you control have flying", "Vehicles you
+control have haste" and "Mounts and Vehicles you control have haste". Mu Yanling and Kolodin have no printed copy of the
+granted keyword, so for them the defect shows as soon as they become Vehicles.
+
+The likely fix is to use Subjects.permanentsYouControl() with the same subtype filter in all four classes.
+GrantKeywordSelfEffectHandler already evaluates the grant's subject and filter against the source. This is the same kind
+of mistake as the "Land creatures you control have vigilance" entry, but on other cards and another ability.
+
+Failing test: AeronautAdmiralTest, "Aeronaut Admiral grants flying to itself while it is a Vehicle, after an older
+effect removed flying".
