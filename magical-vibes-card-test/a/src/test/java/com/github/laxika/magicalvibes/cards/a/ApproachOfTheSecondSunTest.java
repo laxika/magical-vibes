@@ -3,10 +3,13 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.h.HazeOfPollen;
 import com.github.laxika.magicalvibes.cards.n.NefariousLich;
+import com.github.laxika.magicalvibes.cards.r.Recoup;
+import com.github.laxika.magicalvibes.cards.s.SenTriplets;
 import com.github.laxika.magicalvibes.cards.s.SwarmIntelligence;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -65,6 +68,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library, it becomes the only card there and gains 7 life")
     void emptyLibraryReceivesApproachOnTopAndGainsLife() {
         ApproachOfTheSecondSun approach = new ApproachOfTheSecondSun();
         harness.setLibrary(player1, List.of());
@@ -79,6 +83,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With fewer than six cards in the library, it goes on the bottom")
     void shortLibraryReceivesApproachOnBottom() {
         Card filler = new HazeOfPollen();
         ApproachOfTheSecondSun approach = new ApproachOfTheSecondSun();
@@ -93,6 +98,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("In a longer library, it goes under the top six cards and above the rest")
     void longerLibraryPreservesCardsBelowSeventhPosition() {
         List<Card> fillers = List.of(new HazeOfPollen(), new HazeOfPollen(), new HazeOfPollen(),
                 new HazeOfPollen(), new HazeOfPollen(), new HazeOfPollen(), new HazeOfPollen());
@@ -108,6 +114,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's earlier Approach does not count as another one you've cast")
     void opponentsPriorCastDoesNotSatisfyWinCondition() {
         castEarlierThisTurn(gd, player2.getId(), new ApproachOfTheSecondSun());
         harness.setLife(player1, 20);
@@ -121,6 +128,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
 
     @Test
     @CardUsed({Cancel.class})
+    @DisplayName("A countered first Approach still counts, so the second one wins")
     void counteredFirstCastStillCountsForWinningSecondCast() {
         ApproachOfTheSecondSun first = new ApproachOfTheSecondSun();
         harness.castFromHand(player1, first, "{6}{W}");
@@ -138,6 +146,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A second Approach cast from exile does not win the game")
     void castFromExileCannotWinEvenAfterPriorCast() {
         castEarlierThisTurn(gd, player1.getId(), new ApproachOfTheSecondSun());
         ApproachOfTheSecondSun exiled = new ApproachOfTheSecondSun();
@@ -156,6 +165,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A first Approach cast from exile counts when the second is cast from hand")
     void firstCastFromExileCountsForLaterCastFromHand() {
         ApproachOfTheSecondSun exiled = new ApproachOfTheSecondSun();
         harness.setExile(player1, List.of(exiled));
@@ -174,6 +184,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Drawing and recasting the same Approach card wins the game")
     void drawingAndRecastingSamePhysicalCardWins() {
         ApproachOfTheSecondSun approach = new ApproachOfTheSecondSun();
         harness.setLibrary(player1, List.of());
@@ -192,6 +203,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
 
     @Test
     @CardUsed({SwarmIntelligence.class})
+    @DisplayName("A copy of the first Approach isn't cast, so neither it nor the original wins")
     void copyingFirstCastDoesNotCountAsAnotherCast() {
         harness.addToBattlefield(player1, new SwarmIntelligence());
         harness.setLibrary(player1, List.of());
@@ -216,6 +228,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
 
     @Test
     @CardUsed({SwarmIntelligence.class, Cancel.class})
+    @DisplayName("A copy of the second Approach does not win when the original is countered")
     void copyOfSecondCastCannotWinWhenOriginalIsCountered() {
         castEarlierThisTurn(gd, player1.getId(), new ApproachOfTheSecondSun());
         harness.addToBattlefield(player1, new SwarmIntelligence());
@@ -241,6 +254,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
 
     @Test
     @CardUsed({NefariousLich.class})
+    @DisplayName("It enters the library before the life gain, so seven replacement draws reach it")
     void approachEntersLibraryBeforeLifeGainIsReplacedWithSevenDraws() {
         harness.addToBattlefield(player1, new NefariousLich());
         List<Card> fillers = List.of(new HazeOfPollen(), new HazeOfPollen(), new HazeOfPollen(),
@@ -258,5 +272,75 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
                 fillers.get(0), fillers.get(1), fillers.get(2), fillers.get(3),
                 fillers.get(4), fillers.get(5), approach);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fillers.get(6));
+    }
+
+    @Test
+    @CardUsed({Recoup.class})
+    @DisplayName("Cast with flashback, it is exiled instead of going into the library and still gains 7 life")
+    void flashbackCastIsExiledInsteadOfPutIntoLibrary() {
+        ApproachOfTheSecondSun approach = new ApproachOfTheSecondSun();
+        harness.setGraveyard(player1, List.of(approach));
+        harness.setLibrary(player1, List.of());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new Recoup()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveSorcery(player1, 0, approach.getId());
+
+        harness.addMana(player1, ManaColor.WHITE, 7);
+        harness.castFlashback(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 27);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(approach);
+    }
+
+    @Test
+    @CardUsed({SenTriplets.class})
+    @DisplayName("A second Approach cast from an opponent's hand does not win the game")
+    void castFromOpponentsHandDoesNotWin() {
+        ApproachOfTheSecondSun approach = new ApproachOfTheSecondSun();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(approach));
+        harness.setLibrary(player2, List.of());
+        harness.addToBattlefield(player1, new SenTriplets());
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        castEarlierThisTurn(gd, player1.getId(), new ApproachOfTheSecondSun());
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.WHITE, 7);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castSorcery(player1, 0, 0));
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        harness.assertLife(player1, 27);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(approach);
+    }
+
+    @Test
+    @CardUsed({Aethersnatch.class})
+    @DisplayName("Gaining control of an opponent's Approach does not win for a player who cast two others")
+    void gainingControlOfOpponentsApproachDoesNotWin() {
+        castEarlierThisTurn(gd, player2.getId(), new ApproachOfTheSecondSun());
+        castEarlierThisTurn(gd, player2.getId(), new ApproachOfTheSecondSun());
+        ApproachOfTheSecondSun approach = new ApproachOfTheSecondSun();
+        harness.setLibrary(player1, List.of());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player2, List.of(new Aethersnatch()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+
+        harness.castFromHand(player1, approach, "{6}{W}");
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, approach.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 27);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(approach);
     }
 }
