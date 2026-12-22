@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.ShallowGrave;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Abu Ja'far")
-@CardUsed({AbuJafar.class, GrizzlyBears.class})
+@CardUsed({AbuJafar.class, GrizzlyBears.class, ShallowGrave.class})
 class AbuJafarTest extends BaseCardTest {
 
     @Test
@@ -103,5 +104,92 @@ class AbuJafarTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Abu Ja'far");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+    }
+
+    @Test
+    @DisplayName("Dying before combat damage still destroys the creature blocking it")
+    void deathBeforeCombatDamageDestroysBlocker() {
+        Permanent abu = addCreatureReady(player1, new AbuJafar());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        declareBlock(abu, blocker);
+
+        abu.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Abu Ja'far");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Does not destroy a blocker that regenerated out of combat before it died")
+    void doesNotDestroyBlockerRemovedFromCombat() {
+        Permanent abu = addCreatureReady(player1, new AbuJafar());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        gd.addRegenerationShields(blocker.getId(), 1);
+        declareBlock(abu, blocker);
+
+        blocker.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+        assertThat(blocker.isBlocking()).isFalse();
+
+        abu.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Abu Ja'far");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+    }
+
+    @Test
+    @DisplayName("Does not destroy an attacker it blocked that regenerated out of combat before it died")
+    void doesNotDestroyBlockedAttackerRemovedFromCombat() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        gd.addRegenerationShields(attacker.getId(), 1);
+        Permanent abu = addCreatureReady(player2, new AbuJafar());
+        declareBlock(attacker, abu);
+
+        attacker.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+        assertThat(attacker.isAttacking()).isFalse();
+
+        abu.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Abu Ja'far");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+    }
+
+    @Test
+    @DisplayName("Still destroys its blocker if it is returned to the battlefield in response to the trigger")
+    void destroysBlockerWhenReturnedToBattlefieldInResponse() {
+        Permanent abu = addCreatureReady(player1, new AbuJafar());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        declareBlock(abu, blocker);
+
+        abu.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.castFromHand(player1, new ShallowGrave(), "{1}{B}");
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Abu Ja'far");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Abu Ja'far");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    private void declareBlock(Permanent attacker, Permanent blocker) {
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
+        declareAttackersAndPrepareBlockers(player1, List.of(attackerIndex));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
+                gd.playerBattlefields.get(player2.getId()).indexOf(blocker), attackerIndex)));
     }
 }
