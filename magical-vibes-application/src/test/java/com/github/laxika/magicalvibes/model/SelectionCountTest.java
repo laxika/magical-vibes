@@ -154,5 +154,70 @@ class SelectionCountTest {
 
             assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 3));
         }
+
+        @Test
+        @DisplayName("A vote among objects offers one candidate, and also none when the vote allows casting no vote")
+        void objectVoteOffersOneCandidate() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID());
+            var mustVote = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 2,
+                    vote(false), "Vote");
+            var mayAbstain = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 2,
+                    vote(true), "Vote");
+
+            assertThat(mustVote.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 1, 1));
+            assertThat(mayAbstain.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 0, 2));
+        }
+
+        private MultiPermanentChoiceContext.ObjectVoteChoice vote(boolean upToOne) {
+            return new MultiPermanentChoiceContext.ObjectVoteChoice(UUID.randomUUID(), List.of(), List.of(), "",
+                    List.of(), false, upToOne, false, "Council's Judgment");
+        }
+
+        @Test
+        @DisplayName("Cultural Exchange's second player's creatures are offered only as many as the first's")
+        void culturalExchangeSecondSelectionMatchesTheFirst() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+            var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
+                    new MultiPermanentChoiceContext.CulturalExchange(null, UUID.randomUUID(), UUID.randomUUID(),
+                            UUID.randomUUID(), List.of(UUID.randomUUID(), UUID.randomUUID()), false), "Exchange");
+
+            assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 2));
+        }
+
+        @Test
+        @DisplayName("Ordering permanents on top of their owners' libraries offers only every one of them")
+        void orderingOnTopOffersEveryPermanent() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID());
+            var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 2,
+                    new MultiPermanentChoiceContext.PutPermanentsOnTopOfOwnersLibraries(List.of(), List.of(),
+                            "Source"), "Order");
+
+            assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 2));
+        }
+
+        @Test
+        @DisplayName("Divided damage that needs a target offers at least one, and any number may be none")
+        void dividedDamageNeedsATargetUnlessAnyNumber() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID());
+            var oneOrMore = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 2,
+                    new MultiPermanentChoiceContext.StackedDividedDamageTargets(UUID.randomUUID(), null,
+                            UUID.randomUUID(), 3, false, null, false), "Targets");
+            var anyNumber = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 2,
+                    new MultiPermanentChoiceContext.StackedDividedDamageTargets(UUID.randomUUID(), null,
+                            UUID.randomUUID(), 3, false, null, true), "Targets");
+
+            assertThat(oneOrMore.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 1, 2));
+            assertThat(anyNumber.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 0, 2));
+        }
+
+        @Test
+        @DisplayName("An additional cost's objects are offered at least its minimum")
+        void additionalCostOffersAtLeastTheMinimum() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+            var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
+                    new MultiPermanentChoiceContext.CastStepCosts(null, null, 2), "Pay");
+
+            assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 3));
+        }
     }
 }

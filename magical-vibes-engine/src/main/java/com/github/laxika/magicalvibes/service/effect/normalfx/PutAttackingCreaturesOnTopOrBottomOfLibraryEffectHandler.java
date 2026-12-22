@@ -42,8 +42,13 @@ public class PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler implements
         beginNextChoice(gameData, entry.getCard().getName(), attackingCreatureIds, List.of(), List.of());
     }
 
-    private void beginNextChoice(GameData gameData, String sourceName, List<UUID> pendingIds,
-                                 List<UUID> topIds, List<UUID> bottomIds) {
+    /**
+     * Asks the owner of the first of {@code pendingIds} still on the battlefield which of their attacking creatures go
+     * on top of their library, the rest of theirs going on the bottom; {@code topIds} and {@code bottomIds} are the
+     * earlier owners' answers, carried on to the last. Returns whether it asked: not once no pending creature is left.
+     */
+    public boolean beginNextChoice(GameData gameData, String sourceName, List<UUID> pendingIds,
+                                   List<UUID> topIds, List<UUID> bottomIds) {
         List<UUID> remainingIds = new ArrayList<>();
         for (UUID creatureId : pendingIds) {
             if (gameQueryService.findPermanentById(gameData, creatureId) != null) {
@@ -51,7 +56,7 @@ public class PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler implements
             }
         }
         if (remainingIds.isEmpty()) {
-            return;
+            return false;
         }
 
         Permanent first = gameQueryService.findPermanentById(gameData, remainingIds.getFirst());
@@ -68,15 +73,17 @@ public class PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler implements
         }
 
         MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary context =
-                new MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary(laterCreatureIds,
+                new MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary(ownerCreatureIds, laterCreatureIds,
                         topIds, bottomIds, sourceName);
         playerInputService.beginRuleMultiPermanentChoice(gameData, ownerId, ownerCreatureIds,
                 ownerCreatureIds.size(), context,
                 sourceName + " — Choose attacking creatures to put on top of their owners' libraries. "
                         + "The rest go on the bottom.");
+        return true;
     }
 
-    private UUID ownerId(GameData gameData, Permanent permanent) {
+    /** The owner of {@code permanent}: its card's owner, else its default controller, else the resolving controller. */
+    public UUID ownerId(GameData gameData, Permanent permanent) {
         UUID ownerId = permanent.getCard().getOwnerId();
         if (ownerId == null) {
             ownerId = gameData.defaultControllerOf(permanent.getId());

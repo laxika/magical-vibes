@@ -168,7 +168,8 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
         List<UUID> ids = state.group().objectIds();
         if (separate.permanents() != null) {
             // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
-            playerInputService.beginRuleMultiPermanentChoice(gameData, separatorId, ids, ids.size(), null, prompt);
+            playerInputService.beginRuleMultiPermanentChoice(gameData, separatorId, ids, ids.size(),
+                    new com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.PileSeparation(), prompt);
             return;
         }
         List<Card> cards = ids.stream()

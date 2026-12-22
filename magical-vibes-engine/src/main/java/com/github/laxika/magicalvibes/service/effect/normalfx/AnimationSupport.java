@@ -49,8 +49,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Shared animation/transform helpers used by every "normal" Animation effect handler and by
- * {@code MultiPermanentChoiceHandlerService} (async transform-and-attach re-entry).
+ * Shared animation/transform helpers used by every "normal" Animation effect handler.
  *
  * <p>Extracted verbatim from the original {@code AnimationResolutionService} monolith;
  * behavior (log strings, trigger order) is identical.

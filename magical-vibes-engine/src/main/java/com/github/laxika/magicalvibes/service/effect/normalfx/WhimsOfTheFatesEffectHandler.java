@@ -112,7 +112,9 @@ public class WhimsOfTheFatesEffectHandler implements NormalEffectHandlerBean {
         String remainingPileName = state.currentPile() == 1 ? "Pile 2" : "Pile 3";
         // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
         playerInputService.beginRuleMultiPermanentChoice(gameData, current.playerId(), selectableIds,
-                selectableIds.size(), null, "Separate your permanents into three piles. Select permanents for "
+                selectableIds.size(),
+                new com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.WhimsOfTheFatesPileSelection(),
+                "Separate your permanents into three piles. Select permanents for "
                         + pileName + " (unselected permanents form " + remainingPileName + ").");
     }
 

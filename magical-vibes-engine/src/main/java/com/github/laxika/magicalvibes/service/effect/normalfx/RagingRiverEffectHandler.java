@@ -162,7 +162,8 @@ public class RagingRiverEffectHandler implements NormalEffectHandlerBean {
                 gameData.queueInteraction(nextState);
                 // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
                 playerInputService.beginRuleMultiPermanentChoice(gameData, defendingPlayerId, groundCreatureIds,
-                        groundCreatureIds.size(), null,
+                        groundCreatureIds.size(),
+                        new com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.RagingRiverPileSeparation(),
                         "Separate your nonflying creatures into left and right piles. "
                                 + "Select creatures for Left (unselected form Right).");
                 return;

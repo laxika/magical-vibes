@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
  * "That player" — the player whose upkeep it is — is the stack entry's target. Gathers that player's
  * tapped creatures matching the filter and, if they can afford at least one, prompts a multi-permanent
  * choice capped by how many they can pay for. Paying and untapping happen when the choice is answered
- * (see {@code MultiPermanentChoiceHandlerService}).
+ * (see {@code TurnStepMultiChoiceContinuation}).
  */
 @Slf4j
 @Component

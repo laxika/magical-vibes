@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * Resolves {@link UntapChosenPermanentEffect}: the controller — or the entry's target player when
  * the effect sets {@code targetPlayerChooses} — chooses one permanent matching the effect's
  * predicate across every battlefield, and it is untapped when the choice is answered
- * (see {@code MultiPermanentChoiceHandlerService.handleUntapChosenPermanent}).
+ * (see {@code TapOrUntapChosenContinuation}).
  */
 @Component
 @RequiredArgsConstructor

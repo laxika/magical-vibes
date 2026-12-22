@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.architecture;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.ListChoiceContinuation;
+import com.github.laxika.magicalvibes.service.input.choice.MultiPermanentChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.PermanentChoiceContinuation;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
@@ -19,11 +21,12 @@ import java.util.TreeMap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every answer to a list or permanent choice goes through its context's choice continuation
- * ({@code ChoiceContinuationRegistry}); {@code ChoiceHandlerService} and {@code PermanentChoiceHandlerService} have no
- * other path. So each record the sealed {@link ChoiceContext} and {@link PermanentChoiceContext} permit must have
- * exactly one continuation of its kind in the engine's Spring context: none would leave its prompt unanswerable, two
- * would make the answer's meaning depend on registration order.
+ * Every answer to a list, permanent or multi-permanent choice goes through its context's choice continuation
+ * ({@code ChoiceContinuationRegistry}); {@code ChoiceHandlerService}, {@code PermanentChoiceHandlerService} and
+ * {@code MultiPermanentChoiceHandlerService} have no other path. So each record the sealed {@link ChoiceContext},
+ * {@link PermanentChoiceContext} and {@link MultiPermanentChoiceContext} permit must have exactly one continuation of
+ * its kind in the engine's Spring context: none would leave its prompt unanswerable, two would make the answer's
+ * meaning depend on registration order.
  */
 @DisplayName("Choice continuation coverage")
 class ChoiceContinuationCoverageArchTest {
@@ -100,6 +103,38 @@ class ChoiceContinuationCoverageArchTest {
     void permanentContinuationsNameOnlyPermanentChoiceContexts() {
         List<Class<?>> permitted = Arrays.asList(PermanentChoiceContext.class.getPermittedSubclasses());
         List<String> strays = continuationsOfKind(PermanentChoiceContinuation.class).stream()
+                .flatMap(continuation -> continuation.contextTypes().stream()
+                        .filter(type -> !permitted.contains(type))
+                        .map(type -> continuation.getClass().getSimpleName() + " -> " + type.getName()))
+                .toList();
+
+        assertThat(strays).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Every multi-permanent choice context has exactly one choice continuation")
+    void everyMultiPermanentChoiceContextHasExactlyOneContinuation() {
+        List<? extends ChoiceContinuation<?, ?>> multiPermanentContinuations = continuationsOfKind(
+                MultiPermanentChoiceContinuation.class);
+
+        Map<String, Long> wrongCounts = new TreeMap<>();
+        for (Class<?> context : MultiPermanentChoiceContext.class.getPermittedSubclasses()) {
+            long count = multiPermanentContinuations.stream()
+                    .filter(continuation -> continuation.contextTypes().contains(context))
+                    .count();
+            if (count != 1) {
+                wrongCounts.put(context.getSimpleName(), count);
+            }
+        }
+
+        assertThat(wrongCounts).as("MultiPermanentChoiceContext records without exactly one continuation").isEmpty();
+    }
+
+    @Test
+    @DisplayName("A multi-permanent choice continuation names only multi-permanent choice contexts")
+    void multiPermanentContinuationsNameOnlyMultiPermanentChoiceContexts() {
+        List<Class<?>> permitted = Arrays.asList(MultiPermanentChoiceContext.class.getPermittedSubclasses());
+        List<String> strays = continuationsOfKind(MultiPermanentChoiceContinuation.class).stream()
                 .flatMap(continuation -> continuation.contextTypes().stream()
                         .filter(type -> !permitted.contains(type))
                         .map(type -> continuation.getClass().getSimpleName() + " -> " + type.getName()))

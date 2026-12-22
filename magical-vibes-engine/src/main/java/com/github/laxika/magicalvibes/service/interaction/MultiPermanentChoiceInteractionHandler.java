@@ -14,8 +14,7 @@ import java.util.UUID;
 /**
  * Handles "select zero or more permanents" choices (sacrifice picks, proliferate targets,
  * combat-damage bounce, counter placement, …). The answer is applied by
- * {@link MultiPermanentChoiceHandlerService}, which dispatches on the pending-operation
- * flags to the matching continuation.
+ * {@link MultiPermanentChoiceHandlerService}, through the choice continuation of the choice's context.
  */
 @Slf4j
 @Component

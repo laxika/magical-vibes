@@ -2113,8 +2113,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             SelectionCount count = switch (context) {
-                case MultiPermanentChoiceContext.CastStepCosts choice ->
-                        SelectionCount.atLeast(choice.minimum(), maxCount);
                 case MultiPermanentChoiceContext.CastStepConvoke choice ->
                         SelectionCount.atLeast(choice.minimum(), maxCount);
                 case null -> SelectionCount.upTo(maxCount);

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * source created (tracked in {@code GameData.sourceCreatedTokens}) that are still on the
  * battlefield and prompts the controller to choose any number of them to exile. The exile and the
  * follow-up "put that many +1/+1 counters on this creature" are completed in
- * {@code MultiPermanentChoiceHandlerService} once the choice is answered. Does nothing if the source
+ * {@code TurnStepMultiChoiceContinuation} once the choice is answered. Does nothing if the source
  * has no surviving tokens.
  */
 @Component

@@ -43,7 +43,7 @@ import java.util.UUID;
 
 /**
  * Shared permanent-counter helpers used by every migrated counter effect handler and by
- * {@code MultiPermanentChoiceHandlerService} (async proliferate / counter-placement re-entry).
+ * the proliferate and counter-placement choice continuations.
  *
  * <p>Extracted verbatim from the original {@code PermanentCounterResolutionService} monolith;
  * behavior (counter placement, +1/+1 vs -1/-1 annihilation, saga lore chapters) is identical.

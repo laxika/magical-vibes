@@ -41,11 +41,9 @@ import java.util.function.Supplier;
  * </ol>
  * A refused answer throws before the clear, so the same prompt, under the same decision id, stays awaited.
  *
- * <p>Every list and permanent choice context has a continuation, so {@code ChoiceHandlerService.handleListChoice} and
- * {@code PermanentChoiceHandlerService.handlePermanentChosen} hand every answer here. While the multi-permanent
- * contexts move onto continuations, {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen} hands an
- * answer here when {@link #handles} its context and otherwise runs its own chain, which shares the shape checks
- * ({@link #requireDecider}, {@link #requireMultiPermanentShape}).
+ * <p>Every list, permanent and multi-permanent choice context has a continuation, so
+ * {@code ChoiceHandlerService.handleListChoice}, {@code PermanentChoiceHandlerService.handlePermanentChosen} and
+ * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen} hand every answer here.
  */
 public class ChoiceContinuationRegistry {
 

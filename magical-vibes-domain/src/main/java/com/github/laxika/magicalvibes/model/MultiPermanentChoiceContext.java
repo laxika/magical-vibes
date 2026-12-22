@@ -85,6 +85,12 @@ public sealed interface MultiPermanentChoiceContext {
         public SagaChapterCounterDistribution {
             effects = List.copyOf(effects);
         }
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(1, maxCount);
+        }
     }
 
     /**
@@ -99,11 +105,23 @@ public sealed interface MultiPermanentChoiceContext {
         public SagaChapterTargetSelection {
             effects = List.copyOf(effects);
         }
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(minTargets, maxCount);
+        }
     }
 
     /** Selects multiple permanent targets for an attack trigger. */
     record AttackTriggerTargets(PermanentChoiceContext.AttackTriggerTarget pending, int minTargets)
             implements MultiPermanentChoiceContext {
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(minTargets, maxCount);
+        }
     }
 
     /** One pile selection in Camouflage's replacement for normal blocker declaration. */
@@ -128,6 +146,12 @@ public sealed interface MultiPermanentChoiceContext {
     record StackedDividedDamageTargets(UUID stackEntryId, Card sourceCard, UUID controllerId, int total,
                                        boolean prevention, CounterType counterType, boolean allowsNoTargets)
             implements MultiPermanentChoiceContext {
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return allowsNoTargets ? SelectionCount.upTo(maxCount) : SelectionCount.atLeast(1, maxCount);
+        }
     }
 
     /**
@@ -142,6 +166,12 @@ public sealed interface MultiPermanentChoiceContext {
 
         public CastStepDivision {
             effects = List.copyOf(effects);
+        }
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(minimumTargets, maxCount);
         }
     }
 
@@ -228,25 +258,36 @@ public sealed interface MultiPermanentChoiceContext {
 
     /** The attacking player chooses permanents to return to their owners' hands as an additional attack cost. */
     record ReturnToHandAttackCost(int requiredCount) implements MultiPermanentChoiceContext {
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(requiredCount);
+        }
     }
 
     /**
      * Aetherspouts: the current owner selects the attacking creatures that go on top; the other
-     * attacking creatures in that owner's group go on the bottom. The remaining and accumulated
-     * IDs carry the resolution through one owner at a time.
+     * attacking creatures in that owner's group ({@code ownerCreatureIds}, every one offered) go on the bottom. The
+     * remaining and accumulated IDs carry the resolution through one owner at a time.
      */
-    record PutAttackingCreaturesOnLibrary(List<UUID> remainingCreatureIds, List<UUID> topCreatureIds,
-                                          List<UUID> bottomCreatureIds, String sourceCardName)
+    record PutAttackingCreaturesOnLibrary(List<UUID> ownerCreatureIds, List<UUID> remainingCreatureIds,
+                                          List<UUID> topCreatureIds, List<UUID> bottomCreatureIds,
+                                          String sourceCardName)
             implements MultiPermanentChoiceContext {
 
         public PutAttackingCreaturesOnLibrary {
+            ownerCreatureIds = List.copyOf(ownerCreatureIds);
             remainingCreatureIds = List.copyOf(remainingCreatureIds);
             topCreatureIds = List.copyOf(topCreatureIds);
             bottomCreatureIds = List.copyOf(bottomCreatureIds);
         }
     }
 
-    /** Each owner chooses the order of their matching permanents on top of their libraries. */
+    /**
+     * Each owner chooses the order of their matching permanents on top of their libraries: every one offered, in
+     * order.
+     */
     record PutPermanentsOnTopOfOwnersLibraries(List<UUID> remainingPermanentIds,
                                                List<UUID> orderedPermanentIds, String sourceCardName)
             implements MultiPermanentChoiceContext {
@@ -254,6 +295,12 @@ public sealed interface MultiPermanentChoiceContext {
         public PutPermanentsOnTopOfOwnersLibraries {
             remainingPermanentIds = List.copyOf(remainingPermanentIds);
             orderedPermanentIds = List.copyOf(orderedPermanentIds);
+        }
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(maxCount);
         }
     }
 
@@ -314,6 +361,12 @@ public sealed interface MultiPermanentChoiceContext {
     record CastStepCosts(GameData.SpellCastReplay cast, CostKey key, int minimum, boolean forage,
                          int minimumTotalPower, boolean chosenObject)
             implements MultiPermanentChoiceContext {
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(minimum, maxCount);
+        }
 
         /** The objects an additional cost other than a forage takes. */
         public CastStepCosts(GameData.SpellCastReplay cast, CostKey key, int minimum) {
@@ -712,6 +765,11 @@ public sealed interface MultiPermanentChoiceContext {
             firstChosenIds = List.copyOf(firstChosenIds);
         }
 
+        /** The second player's creatures are exactly as many as the first player's chosen. */
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return firstSelection ? SelectionCount.upTo(maxCount) : SelectionCount.exactly(firstChosenIds.size());
+        }
     }
 
     /** Enlist support selection during attacker declaration, before attack triggers are stacked. */
@@ -956,6 +1014,12 @@ public sealed interface MultiPermanentChoiceContext {
                             boolean otherThanVoter, boolean upToOne, boolean secret, String sourceName)
             implements MultiPermanentChoiceContext, VoteChoiceContext {
 
+        /** One candidate, or none when the voter may cast no vote. */
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return upToOne ? SelectionCount.upTo(maxCount) : SelectionCount.exactly(1);
+        }
+
         public ObjectVoteChoice {
             remainingVoterIds = List.copyOf(remainingVoterIds);
             votes = List.copyOf(votes);
@@ -1006,6 +1070,40 @@ public sealed interface MultiPermanentChoiceContext {
      */
     record EquipoisePhaseOut(Card sourceCard, UUID controllerId, UUID targetPlayerId, EquipoisePhase phase)
             implements MultiPermanentChoiceContext {
+
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(maxCount);
+        }
+    }
+
+    /**
+     * A player separates permanents into two piles for a {@code SeparateIntoPilesEffect} ("separate all permanents
+     * target player controls into two piles"): the chosen ones are Pile 1, the rest Pile 2. The separation's progress is the queued {@code PendingPileStep}.
+     */
+    record PileSeparation() implements MultiPermanentChoiceContext {
+    }
+
+    /**
+     * Raging River: a defending player separates their creatures without flying into a "left" and a "right" pile, the
+     * chosen ones the left. The progress is the queued {@code PendingRagingRiver}.
+     */
+    record RagingRiverPileSeparation() implements MultiPermanentChoiceContext {
+    }
+
+    /**
+     * Bend or Break: a player separates their nontoken lands into two piles, the chosen ones the first. The progress is
+     * the queued {@code PendingBendOrBreak}.
+     */
+    record BendOrBreakLandSeparation() implements MultiPermanentChoiceContext {
+    }
+
+    /**
+     * Whims of the Fates: a player picks the permanents of their next pile of three. The progress is the queued
+     * {@code PendingWhimsOfTheFates}.
+     */
+    record WhimsOfTheFatesPileSelection() implements MultiPermanentChoiceContext {
     }
 
     /** My Will Is Irresistible: the controller chooses up to three, then the targeted opponent keeps one. */
