@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.f.FyndhornElves;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -73,6 +74,47 @@ class AegisOfTheMeekTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bears.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a 1/1 creature");
+    }
+
+    @Test
+    @DisplayName("Ability can target a larger creature that is currently 1/1")
+    void canTargetCreatureShrunkToOneOne() {
+        harness.addToBattlefieldAndReturn(player1, new AegisOfTheMeek());
+        Permanent bears = addCreatureReady(player1, new BalduvianBears());
+        bears.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Ability cannot target a creature with power 1 but toughness 2")
+    void cannotTargetCreatureWithOnlyMatchingPower() {
+        harness.addToBattlefieldAndReturn(player1, new AegisOfTheMeek());
+        Permanent elves = addCreatureReady(player1, new FyndhornElves());
+        elves.setCounterCount(CounterType.PLUS_ZERO_PLUS_ONE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, elves.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a 1/1 creature");
+    }
+
+    @Test
+    @DisplayName("Ability cannot target a creature with toughness 1 but power 2")
+    void cannotTargetCreatureWithOnlyMatchingToughness() {
+        harness.addToBattlefieldAndReturn(player1, new AegisOfTheMeek());
+        Permanent elves = addCreatureReady(player1, new FyndhornElves());
+        elves.setCounterCount(CounterType.PLUS_ONE_PLUS_ZERO, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, elves.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a 1/1 creature");
     }
