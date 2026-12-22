@@ -7148,3 +7148,27 @@ them are different.
 The failing tests are in AmrouSeekersTest: "Changing white to green in Amrou Seekers's text lets a green creature block
 it" and "Changing white to green in Amrou Seekers's text stops a white creature from blocking it". They were not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 270. Amulet of Safekeeping doesn't give itself -1/-0 while it is a creature token
+
+**Found:** 2026-12-22, card review of M19 226 (Amulet of Safekeeping).
+
+Amulet of Safekeeping (M19 226) says "Creature tokens get -1/-0." The wording is not "other creature tokens", and a
+static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a), so a token
+copy of the Amulet gets the penalty from its own ability while it is a creature. For example, Cogwork Assembler can
+create a token copy of an Amulet while March of the Machines is on the battlefield. The token is a 2/2 artifact creature
+that must get -1/-0 from the original Amulet and -1/-0 from itself in layer 7c (CR 613.4c), so it must be 0/2.
+
+The engine makes the token 1/2. The AmuletOfSafekeeping constructor registers its StaticBoostEffect with the subject
+Subjects.otherCreatures() and a PermanentIsTokenPredicate filter. That subject carries the "not the source" restriction,
+so StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same
+kind of mistake as entries 186, 239 and 251, but in a different card class.
+
+The likely fix is to use Subjects.allCreatures() in the AmuletOfSafekeeping constructor, as IllnessInTheRanks already
+does for "Creature tokens get -1/-1". StaticBoostSelfEffectHandler already evaluates the subject and the filter against
+the source, so no engine change should be needed.
+
+The failing test is AmuletOfSafekeepingTest, "A token copy of the Amulet gives itself -1/-0 while it is a creature". It
+was not run during the review; the defect was confirmed by reading the code.
