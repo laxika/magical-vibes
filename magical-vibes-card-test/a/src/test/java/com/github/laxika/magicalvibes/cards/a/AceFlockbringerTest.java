@@ -18,7 +18,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AceFlockbringer.class, AirElemental.class, GrizzlyBears.class, Counterspell.class, ThayanEvokers.class})
+@CardUsed({AceFlockbringer.class, AbominationOfGudul.class, AirElemental.class, GrizzlyBears.class, Counterspell.class,
+        ThayanEvokers.class})
 class AceFlockbringerTest extends BaseCardTest {
 
     @Test
@@ -192,6 +193,61 @@ class AceFlockbringerTest extends BaseCardTest {
         castGrizzlyBears();
 
         assertThat(gameLogContains("conjures a duplicate of Grizzly Bears into their hand")).isTrue();
+    }
+
+    @Test
+    @DisplayName("Casting the duplicate on a later turn doesn't trigger it, because the duplicate has flying")
+    void castingTheFlyingDuplicateOnALaterTurnDoesNotTrigger() {
+        addCreatureReady(player1, new AceFlockbringer());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        castGrizzlyBears();
+        Card duplicate = gd.playerHands.get(player1.getId()).getFirst();
+
+        harness.setHand(player2, List.of());
+        harness.forceStep(TurnStep.END_STEP);
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(duplicate));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        castGrizzlyBears();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A card with flying cast face down triggers it, because the face-down spell has no flying")
+    void triggersForAFlyingCardCastFaceDown() {
+        addCreatureReady(player1, new AceFlockbringer());
+        harness.setHand(player1, List.of(new AbominationOfGudul()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithMorph(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).singleElement()
+                .satisfies(card -> assertThat(perpetuallyFlies(card)).isTrue());
+    }
+
+    @Test
+    @DisplayName("A noncreature spell doesn't trigger it")
+    void doesNotTriggerForANoncreatureSpell() {
+        addCreatureReady(player1, new AceFlockbringer());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(bears));
+        harness.setHand(player1, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castCreature(player2, 0);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
     private boolean perpetuallyFlies(Card card) {
