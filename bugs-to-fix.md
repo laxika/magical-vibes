@@ -11829,3 +11829,62 @@ check of the untap step.
 
 The failing test is in ArlinnThePacksHopeTest: "Arlinn transforms on phasing in if it became day while phased out". It
 was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 438. "Whenever enchanted creature deals damage" triggers once for each recipient of simultaneous noncombat damage instead of once for the total
+
+**Found:** 2026-12-22, card review of INV 229 (Armadillo Cloak).
+
+Armadillo Cloak (INV 229) says "Whenever enchanted creature deals damage, you gain that much life." An ability triggers
+only once each time its trigger event occurs (CR 603.2c), and the event here is the creature dealing damage, with no
+mention of a recipient. When an enchanted Thrashing Wumpus deals 1 damage to each creature and each player, that is one
+occurrence, so the Cloak should trigger once and gain life equal to all of that damage.
+
+The engine puts one ability on the stack for each recipient. For permanents, DamageSupport.finishPermanentDamage calls
+queueEnchantedCreatureDealsDamageTrigger for every damaged permanent, which emits a DamageDealtEvent.DealtByCreature of
+its own. For players, DamageTriggers.toPlayer calls queueEnchantedCreatureDealsDamageTriggers for every damaged player.
+With only the Wumpus on the battlefield, three abilities of 1 life each go on the stack instead of one of 3. The life
+total usually ends up the same, but the number of abilities and life-gain events is wrong, which matters to effects that
+counter a triggered ability and to "whenever you gain life" abilities. Combat damage is right, because
+CombatDamageTriggers.dealt queues the ability once with the source's total. The creature's own "whenever this deals
+damage" abilities are also totalled for noncombat damage, through DamageDealtEvent.SourcesDealtDamage. Every card using
+Triggers.enchantedCreatureDealsDamage() shares the defect: Spirit Link, Vampiric Link, Spirit Loop, Soul Link, Guilty
+Conscience and Visions of Brutality.
+
+The likely fix is to add up the enchanted creature's noncombat damage per source and damage event and to queue the
+ability once with that total, as is done for the source's own abilities, removing the per-recipient calls. The attached
+Auras and their abilities have to be read as the damage is dealt, and damage dealt by separate instructions of one
+resolution has to stay separate events.
+
+The failing test is ArmadilloCloakTest, "Noncombat damage dealt to several creatures and players at once triggers once
+for the total". It was added from reading the code and has not been run.
+
+---
+
+## 439. "Whenever enchanted creature deals damage" triggers twice for noncombat damage to a permanent that is both a planeswalker and a creature
+
+**Found:** 2026-12-22, card review of INV 229 (Armadillo Cloak).
+
+Armadillo Cloak (INV 229) gains its controller life equal to the damage the enchanted creature deals. Damage dealt to a
+permanent that is both a planeswalker and a creature removes loyalty counters (CR 120.3c) and is marked on it (CR
+120.3e), but it is dealt only once, so the ability should count it once (CR 603.2c). During its controller's turn Gideon
+Blackblade is a creature that is still a planeswalker. If damage can't be prevented because of Flaring Pain and a
+Thrashing Wumpus with the Cloak deals 1 damage to each creature and each player, the damage to Gideon should gain 1
+life.
+
+The engine gains 2 life for it. In DamageSupport.finishPermanentDamage, the planeswalker branch calls
+queueEnchantedCreatureDealsDamageTrigger after removing the loyalty counters and returns only when the permanent isn't a
+creature or uses its toughness as loyalty. For a planeswalker creature the method continues to the creature part, which
+marks the damage and calls queueEnchantedCreatureDealsDamageTrigger again with the same amount, or does so in the wither
+and infect branch. The battle branch has the same structure, so a battle that is also a creature is counted twice too.
+Lifelink is not affected, because those branches apply it only when they return. All cards using
+Triggers.enchantedCreatureDealsDamage() are affected, such as Spirit Link, Vampiric Link and Guilty Conscience, which
+would deal double damage.
+
+The likely fix is to queue the ability once per call of finishPermanentDamage, for example only on the paths that return
+from the planeswalker and battle branches, leaving the creature part to queue it otherwise. Queuing the ability once for
+each source's total noncombat damage instead of in this method would also remove the double count.
+
+The failing test is ArmadilloCloakTest, "Noncombat damage to a planeswalker that is also a creature is counted only
+once". It was added from reading the code and has not been run.
