@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FlameblastDragon;
 import com.github.laxika.magicalvibes.cards.g.GatecreeperVine;
+import com.github.laxika.magicalvibes.cards.k.KinnanBonderProdigy;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,10 +11,13 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AxebaneGuardian.class, GatecreeperVine.class, AxebaneStag.class})
+@CardUsed({AxebaneGuardian.class, GatecreeperVine.class, AxebaneStag.class, FlameblastDragon.class,
+        KinnanBonderProdigy.class})
 class AxebaneGuardianTest extends BaseCardTest {
 
     @Test
@@ -81,6 +86,50 @@ class AxebaneGuardianTest extends BaseCardTest {
 
         assertThat(guardian.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A payment of {X}{R} counts the mana the Guardian could still add")
+    @CardUsed({AxebaneGuardian.class, GatecreeperVine.class, FlameblastDragon.class})
+    void manaCountsTowardAnXPayment() {
+        Permanent dragon = addCreatureReady(player1, new FlameblastDragon());
+        addCreatureReady(player1, new AxebaneGuardian());
+        addCreatureReady(player1, new GatecreeperVine());
+        addCreatureReady(player1, new GatecreeperVine());
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, dragon.getId());
+        harness.passBothPriorities();
+
+        // Three defenders: the untapped Guardian can add {R}{R}{R} while the payment is asked (CR 605.3a).
+        PendingInteraction.XValueChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.maxValue()).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Kinnan's additional mana can be of any type among the combination the Guardian produced")
+    @CardUsed({AxebaneGuardian.class, GatecreeperVine.class, KinnanBonderProdigy.class})
+    void kinnanOffersEveryTypeProduced() {
+        addCreatureReady(player1, new AxebaneGuardian());
+        harness.addToBattlefield(player1, new GatecreeperVine());
+        harness.addToBattlefield(player1, new KinnanBonderProdigy());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "GREEN");
+        harness.handleListChoice(player1, "BLUE");
+
+        PendingInteraction.ColorChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.options()).containsExactlyInAnyOrder("GREEN", "BLUE");
+        harness.handleListChoice(player1, "GREEN");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
