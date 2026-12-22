@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.MyrRetriever;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SphereOfPurity;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +16,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltarsLight.class, Ornithopter.class, SphereOfPurity.class, AuriokTransfixer.class})
+@CardUsed({AltarsLight.class, Ornithopter.class, SphereOfPurity.class, AuriokTransfixer.class, AncientDen.class,
+        MyrRetriever.class})
 class AltarsLightTest extends BaseCardTest {
 
     private void prepareAltarsLight() {
@@ -102,5 +104,37 @@ class AltarsLightTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .filteredOn(c -> c.getName().equals("Altar's Light"))
                 .hasSize(2);
+    }
+
+    @Test
+    @CardUsed({AltarsLight.class, AncientDen.class})
+    @DisplayName("Exiles an artifact land")
+    void exilesArtifactLand() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new AncientDen()).getId();
+        prepareAltarsLight();
+
+        harness.castAndResolveInstant(player1, 0, targetId);
+
+        harness.assertNotOnBattlefield(player2, "Ancient Den");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(c -> c.getName().equals("Ancient Den"));
+    }
+
+    @Test
+    @CardUsed({AltarsLight.class, MyrRetriever.class, Ornithopter.class})
+    @DisplayName("Exiling an artifact creature does not trigger its dies ability")
+    void exileDoesNotTriggerDiesAbility() {
+        harness.setGraveyard(player2, List.of(new Ornithopter()));
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new MyrRetriever()).getId();
+        prepareAltarsLight();
+
+        harness.castAndResolveInstant(player1, 0, targetId);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertInGraveyard(player2, "Ornithopter");
+        harness.assertNotInGraveyard(player2, "Myr Retriever");
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(c -> c.getName().equals("Myr Retriever"));
     }
 }
