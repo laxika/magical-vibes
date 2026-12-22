@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BorealDruid;
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.g.GoblinInstigator;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
 import com.github.laxika.magicalvibes.cards.s.Skred;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredMountain;
 import com.github.laxika.magicalvibes.cards.s.SurgingAether;
@@ -17,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdarkarValkyrie.class, BorealDruid.class, Skred.class, SnowCoveredMountain.class, SurgingAether.class})
+@CardUsed({AdarkarValkyrie.class, BorealDruid.class, Skred.class, SnowCoveredMountain.class, SurgingAether.class,
+        GoblinInstigator.class, GrafRats.class, MidnightScavengers.class, ChitteringHost.class})
 class AdarkarValkyrieTest extends BaseCardTest {
 
     @Test
@@ -178,6 +183,59 @@ class AdarkarValkyrieTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertNotOnBattlefield(player1, "Boreal Druid");
         harness.assertInGraveyard(player2, "Boreal Druid");
+    }
+
+    @Test
+    @DisplayName("A targeted creature token does not return when it dies")
+    void tokenDoesNotReturn() {
+        addCreatureReady(player1, new AdarkarValkyrie());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(player1, new GoblinInstigator(), "{1}{R}");
+        resolveAllTriggers();
+        Permanent token = findPermanent(player1, "Goblin");
+
+        harness.activateAbility(player1, 0, null, token.getId());
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new Skred()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, token.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Goblin");
+        harness.assertNotInGraveyard(player1, "Goblin");
+    }
+
+    @Test
+    @DisplayName("When a targeted melded creature dies, both cards that represented it return")
+    void meldedCreatureReturnsBothCards() {
+        addCreatureReady(player1, new AdarkarValkyrie());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(player1, new SnowCoveredMountain());
+        }
+        harness.addToBattlefield(player1, new GrafRats());
+        harness.addToBattlefield(player1, new MidnightScavengers());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggers();
+        Permanent host = findPermanent(player1, "Chittering Host");
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player1, 0, null, host.getId());
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new Skred()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, host.getId());
+        harness.assertNotOnBattlefield(player1, "Chittering Host");
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Graf Rats");
+        harness.assertOnBattlefield(player1, "Midnight Scavengers");
+        harness.assertNotInGraveyard(player1, "Graf Rats");
+        harness.assertNotInGraveyard(player1, "Midnight Scavengers");
     }
 
     @Test
