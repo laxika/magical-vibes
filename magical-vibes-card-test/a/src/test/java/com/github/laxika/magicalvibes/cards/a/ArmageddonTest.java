@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.Brushland;
 import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Armageddon.class, Forest.class, Mountain.class, Island.class, GrizzlyBears.class,
-        Brushland.class, DarksteelCitadel.class})
+        Brushland.class, DarksteelCitadel.class, DryadArbor.class})
 class ArmageddonTest extends BaseCardTest {
 
     @Test
@@ -83,6 +84,21 @@ class ArmageddonTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Darksteel Citadel");
         harness.assertNotOnBattlefield(player2, "Forest");
         harness.assertInGraveyard(player2, "Forest");
+    }
+
+    @Test
+    @CardUsed({Armageddon.class, DryadArbor.class, GrizzlyBears.class})
+    @DisplayName("Destroys a land that is also a creature but not a nonland creature")
+    void destroysLandCreatures() {
+        harness.addToBattlefield(player2, new DryadArbor());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        harness.castFromHand(player1, new Armageddon(), "{3}{W}");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Dryad Arbor");
+        harness.assertInGraveyard(player2, "Dryad Arbor");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
     @Test
