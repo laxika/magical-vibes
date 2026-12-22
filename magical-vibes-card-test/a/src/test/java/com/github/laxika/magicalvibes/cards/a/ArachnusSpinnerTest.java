@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.w.WeatheredRunestone;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
@@ -21,7 +22,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArachnusSpinner.class, ArachnusWeb.class, GiantSpider.class, RuneclawBear.class, LlanowarElves.class,
-        LeoninArbiter.class, PsychogenicProbe.class, ObNixilisUnshackled.class})
+        LeoninArbiter.class, PsychogenicProbe.class, ObNixilisUnshackled.class, AntiMagicAura.class,
+        WeatheredRunestone.class})
 class ArachnusSpinnerTest extends BaseCardTest {
 
     private Permanent addSpinner() {
@@ -336,5 +338,96 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Searching only the graveyard doesn't shuffle the library")
+    void graveyardOnlySearchDoesNotShuffle() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setGraveyard(player1, List.of(new ArachnusWeb()));
+        harness.setLibrary(player1, List.of(new RuneclawBear()));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Search your graveyard");
+        resolveAllTriggers();
+
+        assertWebAttachedTo(bearsId);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Searching both zones shuffles the library even when the only Web is in the graveyard")
+    void searchingBothZonesShufflesWhenWebIsInGraveyard() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setGraveyard(player1, List.of(new ArachnusWeb()));
+        harness.setLibrary(player1, List.of(new RuneclawBear()));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Search your graveyard and library");
+        resolveAllTriggers();
+
+        assertWebAttachedTo(bearsId);
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("A Web found in the library stays there when the target creature can't be enchanted")
+    void webStaysInLibraryWhenTargetCannotBeEnchanted() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        Permanent antiMagicAura = harness.addToBattlefieldAndReturn(player2, new AntiMagicAura());
+        antiMagicAura.setAttachedTo(bearsId);
+        ArachnusWeb web = new ArachnusWeb();
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(web));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Search your library");
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertNotOnBattlefield(player1, "Arachnus Web");
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(web);
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, a Web in the graveyard stays there")
+    void runestoneStopsWebInGraveyard() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        ArachnusWeb web = new ArachnusWeb();
+        harness.setGraveyard(player1, List.of(web));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Search your graveyard");
+
+        harness.assertNotOnBattlefield(player1, "Arachnus Web");
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(web);
+    }
+
+    @Test
+    @DisplayName("Searching both zones can't find nothing while a Web is in the graveyard")
+    void cannotFailToFindGraveyardWebWhenSearchingBothZones() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        harness.setGraveyard(player1, List.of(new ArachnusWeb()));
+        harness.setLibrary(player1, List.of(new ArachnusWeb()));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Search your graveyard and library");
+
+        org.assertj.core.api.Assertions
+                .assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
+                .isInstanceOf(IllegalStateException.class);
     }
 }
