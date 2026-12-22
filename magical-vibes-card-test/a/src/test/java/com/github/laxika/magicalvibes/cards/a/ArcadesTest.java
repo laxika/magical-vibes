@@ -4,8 +4,13 @@ import com.github.laxika.magicalvibes.cards.o.OreskosSwiftclaw;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
 import com.github.laxika.magicalvibes.cards.w.WallOfVines;
 import com.github.laxika.magicalvibes.cards.d.DeepFreeze;
+import com.github.laxika.magicalvibes.cards.d.DormantSliver;
 import com.github.laxika.magicalvibes.cards.g.GuardDuty;
+import com.github.laxika.magicalvibes.cards.r.RabidBite;
+import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -215,5 +220,45 @@ class ArcadesTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Greenwood Sentinel");
         harness.assertOnBattlefield(player2, "Wall of Vines");
         assertThat(wall.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({RabidBite.class})
+    @DisplayName("A defender's noncombat damage still uses its power")
+    void noncombatDamageUsesPower() {
+        harness.addToBattlefield(player1, new Arcades());
+        Permanent wall = addCreatureReady(player1, new WallOfVines());
+        Permanent sentinel = harness.addToBattlefieldAndReturn(player2, new GreenwoodSentinel());
+        harness.setHand(player1, List.of(new RabidBite()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castSorcery(player1, 0, List.of(wall.getId(), sentinel.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Rabid Bite");
+        harness.assertOnBattlefield(player2, "Greenwood Sentinel");
+        assertThat(sentinel.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed({DormantSliver.class, Xenograft.class})
+    @DisplayName("Triggers for its own entry when it enters with defender")
+    void triggersForItselfWhenEnteringWithDefender() {
+        harness.addToBattlefield(player1, new DormantSliver());
+        Permanent xenograft = harness.addToBattlefieldAndReturn(player1, new Xenograft());
+        xenograft.setChosenSubtype(CardSubtype.SLIVER);
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(
+                new GreenwoodSentinel(), new OreskosSwiftclaw(), new WallOfVines()));
+
+        harness.castFromHand(player1, new Arcades(), "{1}{G}{W}{U}");
+        resolveAllTriggers();
+
+        Permanent arcades = findPermanent(player1, "Arcades, the Strategist");
+        assertThat(gqs.hasKeyword(gd, arcades, Keyword.DEFENDER)).isTrue();
+        // One card from the ability Dormant Sliver grants and one from Arcades's own ability.
+        assertThat(gd.playerHands.get(player1.getId()))
+                .extracting(card -> card.getName())
+                .containsExactlyInAnyOrder("Greenwood Sentinel", "Oreskos Swiftclaw");
     }
 }
