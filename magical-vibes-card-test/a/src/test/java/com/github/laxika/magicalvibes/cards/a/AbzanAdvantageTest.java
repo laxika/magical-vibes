@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Abzan Advantage")
-@CardUsed({AbzanAdvantage.class, GrizzlyBears.class, GroundSeal.class, GiantSpider.class})
+@CardUsed({AbzanAdvantage.class, AbzanRunemark.class, GrizzlyBears.class, GroundSeal.class, GiantSpider.class})
 class AbzanAdvantageTest extends BaseCardTest {
 
     @Test
@@ -131,6 +131,23 @@ class AbzanAdvantageTest extends BaseCardTest {
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(spider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Bolster compares toughness after the sacrificed Aura's bonus is gone")
+    void bolsterUsesToughnessAfterAuraIsSacrificed() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent spider = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
+        Permanent runemark = harness.addToBattlefieldAndReturn(player1, new AbzanRunemark());
+        runemark.setAttachedTo(bears.getId());
+
+        castAbzanAdvantage(player1.getId());
+
+        // With the Aura both creatures would be tied at 4 toughness and a choice would be offered.
+        harness.assertInGraveyard(player1, "Abzan Runemark");
+        assertThat(harness.getGameData().interaction.activeInteraction()).isNull();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(spider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void castAbzanAdvantage(java.util.UUID targetPlayerId) {
