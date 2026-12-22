@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FortifyingDraught;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
@@ -98,6 +99,37 @@ class AccomplishedAlchemistTest extends BaseCardTest {
         for (ManaColor color : ManaColor.values()) {
             assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isZero();
         }
+    }
+
+    @Test
+    @DisplayName("Second ability ignores life lost during the turn")
+    void secondAbilityIgnoresLifeLost() {
+        addReadyAlchemist();
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, ManaColor.BLACK.name());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Second ability does not count life gained on a previous turn")
+    void secondAbilityIgnoresLifeGainedOnPreviousTurn() {
+        Permanent alchemist = addReadyAlchemist();
+        harness.setHand(player2, List.of());
+        harness.setHand(player1, List.of(new FortifyingDraught()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0, alchemist.getId());
+
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+        harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, 0, 1, null, null);
+
+        assertThat(alchemist.isTapped()).isTrue();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @ParameterizedTest
