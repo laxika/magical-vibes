@@ -4,12 +4,15 @@ import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LilianaVess;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.r.RangersGuile;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +24,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcTrail.class, GrizzlyBears.class, GiantSpider.class, LilianaVess.class, Mountain.class})
+@CardUsed({ArcTrail.class, GrizzlyBears.class, GiantSpider.class, LilianaVess.class, Mountain.class,
+        RangersGuile.class})
 class ArcTrailTest extends BaseCardTest {
 
     @Test
@@ -336,5 +340,59 @@ class ArcTrailTest extends BaseCardTest {
         assertThat(second.getMarkedDamage()).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Giant Spider");
         harness.assertOnBattlefield(player2, "Giant Spider");
+    }
+
+    @Test
+    @DisplayName("A planeswalker chosen as the second target loses 1 loyalty")
+    void secondTargetPlaneswalkerLosesOneLoyalty() {
+        Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
+        Permanent liliana = harness.addToBattlefieldAndReturn(player2, new LilianaVess());
+        liliana.setCounterCount(CounterType.LOYALTY, 5);
+        harness.setHand(player1, List.of(new ArcTrail()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castSorcery(player1, 0, List.of(spider.getId(), liliana.getId()));
+        harness.passBothPriorities();
+
+        assertThat(spider.getMarkedDamage()).isEqualTo(2);
+        assertThat(liliana.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The game is a draw when the damage is lethal to both players")
+    void lethalDamageToBothPlayersIsADraw() {
+        harness.setLife(player1, 1);
+        harness.setLife(player2, 2);
+        harness.setHand(player1, List.of(new ArcTrail()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castSorcery(player1, 0, List.of(player2.getId(), player1.getId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 0);
+        harness.assertLife(player2, 0);
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.gameResult).isEqualTo(GameEventFact.GameResult.DRAW);
+    }
+
+    @Test
+    @DisplayName("A target that gains hexproof in response is dealt no damage and the other target still takes 1")
+    void targetGainingHexproofIsNotDamaged() {
+        Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new ArcTrail()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.setHand(player2, List.of(new RangersGuile()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+
+        harness.castSorcery(player1, 0, List.of(spider.getId(), player2.getId()));
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, spider.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(spider.getMarkedDamage()).isZero();
+        harness.assertLife(player2, 19);
     }
 }
