@@ -17462,3 +17462,60 @@ which concerns choosing no targets when a legal target exists.
 
 The failing test is BaralsExpertiseTest, "A free spell with up to one target may be cast with no targets when there is
 no legal target (CR 601.2c)". It has not been run yet; the defect was confirmed by reading the code.
+
+---
+
+## 639. An omen card in hand is never offered as its Omen by effects that let a player cast spells from hand without paying their mana costs
+
+**Found:** 2026-12-23, card review of MOM 218 (Baral and Kari Zev).
+
+Baral and Kari Zev (MOM 218) lets its controller cast a spell with lesser mana value that shares a card type with the
+triggering spell from their hand without paying its mana cost. As a player casts an omen card, they choose whether to
+cast it normally or as an Omen (CR 721.3), and when it is cast as an Omen only the alternative characteristics are
+evaluated to see if it can be cast (CR 721.3a). With Stoke the Flames (mana value 4, instant) as the triggering spell,
+Dirgur Island Dragon in hand must be offered as Skimming Strike, an instant with mana value 2.
+
+HandFreeCastOfferSupport.offers makes offers for the card itself, for split halves, for a modal double-faced back face
+and for an Adventure, which it recognises by the AdventureCast casting option. Omen cards carry OmenCast instead, are
+not modal double-faced cards, and have no branch of their own, so only the creature face is tested. If nothing else
+qualifies, the player gets no prompt and the "if you don't" token is created.
+MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler, CastCardsWithoutPayingManaCostEffectHandler and
+CastCardEffectHandler use the same class, so other free casts from hand, such as Maelstrom Archangel, share the gap.
+This is separate from entry 122, which is about the land check that comes before the Adventure offer.
+
+The likely fix is to add an Omen offer judged by the Omen face alone and to let
+MayCastHandlerService.handleMayCastFromHandWithoutPaying cast it as that face. The free cast needs an Omen route through
+the cast session, because SpellCastingService.playOmenCard always pays the mana cost. The resulting spell must be marked
+as cast with Omen so that it is shuffled into its owner's library as it resolves (CR 721.3d).
+
+The failing test is BaralAndKariZevTest, "Offers an Omen whose spell has lesser mana value and shares a card type (CR
+721.3a)". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 640. "Shares a card type with it" reads the creature card instead of the Omen when the triggering spell was cast as an Omen
+
+**Found:** 2026-12-23, card review of MOM 218 (Baral and Kari Zev).
+
+Baral and Kari Zev (MOM 218) triggers on its controller's first instant or sorcery spell each turn and lets them cast a
+cheaper spell that shares a card type with that spell. While on the stack as an Omen, a spell has only its alternative
+characteristics (CR 721.3b). When Marang River Regent is cast as Coil and Catch, an instant with mana value 4, the
+ability must offer cheaper instants such as Dark Ritual and must not offer creature spells such as Grizzly Bears.
+
+SpellCastingService.playOmenCard puts the spell on the stack with the physical creature card as the entry's card and
+marks it with setCastWithOmen(true). The trigger itself works, because SpellTriggers.adventureHalfOnStack reads the Omen
+face, and the mana value is right, because GameData.spellManaValueOf handles Omens. As the ability resolves, however,
+AmountEvaluationService.bindTriggeringSpellCardTypes takes the card types from
+CastingPermissionService.spellAsEffectsSeeIt(spell).getCard(), and that method replaces the characteristics only for
+face-down spells. It returns the Dragon creature card, so the filter becomes "creature". Grizzly Bears is offered and
+Dark Ritual is not. An Adventure cast from hand isn't affected, because its stack entry is built with the Adventure face
+as its card.
+
+The likely fix is to make spellAsEffectsSeeIt return a spell cast as an Omen with the Omen face's characteristics under
+the card's identity, for example through createRuntimeCopyWithFace as SpellTriggers.adventureHalfOnStack does, or to do
+the same in bindTriggeringSpellCardTypes. Entry 189 describes a similar misreading in
+TargetLegalityService.matchesStackEntryPredicate, but its cause is in different code and its fix would not correct this
+one.
+
+The failing test is BaralAndKariZevTest, "An instant cast as an Omen lets a cheaper instant be cast, not a creature
+spell (CR 721.3b)". It was not run during the review; the defect was confirmed by reading the code.
