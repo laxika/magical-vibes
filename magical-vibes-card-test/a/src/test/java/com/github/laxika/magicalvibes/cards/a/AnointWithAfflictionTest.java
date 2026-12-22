@@ -149,6 +149,39 @@ class AnointWithAfflictionTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Myr Custodian"));
     }
 
+    @Test
+    @DisplayName("Corrupted counts the poison counters of the creature's controller and exiles it to its owner's exile")
+    void corruptedReadsControllerOfStolenCreature() {
+        UUID targetId = addTestamentBearerOwnedByPlayer1ControlledByPlayer2();
+        gd.playerPoisonCounters.put(player2.getId(), 3);
+
+        castOn(targetId);
+
+        harness.assertNotOnBattlefield(player2, "Testament Bearer");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getName().equals("Testament Bearer"));
+    }
+
+    @Test
+    @DisplayName("The poison counters of a creature's owner do not enable corrupted while another player controls it")
+    void ownerPoisonDoesNotEnableCorruptedForStolenCreature() {
+        UUID targetId = addTestamentBearerOwnedByPlayer1ControlledByPlayer2();
+        gd.playerPoisonCounters.put(player1.getId(), 3);
+
+        castOn(targetId);
+
+        harness.assertOnBattlefield(player2, "Testament Bearer");
+        harness.assertInGraveyard(player1, "Anoint with Affliction");
+    }
+
+    private UUID addTestamentBearerOwnedByPlayer1ControlledByPlayer2() {
+        TestamentBearer bearer = new TestamentBearer();
+        bearer.setOwnerId(player1.getId());
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, bearer).getId();
+        gd.stolenCreatures.put(targetId, player1.getId());
+        return targetId;
+    }
+
     private void castOn(UUID targetId) {
         harness.setHand(player1, List.of(new AnointWithAffliction()));
         harness.addMana(player1, ManaColor.BLACK, 2);
