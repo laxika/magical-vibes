@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LightningStrike;
+import com.github.laxika.magicalvibes.cards.p.PhoenixChick;
 import com.github.laxika.magicalvibes.cards.t.TakeUpTheShield;
 import com.github.laxika.magicalvibes.cards.t.ThousandYearElixir;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -20,7 +22,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArgivianCavalier.class, GrizzlyBears.class, TakeUpTheShield.class, ThousandYearElixir.class})
+@CardUsed({ArgivianCavalier.class, GrizzlyBears.class, LightningStrike.class, PhoenixChick.class,
+        TakeUpTheShield.class, ThousandYearElixir.class})
 class ArgivianCavalierTest extends BaseCardTest {
 
     @Test
@@ -139,6 +142,54 @@ class ArgivianCavalierTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, cavalier)).isZero();
+    }
+
+    @Test
+    @DisplayName("Enlist can tap a creature with haste that came under your control this turn")
+    void enlistAllowsHastySummoningSickCreature() {
+        Permanent cavalier = addCreatureReady(player1, new ArgivianCavalier());
+        harness.addToBattlefield(player1, new PhoenixChick());
+        Permanent supporter = findPermanent(player1, "Phoenix Chick");
+
+        declareAttackers(List.of(0));
+        harness.handleMultiplePermanentsChosen(player1, List.of(supporter.getId()));
+        harness.passBothPriorities();
+
+        assertThat(supporter.isTapped()).isTrue();
+        assertThat(PermanentGrants.powerBoostOf(gd, cavalier)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("One creature can't be tapped for the enlist abilities of two attackers")
+    void supporterCannotBeEnlistedTwice() {
+        Permanent first = addCreatureReady(player1, new ArgivianCavalier());
+        Permanent second = addCreatureReady(player1, new ArgivianCavalier());
+        Permanent supporter = addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackers(List.of(0, 1));
+        harness.handleMultiplePermanentsChosen(player1, List.of(supporter.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(PermanentGrants.powerBoostOf(gd, first) + PermanentGrants.powerBoostOf(gd, second)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Enlist uses the supporter's last known power if it dies before the trigger resolves")
+    void enlistUsesLastKnownPowerOfDeadSupporter() {
+        Permanent cavalier = addCreatureReady(player1, new ArgivianCavalier());
+        Permanent supporter = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new LightningStrike()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        declareAttackers(List.of(0));
+        harness.handleMultiplePermanentsChosen(player1, List.of(supporter.getId()));
+        harness.castAndResolveInstant(player1, 0, supporter.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(supporter);
+        harness.passBothPriorities();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, cavalier)).isEqualTo(2);
     }
 
     @Test
