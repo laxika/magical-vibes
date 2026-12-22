@@ -2845,3 +2845,32 @@ asks. Tests of the other cards that answer the prompt without enough energy will
 
 The failing tests are in AetherPoisonerTest: "A player without energy isn't offered the payment and gets no Servo" and
 "A player with a single energy counter isn't offered the payment and keeps the counter".
+
+---
+
+## 114. A player getting energy doesn't choose the order of the replacement effects that change how much they get
+
+**Found:** 2026-12-22, card review of M3C 54 (Aether Refinery).
+
+Aether Refinery says "If you would get one or more {E} (energy counters), you get twice that many {E} instead." Winding
+Constrictor says that if you would get one or more counters, you get that many plus one of each of those kinds instead.
+When both apply to the same energy, CR 616.1 has the affected player choose which to apply first, and CR 616.1f repeats
+the process for the rest. Aether Refinery's official ruling (2024-06-07) says the same: the player getting the energy
+chooses the order, no matter who controls the sources. For one energy, applying Winding Constrictor first gives 4 and
+applying Aether Refinery first gives 3.
+
+The engine never asks. GameQueryService.replaceEnergyCounters loops over the player's own battlefield in list order and
+applies each replacement as it finds it, then applies those of other players' permanents, such as Vorinclex, Monstrous
+Raider. If Aether Refinery entered first, its ability always gives 3 energy, and the player can't choose the order that
+gives 4. LifeSupport.givePlayerCounters puts the returned number on the player at once, so there is no point at which a
+choice could be made. Counters put on permanents already offer this choice, through
+GameQueryService.counterReplacementOrderMatters and ChoiceContext.CounterReplacementOrder in PutCountersEffectHandler.
+
+The likely fix is to collect the replacements that apply to the player's counters as a list, check whether their order
+changes the result, and if so ask the affected player to pick the next one before the counters are put on them. The
+resolving effect then has to wait for that answer before its later steps, here the energy payment.
+EnergyCounterReplacementEffect has its own replaceEnergy method, so the existing order check, which casts to
+CounterReplacementEffect, needs to handle it too.
+
+The failing test is AetherRefineryTest, "The player getting energy chooses the order of Aether Refinery and Winding
+Constrictor".
