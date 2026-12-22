@@ -4991,3 +4991,34 @@ then rejects an empty answer and leaves the prompt open.
 
 The failing test is AlberixTheTradePlanetTest, "After discarding, the controller can't decline to put resources into
 their owner's hand". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 191. A zone-change trigger of a card in exile still affects that card after it left exile before the ability resolved
+
+**Found:** 2026-12-22, card review of YOTJ 19 (Albiorix, Goose Tyrant // Wild Goose Chase).
+
+Albiorix, Goose Tyrant (YOTJ 19) has "Whenever you sacrifice a token, Albiorix perpetually gets +1/+1. This ability also
+triggers if Albiorix is in exile." An object that moves from one zone to another becomes a new object with no relation
+to its previous existence (CR 400.7). So if the exiled card is put into its owner's graveyard in response to the
+ability, for example with Pull from Eternity, or leaves exile and is exiled again, the ability must not boost it.
+
+By reading the code, the engine boosts it anyway. TriggerIndex.exileCandidates finds the ability of the face-up exiled
+card, and TriggeredAbilityStackService.triggerOnce puts it on the stack with the record built by
+ZoneChangeRequests.zoneChangeRecord. That record stamps the source's graveyard stay for an ability that works from the
+graveyard, but it never calls StackEntry.setSourceExileEntryVersion for one that works from exile. As the ability
+resolves, PerpetuallyBoostCardEffectHandler asks SubjectResolutionService.sourceObjectCard for the source. With no
+recorded stay and no source permanent, that method falls back to looking for the card by id in the hand, exile and
+graveyard, so it finds the new object and gives it a permanent +1/+1.
+
+This is separate from entry 63, which is about cast abilities of exiled cards. Those go through SpellTriggers, a
+different collector, although the fallback in sourceObjectCard is the same.
+
+The likely fix is to have zoneChangeRecord read the source card's current exile entry version
+(GameData.exileEntryVersionsOf) when the candidate's zone is Zone.EXILE and stamp it on the entry with
+setSourceExileEntryVersion, next to the existing graveyard stay. sourceObjectCard then already returns nothing once that
+stay has ended. AttackTriggers.exileYouAttack, used by Steady Tortoise, also doesn't stamp the exile stay and should be
+fixed the same way.
+
+The failing test is in AlbiorixGooseTyrantTest: "The exile trigger doesn't boost Albiorix if it left exile before the
+ability resolved". It has not been run yet.
