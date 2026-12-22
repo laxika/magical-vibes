@@ -135,6 +135,29 @@ class BarbedWireTest extends BaseCardTest {
         harness.assertLife(player2, 18);
     }
 
+    @Test
+    @DisplayName("Two activations prevent two of the damage animated Barbed Wire deals at once")
+    void twoActivationsPreventTwoDamageOfOneEvent() {
+        Permanent wire = addReadyBarbedWire(player1);
+        harness.addToBattlefield(player1, new KarnSilverGolem());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.activateAbility(player1, 1, null, wire.getId());
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        declareAttackers(java.util.List.of(0));
+        resolveCombat();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
+    }
+
     private Permanent addReadyBarbedWire(Player player) {
         Permanent wire = harness.addToBattlefieldAndReturn(player, new BarbedWire());
         wire.setSummoningSick(false);
