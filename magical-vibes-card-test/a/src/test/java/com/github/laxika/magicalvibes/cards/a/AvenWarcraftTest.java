@@ -144,6 +144,29 @@ class AvenWarcraftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast in response, chosen protection makes a spell of that color do nothing, including its card draw")
+    void protectionInResponseMakesTargetIllegal() {
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new SuntailHawk());
+        harness.setGraveyard(player1, fillerGraveyard(7));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new EmberShot()));
+        harness.addMana(player2, ManaColor.RED, 7);
+        harness.castInstant(player2, 0, ownCreature.getId());
+        harness.passPriority(player2);
+
+        castAvenWarcraft();
+        harness.handleListChoice(player1, "RED");
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Ember Shot");
+        harness.assertOnBattlefield(player1, "Suntail Hawk");
+        assertThat(ownCreature.getMarkedDamage()).isZero();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
     @DisplayName("The boost and protection wear off at end of turn")
     void effectsWearOffAtEndOfTurn() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new SuntailHawk());
