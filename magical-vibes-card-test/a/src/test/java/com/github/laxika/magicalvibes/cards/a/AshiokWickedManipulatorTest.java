@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.Greed;
+import com.github.laxika.magicalvibes.cards.h.Hatred;
+import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
 import com.github.laxika.magicalvibes.cards.m.Mintstrosity;
 import com.github.laxika.magicalvibes.cards.n.NotDeadAfterAll;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsBargain;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -18,9 +22,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AshiokWickedManipulator.class, Forest.class, Mintstrosity.class, NotDeadAfterAll.class,
-        YawgmothsBargain.class})
+@CardUsed({AshiokWickedManipulator.class, Forest.class, Greed.class, Hatred.class, LaeliaTheBladeReforged.class,
+        Mintstrosity.class, NotDeadAfterAll.class, YawgmothsBargain.class})
 class AshiokWickedManipulatorTest extends BaseCardTest {
 
     @Test
@@ -102,6 +107,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 exiles the only card in the library")
     void plusOneExilesTheOnlyCardInLibrary() {
         addReadyAshiok(player1, 5);
         Card onlyCard = new Mintstrosity();
@@ -117,6 +123,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 with an empty library does nothing")
     void plusOneWithEmptyLibraryDoesNotDrawOrLoseTheGame() {
         Permanent ashiok = addReadyAshiok(player1, 5);
         harness.setLibrary(player1, List.of());
@@ -132,6 +139,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-7 doesn't count face-down exiled cards or cards an opponent owns")
     void minusSevenIgnoresFaceDownExiledCardsAndOpponentsCards() {
         addReadyAshiok(player1, 7);
         gd.addToExile(player1.getId(), new Mintstrosity(), null, true);
@@ -147,6 +155,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-7 can target its controller and counts exiled cards as it resolves")
     void minusSevenUsesExileTotalAtResolutionAndCanTargetItsController() {
         addReadyAshiok(player1, 7);
         Card first = new Forest();
@@ -163,6 +172,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-7 exiles the entire library when X exceeds its size")
     void minusSevenExilesEntireLibraryWhenTotalExceedsItsSize() {
         addReadyAshiok(player1, 7);
         gd.addToExile(player1.getId(), new Mintstrosity());
@@ -177,6 +187,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nightmares don't trigger when no card was exiled before combat")
     void nightmaresDoNotTriggerWithoutAnExileBeforeCombat() {
         addReadyAshiok(player1, 5);
         harness.activateAbility(player1, 0, 1, null, null);
@@ -191,6 +202,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nightmares trigger for an opponent's exiled card even after Ashiok left")
     void nightmaresTriggerForAnOpponentsExileEvenAfterAshiokLeaves() {
         Permanent ashiok = addReadyAshiok(player1, 5);
         harness.activateAbility(player1, 0, 1, null, null);
@@ -206,6 +218,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nightmares don't trigger at combat on an opponent's turn")
     void nightmaresDoNotTriggerOnOpponentsTurn() {
         addReadyAshiok(player1, 5);
         harness.activateAbility(player1, 0, 1, null, null);
@@ -221,6 +234,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Life is paid normally with an empty library")
     void paysLifeNormallyWhenLibraryCannotSupplyReplacement() {
         addReadyAshiok(player1, 5);
         harness.addToBattlefield(player1, new YawgmothsBargain());
@@ -235,6 +249,7 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's life payments aren't replaced")
     void opponentsLifePaymentsAreNotReplaced() {
         addReadyAshiok(player1, 5);
         harness.addToBattlefield(player2, new YawgmothsBargain());
@@ -249,6 +264,80 @@ class AshiokWickedManipulatorTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).contains(drawn);
+    }
+
+    @Test
+    @DisplayName("A payment equal to the library's size exiles the whole library instead of costing life")
+    void replacesPaymentEqualToLibrarySize() {
+        addReadyAshiok(player1, 5);
+        harness.addToBattlefield(player1, new Greed());
+        Card first = new Forest();
+        Card second = new Mintstrosity();
+        harness.setLibrary(player1, List.of(first, second));
+        harness.setLife(player1, 2);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 1, null, null);
+
+        harness.assertLife(player1, 2);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A payment larger than the library is paid entirely with life")
+    void doesNotSplitPaymentBetweenLifeAndCards() {
+        addReadyAshiok(player1, 5);
+        harness.addToBattlefield(player1, new Greed());
+        Card onlyCard = new Forest();
+        harness.setLibrary(player1, List.of(onlyCard));
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 1, null, null);
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(onlyCard);
+    }
+
+    @Test
+    @DisplayName("Ashiok doesn't allow a payment greater than the player's life total")
+    void cannotPayMoreThanLifeTotal() {
+        addReadyAshiok(player1, 5);
+        harness.addToBattlefield(player1, new Greed());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLife(player1, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertLife(player1, 1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Cards exiled instead of paying life for a spell are exiled at the same time")
+    void spellLifePaymentExilesCardsSimultaneously() {
+        addReadyAshiok(player1, 5);
+        Permanent laelia = harness.addToBattlefieldAndReturn(player1, new LaeliaTheBladeReforged());
+        Card first = new Forest();
+        Card second = new Forest();
+        Card third = new Forest();
+        harness.setLibrary(player1, List.of(first, second, third));
+        harness.setHand(player1, List.of(new Hatred()));
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.BLACK, 5);
+
+        harness.castInstant(player1, 0, 2, laelia.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
+        assertThat(laelia.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private Permanent addReadyAshiok(Player player, int loyalty) {
