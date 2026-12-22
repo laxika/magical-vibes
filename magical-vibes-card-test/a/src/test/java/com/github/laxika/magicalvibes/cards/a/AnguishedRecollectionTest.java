@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FieryTemper;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnguishedRecollection.class, Forest.class, GrizzlyBears.class, Island.class, Shock.class})
+@CardUsed({AnguishedRecollection.class, FieryTemper.class, Forest.class, GrizzlyBears.class, Island.class,
+        Ornithopter.class, Shock.class, Spellbook.class})
 class AnguishedRecollectionTest extends BaseCardTest {
 
     @Test
@@ -114,5 +118,60 @@ class AnguishedRecollectionTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(Card::getName).containsExactly("Grizzly Bears");
         harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A card sharing any one of the discarded card's types can't be sought")
+    void excludesEveryTypeOfMultiTypeDiscard() {
+        castAndDiscard(new Ornithopter(),
+                List.of(new GrizzlyBears(), new Spellbook(), new Shock(), new Island()));
+
+        assertThat(gd.playerHands.get(player1.getId()))
+                .extracting(Card::getName).containsExactlyInAnyOrder("Shock", "Island");
+        assertThat(gd.playerDecks.get(player1.getId()))
+                .extracting(Card::getName).containsExactly("Grizzly Bears", "Spellbook");
+    }
+
+    @Test
+    @DisplayName("A library card with several types can't be sought if one of them is the discarded card's type")
+    void excludesMultiTypeLibraryCardSharingOneType() {
+        castAndDiscard(new GrizzlyBears(), List.of(new Ornithopter(), new Spellbook()));
+
+        assertThat(gd.playerHands.get(player1.getId()))
+                .extracting(Card::getName).containsExactly("Spellbook");
+        assertThat(gd.playerDecks.get(player1.getId()))
+                .extracting(Card::getName).containsExactly("Ornithopter");
+    }
+
+    @Test
+    @DisplayName("Seeks exactly two cards, which may share a type with each other, when more are eligible")
+    void seeksExactlyTwoWhenMoreAreEligible() {
+        castAndDiscard(new Forest(), List.of(new Shock(), new Shock(), new Shock()));
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The types of a card discarded into exile by madness still restrict the seek")
+    void readsTypesOfMadnessCardInExile() {
+        FieryTemper temper = new FieryTemper();
+        castAndDiscard(temper, List.of(new Shock(), new Island(), new GrizzlyBears()));
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(temper);
+        assertThat(gd.playerHands.get(player1.getId()))
+                .extracting(Card::getName).containsExactlyInAnyOrder("Island", "Grizzly Bears");
+        assertThat(gd.playerDecks.get(player1.getId()))
+                .extracting(Card::getName).containsExactly("Shock");
+    }
+
+    private void castAndDiscard(Card discarded, List<Card> library) {
+        harness.setHand(player1, List.of(new AnguishedRecollection(), discarded));
+        harness.setLibrary(player1, library);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.handleCardChosen(player1, 0);
     }
 }
