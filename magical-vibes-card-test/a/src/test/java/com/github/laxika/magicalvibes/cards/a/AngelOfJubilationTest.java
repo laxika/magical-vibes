@@ -2,11 +2,15 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BloodthroneVampire;
 import com.github.laxika.magicalvibes.cards.b.BarterInBlood;
+import com.github.laxika.magicalvibes.cards.d.DarksteelPendant;
 import com.github.laxika.magicalvibes.cards.d.DrudgeSkeletons;
+import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Hatred;
 import com.github.laxika.magicalvibes.cards.k.KrumarInitiate;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MoggFanatic;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -21,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AngelOfJubilation.class, BloodthroneVampire.class, DrudgeSkeletons.class,
         GrizzlyBears.class, LlanowarElves.class, AdantoVanguard.class, AltarsReap.class,
-        BarterInBlood.class, Hatred.class, KrumarInitiate.class})
+        BarterInBlood.class, Hatred.class, KrumarInitiate.class, Atog.class, Ornithopter.class,
+        DarksteelPendant.class, MoggFanatic.class, GitaxianProbe.class})
 class AngelOfJubilationTest extends BaseCardTest {
 
     @Test
@@ -205,5 +210,75 @@ class AngelOfJubilationTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An artifact creature can't be sacrificed to a \"sacrifice an artifact\" cost")
+    void cantSacrificeArtifactCreatureAsArtifact() {
+        addCreatureReady(player1, new AngelOfJubilation());
+        addCreatureReady(player1, new Atog());
+        addCreatureReady(player1, new Ornithopter());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Ornithopter");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A noncreature artifact can still be sacrificed, and is the only choice beside an artifact creature")
+    void canSacrificeNoncreatureArtifact() {
+        addCreatureReady(player1, new AngelOfJubilation());
+        addCreatureReady(player1, new Atog());
+        addCreatureReady(player1, new Ornithopter());
+        harness.addToBattlefield(player1, new DarksteelPendant());
+
+        harness.activateAbility(player1, 1, null, null);
+
+        harness.assertInGraveyard(player1, "Darksteel Pendant");
+        harness.assertOnBattlefield(player1, "Ornithopter");
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A creature can't be sacrificed to pay for its own ability")
+    void cantSacrificeSourceCreature() {
+        addCreatureReady(player1, new AngelOfJubilation());
+        addCreatureReady(player2, new MoggFanatic());
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, player1.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't sacrifice");
+
+        harness.assertOnBattlefield(player2, "Mogg Fanatic");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Phyrexian mana can't be paid with life to cast a spell")
+    void cantPayPhyrexianManaWithLife() {
+        addCreatureReady(player1, new AngelOfJubilation());
+        harness.setHand(player1, List.of(new GitaxianProbe()));
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertLife(player1, 20);
+        harness.assertInHand(player1, "Gitaxian Probe");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Phyrexian mana can still be paid with colored mana")
+    void canPayPhyrexianManaWithMana() {
+        addCreatureReady(player1, new AngelOfJubilation());
+        harness.setHand(player1, List.of(new GitaxianProbe()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castSorcery(player1, 0, player2.getId());
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.stack).hasSize(1);
     }
 }
