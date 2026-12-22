@@ -12999,3 +12999,28 @@ free cast for each castable half, with an aftermath card's second half left out 
 The failing tests are in AsForetoldTest: "The first half of an aftermath card is cast for {0} by that half's mana value
 alone" and "A split card is hinted playable when only one half's mana value qualifies for the free cast". They have not
 been run yet; the defect was found by reading the code.
+
+---
+
+## 480. Asceticism doesn't give itself hexproof while it is a creature
+
+**Found:** 2026-12-22, card review of SOM 110 (Asceticism).
+
+Asceticism (SOM 110, LTC 233) says "Creatures you control have hexproof." The wording is not "other creatures you
+control", and a static ability's continuous effect applies at any given moment to whatever its text indicates (CR
+611.3a). While Opalescence makes Asceticism a creature, it must therefore have hexproof itself, and spells and abilities
+its controller's opponents control can't target it (CR 702.11b).
+
+The engine leaves it without hexproof. The Asceticism constructor registers a GrantEffectEffect of
+TargetingRestrictionEffect.hexproof() whose subject is Subjects.otherCreaturesYouControl(). That subject carries the
+"not the source" restriction, so the grant never reaches Asceticism.
+GameQueryService.cantBeTargetedByOpponentSpellsOrAbilities finds no restriction on it, and
+TargetLegalityService.untargetableReason accepts it as a target for an opponent's Galvanic Blast. This is a separate
+cause from entry 408, which is about the granted marker not being suppressed by effects that forbid hexproof.
+
+The likely fix is to use Subjects.creaturesYouControl() as the subject. The change that entry 408 suggests,
+GrantKeywordEffect(Keyword.HEXPROOF, Subjects.creaturesYouControl()), would fix both defects. If the GrantEffectEffect
+is kept, check that GrantEffectSelfEffectHandler applies it to the source with the new subject.
+
+The failing test is AsceticismTest, "An animated Asceticism has hexproof itself". It was not run during the review; the
+defect was confirmed by reading the code.
