@@ -92,6 +92,7 @@ class BaneAlleyBrokerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty hand, the first ability exiles the card it just drew")
     void emptyHandExilesTheDrawnCard() {
         Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
         var drawn = new ClingingAnemones();
@@ -111,6 +112,75 @@ class BaneAlleyBrokerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returning one of several face-down exiled cards doesn't name it in the public game log")
+    void returningOneOfSeveralFaceDownCardsDoesNotNameItInTheLog() {
+        Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
+        var first = new ZhurTaaSwine();
+        var second = new ClingingAnemones();
+        harness.setHand(player1, List.of(first, second));
+        harness.setLibrary(player1, List.of(new ZhurTaaSwine(), new ZhurTaaSwine()));
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        broker.untap();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        broker.untap();
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(second);
+        assertThat(gd.gameLog)
+                .noneMatch(entry -> entry.renderFor(player2.getId()).contains("Clinging Anemones"));
+    }
+
+    @Test
+    @DisplayName("A new controller can exile their own card with the Broker and choose it over the previous controller's card")
+    void newControllerChoosesBetweenCardsOwnedByDifferentPlayers() {
+        Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
+        var player1Card = new ZhurTaaSwine();
+        var player2Card = new ClingingAnemones();
+        harness.setHand(player1, List.of(player1Card));
+        harness.setLibrary(player1, List.of(new ClingingAnemones()));
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new ActOfTreason()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player2, 0, broker.getId());
+        harness.setHand(player2, List.of(player2Card));
+        harness.setLibrary(player2, List.of(new ZhurTaaSwine()));
+        harness.activateAbility(player2, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+        broker.untap();
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player2, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player2, List.of(player2Card.getId()));
+
+        assertThat(gd.playerHands.get(player2.getId())).contains(player2Card);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(player2Card);
+        assertThat(gd.exiledCards).singleElement().satisfies(e -> {
+            assertThat(e.card()).isSameAs(player1Card);
+            assertThat(e.ownerId()).isEqualTo(player1.getId());
+        });
+    }
+
+    @Test
+    @DisplayName("The controller chooses which of several exiled cards the second ability returns")
     void choosesOneOfMultipleExiledCards() {
         Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
         var first = new ZhurTaaSwine();
@@ -138,6 +208,7 @@ class BaneAlleyBrokerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A second Broker can't return a card exiled with the first one")
     void anotherBrokerCannotReturnTheExiledCard() {
         Permanent firstBroker = addCreatureReady(player1, new BaneAlleyBroker());
         addCreatureReady(player1, new BaneAlleyBroker());
@@ -161,6 +232,7 @@ class BaneAlleyBrokerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first ability still draws and exiles when the Broker is destroyed in response")
     void firstAbilityStillExilesAfterBrokerIsDestroyedInResponse() {
         Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
         var exiled = new ZhurTaaSwine();
@@ -184,6 +256,7 @@ class BaneAlleyBrokerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second ability still returns the card when the Broker is destroyed in response")
     void returnAbilityStillResolvesAfterBrokerIsDestroyedInResponse() {
         Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
         var exiled = new ZhurTaaSwine();
@@ -209,6 +282,7 @@ class BaneAlleyBrokerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A new controller returns the exiled card to its owner's hand, not their own")
     void newControllerCanReturnCardToItsOriginalOwnersHand() {
         Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
         var exiled = new ZhurTaaSwine();
@@ -236,6 +310,7 @@ class BaneAlleyBrokerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("After control changes, both the new and the previous controller may look at the exiled card")
     void previousControllerRetainsPermissionToLookAfterControlChanges() throws Exception {
         Permanent broker = addCreatureReady(player1, new BaneAlleyBroker());
         var exiled = new ZhurTaaSwine();
