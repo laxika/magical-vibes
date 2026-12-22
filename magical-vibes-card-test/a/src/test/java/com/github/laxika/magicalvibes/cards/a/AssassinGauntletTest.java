@@ -8,13 +8,14 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AssassinGauntlet.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AegisOfTheGods.class, AssassinGauntlet.class, Forest.class, GrizzlyBears.class})
 class AssassinGauntletTest extends BaseCardTest {
 
     @Test
@@ -146,5 +147,84 @@ class AssassinGauntletTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getName).containsExactly("Forest");
+    }
+
+    @Test
+    @DisplayName("Can choose no creature to attach to even when you control one, and still taps the opponent's creatures")
+    void canDeclineToAttachToAnAvailableCreature() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
+        castGauntletWithoutDeclaredTargets();
+
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Assassin Gauntlet").getAttachedTo()).isNull();
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(opponentCreature.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The enters ability is removed when the only opponent has hexproof, so the Equipment stays unattached")
+    void entersAbilityIsRemovedWhenNoOpponentCanBeTargeted() {
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent aegis = addCreatureReady(player2, new AegisOfTheGods());
+        castGauntletWithoutDeclaredTargets();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(findPermanent(player1, "Assassin Gauntlet").getAttachedTo()).isNull();
+        assertThat(aegis.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Still attaches but taps nothing when the targeted opponent gains hexproof before the ability resolves")
+    void stillAttachesWhenOpponentBecomesAnIllegalTarget() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
+        castGauntlet(creature.getId(), player2.getId());
+        harness.passBothPriorities();
+        Permanent aegis = addCreatureReady(player2, new AegisOfTheGods());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Assassin Gauntlet").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(opponentCreature.isTapped()).isFalse();
+        assertThat(aegis.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The equipped creature's controller draws and discards, not the Equipment's controller")
+    void equippedCreaturesControllerLoots() {
+        Permanent gauntlet = harness.addToBattlefieldAndReturn(player1, new AssassinGauntlet());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        gauntlet.setAttachedTo(creature.getId());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+
+        creature.setAttacking(true);
+        prepareDeclareBlockers(player2);
+        gs.declareBlockers(gd, player1, List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player2, 0);
+        assertThat(gd.playerHands.get(player2.getId()))
+                .extracting(Card::getName).containsExactly("Forest");
+        assertThat(gd.playerGraveyards.get(player2.getId()))
+                .extracting(Card::getName).containsExactly("Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    private void castGauntletWithoutDeclaredTargets() {
+        harness.setHand(player1, List.of(new AssassinGauntlet()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castArtifact(player1, 0);
     }
 }
