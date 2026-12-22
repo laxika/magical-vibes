@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.t.TopanFreeblade;
+import com.github.laxika.magicalvibes.cards.u.UnholyHunger;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AmprynTactician.class, TopanFreeblade.class})
+@CardUsed({AmprynTactician.class, TopanFreeblade.class, UnholyHunger.class})
 class AmprynTacticianTest extends BaseCardTest {
 
     private void castTactician() {
@@ -97,6 +98,27 @@ class AmprynTacticianTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, freeblade)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, freeblade)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "Ampryn Tactician"))).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({AmprynTactician.class, TopanFreeblade.class, UnholyHunger.class})
+    @DisplayName("Other creatures are still boosted if Ampryn Tactician dies before its trigger resolves")
+    void boostsOthersWhenSourceDiesInResponse() {
+        Permanent freeblade = harness.addToBattlefieldAndReturn(player1, new TopanFreeblade());
+        harness.setHand(player1, List.of(new AmprynTactician(), new UnholyHunger()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Ampryn Tactician").getId());
+        harness.assertInGraveyard(player1, "Ampryn Tactician");
+        assertThat(gqs.getEffectivePower(gd, freeblade)).isEqualTo(2);
+
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, freeblade)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, freeblade)).isEqualTo(3);
     }
 
     @Test
