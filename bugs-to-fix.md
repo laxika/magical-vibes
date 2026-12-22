@@ -13558,3 +13558,32 @@ ExileTopCardOfLibraryCostHandler already does. Batch scopes nest, so callers tha
 
 The failing test is AshiokWickedManipulatorTest, "Cards exiled instead of paying life for a spell are exiled at the same
 time". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 500. "The Nth time this ability has resolved this turn" counts every resolution-counting ability of the permanent together instead of each ability on its own.
+
+**Found:** 2026-12-22, card review of LRW 149 (Ashling the Pilgrim).
+
+Ashling the Pilgrim's ability checks whether this is the third time "this ability" has resolved this turn. Its official
+ruling says it counts the number of times that same ability from this creature has already resolved that turn. A
+permanent can have several such abilities: Necrotic Ooze has all activated abilities of all creature cards in all
+graveyards, so with Ashling the Pilgrim and Inner-Flame Igniter there it has two abilities that each count their own
+resolutions.
+
+The engine keeps one count per permanent. AbilityResolutionHistory.countedResolutions counts every
+SpellEvent.AbilityResolved of the source permanent whose effects include any effect with hasAbilityResolutionCondition,
+without checking which ability resolved. ConditionEvaluationService compares that total with n for
+NthAbilityResolutionThisTurn, and AmountEvaluationService uses the same total for TimesSourceAbilityResolvedThisTurn.
+The event, emitted by StackResolutionService.countAbilityResolution, carries only the source permanent, the controller
+and the effects. After two resolutions of Inner-Flame Igniter's ability, the first resolution of Ashling's ability on
+that Necrotic Ooze is therefore treated as its third: it removes the +1/+1 counter and deals 1 damage to each creature
+and each player. In other orders the bonus is missed on the real third resolution.
+
+The likely fix is to give the stack entry and the AbilityResolved event an identity for the ability that resolved, kept
+by copies of the ability and stable across control changes, and to have countedResolutions count only events with the
+identity of the ability resolving now. Two instances of the same ability on one object function independently (CR
+113.2c), so comparing the effects alone would not separate them.
+
+The failing test is AshlingThePilgrimTest, "Resolutions of a different ability of the same creature don't count toward
+the third resolution". It has not been run; the failure is expected from reading the code.
