@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,9 +15,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
 
-@CardUsed({AjaniVengeant.class, GrizzlyBears.class, Mountain.class, Forest.class})
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@CardUsed({AjaniVengeant.class, Annex.class, DarksteelCitadel.class, GrizzlyBears.class, Mountain.class, Forest.class})
 class AjaniVengeantTest extends BaseCardTest {
 
 
@@ -107,6 +112,7 @@ class AjaniVengeantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 can target an untapped land without tapping it and holds it for only one untap step")
     void plusOneDoesNotTapUntappedLandAndOnlySkipsOneUntapStep() {
         addReadyAjani(player1);
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
@@ -124,6 +130,7 @@ class AjaniVengeantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 is used up by the next untap step even if the target is untapped during it")
     void plusOneExpiresEvenIfTargetIsUntappedDuringItsNextUntapStep() {
         addReadyAjani(player1);
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
@@ -138,6 +145,7 @@ class AjaniVengeantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-2 removes 3 loyalty from a target planeswalker and its controller gains 3 life")
     void minusTwoDamagesPlaneswalkerAndGainsLife() {
         addReadyAjani(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AjaniVengeant());
@@ -152,6 +160,7 @@ class AjaniVengeantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-2 gains 3 life even when all of its damage is prevented")
     void minusTwoGainsThreeLifeEvenWhenAllDamageIsPrevented() {
         addReadyAjani(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -167,6 +176,7 @@ class AjaniVengeantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-2 gains no life when its only target has left the battlefield")
     void minusTwoDoesNotGainLifeWhenItsOnlyTargetLeavesBattlefield() {
         Permanent ajani = addReadyAjani(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -179,6 +189,71 @@ class AjaniVengeantTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("+1 follows the permanent to a new controller and holds it during that player's next untap step")
+    void plusOneTracksPermanentThroughControlChange() {
+        addReadyAjani(player1);
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        land.tap();
+        harness.activateAbility(player1, 0, 0, null, land.getId());
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Annex()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castEnchantment(player1, 0, land.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
+
+        harness.performUntapStep(player2);
+        harness.performUntapStep(player1);
+        assertThat(land.isTapped()).isTrue();
+        harness.performUntapStep(player1);
+        assertThat(land.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("-2 still deals damage and gains life when paying for it puts Ajani into the graveyard")
+    void minusTwoResolvesAfterAjaniDiesToItsCost() {
+        Permanent ajani = addReadyAjani(player1);
+        ajani.setCounterCount(CounterType.LOYALTY, 2);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player1, 0, 1, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Ajani Vengeant");
+        harness.assertLife(player2, 17);
+        harness.assertLife(player1, 23);
+    }
+
+    @Test
+    @DisplayName("-7 leaves an indestructible land on the battlefield")
+    void minusSevenDoesNotDestroyIndestructibleLand() {
+        Permanent ajani = addReadyAjani(player1);
+        ajani.setCounterCount(CounterType.LOYALTY, 7);
+        harness.addToBattlefield(player2, new DarksteelCitadel());
+        harness.addToBattlefield(player2, new Mountain());
+
+        harness.activateAbility(player1, 0, 2, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Darksteel Citadel");
+        harness.assertInGraveyard(player2, "Mountain");
+    }
+
+    @Test
+    @DisplayName("-7 can't be activated with fewer than seven loyalty counters")
+    void minusSevenNeedsSevenLoyalty() {
+        Permanent ajani = addReadyAjani(player1);
+        ajani.setCounterCount(CounterType.LOYALTY, 6);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, player2.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough loyalty counters");
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
     }
 
     private Permanent addReadyAjani(Player player) {
