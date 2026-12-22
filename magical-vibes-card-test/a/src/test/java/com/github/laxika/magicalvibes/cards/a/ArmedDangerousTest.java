@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 
+import com.github.laxika.magicalvibes.cards.g.GruulCluestone;
 import com.github.laxika.magicalvibes.cards.k.KraulWarrior;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
+import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,9 +19,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmedDangerous.class, KraulWarrior.class, PaladinEnVec.class})
+@CardUsed({ArmedDangerous.class, GruulCluestone.class, KraulWarrior.class, PaladinEnVec.class, WindDrake.class})
 class ArmedDangerousTest extends BaseCardTest {
 
     private static final int ARMED = 0;
@@ -111,6 +114,7 @@ class ArmedDangerousTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The effects of both halves end at end of turn")
     void fusedEffectsExpireAtEndOfTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KraulWarrior());
         harness.setHand(player1, List.of(new ArmedDangerous()));
@@ -129,6 +133,7 @@ class ArmedDangerousTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Dangerous makes every untapped creature able to block the target do so")
     void dangerousRequiresEveryAbleBlockerButNotTappedCreatures() {
         Permanent attacker = addCreatureReady(player1, new KraulWarrior());
         Permanent firstBlocker = addCreatureReady(player2, new KraulWarrior());
@@ -154,6 +159,7 @@ class ArmedDangerousTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A fused spell still applies Dangerous when Armed's target has left the battlefield")
     void fuseStillResolvesDangerousWhenArmedTargetLeavesBattlefield() {
         Permanent armedTarget = harness.addToBattlefieldAndReturn(player1, new KraulWarrior());
         Permanent dangerousTarget = harness.addToBattlefieldAndReturn(player2, new KraulWarrior());
@@ -173,6 +179,7 @@ class ArmedDangerousTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A fused spell still applies Armed when Dangerous's target has left the battlefield")
     void fuseStillResolvesArmedWhenDangerousTargetLeavesBattlefield() {
         Permanent armedTarget = harness.addToBattlefieldAndReturn(player1, new KraulWarrior());
         Permanent dangerousTarget = harness.addToBattlefieldAndReturn(player2, new KraulWarrior());
@@ -193,6 +200,76 @@ class ArmedDangerousTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Armed can't target a creature with protection from red")
+    void armedCannotTargetCreatureWithProtectionFromRed() {
+        harness.addToBattlefield(player2, new KraulWarrior());
+        Permanent paladin = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
+        harness.setHand(player1, List.of(new ArmedDangerous()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, ARMED, paladin.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The fused spell is red and green, so neither half can target a creature with protection from red")
+    void fuseCannotTargetCreatureWithProtectionFromRed() {
+        Permanent warrior = harness.addToBattlefieldAndReturn(player1, new KraulWarrior());
+        Permanent paladin = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
+        harness.setHand(player1, List.of(new ArmedDangerous()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castModalSorcery(player1, 0, FUSE,
+                List.of(warrior.getId(), paladin.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.castModalSorcery(player1, 0, FUSE,
+                List.of(paladin.getId(), warrior.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Neither half can target a noncreature permanent")
+    void halvesCannotTargetNoncreaturePermanent() {
+        harness.addToBattlefield(player1, new KraulWarrior());
+        Permanent cluestone = harness.addToBattlefieldAndReturn(player1, new GruulCluestone());
+        harness.setHand(player1, List.of(new ArmedDangerous()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, ARMED, cluestone.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, DANGEROUS, cluestone.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Dangerous doesn't let or make a creature without flying or reach block a flying attacker")
+    void dangerousDoesNotGrantAbilityToBlock() {
+        Permanent attacker = addCreatureReady(player1, new WindDrake());
+        addCreatureReady(player2, new WindDrake());
+        addCreatureReady(player2, new KraulWarrior());
+        harness.setHand(player1, List.of(new ArmedDangerous()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castAndResolveSorcery(player1, 0, DANGEROUS, attacker.getId());
+
+        attacker.setAttacking(true);
+        prepareDeclareBlockers();
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 0), new BlockerAssignment(1, 0))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Dangerous alone is only green, so it can target a creature with protection from red")
     void dangerousCanTargetCreatureWithProtectionFromRed() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
         harness.setHand(player1, List.of(new ArmedDangerous()));
