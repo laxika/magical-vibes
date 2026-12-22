@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.r.Repulse;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,10 +10,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(AngelfireCrusader.class)
+@CardUsed({AngelfireCrusader.class, Repulse.class})
 class AngelfireCrusaderTest extends BaseCardTest {
 
     @Test
@@ -118,6 +121,45 @@ class AngelfireCrusaderTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, otherCrusader)).isZero();
         assertThat(PermanentGrants.powerBoostOf(gd, opposingCrusader)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, opposingCrusader)).isZero();
+    }
+
+    @Test
+    @DisplayName("An unblocked Crusader deals combat damage equal to its boosted power")
+    void boostIncreasesCombatDamage() {
+        addCreatureReady(player1, new AngelfireCrusader());
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        declareAttackers(List.of(0));
+        resolveCombat();
+
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Returning the Crusader to hand in response leaves another Crusader unboosted")
+    void abilityDoesNothingWhenSourceLeavesBattlefield() {
+        Permanent crusader = addCreatureReady(player1, new AngelfireCrusader());
+        Permanent otherCrusader = addCreatureReady(player1, new AngelfireCrusader());
+        harness.setHand(player1, List.of(new Repulse()));
+        harness.setLibrary(player1, List.of(new AngelfireCrusader()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castInstant(player1, 0, crusader.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Angelfire Crusader");
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(otherCrusader);
+        assertThat(PermanentGrants.powerBoostOf(gd, otherCrusader)).isZero();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, otherCrusader)).isZero();
     }
 
 }
