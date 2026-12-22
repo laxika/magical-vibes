@@ -4237,3 +4237,35 @@ entry about Aether Shockwave, which concerns the missing TapPermanentsEffect cas
 
 The failing test is in AirborneAidTest: "Changing Bird to Elf in the spell's text makes it count Elves instead of
 Birds". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 163. An activated ability that distributes counters accepts targets that are assigned no counters, or no division at all
+
+**Found:** 2026-12-22, card review of DMU 192 (Ajani, Sleeper Agent).
+
+Ajani, Sleeper Agent (DMU 192) has "-3: Distribute three +1/+1 counters among up to three target creatures. They gain
+vigilance until end of turn." CR 601.2d says the player announces the division and each of the targets must receive at
+least one of whatever is being divided. CR 602.2b applies that step to activating abilities. A player who targets two
+creatures therefore can't put all three counters on one of them, and a player who targets any creature must distribute
+all three counters.
+
+The engine never compares the announced targets with the announced division. ActivationTargets.validateDivision checks
+only the entries of the division map: each amount is positive, each key is a legal target and the amounts sum to the
+total. The target list is checked separately by TargetLegalityService.validateMultiTargetAbility, which doesn't know
+about the division. With two targets and a division of three counters on the first, the activation is accepted, the
+loyalty is paid and the second creature gains vigilance without a counter. validateDivision also skips the sum check
+when the division is empty and the effect allows no targets, even if targets were announced, so the ability then places
+no counters at all and only grants vigilance.
+
+That empty case is what the game client produces. The multi-target confirmation in targeting-choice.service.ts sends
+ACTIVATE_ABILITY with targetIds and no damageAssignments, and the server doesn't ask for the missing division. Other
+activated abilities that use DistributeCountersAmongTargetsEffect in its CHOSEN mode with a separate target list, such
+as the first ability of Ajani, Mentor of Heroes, go through the same validation.
+
+The likely fix is to pass the announced target ids to validateDivision and, when the ability announces a target list,
+require the division's keys to be exactly those targets, allowing an empty division only when no target was announced.
+The activation should also ask the player for the division when targets are announced without one, so that the client
+can use these abilities.
+
+Failing test: AjaniSleeperAgentTest, "-3 can't target a creature that is assigned none of the counters".
