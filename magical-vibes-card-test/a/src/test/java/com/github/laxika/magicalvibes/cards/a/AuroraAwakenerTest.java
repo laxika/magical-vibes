@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CribSwap;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.cards.s.ShimmerwildsGrowth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AuroraAwakener.class, AirElemental.class, Forest.class, GrizzlyBears.class,
-        Shock.class, SoulWarden.class, Pacifism.class, GrafdiggersCage.class})
+        Shock.class, SoulWarden.class, Pacifism.class, GrafdiggersCage.class,
+        CribSwap.class, ShimmerwildsGrowth.class})
 class AuroraAwakenerTest extends BaseCardTest {
 
     @Test
@@ -225,6 +228,62 @@ class AuroraAwakenerTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getCard().getId().equals(bears.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(forest.getId(), bears.getId());
+    }
+
+    @Test
+    @DisplayName("If you control no colored permanents as the trigger resolves, nothing is revealed")
+    void revealsNothingWithoutColoredPermanents() {
+        Card shock = new Shock();
+        Card bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(shock, bears));
+        harness.castFromHand(player1, new AuroraAwakener(), "{6}{G}");
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.addToBattlefield(player1, new Forest());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
+                .containsExactly(shock.getId(), bears.getId());
+    }
+
+    @Test
+    @DisplayName("A kindred instant is not a permanent card, so the reveal continues past it")
+    void kindredInstantIsNotAPermanentCard() {
+        Card cribSwap = new CribSwap();
+        Card bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(cribSwap, bears));
+
+        castAuroraAwakener();
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("An Aura can't enchant a land entering at the same time and goes to the bottom without another host")
+    void auraCannotEnchantSimultaneouslyEnteringLand() {
+        harness.addToBattlefield(player1, new AirElemental());
+        Card forest = new Forest();
+        Card growth = new ShimmerwildsGrowth();
+        Card unrevealed = new Shock();
+        harness.setLibrary(player1, List.of(forest, growth, unrevealed));
+
+        castAuroraAwakener();
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        // The Aura is an impossible choice, so it may be left out of the offered cards or ignored when chosen.
+        harness.handleMultipleCardsChosen(player1, choice.cards().stream().map(Card::getId).toList());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(forest.getId()))
+                .noneMatch(permanent -> permanent.getCard().getId().equals(growth.getId()));
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
+                .containsExactly(unrevealed.getId(), growth.getId());
     }
 
     private void castAuroraAwakener() {
