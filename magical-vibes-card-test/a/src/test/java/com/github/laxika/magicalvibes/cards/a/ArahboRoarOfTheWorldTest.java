@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProwlingCaracal;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,8 +18,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArahboRoarOfTheWorld.class, ProwlingCaracal.class, GrizzlyBears.class})
+@CardUsed({ArahboRoarOfTheWorld.class, ProwlingCaracal.class, GrizzlyBears.class, FirdochCore.class})
 class ArahboRoarOfTheWorldTest extends BaseCardTest {
 
     @Test
@@ -91,6 +93,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Eminence does nothing if Arahbo moves from the command zone to the battlefield before resolution")
     void eminenceDoesNotFollowArahboFromCommandZoneToBattlefield() {
         ArahboRoarOfTheWorld arahbo = new ArahboRoarOfTheWorld();
         addToCommandZone(player1, arahbo);
@@ -228,6 +231,63 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, second, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Eminence can't target Arahbo, a non-Cat or an opponent's Cat")
+    void eminenceRejectsIllegalTargets() {
+        Permanent arahbo = addCreatureReady(player1, new ArahboRoarOfTheWorld());
+        Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentCat = addCreatureReady(player2, new ProwlingCaracal());
+
+        advanceToCombat(player1);
+
+        for (Permanent illegal : List.of(arahbo, bears, opponentCat)) {
+            assertThatThrownBy(() -> harness.handlePermanentChosen(player1, illegal.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        harness.handlePermanentChosen(player1, cat.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, cat)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Eminence can target a noncreature Cat, which has the bonus once it becomes a creature")
+    void eminenceTargetsNoncreatureCat() {
+        addToCommandZone(player1, new ArahboRoarOfTheWorld());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, core.getId());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(7);
+        assertThat(gqs.getEffectiveToughness(gd, core)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("The attack ability still resolves after Arahbo leaves the battlefield")
+    void attackAbilityResolvesWithoutArahbo() {
+        Permanent arahbo = addCreatureReady(player1, new ArahboRoarOfTheWorld());
+        Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        declareAttackers(List.of(1));
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, arahbo);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gqs.getEffectivePower(gd, cat)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, cat)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, cat, Keyword.TRAMPLE)).isTrue();
     }
 
     private void addToCommandZone(Player player, Card card) {
