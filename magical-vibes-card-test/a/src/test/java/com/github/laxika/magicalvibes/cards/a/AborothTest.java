@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.m.MeliraSylvokOutcast;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.cards.v.VizierOfRemedies;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -9,9 +12,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Aboroth.class, MeliraSylvokOutcast.class})
+@CardUsed({Aboroth.class, MeliraSylvokOutcast.class, Unsummon.class, VizierOfRemedies.class})
 class AborothTest extends BaseCardTest {
 
     @Test
@@ -133,5 +138,41 @@ class AborothTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Aboroth");
         harness.assertInGraveyard(player1, "Aboroth");
         assertThat(aboroth.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed(VizierOfRemedies.class)
+    @DisplayName("Cumulative upkeep is paid even when the -1/-1 counter is replaced by none")
+    void paidWhenCounterIsReplacedByNone() {
+        Permanent aboroth = harness.addToBattlefieldAndReturn(player1, new Aboroth());
+        harness.addToBattlefield(player1, new VizierOfRemedies());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Aboroth");
+        assertThat(aboroth.getCounterCount(CounterType.AGE)).isEqualTo(1);
+        assertThat(aboroth.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed(Unsummon.class)
+    @DisplayName("Cumulative upkeep does nothing if Aboroth left the battlefield in response")
+    void doesNothingAfterAborothLeaves() {
+        Permanent aboroth = harness.addToBattlefieldAndReturn(player1, new Aboroth());
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, aboroth.getId());
+        harness.assertInHand(player1, "Aboroth");
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInHand(player1, "Aboroth");
+        harness.assertNotInGraveyard(player1, "Aboroth");
     }
 }
