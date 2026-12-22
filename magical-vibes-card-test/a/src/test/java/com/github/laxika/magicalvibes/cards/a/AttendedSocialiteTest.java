@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.ExoticPets;
+import com.github.laxika.magicalvibes.cards.g.GildedPinions;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -12,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AttendedSocialite.class, GrizzlyBears.class})
+@CardUsed({AttendedSocialite.class, ExoticPets.class, GildedPinions.class, GrizzlyBears.class})
 class AttendedSocialiteTest extends BaseCardTest {
 
     @Test
@@ -94,6 +96,38 @@ class AttendedSocialiteTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, socialite)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, socialite)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AttendedSocialite.class, ExoticPets.class})
+    @DisplayName("Two creature tokens entering at the same time trigger it twice")
+    void simultaneousTokensTriggerSeparately() {
+        Permanent socialite = harness.addToBattlefieldAndReturn(player1, new AttendedSocialite());
+
+        harness.castFromHand(player1, new ExoticPets(), "{1}{W}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(2);
+
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, socialite)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, socialite)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AttendedSocialite.class, GildedPinions.class})
+    @DisplayName("Noncreature permanents and tokens entering under your control do not trigger it")
+    void noncreaturePermanentsDoNotTrigger() {
+        Permanent socialite = harness.addToBattlefieldAndReturn(player1, new AttendedSocialite());
+
+        harness.castFromHand(player1, new GildedPinions(), "{2}");
+        resolveAllTriggers();
+
+        // Socialite, Gilded Pinions and the Treasure token
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
+        assertThat(gqs.getEffectivePower(gd, socialite)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, socialite)).isEqualTo(1);
     }
 
     @Test
