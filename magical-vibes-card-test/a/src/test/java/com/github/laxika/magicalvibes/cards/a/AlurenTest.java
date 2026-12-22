@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GiantCrab;
 import com.github.laxika.magicalvibes.cards.k.Krakilin;
 import com.github.laxika.magicalvibes.cards.w.Willbender;
 import com.github.laxika.magicalvibes.cards.w.WindDrake;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -173,6 +174,47 @@ class AlurenTest extends BaseCardTest {
     void freeCastCannotChooseNonzeroX() {
         harness.addToBattlefield(player1, new Aluren());
         harness.setHand(player1, List.of(new Krakilin()));
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A player may decline Aluren and pay a small creature's mana cost at sorcery timing")
+    void canPayManaCostAtSorceryTiming() {
+        harness.addToBattlefield(player1, new Aluren());
+        harness.setHand(player1, List.of(new CanyonWildcat()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castNaming(HandAlternativeCost.MANA_COST_ID, () -> harness.castCreature(player1, 0));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Aluren's flash permission can't be used while paying the creature's mana cost")
+    void cannotPayManaCostAtInstantSpeed() {
+        harness.addToBattlefield(player1, new Aluren());
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new CanyonWildcat()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.MANA_COST_ID,
+                () -> harness.castCreature(player1, 0)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("An X creature can't be cast during combat with a nonzero X paid for with mana")
+    void cannotPayForNonzeroXAtInstantSpeed() {
+        harness.addToBattlefield(player1, new Aluren());
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        // Krakilin costs {X}{G}{G}; a nonzero X means its mana cost is being paid.
+        harness.setHand(player1, List.of(new Krakilin()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
