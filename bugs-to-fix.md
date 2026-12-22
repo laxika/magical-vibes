@@ -13335,3 +13335,34 @@ for a choice.
 
 The failing test is AshenPowderTest, "The creature stays under the control of an opponent whose Gather Specimens takes
 it as it enters". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 492. Ashes to Ashes exiles its two targets as two separate events, so a creature exiled first does not see the second one leave
+
+**Found:** 2026-12-22, card review of 4ED 119 (Ashes to Ashes).
+
+Ashes to Ashes (4ED 119) says "Exile two target nonartifact creatures. Ashes to Ashes deals 5 damage to you." The exile
+is one action taken on two objects, which is in most cases processed simultaneously (CR 608.2f). Leaves-the-battlefield
+abilities look back in time, using the existence of those abilities immediately prior to the event (CR 603.10, 603.10a).
+If the caster exiles their own Dour Port-Mage together with another creature they control, Dour Port-Mage's "Whenever
+one or more other creatures you control leave the battlefield without dying" ability must trigger and draw a card.
+
+The engine draws no card when Dour Port-Mage is the first target. The AshesToAshes constructor declares two target
+groups and adds a separate ExileTargetPermanentEffect to each. EffectResolutionService resolves each effect in its own
+rules-event batch, and ExileTargetPermanentEffectHandler.resolve only finds the one target of the group it is resolving,
+so its exileTogether method never joins the two departures. The Mage is already gone when the second creature is exiled.
+No snapshot of the departing pair is taken either, so the second creature's abilities and characteristics are read after
+the first permanent has left.
+
+This resembles the Aether Tradewinds entry (118), but it is a different card and a different handler, and a fix to the
+return-to-hand effects would not correct it. The handler here already exiles several targets of one group together.
+
+The likely fix is to declare a single target group of exactly two nonartifact creatures with one
+ExileTargetPermanentEffect, as Divergent Transformations does. The handler then calls
+PermanentRemovalService.removeTogether for both, and the 5 damage stays a separate effect after it. Dust to Dust has the
+same construction with two artifact targets and should be changed at the same time. Grip of Desolation also uses two
+separate exile effects, for a creature and a land, and needs a step that covers both groups.
+
+The failing test is AshesToAshesTest, "Both creatures are exiled simultaneously, so Dour Port-Mage targeted first sees
+the other leave". It was not run during the review; the defect was confirmed by reading the code.
