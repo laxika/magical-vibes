@@ -15866,3 +15866,35 @@ the cards fixed by the first part.
 The failing tests are in AxgardArmoryTest: "Finding both an Aura and an Equipment is one search for an opponent's search
 trigger" and "With an opponent's Aven Mindcensor, finding the Aura does not bring the fifth card into the search". They
 were not run during the review.
+
+---
+
+## 583. Axgard Artisan creates a Treasure for a later +1/+1 counter placement in a turn if it didn't have its ability during the first one
+
+**Found:** 2026-12-23, card review of MOM 332 (Axgard Artisan).
+
+Axgard Artisan (MOM 332) says "Whenever one or more +1/+1 counters are put on this creature for the first time each
+turn, create a Treasure token." The words "for the first time each turn" are part of the trigger event, so only the
+turn's first placement of +1/+1 counters on that creature can match it (CR 603.2). Whether the creature had the ability
+during that first placement doesn't matter. If Stasis Field has removed its abilities when Battlegrowth puts a counter
+on it, and Stasis Field is then destroyed, a second Battlegrowth in the same turn is not the first placement and must
+not create a Treasure. The same goes for a creature that got a +1/+1 counter and then became a copy of Axgard Artisan
+that turn.
+
+The engine creates a Treasure for the later placement. The AxgardArtisan constructor uses
+Triggers.plusOneCountersPutOnThis() with TriggerLimit.ONCE_EACH_TURN, which is the wording "This ability triggers only
+once each turn". TriggeredAbilityStackService.limitReached only asks whether this ability has already triggered this
+turn, and CounterTriggers.plusOneOnSelf doesn't look at the turn's earlier placements. A placement made while the
+ability was missing therefore leaves the limit unused, and the next one triggers.
+
+The likely fix is to use TriggerLimit.FIRST_TIME_EACH_TURN on the card and have CounterTriggers.plusOneOnSelf judge it
+from the turn's counter history (CounterHistory.plusOneCountersPutOn), which already records every receiving permanent.
+The pipeline currently ignores that limit for this event, so changing only the card would make it trigger on every
+placement. The callers also raise the PLUS_ONE_PLACED event at different points: PermanentCounterSupport.emitCountersPut
+raises it before the placement is recorded, while applyPlusOnePlusOneCounters and
+BattlefieldPlacementService.completePlacement raise it afterwards. The event should therefore carry whether it is the
+first placement, worked out before the placement is recorded. Dusk Legion Duelist uses the same trigger and limit in the
+engine, and its handling should stay as it is.
+
+The failing test, added from reading the code and not run, is in AxgardArtisanTest: "Creates no Treasure for the turn's
+second counter placement when it had no abilities for the first".
