@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AnabaShaman.class, RagingGoblin.class, ChandraNalaar.class,
-        InvasionOfKamigawa.class, RooftopSaboteurs.class})
+        InvasionOfKamigawa.class, RooftopSaboteurs.class, AnHavvaTownship.class})
 class AnabaShamanTest extends BaseCardTest {
 
     @Test
@@ -212,6 +212,21 @@ class AnabaShamanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(shaman.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cannot target a noncreature land, and no costs are paid")
+    void cannotTargetLand() {
+        Permanent shaman = addCreatureReady(player1, new AnabaShaman());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new AnHavvaTownship());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(shaman.isTapped()).isFalse();
