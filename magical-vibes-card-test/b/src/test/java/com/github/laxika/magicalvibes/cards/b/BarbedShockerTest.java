@@ -1,20 +1,26 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
+import com.github.laxika.magicalvibes.cards.e.ErrantDoomsayers;
+import com.github.laxika.magicalvibes.cards.g.GorgonRecluse;
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.s.SoulsFire;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarbedShocker.class, AshcoatBear.class, SoulsFire.class})
+@CardUsed({BarbedShocker.class, AshcoatBear.class, SoulsFire.class, ErrantDoomsayers.class, IvoryMask.class,
+        GorgonRecluse.class})
 class BarbedShockerTest extends BaseCardTest {
 
     @Test
@@ -132,5 +138,71 @@ class BarbedShockerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discardedCard);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ErrantDoomsayers.class})
+    @DisplayName("Trample damage past a blocker replaces the whole hand, not one card per damage dealt")
+    void trampleDamageReplacesWholeHand() {
+        addCreatureReady(player1, new BarbedShocker());
+        Permanent blocker = addCreatureReady(player2, new ErrantDoomsayers());
+        AshcoatBear firstDiscard = new AshcoatBear();
+        AshcoatBear secondDiscard = new AshcoatBear();
+        AshcoatBear firstDraw = new AshcoatBear();
+        AshcoatBear secondDraw = new AshcoatBear();
+        AshcoatBear undrawn = new AshcoatBear();
+        harness.setHand(player2, List.of(firstDiscard, secondDiscard));
+        harness.setLibrary(player2, List.of(firstDraw, secondDraw, undrawn));
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 1, player2.getId(), 1));
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(firstDiscard, secondDiscard);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactlyInAnyOrder(firstDraw, secondDraw);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(undrawn);
+    }
+
+    @Test
+    @CardUsed({IvoryMask.class})
+    @DisplayName("A damaged player with shroud still discards and draws, as the ability doesn't target")
+    void damagedPlayerWithShroudIsAffected() {
+        harness.addToBattlefield(player2, new IvoryMask());
+        AshcoatBear discardedCard = new AshcoatBear();
+        AshcoatBear drawnCard = new AshcoatBear();
+        harness.setHand(player2, List.of(discardedCard));
+        harness.setLibrary(player2, List.of(drawnCard));
+        Permanent shocker = addCreatureReady(player1, new BarbedShocker());
+        shocker.setAttacking(true);
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(discardedCard);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @CardUsed({GorgonRecluse.class})
+    @DisplayName("A card discarded into exile by madness still counts toward the cards drawn")
+    void madnessCardCountsAsDiscarded() {
+        AshcoatBear discardedCard = new AshcoatBear();
+        AshcoatBear firstDraw = new AshcoatBear();
+        AshcoatBear secondDraw = new AshcoatBear();
+        harness.setHand(player2, List.of(new GorgonRecluse(), discardedCard));
+        harness.setLibrary(player2, List.of(firstDraw, secondDraw, new AshcoatBear()));
+        Permanent shocker = addCreatureReady(player1, new BarbedShocker());
+        shocker.setAttacking(true);
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(discardedCard);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactlyInAnyOrder(firstDraw, secondDraw);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
     }
 }
