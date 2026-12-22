@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LightningStrike;
+import com.github.laxika.magicalvibes.cards.s.StinkweedImp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -19,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AIMScientists.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AIMScientists.class, ActOfAggression.class, Forest.class, GrizzlyBears.class, LightningStrike.class,
+        StinkweedImp.class})
 class AIMScientistsTest extends BaseCardTest {
 
     @Test
@@ -133,6 +136,85 @@ class AIMScientistsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).containsExactly("Grizzly Bears");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Still connives for its controller after dying in response to the trigger")
+    void connivesAfterDyingInResponse() {
+        castScientistsWithTriggerOnStack(new Forest());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        Permanent scientists = findPermanent(player1, "A.I.M. Scientists");
+        harness.setHand(player2, List.of(new LightningStrike()));
+        harness.addMana(player2, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player2, 0, scientists.getId());
+        harness.assertInGraveyard(player1, "A.I.M. Scientists");
+        resolveAllTriggers();
+        discardByName("Grizzly Bears");
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Forest");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The player who last controlled it connives when it was stolen and died before the trigger resolves")
+    void lastControllerConnivesAfterItWasStolenAndDied() {
+        castScientistsWithTriggerOnStack(new Forest());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+        Permanent scientists = findPermanent(player1, "A.I.M. Scientists");
+        harness.setHand(player2, List.of(new ActOfAggression(), new LightningStrike()));
+        harness.addMana(player2, ManaColor.RED, 7);
+
+        harness.castAndResolveInstant(player2, 0, scientists.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(scientists);
+        harness.castAndResolveInstant(player2, 0, scientists.getId());
+        harness.assertInGraveyard(player1, "A.I.M. Scientists");
+        resolveAllTriggers();
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
+        PendingInteraction.DiscardChoice discard =
+                gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
+        assertThat(discard).isNotNull();
+        assertThat(discard.playerId()).isEqualTo(player2.getId());
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Forest");
+    }
+
+    @Test
+    @DisplayName("Dredging instead of connive's draw finishes before the discard, which can discard the dredged card")
+    void dredgeReplacesConniveDrawBeforeDiscard() {
+        castScientistsWithTriggerOnStack(new Forest());
+        Permanent scientists = findPermanent(player1, "A.I.M. Scientists");
+        harness.setGraveyard(player1, List.of(new StinkweedImp()));
+        harness.setLibrary(player1,
+                List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
+
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        discardByName("Stinkweed Imp");
+
+        harness.assertInGraveyard(player1, "Stinkweed Imp");
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Forest");
+        assertThat(scientists.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    /** Casts and resolves A.I.M. Scientists with {@code otherCard} left in hand and its enters trigger on the stack. */
+    private void castScientistsWithTriggerOnStack(Card otherCard) {
+        harness.setHand(player1, List.of(new AIMScientists(), otherCard));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
     }
 
     private void discardByName(String cardName) {
