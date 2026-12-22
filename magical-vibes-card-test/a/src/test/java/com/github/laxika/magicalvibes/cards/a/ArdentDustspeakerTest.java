@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.d.Duress;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +21,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArdentDustspeaker.class, Duress.class, GrizzlyBears.class, LlanowarElves.class, Shock.class})
+@CardUsed({ArdentDustspeaker.class, Duress.class, GrizzlyBears.class, LlanowarElves.class, Mountain.class,
+        Shock.class})
 class ArdentDustspeakerTest extends BaseCardTest {
 
     @Test
@@ -173,6 +176,54 @@ class ArdentDustspeakerTest extends BaseCardTest {
         harness.assertLife(player2, lifeBefore - 2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(secondCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(dustspeaker, instant);
+    }
+
+    @Test
+    @DisplayName("Exiled lands can be played only in a main phase and only one of them that turn")
+    void exiledLandsFollowNormalLandPlayRules() {
+        Card sorcery = new Duress();
+        Card firstLand = new Mountain();
+        Card secondLand = new Mountain();
+        harness.setGraveyard(player1, List.of(sorcery));
+        harness.setLibrary(player1, List.of(firstLand, secondLand));
+        addCreatureReady(player1, new ArdentDustspeaker());
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(sorcery.getId()));
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        assertThatThrownBy(() -> harness.castFromExile(player1, firstLand.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(firstLand, secondLand);
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromExile(player1, firstLand.getId());
+
+        harness.assertOnBattlefield(player1, "Mountain");
+        assertThatThrownBy(() -> harness.castFromExile(player1, secondLand.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(secondLand);
+    }
+
+    @Test
+    @DisplayName("An instant in an opponent's graveyard cannot be put on the bottom")
+    void opponentsGraveyardIsNotOffered() {
+        Card opponentsInstant = new Shock();
+        Card topCard = new LlanowarElves();
+        harness.setGraveyard(player1, List.of());
+        harness.setGraveyard(player2, List.of(opponentsInstant));
+        harness.setLibrary(player1, List.of(topCard));
+        addCreatureReady(player1, new ArdentDustspeaker());
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentsInstant);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 
     @Test
