@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -23,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlabasterPotion.class, GrizzlyBears.class, LightningBolt.class, ChandraNalaar.class, FutureSight.class,
-        YawgmothsWill.class})
+        YawgmothsWill.class, HowlingMine.class, Unsummon.class})
 class AlabasterPotionTest extends BaseCardTest {
 
     @Nested
@@ -31,6 +33,7 @@ class AlabasterPotionTest extends BaseCardTest {
     class GainLifeMode {
 
         @Test
+        @DisplayName("With X = 0 the target player gains no life")
         void zeroXGainsNoLife() {
             harness.setLife(player1, 12);
             harness.setHand(player1, List.of(new AlabasterPotion()));
@@ -73,6 +76,37 @@ class AlabasterPotionTest extends BaseCardTest {
     class PreventDamageMode {
 
         @Test
+        @DisplayName("Can't target a noncreature artifact with the prevention mode")
+        void cannotTargetNoncreatureArtifact() {
+            Permanent mine = harness.addToBattlefieldAndReturn(player2, new HowlingMine());
+            harness.setHand(player1, List.of(new AlabasterPotion()));
+            harness.addMana(player1, ManaColor.WHITE, 5);
+
+            assertThatThrownBy(() -> harness.castModalInstantForX(player1, 0, 1, 3, mine.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("Does nothing when the targeted creature leaves the battlefield in response")
+        void doesNothingWhenTargetLeaves() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.setHand(player1, List.of(new AlabasterPotion(), new Unsummon()));
+            harness.addMana(player1, ManaColor.WHITE, 5);
+            harness.addMana(player1, ManaColor.BLUE, 1);
+
+            harness.castModalInstantForX(player1, 0, 1, 3, bears.getId());
+            harness.castInstant(player1, 0, bears.getId());
+            harness.passBothPriorities();
+            harness.assertInHand(player2, "Grizzly Bears");
+            harness.passBothPriorities();
+
+            harness.assertInGraveyard(player1, "Alabaster Potion");
+            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+            assertThat(gd.playerDamagePreventionShields()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Unused prevention carries over to the next damage event")
         void unusedPreventionCarriesOverToTheNextDamageEvent() {
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.setLife(player2, 20);
@@ -93,6 +127,7 @@ class AlabasterPotionTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A shielded 2/2 survives 3 damage when 2 of it is prevented")
         void creatureSurvivesWhenOnlyOneDamageGetsThrough() {
             Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
             harness.setHand(player1, List.of(new AlabasterPotion(), new LightningBolt()));
@@ -109,6 +144,7 @@ class AlabasterPotionTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("With X = 0 no damage is prevented")
         void zeroXPreventsNoDamage() {
             harness.setLife(player2, 20);
             harness.setHand(player1, List.of(new AlabasterPotion(), new LightningBolt()));
@@ -124,6 +160,7 @@ class AlabasterPotionTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("An unused shield expires at end of turn")
         void unusedShieldExpiresAtEndOfTurn() {
             harness.setLife(player2, 20);
             harness.setHand(player1, List.of(new AlabasterPotion()));
