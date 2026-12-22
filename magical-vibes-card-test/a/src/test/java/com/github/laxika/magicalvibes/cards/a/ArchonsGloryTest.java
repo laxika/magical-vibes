@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CandyTrail;
 import com.github.laxika.magicalvibes.cards.b.BesottedKnight;
+import com.github.laxika.magicalvibes.cards.e.ErtaisTrickery;
 import com.github.laxika.magicalvibes.cards.h.HopefulVigil;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.cards.v.VirtueOfLoyalty;
 import com.github.laxika.magicalvibes.cards.z.RoostOfDrakes;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,10 +24,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArchonsGlory.class, CandyTrail.class, BesottedKnight.class,
-        HopefulVigil.class, VirtueOfLoyalty.class, RoostOfDrakes.class})
+        HopefulVigil.class, VirtueOfLoyalty.class, RoostOfDrakes.class,
+        ErtaisTrickery.class, Twincast.class})
 class ArchonsGloryTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Without bargain the target creature gets only +2/+2")
     void withoutBargainBoostsTargetCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
 
@@ -37,6 +42,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bargain can be declined while an eligible artifact is available, and the boost wears off")
     void canDeclineBargainWhenAnEligibleArtifactIsAvailable() {
         harness.addToBattlefield(player1, new CandyTrail());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
@@ -56,6 +62,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot bargain without choosing a permanent to sacrifice")
     void cannotBargainWithoutChoosingASacrifice() {
         harness.addToBattlefield(player1, new CandyTrail());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
@@ -71,6 +78,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bargaining with an artifact also grants flying and lifelink")
     void withBargainSacrificesArtifactAndGrantsFlyingAndLifelink() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
@@ -88,6 +96,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost, flying and lifelink wear off at end of turn")
     void bargainKeywordsAndBoostWearOffAtEndOfTurn() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
@@ -106,6 +115,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot bargain by sacrificing a nontoken creature that isn't an artifact or enchantment")
     void cannotBargainBySacrificingACreature() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
@@ -118,6 +128,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNonCreaturePermanent() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new CandyTrail());
         harness.setHand(player1, List.of(new ArchonsGlory()));
@@ -128,6 +139,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can bargain by sacrificing an enchantment")
     void withBargainSacrificesEnchantment() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new VirtueOfLoyalty());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
@@ -145,6 +157,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can bargain by sacrificing a creature token that isn't an artifact or enchantment")
     void withBargainSacrificesNonArtifactNonEnchantmentCreatureToken() {
         Permanent sacrifice = createKnightToken();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
@@ -163,6 +176,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The targeted token can be sacrificed to bargain, and the spell then doesn't resolve")
     void canSacrificeTargetTokenAndSpellDoesNotResolve() {
         Permanent target = createKnightToken();
         harness.setHand(player1, List.of(new ArchonsGlory()));
@@ -182,6 +196,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot bargain by sacrificing an opponent's artifact")
     void cannotBargainBySacrificingOpponentsArtifact() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player2, new CandyTrail());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
@@ -196,6 +211,7 @@ class ArchonsGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bargaining doesn't trigger abilities that trigger on casting a kicked spell")
     void bargainDoesNotTriggerAbilitiesForCastingKickedSpells() {
         harness.addToBattlefield(player1, new RoostOfDrakes());
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
@@ -213,6 +229,55 @@ class ArchonsGloryTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, target, Keyword.LIFELINK)).isTrue();
     }
+
+    @Test
+    @DisplayName("A bargained spell isn't kicked, so Ertai's Trickery doesn't counter it")
+    void bargainedSpellIsNotCounteredByErtaisTrickery() {
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
+        ArchonsGlory glory = new ArchonsGlory();
+        harness.setHand(player1, List.of(glory));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.setHand(player2, List.of(new ErtaisTrickery()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castKickedInstantWithSacrifice(player1, 0, target.getId(), sacrifice.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, glory.getId());
+
+        harness.assertInGraveyard(player2, "Ertai's Trickery");
+        harness.assertNotInGraveyard(player1, "Archon's Glory");
+        harness.passBothPriorities();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A copy of a bargained Archon's Glory is also bargained")
+    void copyOfBargainedSpellIsBargained() {
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
+        ArchonsGlory glory = new ArchonsGlory();
+        harness.setHand(player1, List.of(glory));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castKickedInstantWithSacrifice(player1, 0, target.getId(), sacrifice.getId());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, glory.getId());
+        harness.handleMayAbilityChosen(player2, false);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.LIFELINK)).isTrue();
+    }
+
     private Permanent createKnightToken() {
         harness.setHand(player1, List.of(new HopefulVigil()));
         harness.addMana(player1, ManaColor.WHITE, 2);
