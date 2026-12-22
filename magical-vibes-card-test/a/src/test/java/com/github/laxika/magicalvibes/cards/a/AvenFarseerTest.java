@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AvenFarseerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Gets a +1/+1 counter when another creature is turned face up for its morph cost")
     void putsCounterOnItselfWhenAnotherCreatureTurnsFaceUp() {
         Permanent farseer = addCreatureReady(player1, new AvenFarseer());
         harness.setHand(player1, List.of(new ScornfulEgotist()));
@@ -38,6 +40,7 @@ class AvenFarseerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers when it is itself turned face up")
     void triggersWhenItTurnsFaceUp() {
         Permanent farseer = addCreatureReady(player1, new AvenFarseer());
         farseer.setFaceDown(2, 2, Set.of(CardType.CREATURE));
@@ -49,6 +52,7 @@ class AvenFarseerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers when an opponent's permanent is turned face up and isn't a creature")
     void triggersForAnOpponentsFaceDownNoncreaturePermanent() {
         Permanent farseer = addCreatureReady(player1, new AvenFarseer());
         Permanent faceDownTemple = harness.addToBattlefieldAndReturn(player2, new TempleOfTheFalseGod());
@@ -62,6 +66,7 @@ class AvenFarseerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Farseer gets one counter for each permanent turned face up, as its triggers resolve")
     void eachFarseerGetsOneCounterForEachPermanentTurnedFaceUp() {
         Permanent ownFarseer = addCreatureReady(player1, new AvenFarseer());
         Permanent opposingFarseer = addCreatureReady(player2, new AvenFarseer());
@@ -82,6 +87,7 @@ class AvenFarseerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger for another permanent while it is face down")
     void faceDownFarseerDoesNotTriggerForAnotherPermanent() {
         Permanent farseer = addCreatureReady(player1, new AvenFarseer());
         Permanent egotist = addCreatureReady(player2, new ScornfulEgotist());
@@ -95,6 +101,36 @@ class AvenFarseerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter goes on the Farseer, not on the permanent turned face up")
+    void turnedPermanentGetsNoCounter() {
+        Permanent farseer = addCreatureReady(player1, new AvenFarseer());
+        Permanent egotist = addCreatureReady(player2, new ScornfulEgotist());
+        egotist.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+
+        gs.turnPermanentFaceUpWithoutPayingManaCost(gd, egotist);
+        resolveAllTriggers();
+
+        assertThat(farseer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(egotist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Still gets the counter if it is turned face down before the trigger resolves")
+    void triggerResolvesAfterFarseerIsTurnedFaceDown() {
+        Permanent farseer = addCreatureReady(player1, new AvenFarseer());
+        Permanent egotist = addCreatureReady(player2, new ScornfulEgotist());
+        egotist.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+
+        gs.turnPermanentFaceUpWithoutPayingManaCost(gd, egotist);
+        farseer.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        resolveAllTriggers();
+
+        assertThat(farseer.isFaceDown()).isTrue();
+        assertThat(farseer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Still gets the counter if the permanent turned face up leaves before the trigger resolves")
     void triggerResolvesAfterTurnedPermanentLeavesTheBattlefield() {
         Permanent farseer = addCreatureReady(player1, new AvenFarseer());
         Permanent egotist = addCreatureReady(player2, new ScornfulEgotist());
