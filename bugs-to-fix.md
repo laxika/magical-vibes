@@ -2990,3 +2990,35 @@ skipped while the other one is returned.
 
 The failing test is AetherTradewindsTest, "Warped Devotion returned together with an opponent's permanent triggers for
 both".
+
+---
+
+## 119. A spell with exactly X targets is refused as having no legal targets when an effect that sets X to 0 checks its targets before offering the cast
+
+**Found:** 2026-12-22, card review of EXO 27 (Aether Tide).
+
+Aether Tide (EXO 27) costs {X}{U} and says "Return X target creatures to their owners' hands." When an effect lets a
+player cast it while paying neither its mana cost nor an alternative cost that includes X, the only legal choice for X
+is 0 (CR 107.3b). The number of targets is then zero, so the spell can be cast whatever is on the battlefield (CR
+601.2c). The Infamous Cruelclaw exiles cards until a nonland card and lets its controller cast that card by discarding a
+card rather than paying its mana cost, so it should offer Aether Tide with X equal to 0.
+
+The engine never offers it. ExileTopUntilNonlandMayCastByDiscardEffectHandler.resolve calls
+CastTargetSupport.hasLegalTargetSet for every card whose getMaxTargets() is above 0. That method knows nothing about X:
+it loops up to Card.getMaxTargets() and, when it runs out of candidates, accepts only if it has already filled
+Card.getMinTargets() slots. For a group declared with Card.targetExactlyX both numbers are the declared sanity ceiling,
+Integer.MAX_VALUE for Aether Tide and 100 for Scorched Earth, so the check fails on any normal battlefield. The handler
+then logs that the spell has no legal targets and leaves it in exile. ExileFreeCastQueueSupport.hasLegalModeOrTarget
+makes the same call for cards cast from the free-cast queue, so spells cast that way are exposed to the same refusal.
+CastAnnouncer avoids the problem in its own target step by counting legal targets against the announced X for such
+spells.
+
+The likely fix is to give CastTargetSupport.hasLegalTargetSet the X value of the cast, 0 for these free casts, and to
+compute the least and most targets from it, for example with TargetLegalityService.spellTargetGroupBounds as
+hasLegalGroupTargetSet in the same class already does. A spell whose bounds are zero then has a legal target set at
+once. The later checks for a required target in the two callers should also accept a spell that needs no targets at that
+X when no candidate exists. This is separate from the documented defect in which the cast session's target step can't be
+answered with no targets: here the cast is never offered at all.
+
+The failing test is AetherTideTest, "Exiled by The Infamous Cruelclaw, it may be cast with X equal to 0 and no targets".
+It checks only that the cast is offered, so it does not depend on the target step.
