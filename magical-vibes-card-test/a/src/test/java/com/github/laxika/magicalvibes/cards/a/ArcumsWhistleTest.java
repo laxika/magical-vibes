@@ -242,6 +242,39 @@ class ArcumsWhistleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("After declining the payment, declaring no attackers is illegal")
+    void declineMakesStayingHomeIllegal() {
+        giveManaSource(player2);
+        addReadyWhistle();
+        Permanent bears = setUpTargetForPlayer2();
+
+        harness.activateAbility(player1, 0, 0, null, bears.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThatThrownBy(() -> declareAttackers(player2, List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must attack");
+    }
+
+    @Test
+    @DisplayName("On its controller's own turn the Whistle can target their creature, and they are the one who may pay")
+    void controllerPaysForOwnCreatureOnOwnTurn() {
+        addReadyWhistle();
+        Permanent own = addCreatureReady(player1, new BalduvianBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, own.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackIfAbleEffect.class)).isFalse();
+    }
+
+    @Test
     @DisplayName("A face-down creature can pay zero to avoid the penalty")
     void faceDownCreaturePaysZero() {
         addReadyWhistle();
