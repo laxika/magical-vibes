@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.b.BoomScholar;
+import com.github.laxika.magicalvibes.cards.c.CameraLauncher;
+import com.github.laxika.magicalvibes.cards.c.CandyTrail;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.j.JoustingDummy;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AgathaOfTheVileCauldron.class, GiantGrowth.class, JoustingDummy.class})
+@CardUsed({AgathaOfTheVileCauldron.class, BoomScholar.class, CameraLauncher.class, CandyTrail.class, GiantGrowth.class,
+        JoustingDummy.class})
 class AgathaOfTheVileCauldronTest extends BaseCardTest {
 
     @Test
@@ -94,6 +99,54 @@ class AgathaOfTheVileCauldronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not reduce the ability of a noncreature artifact")
+    void doesNotReduceNoncreatureAbility() {
+        harness.addToBattlefield(player1, new AgathaOfTheVileCauldron());
+        harness.addToBattlefield(player1, new CandyTrail());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+    }
+
+    @Test
+    @DisplayName("Power beyond the generic mana in a cost does not reduce its colored mana")
+    void excessPowerDoesNotReduceColoredMana() {
+        Permanent agatha = harness.addToBattlefieldAndReturn(player1, new AgathaOfTheVileCauldron());
+        harness.setHand(player1, List.of(new GiantGrowth(), new GiantGrowth()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, agatha.getId());
+        harness.castAndResolveInstant(player1, 0, agatha.getId());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Agatha's reduction can be applied before Boom Scholar's to make an exhaust ability free")
+    void reductionCanBeAppliedBeforeUnrestrictedReduction() {
+        harness.addToBattlefield(player1, new AgathaOfTheVileCauldron());
+        harness.addToBattlefield(player1, new BoomScholar());
+        Permanent launcher = harness.addToBattlefieldAndReturn(player1, new CameraLauncher());
+
+        // {3} less Agatha's {1} leaves {2}, and Boom Scholar's {2} then leaves {0}.
+        harness.activateAbility(player1, 2, null, null);
+        harness.passBothPriorities();
+
+        assertThat(launcher.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Can't reduce an all-generic ability cost below one mana")
     void cannotMakeGenericManaAbilityFree() {
         Permanent agatha = harness.addToBattlefieldAndReturn(player1, new AgathaOfTheVileCauldron());
         harness.addToBattlefield(player1, new JoustingDummy());
@@ -115,6 +168,7 @@ class AgathaOfTheVileCauldronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reduces Agatha's own ability to its colored mana and leaves Agatha out of the boost")
     void reducesOwnAbilityToItsColoredManaCost() {
         Permanent agatha = harness.addToBattlefieldAndReturn(player1, new AgathaOfTheVileCauldron());
         Permanent dummy = harness.addToBattlefieldAndReturn(player1, new JoustingDummy());
@@ -137,6 +191,7 @@ class AgathaOfTheVileCauldronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Boosts creatures present as the ability resolves but not later arrivals")
     void affectsCreaturesPresentAtResolutionButNotLaterArrivals() {
         harness.addToBattlefield(player1, new AgathaOfTheVileCauldron());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
