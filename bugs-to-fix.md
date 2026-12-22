@@ -5665,3 +5665,108 @@ check must also stop refusing the kicked cast before that player has been asked.
 The failing test is AllStarKickerTest, "Kicked casting can begin when another player has the mana to pay the assist
 kicker cost". It only requires that the cast isn't refused outright; once an assist choice exists it should be extended
 to make that choice and check the payment.
+
+---
+
+## 216. A spell with graveyard target groups still resolves when its only targeted card left the graveyard and came back
+
+**Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
+
+All Suns' Dawn (5DN 81) returns up to one target card of each color from your graveyard to your hand, then exiles
+itself. A card that changes zones becomes a new object (CR 400.7), and a target that is no longer in the zone it was in
+when it was targeted is illegal; if all targets are illegal, the spell doesn't resolve and is put into its owner's
+graveyard (CR 608.2b). So if the only targeted card leaves the graveyard and is put back there in response, All Suns'
+Dawn must go to the graveyard and not be exiled.
+
+The engine resolves the spell and exiles it. The targets are in the stack entry's targetIds and targetCardIds, and
+GameData.recordGraveyardTargetVersions records their graveyard stays. The resolution check in TargetLegalityService, in
+its loop over the declared targets, has a branch for a GraveyardCardPredicateTargetFilter that checks only that a card
+with that id is in the right graveyard and matches the filter. It never asks StackEntry.isTargetCardSameGraveyardObject.
+The return itself does ask it, in GraveyardReturnSupport.processTargetedGraveyardTargets, so the card stays in the
+graveyard, but the remaining effects of the spell still happen. Other spells with declared graveyard target groups, such
+as Shreds of Sanity, go through the same branch.
+
+This is related to the entries about Aberrant Return and Abstergo Entertainment, but it is a separate path: their fixes
+change isTargetCardLegalOnResolution and the checks of a target held in targetId, and neither is used for a declared
+graveyard target group.
+
+The likely fix is to make that branch treat the target as illegal when entry.isTargetCardSameGraveyardObject(targetId,
+gameData.graveyardEntryVersion(targetId)) is false.
+
+The failing test is in AllSunsDawnTest: "Doesn't resolve or exile itself if its only target left the graveyard and came
+back". It has not been run yet.
+
+---
+
+## 217. A spell with graveyard target groups still affects its targets when cards in graveyards can no longer be targeted as it resolves
+
+**Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
+
+All Suns' Dawn (5DN 81) targets cards in its controller's graveyard. Silent Gravestone and Ground Seal say that cards in
+graveyards can't be the targets of spells or abilities. As a spell resolves, it checks whether its targets are still
+legal, and other changes to the game state can make a target illegal (CR 608.2b). If Silent Gravestone enters the
+battlefield while All Suns' Dawn is on the stack, every target is illegal, so the spell must not resolve and no card may
+be returned.
+
+The engine returns the cards and exiles the spell. The resolution check in TargetLegalityService, in its loop over the
+declared targets, has a branch for a GraveyardCardPredicateTargetFilter that checks the card's presence, the graveyard
+it is in and the filter, but not GameQueryService.canGraveyardCardsBeTargeted.
+TargetLegalityService.isTargetCardLegalOnResolution does check it, but it isn't used for a declared graveyard target
+group. The effect's handler doesn't check it either. Other spells with declared graveyard target groups, such as Shreds
+of Sanity, go through the same branch.
+
+The likely fix is to make that branch treat the target as illegal when canGraveyardCardsBeTargeted returns false.
+
+The failing test is in AllSunsDawnTest: "Doesn't resolve if cards in graveyards can't be targeted anymore". It has not
+been run yet.
+
+---
+
+## 218. A copy of All Suns' Dawn can be given a new target that isn't the color of the target it replaces
+
+**Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
+
+All Suns' Dawn (5DN 81) says "For each color, return up to one target card of that color from your graveyard to your
+hand." Its official ruling says the color each target must be is chosen as the target is chosen. A copy of a spell
+copies the decisions made for it (CR 707.10), and a new target chosen for the copy must be legal (CR 707.10c). So when
+Twincast copies the spell, a card targeted as the white card can be changed only to another white card.
+
+The engine offers cards of any color. With one target, MayCopyHandlerService.handleCopySpellRetargetChoice validates
+each candidate with TargetLegalityService.validateEffectTargetInZone. That uses only the target specification of
+ReturnUpToOneCardOfEachColorFromGraveyardToHandEffect, which names the controller's graveyard and no color, so even a
+colorless card is offered. With two or more targets, PsychicBattleSupport uses
+TargetLegalityService.multiSpellTargetLegality. For the AT_MOST_ONE_PER_COLOR constraint,
+validateSpellTargetLayoutPosition checks only that the card is in the controller's graveyard, and
+validateSpellTargetLayoutConstraints checks only that the whole list can be assigned to different colors in some way.
+The copy keeps the original's target group sizes, so a new target of the wrong color stays in the old color's group. The
+resolution check then finds it illegal and it isn't returned.
+
+The likely fix is to judge each new target against the filter of the target group its position belongs to, using the
+stack entry's target group sizes, in both retarget paths.
+
+The failing test is in AllSunsDawnTest: "A copy's white target can be changed only to another white card". It covers the
+path with one target. It has not been run yet.
+
+---
+
+## 219. The caster of All Suns' Dawn can't choose which color a multicolored card is targeted as
+
+**Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
+
+All Suns' Dawn (5DN 81) returns up to one target card of each color. Its official rulings say that you choose the color
+each target must be when you choose it as a target, and that a card targeted as a blue card is an illegal target if it
+isn't blue as the spell resolves. A player who targets a red, green and white card such as Naya Charm must therefore be
+able to choose whether it is the red, the green or the white card. The choice matters for whether the target is still
+legal if its color changes (CR 608.2b), and for which new targets a copy of the spell may be given (CR 707.10c).
+
+The engine makes the choice itself. The cast carries only a list of target ids without a color for each.
+TargetGroupAssignmentService.assignOptionalGraveyardGroups puts each card into the first free group it fits, in the
+order white, blue, black, red, green. SpellCastingService then calls TargetGroupAssignmentService.assignDistinctColors
+as it builds the stack entry, which also picks the colors itself. A lone Naya Charm is always targeted as the white
+card, and nothing asks the player.
+
+The likely fix is to let the cast announce a target group for each target, or to ask the caster for the color when a
+card fits more than one free group, and to use the automatic assignment only when there is just one possible assignment.
+
+No failing test was added in AllSunsDawnTest, because neither the cast request nor the test harness has a way to state
+the chosen color. The defect was confirmed by reading the code.
