@@ -3,6 +3,10 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.d.DarksteelPlate;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
+import com.github.laxika.magicalvibes.cards.s.Shatter;
+import com.github.laxika.magicalvibes.cards.s.StealArtifact;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AcolyteHybrid.class, DarksteelPlate.class, FountainOfYouth.class, GrizzlyBears.class})
+@CardUsed({AcolyteHybrid.class, DarksteelPlate.class, FountainOfYouth.class, GrizzlyBears.class,
+        RestInPeace.class, Shatter.class, StealArtifact.class})
 class AcolyteHybridTest extends BaseCardTest {
 
     @Test
@@ -110,6 +115,73 @@ class AcolyteHybridTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Fountain of Youth");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(ownHandSize + 1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(opponentHandSize);
+    }
+
+    @Test
+    @DisplayName("An artifact destroyed but exiled instead of going to the graveyard still draws a card")
+    void artifactExiledByReplacementStillDraws() {
+        addAttacker();
+        FountainOfYouth fountain = new FountainOfYouth();
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, fountain);
+        harness.addToBattlefield(player2, new RestInPeace());
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+        int handSizeBefore = gd.playerHands.get(player2.getId()).size();
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Fountain of Youth");
+        harness.assertNotInGraveyard(player2, "Fountain of Youth");
+        assertThat(gd.findExiledCard(fountain.getId())).isNotNull();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handSizeBefore + 1);
+    }
+
+    @Test
+    @DisplayName("Destroying a stolen artifact draws for its controller, not its owner")
+    void stolenArtifactDrawsForControllerNotOwner() {
+        addAttacker();
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        harness.setHand(player1, List.of(new StealArtifact()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castEnchantment(player1, 0, artifact.getId());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Fountain of Youth");
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+        int controllerHandSize = gd.playerHands.get(player1.getId()).size();
+        int ownerHandSize = gd.playerHands.get(player2.getId()).size();
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Fountain of Youth");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(controllerHandSize + 1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(ownerHandSize);
+    }
+
+    @Test
+    @DisplayName("No card is drawn when the target artifact is destroyed in response")
+    void targetDestroyedInResponseDoesNotCauseDraw() {
+        addAttacker();
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+        int handSizeBefore = gd.playerHands.get(player2.getId()).size();
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castInstant(player1, 0, artifact.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Fountain of Youth");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handSizeBefore);
     }
 
     private Permanent addAttacker() {
