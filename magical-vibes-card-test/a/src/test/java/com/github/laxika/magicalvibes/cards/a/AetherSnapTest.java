@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.d.DrossGolem;
+import com.github.laxika.magicalvibes.cards.i.IntangibleVibes;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisOfTheBlackOath;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -12,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AetherSnap.class, ArcboundWorker.class, DarksteelCitadel.class, DrossGolem.class})
+@CardUsed({AetherSnap.class, ArcboundWorker.class, DarksteelCitadel.class, DrossGolem.class,
+        IntangibleVibes.class, ObNixilisOfTheBlackOath.class})
 class AetherSnapTest extends BaseCardTest {
 
     @Test
@@ -62,6 +65,59 @@ class AetherSnapTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(worker);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A nontoken creature left with zero toughness is put into its owner's graveyard, not exiled")
+    void nontokenCreatureWithoutCountersDies() {
+        Permanent worker = harness.addToBattlefieldAndReturn(player2, new ArcboundWorker());
+        worker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        castAetherSnap();
+
+        harness.assertNotOnBattlefield(player2, "Arcbound Worker");
+        harness.assertInGraveyard(player2, "Arcbound Worker");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A planeswalker that loses its loyalty counters is put into its owner's graveyard")
+    void planeswalkerWithoutLoyaltyDies() {
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ObNixilisOfTheBlackOath());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 3);
+
+        castAetherSnap();
+
+        harness.assertNotOnBattlefield(player2, "Ob Nixilis of the Black Oath");
+        harness.assertInGraveyard(player2, "Ob Nixilis of the Black Oath");
+    }
+
+    @Test
+    @DisplayName("Leaves counters on players alone")
+    void doesNotRemovePlayerCounters() {
+        gd.playerPoisonCounters.put(player1.getId(), 2);
+        gd.playerPoisonCounters.put(player2.getId(), 3);
+
+        castAetherSnap();
+
+        assertThat(gd.playerPoisonCounters)
+                .containsEntry(player1.getId(), 2)
+                .containsEntry(player2.getId(), 3);
+    }
+
+    @Test
+    @CardUsed({AetherSnap.class, DarksteelCitadel.class, DrossGolem.class, IntangibleVibes.class})
+    @DisplayName("Exiles nontoken creatures that Intangible Vibes makes tokens")
+    void exilesCreaturesMadeTokensByIntangibleVibes() {
+        Permanent vibes = harness.addToBattlefieldAndReturn(player1, new IntangibleVibes());
+        Permanent citadel = harness.addToBattlefieldAndReturn(player2, new DarksteelCitadel());
+        harness.addToBattlefield(player1, new DrossGolem());
+        harness.addToBattlefield(player2, new DrossGolem());
+
+        castAetherSnap();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(vibes);
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(citadel);
     }
 
     @Test
