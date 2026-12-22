@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BearCub;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.h.HerosDownfall;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AncestorDragon.class, BearCub.class, BurstLightning.class})
+@CardUsed({AncestorDragon.class, BearCub.class, BurstLightning.class, HerosDownfall.class})
 class AncestorDragonTest extends BaseCardTest {
 
     @Test
@@ -124,6 +125,24 @@ class AncestorDragonTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Bear Cub");
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Life is still gained if the attacking Dragon is destroyed in response, without counting the Dragon")
+    void gainsLifeAfterDragonIsDestroyed() {
+        Permanent dragon = addCreatureReady(player1, new AncestorDragon());
+        addCreatureReady(player1, new BearCub());
+        harness.setHand(player2, List.of(new HerosDownfall()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        harness.setLife(player1, 20);
+
+        declareAttackers(List.of(0, 1));
+        assertThat(gd.stack).hasSize(1);
+        harness.castInstant(player2, 0, dragon.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ancestor Dragon");
+        harness.assertLife(player1, 21);
     }
 
 }
