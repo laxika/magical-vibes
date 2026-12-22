@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.s.SacredWolf;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +17,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AetherAdept.class, RuneclawBear.class, Unsummon.class})
+@CardUsed({AetherAdept.class, AngelsFeather.class, RuneclawBear.class, SacredWolf.class, Unsummon.class})
 class AetherAdeptTest extends BaseCardTest {
 
     @Test
@@ -159,6 +162,23 @@ class AetherAdeptTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId()))
                 .filteredOn(card -> card.getName().equals("Runeclaw Bear")).hasSize(1);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can target any creature except an opponent's hexproof one, and no noncreature permanent")
+    void onlyLegalCreaturesCanBeTargeted() {
+        Permanent ownHexproof = harness.addToBattlefieldAndReturn(player1, new SacredWolf());
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
+        harness.addToBattlefield(player2, new SacredWolf());
+        harness.addToBattlefield(player2, new AngelsFeather());
+        harness.setHand(player1, List.of(new AetherAdept()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(harness.getPermanentId(player1, "Aether Adept"),
+                        ownHexproof.getId(), opposingCreature.getId());
     }
 
     private void castAetherAdept(com.github.laxika.magicalvibes.model.Player targetOwner, String targetName) {
