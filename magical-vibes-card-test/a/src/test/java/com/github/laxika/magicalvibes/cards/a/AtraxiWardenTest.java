@@ -18,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AtraxiWarden.class, AdiposeOffspring.class, VedalkenOrrery.class})
+@CardUsed({AtraxiWarden.class, AdiposeOffspring.class, Aethersnatch.class, ArcaneSignet.class, VedalkenOrrery.class})
 class AtraxiWardenTest extends BaseCardTest {
 
     @Test
@@ -74,6 +74,21 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a tapped noncreature permanent")
+    void cannotTargetTappedNoncreature() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new ArcaneSignet());
+        target.tap();
+
+        harness.setHand(player1, List.of(new AtraxiWarden()));
+        addMana();
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0, List.of(target.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("tapped creature");
+    }
+
+    @Test
+    @DisplayName("May choose no target even though a tapped creature is available")
     void mayLeaveAnAvailableTappedCreatureUnexiled() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AdiposeOffspring());
         target.tap();
@@ -85,6 +100,7 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May exile a tapped creature its own controller controls")
     void mayExileItsControllersTappedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AdiposeOffspring());
         target.tap();
@@ -96,6 +112,7 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target isn't exiled if it is untapped before the enters ability resolves")
     void untappingTheTargetBeforeResolutionPreventsExile() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AdiposeOffspring());
         target.tap();
@@ -112,6 +129,7 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only its owner's upkeep removes a time counter, as the ability resolves")
     void onlyTheOwnersUpkeepRemovesTimeCounters() {
         AtraxiWarden card = suspendCard();
 
@@ -126,6 +144,7 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing the last time counter puts a separate cast ability on the stack")
     void lastCounterCreatesASeparateRespondableCastTrigger() {
         AtraxiWarden card = suspendCard();
         for (int i = 0; i < 4; i++) {
@@ -143,6 +162,7 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the free cast leaves the card exiled and no longer suspended")
     void decliningTheFreeCastLeavesTheCardExiledWithoutCounters() {
         AtraxiWarden card = suspendCard();
         for (int i = 0; i < 5; i++) {
@@ -160,6 +180,7 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast from suspend, with haste, when there is no tapped creature")
     void canCastFromSuspendWithoutAnyTappedCreature() {
         AtraxiWarden card = suspendCard();
         for (int i = 0; i < 5; i++) {
@@ -176,6 +197,7 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast from suspend it has haste and its enters ability exiles the target")
     void theFreeCastFromSuspendGrantsHasteAndResolvesTheEnterAbility() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AdiposeOffspring());
         target.tap();
@@ -197,6 +219,44 @@ class AtraxiWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent who gains control of the suspend-cast spell gets the creature without haste")
+    void hasteEndsWhenControlOfTheSpellIsLost() {
+        AtraxiWarden card = suspendCard();
+        for (int i = 0; i < 5; i++) {
+            advanceToUpkeep(player1);
+            resolveAllTriggers();
+        }
+        harness.handleMayAbilityChosen(player1, true);
+        harness.setHand(player2, List.of(new Aethersnatch()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, card.getId());
+        resolveAllTriggers();
+
+        Permanent warden = findPermanent(player2, "Atraxi Warden");
+        assertThat(gqs.hasKeyword(gd, warden, Keyword.HASTE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cannot be suspended outside a main phase when it couldn't be cast then")
+    void cannotSuspendOutsideMainPhase() {
+        AtraxiWarden card = new AtraxiWarden();
+        harness.setHand(player1, List.of(card));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cannot be suspended at this time");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
+    }
+
+    @Test
+    @DisplayName("Can be suspended on an opponent's turn when it could be cast as though it had flash")
     void canSuspendOnOpponentsTurnWhenSpellsCanBeCastWithFlash() {
         harness.addToBattlefield(player1, new VedalkenOrrery());
         AtraxiWarden card = new AtraxiWarden();
