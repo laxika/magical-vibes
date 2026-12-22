@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.a.AjaniGoldmane;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InfiltrationLens;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranOutrider;
 import com.github.laxika.magicalvibes.cards.t.TauntingElf;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,12 +20,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BalduvianWarlord.class, BarrelingAttack.class, KjeldoranOutrider.class, TauntingElf.class,
-        InfiltrationLens.class, GrizzlyBears.class})
+        InfiltrationLens.class, GrizzlyBears.class, InvasionOfZendikar.class, AjaniGoldmane.class})
 class BalduvianWarlordTest extends BaseCardTest {
 
     @Test
@@ -236,6 +240,59 @@ class BalduvianWarlordTest extends BaseCardTest {
 
         assertThat(blocker.getBlockingTargetIds()).containsExactly(chosenAttacker.getId());
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @CardUsed(InvasionOfZendikar.class)
+    @DisplayName("The removed creature can block a creature attacking a battle its controller protects")
+    void canBlockCreatureAttackingProtectedBattle() {
+        Permanent warlord = addCreatureReady(player2, new BalduvianWarlord());
+        Permanent attacker = addCreatureReady(player1, new KjeldoranOutrider());
+        Permanent blocker = addCreatureReady(player2, new KjeldoranOutrider());
+        Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfZendikar());
+        battle.setProtectorPlayerId(player2.getId());
+        battle.setCounterCount(CounterType.DEFENSE, 3);
+        attackPermanentAndBlock(attacker, battle, blocker);
+
+        harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
+
+        assertThat(blocker.isBlocking()).isTrue();
+        assertThat(blocker.getBlockingTargetIds()).containsExactly(attacker.getId());
+    }
+
+    @Test
+    @CardUsed(AjaniGoldmane.class)
+    @DisplayName("The removed creature can block an attacker whose attacked planeswalker has left the battlefield")
+    void canBlockAttackerWhosePlaneswalkerLeft() {
+        Permanent warlord = addCreatureReady(player2, new BalduvianWarlord());
+        Permanent attacker = addCreatureReady(player1, new KjeldoranOutrider());
+        Permanent blocker = addCreatureReady(player2, new KjeldoranOutrider());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new AjaniGoldmane());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 4);
+        attackPermanentAndBlock(attacker, planeswalker, blocker);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, planeswalker));
+
+        harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
+
+        assertThat(blocker.isBlocking()).isTrue();
+        assertThat(blocker.getBlockingTargetIds()).containsExactly(attacker.getId());
+    }
+
+    private void attackPermanentAndBlock(Permanent attacker, Permanent attacked, Permanent blocker) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        int attackerIndex = indexOf(player1, attacker);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player1,
+                List.of(attackerIndex), Map.of(attackerIndex, attacked.getId())));
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(indexOf(player2, blocker), attackerIndex)));
+        harness.clearPriorityPassed();
+        assertThat(blocker.getBlockingTargetIds()).containsExactly(attacker.getId());
     }
 
     private void setUpCombat(Permanent formerAttacker, Permanent chosenAttacker, Permanent blocker) {
