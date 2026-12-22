@@ -3836,3 +3836,33 @@ source's own departure, should get the same case.
 
 The failing test is AgentVenomTest, "A creature that Intangible Vibes made a token does not trigger Agent Venom when it
 dies".
+
+---
+
+## 149. An additional combat/main phase pair and additional combat phases created in the same postcombat main phase are both used up by one combat, losing a combat phase and the additional main phase
+
+**Found:** 2026-12-22, card review of ONS 185 (Aggravated Assault).
+
+Aggravated Assault says "After this main phase, there is an additional combat phase followed by an additional main
+phase", and Full Throttle says "After this main phase, there are two additional combat phases". CR 500.8 adds each phase
+directly after the specified phase, with the most recently created occurring first. If Full Throttle resolves in a
+postcombat main phase and Aggravated Assault's ability resolves later in that same phase, the turn must continue with a
+combat phase, a main phase, two more combat phases and then the ending phase.
+
+AdditionalCombatPhaseEffectHandler puts the two effects in separate counters: additionalCombatMainPhasePairs for the
+pair and additionalCombatPhasesAfterMain for the plain combat phases. When the main phase ends,
+TurnProgressionService.advanceStep first takes a pair (decrementing additionalCombatMainPhasePairs and setting the next
+step to beginning of combat). A later, independent if then also decrements additionalCombatPhasesAfterMain for the same
+transition. One combat phase therefore consumes two queued ones. At that combat's end, the remaining
+additionalCombatPhasesAfterMain sends the turn straight into another combat, and
+additionalCombatPhasesAfterMainReturnStep then sends it to the end step. The turn has two added combats instead of
+three, and the additional main phase never happens. The same happens with any effect that adds combat/main pairs, such
+as Relentless Assault.
+
+The likely fix is to keep added phases in one ordered queue with the most recently created first, as entry 93 of
+refactors-to-do.md proposes. Making the second branch conditional on no pair having been taken would stop the double
+decrement, but the end-of-combat branches must also know that the current combat belongs to a pair, so that its main
+phase comes before the other queued combats.
+
+The failing test is AggravatedAssaultTest, "The additional main phase still follows the additional combat when Full
+Throttle also added combats after the same main phase".
