@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.m.MagicalHack;
+import com.github.laxika.magicalvibes.cards.p.Persuasion;
 import com.github.laxika.magicalvibes.cards.r.RancidEarth;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -12,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarbarianOutcast.class, RancidEarth.class, Swamp.class})
+@CardUsed({BarbarianOutcast.class, MagicalHack.class, Persuasion.class, RancidEarth.class, Swamp.class})
 class BarbarianOutcastTest extends BaseCardTest {
 
     @Test
@@ -119,6 +121,64 @@ class BarbarianOutcastTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Swamp");
         harness.assertOnBattlefield(player1, "Barbarian Outcast");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Is sacrificed when its controller's only Swamp becomes a Plains")
+    @CardUsed(MagicalHack.class)
+    void sacrificedWhenOnlySwampChangesType() {
+        var swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        harness.addToBattlefield(player1, new BarbarianOutcast());
+        harness.setHand(player1, List.of(new MagicalHack()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, swamp.getId());
+        harness.handleListChoice(player1, "SWAMP");
+        harness.handleListChoice(player1, "PLAINS");
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Swamp");
+        harness.assertInGraveyard(player1, "Barbarian Outcast");
+    }
+
+    @Test
+    @DisplayName("Changing Swamp to Island in its text makes it look for Islands instead of Swamps")
+    @CardUsed(MagicalHack.class)
+    void textChangeRewritesLandTypeInCondition() {
+        harness.addToBattlefield(player1, new Swamp());
+        var outcast = harness.addToBattlefieldAndReturn(player1, new BarbarianOutcast());
+        harness.setHand(player1, List.of(new MagicalHack()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, outcast.getId());
+        harness.handleListChoice(player1, "SWAMP");
+        harness.handleListChoice(player1, "ISLAND");
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Barbarian Outcast");
+        harness.assertInGraveyard(player1, "Barbarian Outcast");
+    }
+
+    @Test
+    @DisplayName("A player who gains control of it and controls no Swamps sacrifices it to its owner's graveyard")
+    @CardUsed(Persuasion.class)
+    void newControllerWithoutSwampSacrificesIt() {
+        harness.addToBattlefield(player2, new Swamp());
+        var outcast = harness.addToBattlefieldAndReturn(player2, new BarbarianOutcast());
+        harness.setHand(player1, List.of(new Persuasion()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.castEnchantment(player1, 0, outcast.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Barbarian Outcast");
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Barbarian Outcast");
+        harness.assertInGraveyard(player2, "Barbarian Outcast");
+        harness.assertInGraveyard(player1, "Persuasion");
     }
 
     @Test
