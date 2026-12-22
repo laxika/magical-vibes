@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChainerNightmareAdept;
 import com.github.laxika.magicalvibes.cards.f.FieryEmancipation;
 import com.github.laxika.magicalvibes.cards.h.HealersFlock;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.t.TheUnderworldCookbook;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -21,8 +23,43 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Asmoranomardicadaistinaculdacar.class, OrnithopterOfParadise.class,
-        TheUnderworldCookbook.class, FieryEmancipation.class, HealersFlock.class})
+        TheUnderworldCookbook.class, FieryEmancipation.class, HealersFlock.class, ChainerNightmareAdept.class})
 class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Can be cast from the graveyard for {B/R} with Chainer's permission after being discarded to it")
+    void castsFromGraveyardForAlternateCost() {
+        harness.addToBattlefield(player1, new ChainerNightmareAdept());
+        harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Asmoranomardicadaistinaculdacar");
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castNaming(HandAlternativeCost.PRINTED_ID, () -> harness.castFromGraveyard(player1, 0));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.assertNotInGraveyard(player1, "Asmoranomardicadaistinaculdacar");
+    }
+
+    @Test
+    @DisplayName("A card discarded to pay The Underworld Cookbook's cost lets it be cast for {B/R}")
+    void discardingToCookbookEnablesAlternateCost() {
+        harness.addToBattlefield(player1, new TheUnderworldCookbook());
+        harness.setHand(player1, List.of(new OrnithopterOfParadise(), new Asmoranomardicadaistinaculdacar()));
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.assertNotInHand(player1, "Asmoranomardicadaistinaculdacar");
+    }
 
     @Test
     @DisplayName("Can be cast for {B/R} after discarding a card and searches for The Underworld Cookbook")
@@ -76,6 +113,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be cast normally, as it has no mana cost")
     void cannotBypassHybridCostByCastingNormally() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
         LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
@@ -88,6 +126,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The alternate cost can be paid with red mana and the search can be declined")
     void canPayAlternateCostWithRedAndDeclineSearch() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
         TheUnderworldCookbook cookbook = new TheUnderworldCookbook();
@@ -106,6 +145,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's discard doesn't enable the alternate cost")
     void opponentsDiscardDoesNotEnableAlternateCost() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
         LibraryHistoryFixtures.discarded(gd, player2.getId(), 1);
@@ -116,6 +156,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An accepted search may fail to find The Underworld Cookbook")
     void acceptedSearchCanFailToFindCookbook() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
         harness.setLibrary(player1, List.of(new TheUnderworldCookbook()));
@@ -134,6 +175,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Food can't be sacrificed for the ability")
     void cannotPaySacrificeCostWithOpponentsFood() {
         harness.addToBattlefield(player1, new Asmoranomardicadaistinaculdacar());
         harness.addToBattlefield(player1, foodToken());
@@ -147,6 +189,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can target a creature its controller controls")
     void canTargetItsOwnControllerCreature() {
         harness.addToBattlefield(player1, new Asmoranomardicadaistinaculdacar());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new OrnithopterOfParadise());
@@ -162,6 +205,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability controller's damage tripling doesn't apply to an opponent's creature damaging itself")
     void damageMultiplierUsesTargetControllerRatherThanAbilityController() {
         harness.addToBattlefield(player1, new Asmoranomardicadaistinaculdacar());
         harness.addToBattlefield(player1, new FieryEmancipation());
@@ -177,6 +221,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target's controller's damage tripling applies to the damage it deals to itself")
     void targetControllersDamageMultiplierAppliesToSelfDamage() {
         harness.addToBattlefield(player1, new Asmoranomardicadaistinaculdacar());
         harness.addToBattlefield(player2, new FieryEmancipation());
@@ -192,6 +237,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target with lifelink gains its own controller life for the damage it deals to itself")
     void targetsLifelinkGainsLifeForItsController() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
