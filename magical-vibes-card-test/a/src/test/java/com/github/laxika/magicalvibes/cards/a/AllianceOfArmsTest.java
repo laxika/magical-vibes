@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AllianceOfArms.class, VedalkenOrrery.class})
+@CardUsed({AllianceOfArms.class, Plains.class, VedalkenOrrery.class})
 class AllianceOfArmsTest extends BaseCardTest {
 
     @Test
@@ -94,6 +95,27 @@ class AllianceOfArmsTest extends BaseCardTest {
         assertThat(countPermanents(player2, "Soldier")).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Players may tap lands for mana while they are asked to pay")
+    void playersMayTapLandsDuringPayment() {
+        harness.setHand(player1, List.of(new AllianceOfArms()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player2, new Plains());
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        gs.tapPermanent(gd, player1, 0);
+        harness.handleXValueChosen(player1, 1);
+        gs.tapPermanent(gd, player2, 0);
+        harness.handleXValueChosen(player2, 1);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(countPermanents(player1, "Soldier")).isEqualTo(2);
+        assertThat(countPermanents(player2, "Soldier")).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 
     @Test
