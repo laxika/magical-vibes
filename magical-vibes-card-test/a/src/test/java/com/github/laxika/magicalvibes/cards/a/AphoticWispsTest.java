@@ -152,6 +152,44 @@ class AphoticWispsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that became black can block a creature with fear")
+    void creatureThatBecameBlackCanBlockFear() {
+        Permanent attacker = addCreatureReady(player1, new BallynockCohort());
+        Permanent blocker = addCreatureReady(player2, new BallynockCohort());
+        harness.setHand(player1, List.of(new AphoticWisps(), new AphoticWisps()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveInstant(player1, 0, attacker.getId());
+        harness.castAndResolveInstant(player1, 0, blocker.getId());
+        attacker.setAttacking(true);
+        prepareDeclareBlockers(player1);
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The new color is seen by abilities that count black creatures and no longer by ones that count white creatures")
+    void colorChangeAffectsColorMattersAbilities() {
+        Permanent ashenmoor = addCreatureReady(player1, new AshenmoorCohort());
+        Permanent ballynock = addCreatureReady(player1, new BallynockCohort());
+        Permanent target = addCreatureReady(player1, new BallynockCohort());
+        int ashenmoorPower = gqs.getEffectivePower(gd, ashenmoor);
+        int ballynockPower = gqs.getEffectivePower(gd, ballynock);
+        int targetPower = gqs.getEffectivePower(gd, target);
+        harness.setHand(player1, List.of(new AphoticWisps()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(gqs.getEffectivePower(gd, ashenmoor)).isEqualTo(ashenmoorPower + 1);
+        assertThat(gqs.getEffectivePower(gd, ballynock)).isEqualTo(ballynockPower - 1);
+        // The target's own text is unchanged: it still counts the other white creature.
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(targetPower);
+    }
+
+    @Test
     @DisplayName("Does not draw when its only target is sacrificed in response")
     void doesNotDrawWhenTargetLeavesBattlefield() {
         Permanent target = addCreatureReady(player2, new HeapDoll());
