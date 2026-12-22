@@ -13533,3 +13533,28 @@ exactly X targets, whose cause is CastTargetSupport.hasLegalTargetSet.
 
 The failing test is AshiokNightmareMuseTest, "-7 may cast a spell with up to one target when there is no legal target
 (CR 601.2c)". It has not been run yet; the defect was confirmed by reading the code.
+
+---
+
+## 499. Cards exiled by Ashiok, Wicked Manipulator instead of paying life for a spell are exiled as a separate event for each card
+
+**Found:** 2026-12-22, card review of WOE 78 (Ashiok, Wicked Manipulator).
+
+Ashiok, Wicked Manipulator (WOE 78) says "If you would pay life while your library has at least that many cards in it,
+exile that many cards from the top of your library instead." That is one replaced payment, so the cards are exiled at
+the same time. An ability triggers only once each time its trigger event occurs (CR 603.2c), and the official ruling on
+Laelia, the Blade Reforged says that its last ability triggers only once for each time cards are put into exile from
+your library and/or graveyard, no matter how many cards were exiled at the same time.
+
+LifeSupport.applyLifePayment moves the cards in a loop that calls gameData.addToExile once per card, without opening a
+rules event batch. An event emitted outside a batch is a batch of its own, so the result depends on the caller.
+Activation costs are correct because ActivationCosts.payOne opens a batch around each cost. A spell's life cost is paid
+through SpellCastingService.paySpellLifeCost and PayLifeCostHandler.pay, and neither opens one. Casting Hatred with X =
+2 while controlling Ashiok and Laelia therefore triggers Laelia twice and puts two +1/+1 counters on it instead of one.
+The other callers that pay life outside a batch, such as Phyrexian mana in a spell's cost, go through the same loop.
+
+The likely fix is to wrap the exile loop in LifeSupport.applyLifePayment in gameData.runAsSingleCardExileBatch, as
+ExileTopCardOfLibraryCostHandler already does. Batch scopes nest, so callers that already opened one are not affected.
+
+The failing test is AshiokWickedManipulatorTest, "Cards exiled instead of paying life for a spell are exiled at the same
+time". It was not run during the review; the defect was confirmed by reading the code.
