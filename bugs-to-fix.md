@@ -17201,3 +17201,35 @@ the effect as it is.
 
 The failing test is in BanditsTalentTest: "The level 3 ability triggers in the draw step, after the normal draw, not in
 the upkeep". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 630. The game log names a face-down exiled card that is returned to hand when its controller chose it from several cards exiled with the same permanent
+
+**Found:** 2026-12-23, card review of GTC 145 (Bane Alley Broker).
+
+Bane Alley Broker (GTC 145) says "{T}: Draw a card, then exile a card from your hand face down" and "{U}{B}, {T}: Return
+a card exiled with this creature to its owner's hand." A card exiled face down can't be examined by any player except
+when instructions allow it (CR 406.3), and a player can't look at the cards in another player's hand (CR 402.3). Nothing
+on the card reveals the returned card, so the opponent must not learn which card it is.
+
+The engine tells everyone when at least two cards are exiled with the Broker.
+PutCardExiledWithSourceIntoHandEffectHandler.resolve then opens a LibraryRevealChoice, and the answer is carried out by
+LibraryChoiceHandlerService.handleReturnExiledWithSourceCard. That method removes the card from exile, adds it to the
+hand and then always appends a log line built with GameLog.textCardText and the card. GameLogService.append narrows a
+card segment through FaceDownVisibility.withVisibility only while the card is still a face-down spell, permanent or
+exiled card. By then the card is in a hand, so it counts as visible to every player and the opponent's log shows its
+name. When only one card qualifies, PutCardExiledWithSourceIntoHandEffectHandler.resolve handles this correctly: it
+reads whether the exiled card was face down before removing it and logs only that a face-down card was put into the
+hand.
+
+Other cards that use this effect to return cards exiled face down, such as Gustha's Scepter, go through the same method
+and have the same leak.
+
+The likely fix is to read the exiled entry's face-down state in handleReturnExiledWithSourceCard before removeFromExile
+and to log a face-down card without naming it, preferably by sharing one method with the single-card path. Both paths
+also say "into their hand" about the choosing player even when the card goes to a different owner's hand, which can be
+corrected at the same time.
+
+The failing test is BaneAlleyBrokerTest, "Returning one of several face-down exiled cards doesn't name it in the public
+game log". It was not run during the review; the defect was confirmed by reading the code.
