@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BenalishInfantry;
+import com.github.laxika.magicalvibes.cards.e.EnchantmentAlteration;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Apathy.class, AuraOfSilence.class, BenalishInfantry.class, MindStone.class})
+@CardUsed({Apathy.class, AuraOfSilence.class, BenalishInfantry.class,
+        EnchantmentAlteration.class, MindStone.class})
 class ApathyTest extends BaseCardTest {
 
     @Test
@@ -168,6 +170,50 @@ class ApathyTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
+        assertThat(creature.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Moving Apathy in response still untaps the creature it enchanted when the ability triggered")
+    void movingAuraStillUntapsOriginalCreature() {
+        Permanent original = enchantOpponentBears();
+        original.tap();
+        Permanent newHost = harness.addToBattlefieldAndReturn(player1, new BenalishInfantry());
+        newHost.tap();
+        Permanent aura = findPermanent(player1, "Apathy");
+        harness.setHand(player2, List.of(new EnchantmentAlteration(), new BenalishInfantry()));
+
+        advanceToUpkeep(player2);
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.castInstant(player2, 0, aura.getId());
+        harness.passBothPriorities();
+        assertThat(aura.getAttachedTo()).isEqualTo(newHost.getId());
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertInGraveyard(player2, "Benalish Infantry");
+        assertThat(original.isTapped()).isFalse();
+        assertThat(newHost.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Apathy on its controller's own creature offers that player the discard during their upkeep")
+    void enchantingOwnCreatureOffersDiscardToAuraController() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new BenalishInfantry());
+        harness.setHand(player1, List.of(new Apathy()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castEnchantment(player1, 0, creature.getId());
+        harness.passBothPriorities();
+        creature.tap();
+        harness.setHand(player1, List.of(new BenalishInfantry()));
+
+        advanceToUpkeep(player1);
+        assertThat(creature.isTapped()).isTrue();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Benalish Infantry");
         assertThat(creature.isTapped()).isFalse();
     }
 
