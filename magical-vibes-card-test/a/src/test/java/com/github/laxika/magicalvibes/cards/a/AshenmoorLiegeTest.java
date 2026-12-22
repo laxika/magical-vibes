@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BlackKnight;
 import com.github.laxika.magicalvibes.cards.e.ElaborateFirecannon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.m.MurderousRedcap;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AshenmoorLiege.class, AshenmoorGouger.class, BlackKnight.class, HillGiant.class,
-        GrizzlyBears.class, Shock.class, ElaborateFirecannon.class})
+        GrizzlyBears.class, Shock.class, ElaborateFirecannon.class, MurderousRedcap.class})
 class AshenmoorLiegeTest extends BaseCardTest {
 
     @Test
@@ -108,6 +109,49 @@ class AshenmoorLiegeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 4);
+    }
+
+    @Test
+    @DisplayName("Opponent loses 4 life when their triggered ability targets this creature")
+    void opponentLosesLifeOnTriggeredAbility() {
+        Permanent liege = harness.addToBattlefieldAndReturn(player1, new AshenmoorLiege());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new MurderousRedcap()));
+        harness.addMana(player2, ManaColor.RED, 4);
+
+        harness.castCreature(player2, 0, liege.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 16);
+        harness.assertLife(player1, 20);
+        harness.assertInGraveyard(player1, "Ashenmoor Liege");
+    }
+
+    @Test
+    @DisplayName("Each spell triggers separately, and a trigger still resolves after the Liege has died")
+    void triggerResolvesAfterLiegeDies() {
+        Permanent liege = harness.addToBattlefieldAndReturn(player1, new AshenmoorLiege());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Shock(), new Shock()));
+        harness.addMana(player2, ManaColor.RED, 2);
+
+        harness.castInstant(player2, 0, liege.getId());
+        harness.castInstant(player2, 0, liege.getId());
+        assertThat(gd.stack).hasSize(4);
+
+        // The second Shock's trigger, then the second Shock itself.
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.assertLife(player2, 16);
+        harness.assertInGraveyard(player1, "Ashenmoor Liege");
+
+        // The first Shock's trigger is still on the stack without its source.
+        harness.passBothPriorities();
+        harness.assertLife(player2, 12);
     }
 
     @Test
