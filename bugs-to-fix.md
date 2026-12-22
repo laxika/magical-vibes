@@ -15928,3 +15928,30 @@ included.
 
 The failing test is AxisOfMortalityTest, "A player whose life gain is replaced with nothing gains no life while the
 other player still loses life". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 585. A modal triggered ability offers a mode with several targets even when one of those targets can't be chosen, such as Ayula, Queen Among Bears's fight mode with no opposing creature
+
+**Found:** 2026-12-23, card review of MH1 155 (Ayula, Queen Among Bears).
+
+Ayula, Queen Among Bears (MH1 155) says "Whenever another Bear you control enters, choose one — Put two +1/+1 counters
+on target Bear; or target Bear you control fights target creature you don't control." Under CR 603.3c and CR 700.2b, a
+mode of a triggered ability that would be illegal because no legal targets can be chosen can't be chosen. If the
+opponent controls no creature, only the counters mode may be offered.
+
+The engine offers and accepts the fight mode anyway. A mode with one filter per target keeps them in
+ChooseOneOption.targetFilters and has a null targetFilter. TriggeredAbilityQueueService.hasLegalTriggeredModeTarget and
+TriggerTargetCollector.hasLegalModeTargets, which PlayerInputService.beginTriggeredModalChoice and
+TriggeredModalChoiceContinuation.validate use, read only targetFilter. With no filter, and with FightTargetsEffect
+declaring any player or permanent as its target, both checks find a target and call the mode legal. After the mode is
+chosen, ETBTokenTargetService.processNextETBTokenMultiTargetTrigger does apply the filters, finds that the second target
+group can't be filled and removes the ability, so its controller gets neither mode. Any other modal triggered ability
+with a mode built from a targetFilters list goes through the same checks.
+
+The likely fix is to have both methods check each filter of targetFilters when the mode has that list, and to treat the
+mode as illegal if any required target group has no legal target. Sharing the group check that ETBTokenTargetService
+already uses in laterRequiredGroupWithoutTargets would keep the mode choice and the target choice consistent.
+
+The failing test is AyulaQueenAmongBearsTest, "The fight mode can't be chosen when the opponent controls no creature".
+It was not run during the review; the defect was confirmed by reading the code.
