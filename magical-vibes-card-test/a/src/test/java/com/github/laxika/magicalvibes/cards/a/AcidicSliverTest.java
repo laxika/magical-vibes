@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.s.SpinedSliver;
 import com.github.laxika.magicalvibes.cards.s.SpinedWurm;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +15,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AcidicSliver.class, SpinedSliver.class, SpinedWurm.class})
+@CardUsed({AcidicSliver.class, FirdochCore.class, SpinedSliver.class, SpinedWurm.class})
 class AcidicSliverTest extends BaseCardTest {
 
     @Test
@@ -183,6 +184,29 @@ class AcidicSliverTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Acidic Sliver");
         harness.assertNotOnBattlefield(player1, "Acidic Sliver");
+    }
+
+    @Test
+    @DisplayName("Two Acidic Slivers each grant their own instance of the ability to every Sliver")
+    void grantsAreCumulative() {
+        Permanent first = addCreatureReady(player1, new AcidicSliver());
+        Permanent second = addCreatureReady(player2, new AcidicSliver());
+        Permanent otherSliver = addCreatureReady(player1, new SpinedSliver());
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, first)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, second)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, otherSliver)).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({AcidicSliver.class, FirdochCore.class})
+    @DisplayName("A noncreature Sliver permanent also has the damage ability")
+    void grantsAbilityToNoncreatureSliver() {
+        addCreatureReady(player1, new AcidicSliver());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        // Firdoch Core has two activated abilities of its own.
+        assertThat(gs.getEffectiveActivatedAbilities(gd, core)).hasSize(3);
     }
 
     private void activateGrantedAbility(int permanentIndex, UUID targetId) {
