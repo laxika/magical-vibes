@@ -16934,3 +16934,33 @@ follow the same rule.
 
 The failing test is in BaldursGateTest: "The second ability adding no mana doesn't trigger Manabarbs (CR 106.12a)". It
 has not been run yet; the defect was found by reading the code.
+
+---
+
+## 621. A "whenever this permanent's cumulative upkeep is paid" ability, such as Balduvian Fallen's, still triggers after the permanent has lost all its abilities
+
+**Found:** 2026-12-23, card review of CSP 51 (Balduvian Fallen).
+
+Balduvian Fallen (CSP 51) has cumulative upkeep {1} and a separate triggered ability: "Whenever this creature's
+cumulative upkeep is paid, it gets +1/+0 until end of turn for each {B} or {R} spent this way." An ability triggers when
+a game event matches its trigger event (CR 603.2), and normally the objects that exist immediately after the event are
+checked for that (CR 603.10). The payment isn't one of the look-back exceptions. A cumulative upkeep ability already on
+the stack exists independently of its source (CR 113.7a), so if Humble resolves in response and makes Balduvian Fallen
+lose all abilities, the upkeep can still be paid, but the creature no longer has the second ability and nothing should
+trigger.
+
+The engine still triggers the boost. The card passes it as a paid effect of CumulativeUpkeepEffect.withPaidEffects, so
+it travels with the cumulative upkeep ability. CumulativeUpkeepEffectHandler.resolve wraps each paid effect in a
+QueueReflexiveAbilityEffect, and QueueReflexiveAbilityEffectHandler.resolve puts it on the stack once the cost is paid.
+Neither checks whether the permanent still has its abilities. The same handler wraps the unpaid effects, so from reading
+the code the other cards that use these lists for a printed "is paid" or "doesn't pay" ability, such as Hibernation's
+End and Heart of Bogardan, are likely affected too; for the unpaid ones, the permanent has to be judged with care
+because it is sacrificed in the same step.
+
+The likely fix is to make these separate triggered abilities of the permanent that watch for its cumulative upkeep being
+paid or not paid, so the trigger pipeline judges whether the permanent has them. A smaller fix is for
+CumulativeUpkeepEffectHandler to leave out the wrapped effects when GameQueryService.hasLostAllAbilities is true for the
+permanent as the ability resolves. Braid of Fire's added mana is the cost itself and must stay.
+
+The failing test is BalduvianFallenTest, "Paying cumulative upkeep after Balduvian Fallen lost all abilities doesn't
+trigger the boost". It was not run locally.
