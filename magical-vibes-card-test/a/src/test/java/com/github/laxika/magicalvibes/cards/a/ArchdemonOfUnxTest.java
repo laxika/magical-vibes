@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArchdemonOfUnx.class, CylianElf.class, DregscapeZombie.class})
 class ArchdemonOfUnxTest extends BaseCardTest {
@@ -74,6 +75,31 @@ class ArchdemonOfUnxTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Cylian Elf");
         harness.assertInGraveyard(player1, "Cylian Elf");
         harness.assertOnBattlefield(player1, "Archdemon of Unx");
+        assertThat(blackZombieTokens()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The sacrifice can't be declined and offers only the controller's non-Zombie creatures, itself included")
+    void sacrificeIsMandatoryAmongOwnNonZombies() {
+        Permanent archdemon = harness.addToBattlefieldAndReturn(player1, new ArchdemonOfUnx());
+        Permanent elf = harness.addToBattlefieldAndReturn(player1, new CylianElf());
+        harness.addToBattlefield(player1, new DregscapeZombie());
+        harness.addToBattlefield(player2, new CylianElf());
+
+        advanceToUpkeep(player1);
+        resolveAllTriggers();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(archdemon.getId(), elf.getId());
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(archdemon.getId()));
+
+        harness.assertInGraveyard(player1, "Archdemon of Unx");
+        harness.assertOnBattlefield(player1, "Cylian Elf");
         assertThat(blackZombieTokens()).isEqualTo(1);
     }
 
