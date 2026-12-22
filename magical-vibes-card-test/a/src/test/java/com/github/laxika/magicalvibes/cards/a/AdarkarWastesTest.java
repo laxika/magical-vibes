@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.s.SamiteHealer;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -67,6 +68,19 @@ class AdarkarWastesTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can tap for colored mana at one life, and the damage makes its controller lose the game")
+    void coloredManaAtOneLifeIsLethal() {
+        harness.setLife(player1, 1);
+        harness.addToBattlefield(player1, new AdarkarWastes());
+
+        harness.activateAbility(player1, 0, 2, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        harness.assertLife(player1, 0);
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
     }
 
     @Test
