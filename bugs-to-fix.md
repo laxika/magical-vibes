@@ -12335,3 +12335,79 @@ be checked at the same time.
 
 The failing test is ArnoDorianTest, "Exiled Doomsayer's morph cost increase doesn't apply to a manifested Arno's
 disguise cost". It has not been run; the failure is expected from reading the code.
+
+---
+
+## 456. A creature put onto the battlefield attacking from hand doesn't trigger "enters attacking" abilities when its controller has a choice of what it attacks
+
+**Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).
+
+Arni Metalbrow (MAT 16) says "Whenever a creature you control attacks or enters attacking, you may pay {1}{R}." CR 508.4
+says the controller of a creature put onto the battlefield attacking chooses what it's attacking as it enters, so it is
+already attacking when enters triggers are checked (CR 603.6a). Arni's official ruling (2023-05-12) says that putting a
+creature onto the battlefield attacking with the ability causes the ability to trigger again.
+
+CardChoiceHandlerService.resolveUntargetedCardChoice makes the creature attacking before it processes the enters
+abilities only when there is a single legal attack target. When the opponent also controls a planeswalker or protects a
+battle, chooseAttackTarget is true. The method then calls handleCreatureEnteredBattlefield while the creature isn't
+attacking and begins the attack target choice only at the end. RulesEventPipeline.triggerEnteringObservers judges Arni's
+PermanentIsAttackingPredicate filter during that call, so it doesn't match.
+ChosenPermanentActionContinuation.attackChosenTarget later marks the creature as attacking but triggers nothing. The
+same happens when Ilharg, the Raze-Boar puts the creature onto the battlefield.
+
+The likely fix is to make the attack target choice before the enters abilities are processed, and to process them once
+the creature is attacking the chosen player or permanent. Marking the creature as attacking first would not be enough,
+because the triggered ability also records what it is attacking. Other paths that offer the attack choice after the
+creature has entered, such as MakeChosenPermanentAttackingEffectHandler, should be checked for the same order.
+
+The failing test is in ArniMetalbrowTest: "A creature put onto the battlefield attacking triggers the ability when its
+controller chooses what it attacks". It has not been run yet.
+
+---
+
+## 457. A creature put onto the battlefield attacking from hand attacks a planeswalker that already left the battlefield instead of the defending player
+
+**Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).
+
+Arni Metalbrow (MAT 16) puts a creature card from hand onto the battlefield tapped and attacking without saying what it
+attacks. CR 508.4 then lets its controller choose among the defending players, their planeswalkers and the battles they
+protect as it enters. If the attacked planeswalker left before the ability resolves and the opponent has no other
+planeswalker or battle, the defending player is the only legal choice, so the creature must attack that player.
+
+CardChoiceHandlerService.resolveUntargetedCardChoice counts the legal attack targets. With only one, it calls
+enterAttackingWithInheritedTarget, which copies the attacked target recorded on the resolving ability, or the source
+creature's current attack target, without checking that it is still legal. The creature therefore enters attacking the
+id of the planeswalker that is gone. CombatDamageService.accumulatePlayerDamageInternal finds no permanent with that id
+and returns, so the unblocked creature deals no combat damage.
+
+The likely fix is to use the single id returned by AttackLegalityService.getValidAttackTargetIds when there is only one,
+as MakeChosenPermanentAttackingEffectHandler.resolve already does. Every effect that puts a card from hand onto the
+battlefield attacking through this method is affected.
+
+The failing test is in ArniMetalbrowTest: "After the attacked planeswalker leaves, the creature put onto the battlefield
+attacks the defending player". It has not been run yet.
+
+---
+
+## 458. A copy creature put onto the battlefield attacking from hand doesn't let its controller choose what it attacks
+
+**Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).
+
+Arni Metalbrow (MAT 16) puts a creature card from hand onto the battlefield tapped and attacking. CR 508.4 says its
+controller chooses which defending player, planeswalker or battle it is attacking as it enters. That also holds for a
+creature that enters as a copy, such as Phantasmal Image.
+
+CardChoiceHandlerService.resolveUntargetedCardChoice begins the entry, and CloneService.beginEntryCopyChoice pauses it
+with the question whether the creature enters as a copy. When the method reaches its attack target choice, that question
+is still open, so its isAwaitingInput branch calls enterAttackingWithInheritedTarget instead of offering the choice.
+CloneService.completeCloneEntry later places the creature and never asks. With Arni attacking the player and the
+opponent controlling a planeswalker, the copy always attacks the player.
+
+This resembles the documented defect for a Clone returned from a graveyard by Alesha, Who Smiles at Death, but that one
+is in GraveyardReturnSupport and the fix described there doesn't reach this path. The likely fix here is to defer the
+attack target choice while another choice is open, for example by inserting a MakeChosenPermanentAttackingEffect for the
+permanent into the parked stack entry. The creature must also be attacking before its enters triggers are checked, so
+that Arni still triggers for it.
+
+The failing test is in ArniMetalbrowTest: "A Phantasmal Image put onto the battlefield as a copy can attack a
+planeswalker while Arni attacks the player". It has not been run yet.
