@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.e.Electrify;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalefulAmmit.class, AirElemental.class, GrizzlyBears.class})
+@CardUsed({BalefulAmmit.class, AirElemental.class, Electrify.class, GrizzlyBears.class})
 class BalefulAmmitTest extends BaseCardTest {
 
     @Test
@@ -92,6 +93,25 @@ class BalefulAmmitTest extends BaseCardTest {
         assertThat(ammit.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, ammit)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, ammit)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The counter is still put on the target when Baleful Ammit dies in response")
+    void counterIsPutWhenSourceDiesInResponse() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new AirElemental());
+        harness.setHand(player1, List.of(new BalefulAmmit(), new Electrify()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castCreature(player1, 0, elemental.getId());
+        harness.passBothPriorities(); // resolve creature spell → ETB on stack
+
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Baleful Ammit"));
+        harness.assertInGraveyard(player1, "Baleful Ammit");
+        assertThat(elemental.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+
+        harness.passBothPriorities(); // resolve ETB trigger
+
+        assertThat(elemental.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
     }
 
     @Test
