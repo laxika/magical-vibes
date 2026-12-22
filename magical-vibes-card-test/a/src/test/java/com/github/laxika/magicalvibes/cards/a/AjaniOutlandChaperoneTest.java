@@ -8,11 +8,13 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HangarbackWalker;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
+import com.github.laxika.magicalvibes.cards.s.SpiralIntoSolitude;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -27,8 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.CounterType;
 
-@CardUsed({AjaniOutlandChaperone.class, GrizzlyBears.class, MindStone.class, Plains.class,
-        SerraAngel.class, Shock.class, SoulWarden.class})
+@CardUsed({AjaniOutlandChaperone.class, GrizzlyBears.class, HangarbackWalker.class, MindStone.class, Plains.class,
+        SerraAngel.class, Shock.class, SoulWarden.class, SpiralIntoSolitude.class})
 class AjaniOutlandChaperoneTest extends BaseCardTest {
 
     @Test
@@ -364,6 +366,81 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Soul Warden");
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
+    }
+
+    @Test
+    @DisplayName("-2 ability cannot target a tapped permanent that isn't a creature")
+    void minusTwoCannotTargetTappedNoncreature() {
+        Permanent ajani = addReadyAjani(player1);
+        Permanent stone = harness.addToBattlefieldAndReturn(player2, new MindStone());
+        stone.tap();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, stone.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("-8 counts X in a library card's mana cost as 0")
+    void ultimateTreatsXInManaCostAsZero() {
+        Permanent ajani = addReadyAjani(player1);
+        ajani.setCounterCount(CounterType.LOYALTY, 9);
+        HangarbackWalker walker = new HangarbackWalker();
+        harness.setLibrary(player1, List.of(walker));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(walker.getId());
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(walker);
+    }
+
+    @Test
+    @DisplayName("-8 lets the controller choose which creature already on the battlefield an Aura enchants")
+    void ultimateAuraEnchantsChosenExistingCreature() {
+        Permanent ajani = addReadyAjani(player1);
+        ajani.setCounterCount(CounterType.LOYALTY, 9);
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        SpiralIntoSolitude aura = new SpiralIntoSolitude();
+        SoulWarden warden = new SoulWarden();
+        harness.setLibrary(player1, List.of(warden, aura));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(warden.getId(), aura.getId()));
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(own.getId(), opposing.getId());
+        harness.handlePermanentChosen(player1, opposing.getId());
+
+        harness.assertOnBattlefield(player1, "Soul Warden");
+        assertThat(findPermanent(player1, "Spiral into Solitude").getAttachedTo()).isEqualTo(opposing.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("-8 leaves an Aura in the library when the only creature it could enchant enters with it")
+    void ultimateAuraCannotEnchantCreatureEnteringWithIt() {
+        Permanent ajani = addReadyAjani(player1);
+        ajani.setCounterCount(CounterType.LOYALTY, 9);
+        GrizzlyBears bears = new GrizzlyBears();
+        SpiralIntoSolitude aura = new SpiralIntoSolitude();
+        harness.setLibrary(player1, List.of(bears, aura));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), aura.getId()));
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Spiral into Solitude");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private Permanent addReadyAjani(Player player) {
