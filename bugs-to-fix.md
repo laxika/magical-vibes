@@ -13077,3 +13077,36 @@ appears.
 
 The failing test is in AscentOfTheWorthyTest: "With two Ascents, damage to one chosen creature can be kept on that
 creature". It has not been run yet.
+
+---
+
+## 483. A graveyard card's "whenever a source you control deals noncombat damage to an opponent" ability triggers once for several sources dealing damage at once instead of once for each source
+
+**Found:** 2026-12-22, card review of MSC 678 (Asgardian Inspiration).
+
+Asgardian Inspiration (MSC 678) says "Whenever a source you control deals noncombat damage to an opponent, you may pay
+{2}. If you do, return this card from your graveyard to your hand." An ability triggers once each time its trigger event
+occurs, and it can trigger repeatedly if one event contains multiple occurrences (CR 603.2c). When Lukka, Coppercoat
+Outcast's -7 has two creatures each deal damage to an opponent, two sources dealt noncombat damage, so the ability must
+trigger twice.
+
+The engine triggers it once. DamageSupport.emitDealtAtOnce splits damage that several sources deal one player at once
+into a DamageDealtEvent.Part.RECIPIENT event with the total and a Part.SOURCE event for each source.
+DamageTriggers.toPlayer calls checkNoncombatDamageToOpponentTriggers only for the RECIPIENT and WHOLE parts. That is
+right for the "whenever an opponent is dealt noncombat damage" abilities the method collects first, but the same method
+also collects the graveyard abilities watching Triggers.sourceYouControlDealsNoncombatDamageToOpponent() through
+putGraveyardDamageAbilities. The battlefield abilities with that same trigger are collected in
+checkAllySourceDealtNoncombatDamageToOpponentTriggers, which correctly runs for each SOURCE part.
+
+The RECIPIENT event also names a source controller only when all the sources share one (DamageSupport.dealtToRecipient).
+When the sources that damage the player at once have different controllers, that controller is null,
+checkNoncombatDamageToOpponentTriggers returns before it looks at any graveyard, and the ability doesn't trigger at all
+even though a source its controller controls dealt damage.
+
+The likely fix is to move the putGraveyardDamageAbilities call for sourceYouControlDealsNoncombatDamageToOpponent() out
+of checkNoncombatDamageToOpponentTriggers and into checkAllySourceDealtNoncombatDamageToOpponentTriggers, so that it
+runs for WHOLE and SOURCE events with that source's own controller. It must stay outside that method's early return for
+a missing battlefield.
+
+The failing test is AsgardianInspirationTest, "Triggers once for each source you control that deals noncombat damage to
+an opponent at once". It was not run during the review; the defect was confirmed by reading the code.
