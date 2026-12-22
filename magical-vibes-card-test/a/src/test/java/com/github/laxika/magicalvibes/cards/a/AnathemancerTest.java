@@ -68,6 +68,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB counts the target player's nonbasic lands on resolution, ignoring nonlands and other players' lands")
     void etbCountsLandsAtResolutionAndIgnoresOtherPlayersAndNonlands() {
         harness.addToBattlefield(player1, new GhostQuarter());
         harness.addToBattlefield(player2, new Anathemancer());
@@ -86,6 +87,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unearth returns it with haste and its ETB deals damage")
     void unearthReturnsWithHasteAndTriggersDamage() {
         harness.addToBattlefield(player2, new GhostQuarter());
 
@@ -98,6 +100,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unearthed Anathemancer is exiled at the beginning of the next end step")
     void unearthedCreatureIsExiledAtNextEndStep() {
         unearthTargetingOpponent();
 
@@ -111,6 +114,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unearthed Anathemancer that is destroyed is exiled instead of going to the graveyard")
     void destroyingUnearthedCreatureExilesItInsteadOfPuttingItInGraveyard() {
         unearthTargetingOpponent();
         harness.setHand(player2, List.of(new Terminate()));
@@ -126,6 +130,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unearth can't be activated outside a main phase")
     void unearthCannotBeActivatedOutsideMainPhase() {
         prepareUnearth();
         harness.forceStep(TurnStep.UPKEEP);
@@ -137,6 +142,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unearth can't be activated with only six of its seven mana")
     void unearthRequiresFullSevenManaCost() {
         harness.setGraveyard(player1, List.of(new Anathemancer()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -150,6 +156,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("ETB still deals damage when Anathemancer is destroyed in response")
     void etbStillDealsDamageAfterSourceIsDestroyed() {
         harness.addToBattlefield(player2, new GhostQuarter());
         harness.setHand(player1, List.of(new Anathemancer()));
@@ -169,6 +176,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unearth returns only the activated card when two copies are in the graveyard")
     void unearthReturnsOnlyTheActivatedCard() {
         Anathemancer first = new Anathemancer();
         Anathemancer second = new Anathemancer();
@@ -188,6 +196,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unearth can't be activated during an opponent's main phase")
     void unearthCannotBeActivatedDuringOpponentsMainPhase() {
         prepareUnearth();
         harness.forceActivePlayer(player2);
@@ -200,6 +209,7 @@ class AnathemancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unearth can't be activated while another unearth ability is on the stack")
     void unearthCannotBeActivatedWhileAnotherUnearthAbilityIsOnStack() {
         prepareUnearth();
         harness.addMana(player1, ManaColor.COLORLESS, 5);
