@@ -10377,3 +10377,30 @@ applyL6Instance, and to stop clearing blockedKeywords in loseAllAbilities and lo
 
 The failing test is ArcaneLighthouseTest, "A creature that later loses all abilities still can't gain hexproof". It was
 written from reading the code and had not been run when this was reported.
+
+---
+
+## 387. A generic cost reduction is taken twice from a spell with {X} in its mana cost that is cast with buyback
+
+**Found:** 2026-12-22, card review of AVR 44 (Arcane Melee).
+
+Arcane Melee (AVR 44) says instant and sorcery spells cost {2} less to cast. A spell's total cost is its mana cost plus
+all additional costs and cost increases, minus all cost reductions (CR 601.2f), and buyback is paid as an additional
+cost (CR 702.27a). Each reduction therefore comes off that total once. Fanning the Flames (STH 80, {X}{R}{R}, buyback
+{3}) cast with X = 3 and buyback under one Arcane Melee costs {6}{R}{R} less {2}, which is {4}{R}{R}.
+
+The engine charges {2}{R}{R}. SpellCastingService pays the spell's own mana first, and there the generic mana of X
+absorbs the whole reduction, so X = 3 costs {1}. SpellCastingService.payBuybackCost then asks
+CastingCostService.getBuybackCostModifier how much of the reduction is left for the buyback cost. That method subtracts
+only the generic mana printed in the mana cost, which is 0 for {X}{R}{R}, and ignores the announced X. It treats the
+full {2} as unused and takes it off the buyback cost again. When X is smaller than the reduction, only the part X
+absorbed is counted twice. Any other instant or sorcery with {X} in its mana cost and a mana buyback cost is affected in
+the same way, as is any other generic cost reduction.
+
+The likely fix is to give getBuybackCostModifier the announced X and count X times the number of {X} symbols in the mana
+cost as generic mana that absorbs the reduction before any excess reaches the buyback cost. The cost modifier it reads
+should be evaluated with that X too. CastAnnouncer.offersBuyback calls the same method and cancels out the excess with
+its own copy of the printed-generic calculation, so the two must stay consistent.
+
+The failing test is ArcaneMeleeTest, "The reduction is taken only once from an X spell cast with buyback". It was added
+without being run.
