@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AccelerateTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Gives the target creature haste and its caster draws a card")
     void givesTargetCreatureHasteAndDrawsACard() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BaskingRootwalla());
         int deckSizeBefore = gd.playerDecks.get(player1.getId()).size();
@@ -34,6 +36,7 @@ class AccelerateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted haste wears off at end of turn")
     void hasteWearsOffAtEndOfTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BaskingRootwalla());
         harness.setHand(player1, List.of(new Accelerate()));
@@ -50,6 +53,7 @@ class AccelerateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNonCreaturePermanent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CabalCoffers());
         harness.setHand(player1, List.of(new Accelerate()));
@@ -60,6 +64,7 @@ class AccelerateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws no card when its only target has left the battlefield")
     void fizzlingFromMissingTargetDoesNotDraw() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BaskingRootwalla());
         int deckSizeBefore = gd.playerDecks.get(player1.getId()).size();
@@ -76,6 +81,7 @@ class AccelerateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that entered this turn can attack after gaining haste")
     void newlyEnteredCreatureCanAttackAfterAccelerateResolves() {
         harness.forceActivePlayer(player1);
         Permanent target = harness.enterBattlefieldAndReturn(player1, new BaskingRootwalla());
