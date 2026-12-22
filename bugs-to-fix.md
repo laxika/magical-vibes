@@ -7315,3 +7315,33 @@ types. The set is read only by the landwalk check, so nothing else depends on th
 The failing tests are in AnacondaTest: "Anaconda can be blocked when the defending player's only Swamp has lost the land
 card type" and "Anaconda can be blocked when the defending player's only Swamp card is a face-down creature". They were
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 276. A copy of a spell forgets that the original's collect evidence, behold, teamwork or put-a-counter additional cost was paid
+
+**Found:** 2026-12-22, card review of MKM 150 (Analyze the Pollen).
+
+Analyze the Pollen (MKM 150) says "As an additional cost to cast this spell, you may collect evidence 8" and "If
+evidence was collected, instead search your library for a creature or land card." A copy of a spell copies all decisions
+made for it, including additional costs (CR 707.10). When the spell is cast with evidence collected and then copied with
+Twincast, the copy must therefore also search for a creature or land card.
+
+The engine lets the copy find only a basic land card. CopySupport.createCopyStackEntry builds a new StackEntry through
+StackEntry.derivedFrom, which takes over none of the costs paid, and then copies some cast facts one by one, such as
+kicked, giftPromised, waterbendCostPaid and revealCardFromHandCostPaid. It never copies collectEvidenceCostPaid, which
+stays false. ConditionEvaluationService then evaluates CollectEvidenceCostPaid as false for the copy, so the
+ConditionalReplacementEffect uses its basic land search.
+
+The flags beholdCostPaid, teamworkCostPaid and putCounterCostPaid are omitted in the same way; SpellCastingService sets
+them on the original only. Copies of other spells that read these conditions, such as Osseous Exhale, Helicarrier Strike
+and Cinder Strike, should therefore lose their bonus too. Permanent spells with an optional collect evidence cost, such
+as Crimestopper Sprite and Vitu-Ghazi Inspector, are affected when copied, because StackResolutionService stamps the
+permanent from the copy's stack entry. This was found by reading the code; the test has not been run.
+
+The likely fix is to copy collectEvidenceCostPaid, beholdCostPaid, teamworkCostPaid and putCounterCostPaid from the
+source entry in CopySupport.createCopyStackEntry, next to the kicked flag, and to check whether the facts recorded about
+the beheld object, such as beholdPower, need to be copied with them.
+
+The failing test is in AnalyzeThePollenTest: "A copy of the spell cast with evidence collected also searches for a
+creature or land card".
