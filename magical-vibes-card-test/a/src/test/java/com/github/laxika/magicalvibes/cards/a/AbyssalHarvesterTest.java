@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BearCub;
+import com.github.laxika.magicalvibes.cards.b.BurglarRat;
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.d.DazzlingAngel;
+import com.github.laxika.magicalvibes.cards.d.DreadwingScavenger;
 import com.github.laxika.magicalvibes.cards.e.EmpyreanEagle;
+import com.github.laxika.magicalvibes.cards.i.InspiringOverseer;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
@@ -23,7 +27,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({QueenAllenalOfRuadach.class, ParallelLives.class, AbyssalHarvester.class, BearCub.class, Plains.class, DazzlingAngel.class, EmpyreanEagle.class})
+@CardUsed({QueenAllenalOfRuadach.class, ParallelLives.class, AbyssalHarvester.class, BearCub.class, Plains.class,
+        DazzlingAngel.class, EmpyreanEagle.class, DreadwingScavenger.class, InspiringOverseer.class, BurglarRat.class,
+        Clone.class})
 class AbyssalHarvesterTest extends BaseCardTest {
 
     @Test
@@ -88,6 +94,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing, keeping existing Nightmare tokens, when the target has left the graveyard")
     void unavailableTargetDoesNotExileExistingNightmares() {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
         harvester.setSummoningSick(false);
@@ -109,6 +116,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves after Abyssal Harvester has left and keeps an opponent's Nightmare tokens")
     void resolvesAfterHarvesterLeavesAndPreservesOpponentsNightmares() {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
         harvester.setSummoningSick(false);
@@ -133,6 +141,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy has the copied creature's triggered ability")
     void copiedCreatureRetainsItsTriggeredAbility() {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
         harvester.setSummoningSick(false);
@@ -148,6 +157,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy of a multicolored creature has all of its colors")
     void copiedMulticoloredCreatureRetainsAllItsColors() {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
         harvester.setSummoningSick(false);
@@ -202,6 +212,101 @@ class AbyssalHarvesterTest extends BaseCardTest {
         assertThat(tokensNamed("Soldier")).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(oldNightmare.getId()));
+    }
+
+    @Test
+    @DisplayName("A second activation exiles the Nightmare copy made by the first one")
+    void secondActivationExilesFirstCopy() {
+        for (int i = 0; i < 2; i++) {
+            harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester()).setSummoningSick(false);
+        }
+        Card bear = putIntoGraveyardFromBattlefield(new BearCub());
+        Card angel = putIntoGraveyardFromBattlefield(new DazzlingAngel());
+
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(bear.getId()));
+        harness.passBothPriorities();
+        assertThat(tokensNamed("Bear Cub")).hasSize(1);
+
+        harness.activateAbilityWithGraveyardTargets(player1, 1, 0, List.of(angel.getId()));
+        harness.passBothPriorities();
+
+        assertThat(tokensNamed("Bear Cub")).isEmpty();
+        assertThat(tokensNamed("Dazzling Angel")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A nontoken Nightmare you control is not exiled")
+    void keepsNontokenNightmare() {
+        harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester()).setSummoningSick(false);
+        harness.addToBattlefield(player1, new DreadwingScavenger());
+        Card bear = putIntoGraveyardFromBattlefield(new BearCub());
+
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(bear.getId()));
+        harness.passBothPriorities();
+
+        assertThat(tokensNamed("Bear Cub")).hasSize(1);
+        harness.assertOnBattlefield(player1, "Dreadwing Scavenger");
+    }
+
+    @Test
+    @DisplayName("The copy's own enters ability triggers for the player who created the token")
+    void copyTriggersItsEntersAbility() {
+        harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester()).setSummoningSick(false);
+        Card overseer = putIntoGraveyardFromBattlefield(new InspiringOverseer());
+        Card drawn = new BearCub();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(drawn));
+
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(overseer.getId()));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 21);
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("Can target a creature card that was discarded this turn")
+    void copiesCreatureCardDiscardedThisTurn() {
+        harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester()).setSummoningSick(false);
+        Card discarded = new BearCub();
+        harness.setHand(player2, List.of(discarded));
+        harness.enterBattlefieldAndReturn(player1, new BurglarRat());
+        resolveAllTriggers();
+        harness.handleCardChosen(player2, 0);
+
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(discarded.getId()));
+        harness.passBothPriorities();
+
+        assertThat(tokensNamed("Bear Cub")).hasSize(1);
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .anyMatch(card -> card.getId().equals(discarded.getId()));
+    }
+
+    @Test
+    @DisplayName("A copied Clone chooses what to copy before the other Nightmares are exiled, and is not exiled itself")
+    void copiedCloneChoosesBeforeOtherNightmaresAreExiled() {
+        harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester()).setSummoningSick(false);
+        Card oldNightmare = token("Old Nightmare", CardSubtype.NIGHTMARE);
+        Permanent oldNightmarePermanent = harness.addToBattlefieldAndReturn(player1, oldNightmare);
+        Card clone = putIntoGraveyardFromBattlefield(new Clone());
+
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(clone.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(oldNightmarePermanent);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, oldNightmarePermanent.getId());
+
+        assertThat(tokensNamed("Old Nightmare")).singleElement()
+                .satisfies(copy -> assertThat(copy.getId()).isNotEqualTo(oldNightmarePermanent.getId()));
+    }
+
+    private Card putIntoGraveyardFromBattlefield(Card card) {
+        Permanent permanent = harness.addToBattlefieldAndReturn(player2, card);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, permanent));
+        return card;
     }
 
     private Card activateWithQueenAndParallelLives() {
