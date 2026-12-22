@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AshlingTheLimitless.class, AirElemental.class, Mulldrifter.class})
 class AshlingTheLimitlessTest extends BaseCardTest {
@@ -31,6 +34,70 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("An Elemental cast from the top of the library doesn't have the evoke granted to spells cast from hand")
+    void doesNotGrantEvokeToAnElementalCastFromTheLibrary() {
+        harness.addToBattlefield(player1, new AshlingTheLimitless());
+        harness.addToBattlefield(player1, new FutureSight());
+        AirElemental topCard = new AirElemental();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_EVOKE.id(),
+                () -> harness.castFromLibraryTop(player1)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId).containsExactly(topCard.getId());
+    }
+
+    @Test
+    @CardUsed(QueenAllenalOfRuadach.class)
+    @DisplayName("A non-Elemental creature spell doesn't gain evoke")
+    void doesNotGrantEvokeToANonElemental() {
+        harness.addToBattlefield(player1, new AshlingTheLimitless());
+        harness.setHand(player1, List.of(new QueenAllenalOfRuadach()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_EVOKE.id(),
+                () -> harness.castCreatureWithEvoke(player1, 0, null)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Queen Allenal of Ruadach");
+    }
+
+    @Test
+    @DisplayName("An opponent sacrificing their Elemental doesn't create a copy")
+    void opponentSacrificingAnElementalDoesNotCreateACopy() {
+        harness.addToBattlefield(player1, new AshlingTheLimitless());
+        harness.addToBattlefield(player2, new AirElemental());
+
+        harness.sacrifice(findPermanent(player2, "Air Elemental"));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Air Elemental");
+        assertThat(findPermanents(player1, "Air Elemental")).isEmpty();
+        assertThat(findPermanents(player2, "Air Elemental")).isEmpty();
+    }
+
+    @Test
+    @CardUsed(QueenAllenalOfRuadach.class)
+    @DisplayName("Sacrificing a non-Elemental doesn't create a copy")
+    void sacrificingANonElementalDoesNotCreateACopy() {
+        harness.addToBattlefield(player1, new AshlingTheLimitless());
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+
+        harness.sacrifice(findPermanent(player1, "Queen Allenal of Ruadach"));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Queen Allenal of Ruadach");
+        assertThat(findPermanents(player1, "Queen Allenal of Ruadach")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An Elemental evoked for {4} is sacrificed and copied as a token with haste")
     void grantsEvokeAndCopiesTheSacrificedElementalWithHaste() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.setHand(player1, List.of(new AirElemental()));
@@ -49,6 +116,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The token is sacrificed at its controller's next end step when they don't pay")
     void tokenIsSacrificedAtItsControllersNextEndStepUnlessPaidFor() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.setHand(player1, List.of(new AirElemental()));
@@ -72,6 +140,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying {W}{U}{B}{R}{G} keeps the token for good, and its haste ends with the turn")
     void payingAllFiveColorsKeepsTheTokenAndHasteExpiresAfterTheTurn() {
         harness.setHand(player2, List.of());
         harness.addToBattlefield(player1, new AshlingTheLimitless());
@@ -100,6 +169,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The sacrifice waits for the controller's own end step, not an opponent's")
     void opponentsEndStepDoesNotSacrificeTheToken() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.setHand(player1, List.of(new AirElemental()));
@@ -121,6 +191,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An evoked Elemental is still sacrificed when Ashling leaves before the spell resolves")
     void grantedEvokeStillSacrificesAfterAshlingLeavesTheBattlefield() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.setHand(player1, List.of(new AirElemental()));
@@ -135,6 +206,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Elemental cast for its mana cost isn't sacrificed")
     void payingTheNormalManaCostDoesNotSacrificeTheElemental() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.setHand(player1, List.of(new AirElemental()));
@@ -153,6 +225,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Elemental that dies without being sacrificed isn't copied")
     void anElementalGoingToTheGraveyardWithoutBeingSacrificedDoesNotCreateACopy() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.addToBattlefield(player1, new AirElemental());
@@ -166,6 +239,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing Ashling copies it, but sacrificing the token copy doesn't create another")
     void sacrificingAshlingCopiesItselfButSacrificingItsTokenDoesNotCopyAgain() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         Permanent ashling = findPermanent(player1, "Ashling, the Limitless");
@@ -185,6 +259,7 @@ class AshlingTheLimitlessTest extends BaseCardTest {
 
     @Test
     @CardUsed({AshlingTheLimitless.class, Mulldrifter.class})
+    @DisplayName("An Elemental with its own evoke can be cast for the granted evoke cost instead")
     void canChooseGrantedColorlessEvokeEvenWhenTheCardHasNativeEvoke() {
         harness.addToBattlefield(player1, new AshlingTheLimitless());
         harness.setHand(player1, List.of(new Mulldrifter()));
