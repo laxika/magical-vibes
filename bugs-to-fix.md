@@ -2017,3 +2017,29 @@ allows planeswalkers. An effect that creates the token for each opponent and pas
 planeswalkers allowed would also give the right result with several opponents.
 
 The failing test is AdelineResplendentCatharTest, "The token can't attack a battle the opponent protects".
+
+---
+
+## 83. Adherent's Heirloom ignores Kindred cards when it determines the most prevalent creature type in your library
+
+**Found:** 2026-12-22, card review of YECL 29 (Adherent's Heirloom).
+
+Adherent's Heirloom says "When this artifact enters, seek a creature card of the most prevalent creature type in your
+library." Only the card sought has to be a creature card; the prevalence is that of a creature type in the whole
+library. CR 205.3m says creatures and kindreds share their lists of subtypes and that these subtypes are called creature
+types, and CR 308.2 says the same of kindred subtypes, so a Kindred Instant — Goblin such as Tarfire adds to the number
+of Goblins in the library. The card has no official rulings that say otherwise.
+
+PredicateEvaluationService, in its CardSharesCreatureTypeWithLibraryCreaturePredicate case, skips every library card
+that isn't a creature while it counts types for mostPrevalentOnly. With two Tarfires, one Goblin Piker and two Grizzly
+Bears in the library, Goblin is the most prevalent type with three cards, but the engine counts one Goblin and two Bears
+and seeks a Grizzly Bears. NoteMostPrevalentCreatureTypeOnEnterEffectHandler.apply, which handles the same wording on
+Favored Enemy, does count Kindred cards, so the two implementations disagree.
+
+The likely fix is to count the creature types of creature and Kindred cards alike in the mostPrevalentOnly branch, while
+still requiring the sought card itself to be a creature card. Sharing one count between the predicate and the Favored
+Enemy handler would keep them consistent. The branch without mostPrevalentOnly, used by Menagerie Curator, is separate
+and isn't part of this defect.
+
+The failing test is in AdherentsHeirloomTest: "Kindred cards count toward the most prevalent creature type but can't be
+sought". It was not run during the review; the defect was confirmed by reading the code.
