@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinSharpshooter;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
+import com.github.laxika.magicalvibes.cards.j.JundSojourners;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbsorbingManAndTitania.class, GoblinSharpshooter.class, GlorySeeker.class, Shock.class})
+@CardUsed({AbsorbingManAndTitania.class, GoblinSharpshooter.class, GlorySeeker.class, JundSojourners.class,
+        Shock.class})
 class AbsorbingManAndTitaniaTest extends BaseCardTest {
 
     @Test
@@ -110,5 +112,38 @@ class AbsorbingManAndTitaniaTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Doubles damage a creature you control deals to you")
+    void doublesDamageToOwnController() {
+        harness.addToBattlefield(player1, new AbsorbingManAndTitania());
+        addCreatureReady(player1, new GoblinSharpshooter());
+        harness.setLife(player1, 20);
+
+        harness.activateAbility(player1, 1, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Doubles damage dealt by a creature card you cycled")
+    @CardUsed({AbsorbingManAndTitania.class, JundSojourners.class, GlorySeeker.class})
+    void doublesDamageFromCycledCreatureCard() {
+        harness.addToBattlefield(player1, new AbsorbingManAndTitania());
+        harness.setHand(player1, List.of(new JundSojourners()));
+        harness.setLibrary(player1, List.of(new GlorySeeker()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setLife(player2, 20);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Jund Sojourners");
+        harness.assertLife(player2, 18);
     }
 }
