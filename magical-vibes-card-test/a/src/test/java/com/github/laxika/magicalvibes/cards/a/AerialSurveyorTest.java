@@ -2,23 +2,31 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PrairieStream;
+import com.github.laxika.magicalvibes.cards.t.TheWanderingEmperor;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AerialSurveyor.class, Forest.class, GrizzlyBears.class, Plains.class, PrairieStream.class})
+@CardUsed({AerialSurveyor.class, Forest.class, GrizzlyBears.class, LlanowarElves.class, Plains.class,
+        PrairieStream.class, TheWanderingEmperor.class})
 class AerialSurveyorTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Attacking a player with more lands searches for a basic Plains and puts it onto the battlefield tapped")
     void attackingDefendingPlayerWithMoreLandsSearchesForTappedPlains() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -37,6 +45,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't search when the defending player controls as many lands as you")
     void doesNotSearchWhenDefendingPlayerDoesNotHaveMoreLands() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -52,6 +61,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing if you control as many lands as the defending player when the trigger resolves")
     void conditionIsRecheckedWhenTriggerResolves() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -70,6 +80,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger if the defending player gets more lands only after the attack")
     void gainingALandAdvantageAfterAttackingDoesNotCreateATrigger() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -87,6 +98,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A basic land that isn't a Plains can't be found")
     void basicLandWithoutPlainsSubtypeCannotBeFound() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -103,6 +115,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("You may fail to find even with a basic Plains in your library")
     void canFailToFindEvenWithAPlainsInLibrary() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -120,6 +133,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonbasic Plains can't be found")
     void nonbasicPlainsCannotBeFound() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -136,6 +150,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The trigger still searches after Aerial Surveyor leaves the battlefield")
     void removingSurveyorDoesNotStopItsSearchTrigger() {
         Permanent surveyor = addReadySurveyor();
         addCreatureReady(player1, new GrizzlyBears());
@@ -155,6 +170,7 @@ class AerialSurveyorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick creature can crew, and crewing doesn't tap the Vehicle")
     void summoningSickCreatureCanCrewAndCrewDoesNotTapVehicle() {
         Permanent surveyor = addReadySurveyor();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -164,6 +180,68 @@ class AerialSurveyorTest extends BaseCardTest {
         assertThat(creature.isTapped()).isTrue();
         assertThat(surveyor.isTapped()).isFalse();
         assertThat(gqs.isCreature(gd, surveyor)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A single creature with power 1 can't pay crew 2")
+    void insufficientPowerCannotCrew() {
+        Permanent surveyor = addReadySurveyor();
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough creature power to crew");
+
+        assertThat(elves.isTapped()).isFalse();
+        assertThat(gqs.isCreature(gd, surveyor)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Attacking a planeswalker compares lands with that planeswalker's controller")
+    void attackingPlaneswalkerUsesItsController() {
+        attackPlaneswalkerOfPlayerWithMoreLands();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanents(player1, "Plains")).singleElement()
+                .satisfies(plains -> assertThat(plains.isTapped()).isTrue());
+    }
+
+    @Test
+    @DisplayName("The trigger still searches after the attacked planeswalker leaves the battlefield")
+    void attackedPlaneswalkerLeavingDoesNotStopTheSearch() {
+        Permanent planeswalker = attackPlaneswalkerOfPlayerWithMoreLands();
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, planeswalker));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanents(player1, "Plains")).singleElement()
+                .satisfies(plains -> assertThat(plains.isTapped()).isTrue());
+    }
+
+    /** Attacks a planeswalker of player2, who controls one land more than player1, leaving the trigger on the stack. */
+    private Permanent attackPlaneswalkerOfPlayerWithMoreLands() {
+        Permanent surveyor = addReadySurveyor();
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new Forest());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new TheWanderingEmperor());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 3);
+        harness.setLibrary(player1, List.of(new Plains()));
+        crew(surveyor);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId())));
+        assertThat(gd.stack).hasSize(1);
+        return planeswalker;
     }
 
     private Permanent addReadySurveyor() {
