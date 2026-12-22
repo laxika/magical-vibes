@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcaneArchery.class, FountainOfYouth.class, GrizzlyBears.class})
+@CardUsed({ArcaneArchery.class, Counterspell.class,FountainOfYouth.class, GrizzlyBears.class})
 class ArcaneArcheryTest extends BaseCardTest {
 
     @Test
@@ -205,6 +206,35 @@ class ArcaneArcheryTest extends BaseCardTest {
         resolveAllTriggers();
 
         Permanent unempowered = findPermanent(creature);
+        assertThat(unempowered.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(unempowered.getCounterCount(CounterType.REACH)).isZero();
+        assertThat(unempowered.getCounterCount(CounterType.TRAMPLE)).isZero();
+    }
+
+    @Test
+    @DisplayName("The boon triggers as one ability and is used up even if that creature spell is countered")
+    void counteredCreatureSpellUsesUpBoon() {
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        castArcaneArchery(target);
+        GrizzlyBears countered = new GrizzlyBears();
+        GrizzlyBears next = new GrizzlyBears();
+        harness.setHand(player1, List.of(countered, next));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castCreature(player1, 0);
+        assertThat(gd.stack).hasSize(2);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, countered.getId());
+        resolveAllTriggers();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(countered);
+
+        harness.castCreature(player1, 0);
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        Permanent unempowered = findPermanent(next);
         assertThat(unempowered.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(unempowered.getCounterCount(CounterType.REACH)).isZero();
         assertThat(unempowered.getCounterCount(CounterType.TRAMPLE)).isZero();
