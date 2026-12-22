@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Bamboozle.class, Forest.class, Island.class, Mountain.class, Plains.class})
 class BamboozleTest extends BaseCardTest {
@@ -70,6 +71,57 @@ class BamboozleTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+    }
+
+    @Test
+    @DisplayName("Targeting yourself mills two of your top four cards and leaves deeper cards in place")
+    void targetingYourselfAffectsOnlyYourTopFourCards() {
+        harness.setHand(player1, List.of(new Bamboozle()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        Card first = new Island();
+        Card second = new Forest();
+        Card third = new Mountain();
+        Card fourth = new Plains();
+        Card fifth = new Island();
+        Card sixth = new Forest();
+        Card opponentCard = new Mountain();
+        harness.setLibrary(player1, List.of(first, second, third, fourth, fifth, sixth));
+        harness.setLibrary(player2, List.of(opponentCard));
+
+        harness.castAndResolveSorcery(player1, 0, player1.getId());
+        harness.handleCardChosen(player1, 3);
+        harness.handleCardChosen(player1, 1);
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(second, fourth)
+                .doesNotContain(first, third, fifth, sixth);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third, first, fifth, sixth);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentCard);
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Only the caster chooses, and neither of the two choices can be declined")
+    void casterMustChooseBothCards() {
+        harness.setHand(player1, List.of(new Bamboozle()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        Card first = new Island();
+        Card second = new Forest();
+        harness.setLibrary(player2, List.of(first, second, new Mountain(), new Plains()));
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        assertThatThrownBy(() -> harness.handleCardChosen(player2, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleCardChosen(player1, 0);
+        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactlyInAnyOrder(first, second);
     }
 
     @Test
