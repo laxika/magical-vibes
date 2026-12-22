@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinBrigand;
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
 import com.github.laxika.magicalvibes.cards.t.TempleOfTheFalseGod;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlphaStatus.class, AvenFarseer.class, AvenLiberator.class, GoblinBrigand.class,
-        TempleOfTheFalseGod.class, WoodlandChangeling.class})
+        Imagecrafter.class, TempleOfTheFalseGod.class, WoodlandChangeling.class})
 class AlphaStatusTest extends BaseCardTest {
 
     @Test
@@ -150,5 +152,46 @@ class AlphaStatusTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, host)).isEqualTo(8);
+    }
+
+    @Test
+    @DisplayName("A creature that becomes a shared creature type starts counting")
+    void creatureBecomingSharedTypeCounts() {
+        addCreatureReady(player1, new Imagecrafter());
+        Permanent host = harness.addToBattlefieldAndReturn(player1, new AvenFarseer());
+        Permanent brigand = harness.addToBattlefieldAndReturn(player2, new GoblinBrigand());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AlphaStatus());
+        aura.setAttachedTo(host.getId());
+        assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(1);
+
+        becomeCreatureType(brigand, CardSubtype.BIRD);
+
+        assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, host)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A changeling that became only a Goblin no longer shares a type with a Bird Soldier")
+    void changelingWithReplacedTypesDoesNotCount() {
+        addCreatureReady(player1, new Imagecrafter());
+        Permanent host = harness.addToBattlefieldAndReturn(player1, new AvenFarseer());
+        Permanent changeling = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new AlphaStatus());
+        aura.setAttachedTo(host.getId());
+        assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(3);
+
+        becomeCreatureType(changeling, CardSubtype.GOBLIN);
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, changeling)).containsExactly(CardSubtype.GOBLIN);
+        assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, host)).isEqualTo(1);
+    }
+
+    /** Activates the Imagecrafter that is player1's first permanent. */
+    private void becomeCreatureType(Permanent target, CardSubtype subtype) {
+        harness.forceActivePlayer(player1);
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, subtype.name());
     }
 }
