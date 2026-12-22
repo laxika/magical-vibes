@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Crypsis;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.r.RetractionHelix;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -12,16 +13,18 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Island.class, AerieWorshippers.class, RetractionHelix.class})
+@CardUsed({Island.class, AerieWorshippers.class, RetractionHelix.class, Crypsis.class})
 class AerieWorshippersTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Paying {2}{U} creates a 2/2 blue Bird enchantment creature token with flying")
     void payingManaCreatesABirdEnchantmentCreatureToken() {
         addTappedWorshippers();
 
@@ -45,7 +48,53 @@ class AerieWorshippersTest extends BaseCardTest {
     }
 
     @Test
-    void decliningInspiredAbilityCreatesNoTokens() {
+    @DisplayName("Declining to pay with enough mana available creates no token and spends no mana")
+    void decliningAffordablePaymentCreatesNoToken() {
+        addTappedWorshippers();
+        advanceToWorshippersUpkeep();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.passBothPriorities();
+
+        harness.withAutoStop(TurnStep.UPKEEP,
+                () -> harness.handleMayAbilityChosen(player1, false));
+
+        assertThat(tokenCount()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Untapping it with a spell triggers the ability, and paying once creates exactly one token")
+    void untappingWithASpellTriggers() {
+        Permanent worshippers = addTappedWorshippers();
+        castCrypsis(worshippers);
+        assertThat(worshippers.isTapped()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(tokenCount()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("An untap spell on an already untapped Aerie Worshippers doesn't trigger the ability")
+    void untapSpellOnUntappedWorshippersDoesNotTrigger() {
+        Permanent worshippers = harness.addToBattlefieldAndReturn(player1, new AerieWorshippers());
+
+        castCrypsis(worshippers);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(tokenCount()).isZero();
+    }
+
+    @Test
+    @DisplayName("A controller with no way to pay isn't asked and gets no token")
+    void noManaCreatesNoTokens() {
         addTappedWorshippers();
 
         advanceToWorshippersUpkeep();
@@ -57,6 +106,7 @@ class AerieWorshippersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Too little generic mana can't pay the cost and creates no token")
     void insufficientGenericManaCreatesNoToken() {
         addTappedWorshippers();
         // An Island: a mana source, so the payment is offered and the pool's mana can be tried.
@@ -74,6 +124,7 @@ class AerieWorshippersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Colorless mana can't pay the blue part of the cost")
     void genericManaCannotReplaceTheBluePayment() {
         addTappedWorshippers();
         // An Island: a mana source, so the payment is offered and the pool's mana can be tried.
@@ -90,6 +141,7 @@ class AerieWorshippersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An already untapped Aerie Worshippers doesn't trigger during the untap step")
     void alreadyUntappedWorshippersDoesNotTrigger() {
         harness.addToBattlefield(player1, new AerieWorshippers());
 
@@ -101,6 +153,7 @@ class AerieWorshippersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cost can still be paid for a token after Aerie Worshippers leaves the battlefield in response")
     void triggerStillCreatesTokenAfterWorshippersReturnsToHand() {
         Permanent worshippers = addTappedWorshippers();
         advanceToWorshippersUpkeep();
@@ -120,6 +173,22 @@ class AerieWorshippersTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Aerie Worshippers")).isZero();
         assertThat(countPermanents(player1, "Bird")).isEqualTo(1);
         assertThat(countPermanents(player2, "Bird")).isZero();
+    }
+
+    private void castCrypsis(Permanent target) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new Crypsis()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+    }
+
+    private long tokenCount() {
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .count();
     }
 
     private Permanent addTappedWorshippers() {
