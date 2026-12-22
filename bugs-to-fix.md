@@ -5049,3 +5049,57 @@ declare blockers step.
 
 The failing test is AleatoryTest, "Cannot be cast at end of combat when no creature attacked and the declare blockers
 step was skipped".
+
+---
+
+## 193. A spell can't be cast for its cleave or mutate cost in a real game because the cast changes a frozen card
+
+**Found:** 2026-12-22, card review of VOW 47 (Alchemist's Retrieval).
+
+Alchemist's Retrieval may be cast for its cleave cost of {1}{U}, and its text then loses the words in square brackets
+(CR 702.148a), so it can target any nonland permanent.
+
+In a real game the cast throws an IllegalStateException saying that the card is frozen. GameSetupService freezes every
+deck card, because the Card objects are shared with AI simulation copies. When a spell is cast for an alternative cost
+with its own target filter, SpellCastingService calls card.setCastTimeTargetFilter with that filter, and
+Card.assertMutable refuses the change on a frozen card. The card was prepared by modalRuntimeCopyForHandCast, which
+makes an unfrozen runtime copy only for modal spells, so a cleave card reaches the setter as the original hand card. The
+existing cleave tests don't show it because the test harness puts unfrozen cards into the hand. In that case the filter
+is written onto the original card, which keeps it after the spell has resolved.
+
+The other cards that use AlternateHandCast.cleave with a target filter are affected in the same way.
+AlternateHandCast.mutate also sets this filter, so mutate casts of frozen cards reach the same setter.
+
+The likely fix is to replace the prepared card with a runtime copy, as is done for modal spells, whenever the
+alternative cost being paid has an alternateTargetFilter, and to set the filter on that copy only.
+
+The failing test is in AlchemistsRetrievalTest: "A card frozen at game setup can be cast for its cleave cost". It has
+not been run yet.
+
+---
+
+## 194. A cleave card isn't offered as castable, and its extra targets aren't listed, when only the cleave cost makes the target legal
+
+**Found:** 2026-12-22, card review of VOW 47 (Alchemist's Retrieval).
+
+A player announces that they will pay an alternative cost before they choose targets (CR 601.2b, 601.2c), and a spell
+whose cleave cost was paid has the text in square brackets removed (CR 702.148a). A player with {1}{U} can therefore
+cast Alchemist's Retrieval when the only nonland permanent on the battlefield is controlled by an opponent.
+
+The engine doesn't offer the card as castable. CastLegality.targetsAvailable calls
+ValidTargetService.hasValidTargetsForSpell with the card alone, which judges permanents by Card.getTargetFilter. That is
+the printed "nonland permanent you control" filter, because the alternateTargetFilter of AlternateHandCast is read in
+only one place, SpellCastingService, once a cast for the alternative cost is already being made. The affordability check
+does count the cleave cost, but the target check never considers the targets that cost allows.
+
+The target listings have the same cause. GameMessageHandler.handleValidTargetsRequest and the TARGETS step of
+CastAnnouncer.announceFace both use the card without the alternative filter, so opponents' permanents aren't listed even
+when the player has chosen the cleave cost.
+
+The likely fix is to have targetsAvailable also accept a legal target under the alternateTargetFilter of a printed
+alternative cost, but only when that cost can be paid, and to have the target request and the TARGETS step apply that
+filter when the player has chosen that cost. The filter should be applied to a runtime copy, since live cards are
+frozen.
+
+The failing test is in AlchemistsRetrievalTest: "It is offered as castable for its cleave cost when only an opponent
+controls a nonland permanent". It covers the castability check and not the target listings. It has not been run yet.
