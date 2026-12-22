@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarWastes;
+import com.github.laxika.magicalvibes.cards.s.ScaleTheHeights;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.cards.s.SweatworksBrawler;
+import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -209,6 +211,54 @@ class BaralsExpertiseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Sweatworks Brawler");
+    }
+
+    @Test
+    @DisplayName("Cannot target more than three permanents")
+    void cannotTargetFourPermanents() {
+        List<UUID> targetIds = List.of(
+                harness.addToBattlefieldAndReturn(player1, new Spellbook()).getId(),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId(),
+                harness.addToBattlefieldAndReturn(player2, new Spellbook()).getId(),
+                harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId());
+        harness.setHand(player1, List.of(new BaralsExpertise()));
+        addMana();
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, targetIds))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({WalkingBallista.class})
+    @DisplayName("A free spell with X in its mana cost is cast with X equal to 0 (CR 107.3b)")
+    void freeSpellWithXIsCastWithXEqualToZero() {
+        castExpertise(List.of(new BaralsExpertise(), new WalkingBallista()), List.of());
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getXValue()).isZero();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Walking Ballista");
+        harness.assertInGraveyard(player1, "Walking Ballista");
+    }
+
+    @Test
+    @CardUsed({ScaleTheHeights.class})
+    @DisplayName("A free spell with up to one target may be cast with no targets when there is no legal target (CR 601.2c)")
+    void castsSpellWithOptionalTargetWhenNoTargetExists() {
+        harness.setLife(player1, 20);
+        Card drawn = new Spellbook();
+        harness.setLibrary(player1, List.of(drawn));
+        castExpertise(List.of(new BaralsExpertise(), new ScaleTheHeights()), List.of());
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Scale the Heights");
+        harness.assertLife(player1, 22);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
     }
 
     private void castExpertise(List<Card> hand, List<UUID> targetIds) {
