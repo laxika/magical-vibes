@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.cards.n.NissaGenesisMage;
+import com.github.laxika.magicalvibes.cards.n.NissaStewardOfElements;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvidReclaimer.class, NissaGenesisMage.class})
+@CardUsed({AvidReclaimer.class, ImprisonedInTheMoon.class, NissaGenesisMage.class,
+        NissaStewardOfElements.class})
 class AvidReclaimerTest extends BaseCardTest {
 
     @Test
@@ -74,6 +77,7 @@ class AvidReclaimerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Adding blue mana also gains 2 life with a Nissa planeswalker")
     void blueManaAlsoGainsLifeWithNissa() {
         Permanent reclaimer = addCreatureReady(player1, new AvidReclaimer());
         addReadyNissa(player1, 5);
@@ -91,6 +95,7 @@ class AvidReclaimerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Nissa card in hand doesn't count as a controlled Nissa planeswalker")
     void nissaInHandDoesNotGrantLifeGain() {
         addCreatureReady(player1, new AvidReclaimer());
         harness.setHand(player1, List.of(new NissaGenesisMage()));
@@ -104,6 +109,7 @@ class AvidReclaimerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't add the other color once tapped for the first one")
     void cannotActivateOtherColorAfterTapping() {
         addCreatureReady(player1, new AvidReclaimer());
         addReadyNissa(player1, 5);
@@ -120,6 +126,37 @@ class AvidReclaimerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Controlling two Nissa planeswalkers still gains only 2 life")
+    void twoNissasGainLifeOnce() {
+        addCreatureReady(player1, new AvidReclaimer());
+        addReadyNissa(player1, 5);
+        Permanent secondNissa = harness.addToBattlefieldAndReturn(player1, new NissaStewardOfElements());
+        secondNissa.setCounterCount(CounterType.LOYALTY, 3);
+        int lifeBefore = gd.getLife(player1.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 2);
+    }
+
+    @Test
+    @DisplayName("A Nissa that has stopped being a planeswalker doesn't grant the life gain")
+    void nissaTurnedIntoLandDoesNotGrantLifeGain() {
+        addCreatureReady(player1, new AvidReclaimer());
+        Permanent nissa = addReadyNissa(player1, 5);
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new ImprisonedInTheMoon());
+        aura.setAttachedTo(nissa.getId());
+        int lifeBefore = gd.getLife(player1.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
+    }
+
+    @Test
+    @DisplayName("Summoning sickness prevents adding either color")
     void summoningSicknessPreventsBothManaChoices() {
         harness.addToBattlefield(player1, new AvidReclaimer());
         addReadyNissa(player1, 5);
