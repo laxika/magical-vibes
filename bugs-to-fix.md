@@ -4651,3 +4651,33 @@ ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL). It matches each dying permanent onc
 its card types are.
 
 The failing test is in AlBhedSalvagersTest: "Al Bhed Salvagers dying while it is an artifact triggers only once".
+
+---
+
+## 179. A Clone that dies as a copy of Alabaster Dragon stays in the graveyard instead of being shuffled into its owner's library
+
+**Found:** 2026-12-22, card review of POR 1 (Alabaster Dragon).
+
+Alabaster Dragon says "When this creature dies, shuffle it into its owner's library." A Clone that entered as a copy of
+it has this ability (CR 707.2). An ability that triggers when an object moves to a public zone can find the new object
+it became there (CR 400.7e), so "it" is the physical Clone card in its owner's graveyard, and that card must be shuffled
+into its owner's library.
+
+Instead the library is shuffled but the Clone card stays in the graveyard. PermanentCopierService.applyCloneCopy gives
+the copying permanent a new Card with a fresh id, while the physical card stays in Permanent.getOriginalCard().
+TriggerIndex.departedPermanentCandidates names the temporary copied card as the source of the printed death ability.
+ShuffleSelfFromGraveyardIntoLibraryEffectHandler.resolve then searches the graveyards for entry.getCard().getId(), finds
+nothing and removes nothing. The copied card has no owner id either, so the handler falls back to the ability's
+controller. When a player controls a Clone another player owns, the controller's library is shuffled instead of the
+owner's.
+
+This is related to the Academy Rector entry about SourceCardInGraveyard and SubjectResolutionService.sourceCard, but
+this handler does its own lookup and would stay wrong after that fix. Other cards whose dies trigger uses
+ShuffleSelfFromGraveyardIntoLibraryEffect are affected in the same way when copied.
+
+The likely fix is for the handler to use the original card of the source permanent snapshot when there is one, falling
+back to the entry's card, as SubjectResolutionService.sourceObjectCard does. It should use that card for the graveyard
+lookup, the graveyard stay comparison, the owner and the card added to the library.
+
+The failing test is AlabasterDragonTest, "A Clone that died as a copy of Alabaster Dragon is shuffled into its owner's
+library". It was not run during the review; the defect was confirmed by reading the code.
