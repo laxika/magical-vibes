@@ -16749,3 +16749,37 @@ land is a creature before the mana is added.
 
 The failing test is BadgermoleCubTest, "Tapping an opponent's land creature for mana through Piracy adds an additional
 green mana". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 615. A targeted graveyard card that can't enter the battlefield because of Grafdigger's Cage is treated as having left the graveyard, so Badlands Revival doesn't return it to hand
+
+**Found:** 2026-12-23, card review of OTJ 194 (Badlands Revival).
+
+Badlands Revival (OTJ 194) says "Return up to one target creature card from your graveyard to the battlefield. Return up
+to one target permanent card from your graveyard to your hand." The same creature card can be chosen for both targets,
+because the spell uses the word "target" twice (CR 115.3). Grafdigger's Cage (DKA 149) says creature cards in graveyards
+can't enter the battlefield, and that "can't" takes precedence (CR 101.2), so the first instruction does nothing and the
+card never leaves the graveyard. The instructions are followed in the order written (CR 608.2c), and the card is still
+the same object and a legal target for the second one, so it must be returned to its controller's hand.
+
+The engine leaves it in the graveyard. ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffectHandler.resolve moves
+each group through GraveyardReturnSupport.processTargetedGraveyardTargets. For the battlefield group, that method
+removes the card from the graveyard list and calls putCardOntoBattlefield, which finds it blocked and adds it back to
+the graveyard. The method then counts the card as moved, logs it as returned to the battlefield and calls
+GraveyardService.notifyCardsLeftGraveyard, which calls GameData.markGraveyardExit and gives the card a new graveyard
+version. When the hand group is processed, StackEntry.isTargetCardSameGraveyardObject compares the version recorded at
+cast time with the new one, finds a difference and skips the card as a new object.
+
+Other CardsCantEnterBattlefieldFromZonesEffect sources that cover graveyards lead to the same result. Every other caller
+of processTargetedGraveyardTargets that puts cards onto the battlefield also marks a blocked card as having left. Entry
+595 mentions the wrong notification for Back for Seconds, but that is a choice made on resolution in a different method,
+and its proposed fix doesn't change this path.
+
+The likely fix is for processTargetedGraveyardTargets to treat a card as moved only if it actually left the graveyard.
+The battlefield consumer could check GameQueryService.isCardBlockedFromEnteringFromZone for Zone.GRAVEYARD before the
+card is removed, or the method could skip the notification, the count and the log when the consumer reports that the
+card was put back.
+
+The failing test is BadlandsRevivalTest, "With Grafdigger's Cage on the battlefield, a creature card chosen for both
+targets is returned to hand". It was not run during the review; the defect was confirmed by reading the code.
