@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AzureFleetAdmiral.class})
+@CardUsed({AzureFleetAdmiral.class, GrizzlyBears.class, SwordsToPlowshares.class})
 class AzureFleetAdmiralTest extends BaseCardTest {
 
     @Test
@@ -66,6 +69,40 @@ class AzureFleetAdmiralTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.monarchPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Its controller still becomes the monarch if it's exiled in response to the trigger")
+    void becomesMonarchAfterAdmiralLeaves() {
+        Permanent admiral = harness.enterBattlefieldAndReturn(player1, new AzureFleetAdmiral());
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player1, 0, admiral.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Azure Fleet Admiral");
+        assertThat(gd.monarchPlayerId).isNull();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.monarchPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("The monarch's creature can still block another attacker")
+    void restrictionAppliesOnlyToAdmiral() {
+        gd.monarchPlayerId = player2.getId();
+        Permanent blocker = addCreatureReady(player2, new AzureFleetAdmiral());
+        attackingAdmiral();
+        Permanent otherAttacker = addCreatureReady(player1, new GrizzlyBears());
+        otherAttacker.setAttacking(true);
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
+                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
+                gd.playerBattlefields.get(player1.getId()).indexOf(otherAttacker))));
+
+        assertThat(blocker.isBlocking()).isTrue();
     }
 
     @Test
