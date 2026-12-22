@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.r.ReachOfShadows;
+import com.github.laxika.magicalvibes.cards.s.SupplantForm;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AleshasVanguard.class})
+@CardUsed({AleshasVanguard.class, ReachOfShadows.class, SupplantForm.class})
 class AleshasVanguardTest extends BaseCardTest {
 
     @Test
@@ -116,5 +118,52 @@ class AleshasVanguardTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("A dashed Vanguard that dies before the end step stays in the graveyard")
+    void dashedVanguardThatDiedIsNotReturned() {
+        Permanent vanguard = dashVanguard();
+        harness.setHand(player1, List.of(new ReachOfShadows()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.castAndResolveInstant(player1, 0, vanguard.getId());
+        harness.assertInGraveyard(player1, "Alesha's Vanguard");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Alesha's Vanguard");
+        harness.assertNotInHand(player1, "Alesha's Vanguard");
+    }
+
+    @Test
+    @DisplayName("A token copy of a dashed Vanguard has no haste and isn't returned at end step")
+    void copyOfDashedVanguardIsNotDashed() {
+        Permanent vanguard = dashVanguard();
+        harness.setHand(player1, List.of(new SupplantForm()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+        harness.castAndResolveInstant(player1, 0, vanguard.getId());
+
+        harness.assertInHand(player1, "Alesha's Vanguard");
+        Permanent token = findPermanent(player1, "Alesha's Vanguard");
+        assertThat(token.getId()).isNotEqualTo(vanguard.getId());
+        assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isFalse();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Alesha's Vanguard")).isSameAs(token);
+    }
+
+    private Permanent dashVanguard() {
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new AleshasVanguard()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castWithAlternateCost(player1, 0, (java.util.UUID) null);
+        harness.passBothPriorities();
+        return findPermanent(player1, "Alesha's Vanguard");
     }
 }
