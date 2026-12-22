@@ -12175,3 +12175,58 @@ ControlsAnotherPermanent condition of the same card, but that is about condition
 
 The failing test is in ArmoredKincallerTest: "Changing Dinosaur to Spider in its text lets its controller reveal a
 Spider card to gain life". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 450. An Aura that can't legally enchant anything is offered when looking at the top cards of the library, and choosing it leaves it above the randomized rest
+
+**Found:** 2026-12-22, card review of SOC 138 (Armored Skyhunter).
+
+Armored Skyhunter (SOC 138) looks at the top six cards and may put an Aura or Equipment card from among them onto the
+battlefield. Its official ruling of 2020-11-10 says that if the Aura can't legally be attached to anything, you can't
+choose to put it onto the battlefield at all. This follows from CR 303.4g, under which an Aura with no legal object or
+player to enchant remains in its current zone, and CR 608.2d, under which a player can't choose an impossible option. An
+unchosen Aura belongs to the rest of the cards, which go to the bottom of the library in a random order.
+
+LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield builds the list of eligible cards from the mana value limits
+and the card predicate only. It never checks whether an Aura has a legal host, so Wild Growth is offered with no land on
+the battlefield. If it is chosen, LibraryChoiceHandlerService.completeLibraryRevealChoice adds the Aura to the end of
+the library and calls BattlefieldEntryBatchSupport.begin. BattlefieldEntryBatchSupport.continueChoices finds no host and
+skips the card. finishRevealedCards then shuffles only the other looked-at cards and puts them beneath the Aura. The
+Aura therefore ends up at a known position directly above them, the choice is wasted, and the log says the Aura was put
+onto the battlefield. The path is shared, so other effects that put a matching Aura from the looked-at cards onto the
+battlefield are affected as well.
+
+The likely fix is to leave out Auras without a legal permanent or player to enchant when resolveMayPutOntoBattlefield
+collects the eligible cards, using the same host check as BattlefieldEntryBatchSupport. As a safeguard,
+completeLibraryRevealChoice should move a chosen Aura that could not enter back to the remaining cards before they are
+randomized.
+
+The failing test is ArmoredSkyhunterTest, "An Aura that can't legally be attached to anything can't be chosen". It has
+not been run; the defect was confirmed by reading the code.
+
+---
+
+## 451. "You may attach it to a creature you control" is offered for a picked Equipment when there is no creature it could be attached to
+
+**Found:** 2026-12-22, card review of SOC 138 (Armored Skyhunter).
+
+Armored Skyhunter (SOC 138) says "If an Equipment is put onto the battlefield this way, you may attach it to a creature
+you control." CR 608.2d says a player can't choose an illegal or impossible option while an effect is applied. If
+Armored Skyhunter was removed in response to its attack trigger and its controller has no other creature, the Equipment
+can't be attached to anything, so no choice should be offered.
+
+The engine asks anyway. The follow-up is a MayEffect around
+AttachSourceEquipmentToTargetCreatureEffect.pickedEquipmentToCreatureYouControl(), a sequence that starts with a
+ChoosePermanentsEffect for the host. MayEffectHandler.resolve withholds many impossible choices, but for this one it
+only calls picksNameNothing, which checks that the picked Equipment is still there. It never checks whether any creature
+could be chosen as its host. The player is asked "Attach that Equipment to a creature you control?", and accepting does
+nothing. The final game state is the same as after declining. Vault 101: Birthday Party is named in the Javadoc as using
+the same building block, so it should be checked too.
+
+The likely fix is for MayEffectHandler to skip the choice when the leading step is a ChoosePermanentsEffect with a
+hostFor subject and no permanent it could choose can host that attachment, reusing the candidate check of
+ChoosePermanentsEffectHandler as is already done for sacrifices.
+
+The failing test is ArmoredSkyhunterTest, "With no creature left to equip, the Equipment enters unattached and no attach
+choice is offered (CR 608.2d)". It has not been run; the defect was confirmed by reading the code.
