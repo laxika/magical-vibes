@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Atog.class, GrizzlyBears.class, Ornithopter.class})
+@CardUsed({Atog.class, AshnodsTransmogrant.class, GrizzlyBears.class, Ornithopter.class})
 class AtogTest extends BaseCardTest {
 
     @Test
@@ -144,5 +144,27 @@ class AtogTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, atog)).isEqualTo(powerBefore + 4);
         assertThat(gqs.getEffectiveToughness(gd, atog)).isEqualTo(toughnessBefore + 4);
         assertThat(atog.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({Atog.class, AshnodsTransmogrant.class})
+    @DisplayName("Atog that has become an artifact can be sacrificed to its own ability")
+    void artifactAtogCanSacrificeItself() {
+        Permanent atog = harness.addToBattlefieldAndReturn(player1, new Atog());
+        harness.addToBattlefield(player1, new AshnodsTransmogrant());
+        harness.activateAbility(player1, 1, null, atog.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isArtifact(gd, atog)).isTrue();
+
+        harness.activateAbility(player1, 0, null, null);
+
+        harness.assertNotOnBattlefield(player1, "Atog");
+        harness.assertInGraveyard(player1, "Atog");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Atog");
     }
 }
