@@ -15403,3 +15403,35 @@ spell isn't face down and its card has all card names, bind the predicate to one
 
 The failing test is AvenShrineTest, "Casting a spell with all card names counts every card in all graveyards". It has
 not been run yet; the defect was found by reading the code.
+
+---
+
+## 567. Domain power and toughness, such as Aven Trailblazer's, ignore the basic land types of permanents that are lands only because of an effect
+
+**Found:** 2026-12-23, card review of CON 4 (Aven Trailblazer).
+
+Aven Trailblazer (CON 4) says "Domain — Aven Trailblazer's toughness is equal to the number of basic land types among
+lands you control." Ashaya, Soul of the Wild (ZNR 179) says "Nontoken creatures you control are Forest lands in addition
+to their other types." Type-changing effects are applied in layer 4 (CR 613.1d), before characteristic-defining
+abilities set power and toughness in layer 7a (CR 613.4a), so the creatures Ashaya affects are lands with the basic land
+type Forest when the toughness is determined. With Ashaya and a Plains under the same player's control, Aven
+Trailblazer's toughness must be 2.
+
+The engine makes it 1. SetPowerToughnessToAmountSelfEffectHandler evaluates the amount while the creature's static bonus
+is being assembled, so GameQueryService.isStaticEvaluationActive is true. In that case
+AmountEvaluationService.countBasicLandTypesAmongControlledLands decides whether a permanent is a land with
+permanent.getCard().hasType(CardType.LAND), which reads only the printed card types. Every creature that became a land
+in layer 4 is skipped before its land types are looked at. The land types themselves are read from the layered state, so
+a printed land whose type was changed is counted correctly. Outside static evaluation the method calls
+GameQueryService.isLand and is correct, so domain spells are not affected. Other cards whose static abilities use
+BasicLandTypesAmongControlledLands go through the same branch.
+
+The likely fix is to read the land card type from the layer 4 state during static evaluation, through
+LayerSystemService.activeStateFor, and to use the printed type only when no layered state is available.
+GameQueryService.basicLandTypesForStaticEvaluation needs a similar change, because for the permanent whose own bonus is
+being assembled it returns only the printed land types. Without it, a domain creature that is itself a Forest would
+still not count its own type. This is related to the entry about Ancient Ooze, which has the same kind of printed type
+check in a different method.
+
+The failing test is in AvenTrailblazerTest: "Counts the Forest type of creatures that an effect has made Forest lands".
+It was not run during the review; the defect was confirmed by reading the code.
