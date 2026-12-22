@@ -13733,3 +13733,32 @@ as an explicit look permission, instead of deriving it later from the abilities 
 
 The failing test is AsmodeusTheArchfiendTest, "Cards exiled by Binding Contract stay hidden after Asmodeus becomes a
 copy of another creature".
+
+---
+
+## 506. A Room permanent always has its first door's mana cost for devotion, whichever of its doors are unlocked
+
+**Found:** 2026-12-22, card review of BNG 117 (Aspect of Hydra).
+
+Aspect of Hydra (BNG 117) gives +X/+X where X is the controller's devotion to green, which is the number of green mana
+symbols among the mana costs of permanents that player controls (CR 700.5). CR 709.5 says that a permanent with a shared
+type line doesn't have the mana cost of a half that isn't unlocked. A Room with both doors locked therefore has no mana
+cost and adds nothing, and a Room with both doors unlocked has the combined mana cost of its halves (CR 709.4b). Walk-In
+Closet // Forgotten Cellar, with door costs {2}{G} and {3}{G}{G}, should add zero green symbols when fully locked, one
+with only the first door unlocked, two with only the second, and three with both.
+
+The engine adds one in every case. FaceOracleMapper.toOracleData strips everything after the first half from the mana
+cost, and toSplitCardOracleData keeps that value for the whole card. GameQueryService.getPermanentManaCost returns this
+stored cost through GameData.manaCostOf and never looks at the permanent's unlocked doors.
+GameQueryService.countColorManaSymbolsAmongPermanents and getDevotionToColors both read it, so every devotion and chroma
+count is affected for every Room, as is anything else that reads a permanent's mana cost through that method. This
+differs from the miracle entry about Aminatou, Veil Piercer, which concerns the cost of a Room card in hand, where both
+halves always count.
+
+The likely fix is for GameQueryService.getPermanentManaCost to build a Room's cost from the door costs in
+Card.getRoomDoorManaCosts for the doors that Permanent.isRoomDoorUnlocked reports as unlocked, returning null when
+neither is unlocked.
+
+The failing tests are in AspectOfHydraTest: "A Room with both doors locked adds nothing to devotion" and "A Room with
+both doors unlocked adds the green mana symbols of both doors to devotion". They have not been run; the failures are
+expected from reading the code.
