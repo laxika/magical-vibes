@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
 import com.github.laxika.magicalvibes.cards.k.KillianInkDuelist;
 import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
 import com.github.laxika.magicalvibes.cards.n.NicolBolasPlaneswalker;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -23,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BalefulMastery.class, Forest.class, GrizzlyBears.class, NicolBolasPlaneswalker.class,
-        KillianInkDuelist.class, KopalaWardenOfWaves.class, JungleDelver.class})
+        KillianInkDuelist.class, KopalaWardenOfWaves.class, JungleDelver.class, Twincast.class,
+        FistOfSuns.class})
 class BalefulMasteryTest extends BaseCardTest {
 
     @Test
@@ -209,6 +212,62 @@ class BalefulMasteryTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A copy of a spell cast for {1}{B} makes an opponent of the copy's controller draw")
+    void copyKeepsAlternateCostAndUsesItsOwnControllersOpponent() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Forest player1Draw = new Forest();
+        Forest player2Draw = new Forest();
+        harness.setLibrary(player1, List.of(player1Draw));
+        harness.setLibrary(player2, List.of(player2Draw));
+        BalefulMastery mastery = new BalefulMastery();
+        harness.setHand(player1, List.of(mastery));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castInstantWithAlternateCost(player1, 0, target.getId(), List.of());
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, mastery.getId());
+        harness.handleMayAbilityChosen(player2, false);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(player1Draw);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
+
+        // The original's only target is gone, so none of its effects happen.
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(player2Draw);
+    }
+
+    @Test
+    @DisplayName("Paying a different alternative cost exiles the target without making the opponent draw")
+    void anotherAlternativeCostDoesNotMakeOpponentDraw() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Forest libraryCard = new Forest();
+        harness.setLibrary(player2, List.of(libraryCard));
+        harness.setHand(player1, List.of(new BalefulMastery()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Fist of Suns"),
+                () -> harness.castInstant(player1, 0, target.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCard);
     }
 
     private void addNormalMana() {
