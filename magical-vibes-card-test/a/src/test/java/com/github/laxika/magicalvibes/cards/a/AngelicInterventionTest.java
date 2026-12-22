@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BrittleEffigy;
-import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.k.Kitesail;
+import com.github.laxika.magicalvibes.cards.r.RealmbreakersGrasp;
+import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.v.VolcanicSpite;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngelicIntervention.class, RuneclawBear.class, JaceBeleren.class, BrittleEffigy.class})
+@CardUsed({AngelicIntervention.class, RuneclawBear.class, JaceBeleren.class, BrittleEffigy.class,
+        VolcanicSpite.class, RealmbreakersGrasp.class, Kitesail.class})
 class AngelicInterventionTest extends BaseCardTest {
 
     @Test
@@ -29,13 +33,76 @@ class AngelicInterventionTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
         castAt(target);
 
-        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
 
         harness.handleListChoice(player1, "RED");
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(PermanentGrants.protectionColorsOf(gd, target)).contains(CardColor.RED);
+    }
+
+    @Test
+    @DisplayName("The protection is chosen before the +1/+1 counter is put on the creature")
+    void choosesProtectionBeforePuttingCounter() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
+        castAt(target);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AngelicIntervention.class, RuneclawBear.class, VolcanicSpite.class})
+    @DisplayName("Protection from red makes a red removal spell already on the stack do nothing")
+    void protectionFromRedStopsRedSpellOnStack() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
+        harness.setHand(player2, List.of(new VolcanicSpite()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castInstant(player2, 0, target.getId());
+
+        castAt(target);
+        harness.handleListChoice(player1, "RED");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Runeclaw Bear");
+        harness.assertInGraveyard(player2, "Volcanic Spite");
+        assertThat(target.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed({AngelicIntervention.class, RuneclawBear.class, RealmbreakersGrasp.class})
+    @DisplayName("Protection from white puts a white Aura on the creature into its owner's graveyard")
+    void protectionFromWhiteRemovesWhiteAura() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new RealmbreakersGrasp());
+        aura.setAttachedTo(target.getId());
+
+        castAt(target);
+        harness.handleListChoice(player1, "WHITE");
+
+        harness.assertNotOnBattlefield(player2, "Realmbreaker's Grasp");
+        harness.assertInGraveyard(player2, "Realmbreaker's Grasp");
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AngelicIntervention.class, RuneclawBear.class, Kitesail.class})
+    @DisplayName("Protection from colorless unattaches colorless Equipment, which stays on the battlefield")
+    void protectionFromColorlessUnattachesEquipment() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new Kitesail());
+        equipment.setAttachedTo(target.getId());
+
+        castAt(target);
+        harness.handleListChoice(player1, "COLORLESS");
+
+        harness.assertOnBattlefield(player1, "Kitesail");
+        assertThat(equipment.getAttachedTo()).isNull();
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
@@ -67,7 +134,7 @@ class AngelicInterventionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot target a permanent that is not a creature or planeswalker you control")
+    @DisplayName("Cannot target a creature an opponent controls")
     void cannotTargetOpponentCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         harness.setHand(player1, List.of(new AngelicIntervention()));
@@ -79,6 +146,7 @@ class AngelicInterventionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing white still puts the +1/+1 counter on the creature")
     void choosingWhiteStillPutsCounterOnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
         castAt(target);
@@ -89,6 +157,7 @@ class AngelicInterventionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature artifact you control")
     void cannotTargetOwnNoncreatureArtifact() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BrittleEffigy());
         harness.setHand(player1, List.of(new AngelicIntervention()));
@@ -100,6 +169,7 @@ class AngelicInterventionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing and asks for no choice when the target has left the battlefield")
     void removedTargetDoesNotReceiveCounterOrPromptForProtection() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
         harness.setHand(player1, List.of(new AngelicIntervention()));
@@ -114,6 +184,7 @@ class AngelicInterventionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The protection ends at end of turn but the +1/+1 counter remains")
     void protectionExpiresButCounterRemains() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
         castAt(target);
