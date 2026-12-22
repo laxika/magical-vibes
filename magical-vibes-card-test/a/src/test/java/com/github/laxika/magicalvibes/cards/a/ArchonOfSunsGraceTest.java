@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DaxosBlessedByTheSun;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Ichthyomorphosis;
+import com.github.laxika.magicalvibes.cards.p.PegasusCharger;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchonOfSunsGrace.class, GloriousAnthem.class, GrizzlyBears.class, DaxosBlessedByTheSun.class, Ichthyomorphosis.class})
+@CardUsed({ArchonOfSunsGrace.class, GloriousAnthem.class, GrizzlyBears.class, DaxosBlessedByTheSun.class, Ichthyomorphosis.class, PegasusCharger.class})
 class ArchonOfSunsGraceTest extends BaseCardTest {
 
     @Test
@@ -49,9 +50,38 @@ class ArchonOfSunsGraceTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
 
         harness.castEnchantment(player2, 0);
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
+        harness.assertOnBattlefield(player2, "Glorious Anthem");
         assertThat(countPermanents(player1, "Pegasus")).isZero();
+        assertThat(countPermanents(player2, "Pegasus")).isZero();
+    }
+
+    @Test
+    @DisplayName("An Aura that doesn't resolve because its target is gone does not trigger constellation")
+    void auraWithIllegalTargetDoesNotCreatePegasus() {
+        addCreatureReady(player1, new ArchonOfSunsGrace());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Ichthyomorphosis()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, bears));
+
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ichthyomorphosis");
+        assertThat(countPermanents(player1, "Pegasus")).isZero();
+    }
+
+    @Test
+    @DisplayName("A nontoken Pegasus you control has lifelink only while you control the Archon")
+    void nontokenPegasusHasLifelink() {
+        Permanent charger = addCreatureReady(player1, new PegasusCharger());
+        assertThat(gqs.hasKeyword(gd, charger, Keyword.LIFELINK)).isFalse();
+
+        addCreatureReady(player1, new ArchonOfSunsGrace());
+
+        assertThat(gqs.hasKeyword(gd, charger, Keyword.LIFELINK)).isTrue();
     }
 
     @Test
