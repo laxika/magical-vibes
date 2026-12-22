@@ -6806,3 +6806,31 @@ control have vigilance" and "Vehicles you control have" entries, but on another 
 those grants already have.
 
 Failing test: AmbushCommanderTest, "Ambush Commander is itself a 1/1 while it is a Forest".
+
+---
+
+## 258. Aminatou, the Fateshifter's -6 moves permanents to their new controllers one after another, so a watcher that moves first misses the other control changes
+
+**Found:** 2026-12-22, card review of SLD 1421 (Aminatou, the Fateshifter).
+
+Aminatou, the Fateshifter (SLD 1421) says "Choose left or right. Each player gains control of all nonland permanents
+other than Aminatou controlled by the next player in the chosen direction." An action taken on multiple objects is in
+most cases processed simultaneously (CR 608.2f), and the official ruling for this ability says each player takes control
+of their new permanents at the same time. Abilities that trigger when a player's opponent gains control of an object
+from that player look back in time (CR 603.10d). If Aminatou's controller also controls Zidane, Tantalus Thief and
+another creature, both go to the opponent in one event, so Zidane's "Whenever an opponent gains control of a permanent
+from you, you create a Treasure token" must trigger twice for Aminatou's controller.
+
+The engine creates only one Treasure when Zidane comes before the other creature on the battlefield.
+GainControlOfNextPlayerNonlandPermanentsEffectHandler.resolve collects all the changes first, but then calls
+CreatureControlService.applyControlEffect for each one in turn, and each call recomputes control and moves its permanent
+at once. ControlChangeTriggers.opponentGains reads the watchers from the previous controller's battlefield, so once
+Zidane has moved it no longer sees the next permanent change control. This is the same pattern as entry 206, but in a
+different handler, so fixing EachPlayerGainsControlOfOwnedPermanentsMatchingEffectHandler does not fix it.
+
+The likely fix is to replace the handler's private ControlChange record with CreatureControlService.ControlGrant and
+make a single call to the CreatureControlService.applyControlEffects overload that takes a list of grants. That method
+stamps every control effect first, and recomputeControls then reports all the changes before any permanent moves.
+
+The failing test is AminatouTheFateshifterTest, "-6 changes control of all the permanents simultaneously, so a departing
+Zidane sees the other creature leave". It was not run during the review; the defect was confirmed by reading the code.
