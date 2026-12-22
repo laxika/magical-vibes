@@ -10134,3 +10134,26 @@ chooses, such as Forked Bolt and Pyrotechnics.
 
 The failing test is in ArcLightningTest: "A copy can't be given a player it already targets as the new target for
 another part of its damage". It was added without being run.
+
+---
+
+## 378. Arcades, the Strategist doesn't trigger for its own entry when it enters the battlefield with defender
+
+**Found:** 2026-12-22, card review of M19 212 (Arcades, the Strategist).
+
+Arcades, the Strategist (M19 212) says "Whenever a creature you control with defender enters, draw a card." It does not
+say "another creature". CR 603.6a says that all permanents on the battlefield, including the newcomers, are checked for
+enters-the-battlefield triggers that match the event. If a continuous effect gives Arcades defender as it enters, its
+own ability must trigger. This happens with Dormant Sliver and a Xenograft naming Sliver on the battlefield: Arcades
+enters as a Sliver creature with defender.
+
+The Arcades constructor registers the ability with Triggers.enters and ObjectRelation.ANOTHER_YOU_CONTROL.
+TriggerMatcher.relates recognizes that the entering permanent is the source and returns false, because
+ObjectRelation.includesThis is false for that relation. The ability therefore never triggers for Arcades itself. Entries
+150 and 168 describe the same kind of wrong relation on Agent's Toolkit and Ajani's Chosen.
+
+The likely fix is to use ObjectRelation.YOU_CONTROL in the Arcades constructor. The creature and defender filter still
+keeps Arcades from triggering when it enters without defender.
+
+The failing test is in ArcadesTest: "Triggers for its own entry when it enters with defender". It was not run during the
+review; the defect was confirmed by reading the code.
