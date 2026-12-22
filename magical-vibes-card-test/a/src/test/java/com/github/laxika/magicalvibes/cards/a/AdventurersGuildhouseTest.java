@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.e.ElvenRiders;
 import com.github.laxika.magicalvibes.cards.j.Johan;
 import com.github.laxika.magicalvibes.cards.l.LadyEvangela;
+import com.github.laxika.magicalvibes.cards.l.Lifelace;
 import com.github.laxika.magicalvibes.cards.t.TetsuoUmezawa;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -20,7 +22,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdventurersGuildhouse.class, AdunOakenshield.class, ElvenRiders.class, Johan.class, LadyEvangela.class, TetsuoUmezawa.class})
+@CardUsed({AdventurersGuildhouse.class, AdunOakenshield.class, AwakeningOfVituGhazi.class, ElvenRiders.class,
+        Johan.class, LadyEvangela.class, Lifelace.class, TetsuoUmezawa.class})
 class AdventurersGuildhouseTest extends BaseCardTest {
 
     @Test
@@ -170,6 +173,54 @@ class AdventurersGuildhouseTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(greenLegend, otherLegend).doesNotContain(nonlegend);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
+    }
+
+    @Test
+    @DisplayName("One green legendary creature can band with several nongreen legendary creatures")
+    void bandCanContainSeveralOtherLegendaries() {
+        addGuildhouse(player1);
+        Permanent greenLegend = addCreatureReady(player1, new AdunOakenshield());
+        Permanent first = addCreatureReady(player1, new LadyEvangela());
+        Permanent second = addCreatureReady(player1, new TetsuoUmezawa());
+
+        declareBand(player1, List.of(1, 2, 3));
+
+        assertThat(greenLegend.getBandId()).isNotNull();
+        assertThat(first.getBandId()).isEqualTo(greenLegend.getBandId());
+        assertThat(second.getBandId()).isEqualTo(greenLegend.getBandId());
+    }
+
+    @Test
+    @DisplayName("A green nonlegendary creature does not receive the bands-with-other ability")
+    void greenNonlegendaryCannotFormABand() {
+        addGuildhouse(player1);
+        addCreatureReady(player1, new ElvenRiders());
+
+        beginAttackDeclaration(player1);
+
+        assertThatThrownBy(() -> harness.getGameService().declareAttackers(
+                gd, player1, List.of(1), null, List.of(List.of(1))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("with banding");
+    }
+
+    @Test
+    @CardUsed({AdventurersGuildhouse.class, LadyEvangela.class, AwakeningOfVituGhazi.class, Lifelace.class})
+    @DisplayName("Adventurers' Guildhouse grants itself bands with other when it becomes a green legendary creature")
+    void qualifyingGuildhouseGrantsAbilityToItself() {
+        Permanent guildhouse = harness.addToBattlefieldAndReturn(player1, new AdventurersGuildhouse());
+        Permanent otherLegendary = addCreatureReady(player1, new LadyEvangela());
+        harness.setHand(player1, List.of(new AwakeningOfVituGhazi(), new Lifelace()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castAndResolveInstant(player1, 0, guildhouse.getId());
+        harness.castAndResolveInstant(player1, 0, guildhouse.getId());
+
+        declareBand(player1, List.of(0, 1));
+
+        assertThat(guildhouse.getBandId()).isNotNull();
+        assertThat(guildhouse.getBandId()).isEqualTo(otherLegendary.getBandId());
     }
 
     private void addGuildhouse(Player player) {
