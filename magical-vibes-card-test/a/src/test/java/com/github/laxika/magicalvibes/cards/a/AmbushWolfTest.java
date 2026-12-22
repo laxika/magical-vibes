@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AmbushWolf.class, LlanowarElves.class, GiantGrowth.class})
+@CardUsed({AmbushWolf.class, LlanowarElves.class, GiantGrowth.class, GroundSeal.class})
 class AmbushWolfTest extends BaseCardTest {
 
     @Test
@@ -131,6 +132,65 @@ class AmbushWolfTest extends BaseCardTest {
         harness.assertNotInGraveyard(player2, "Llanowar Elves");
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(elves);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("ETB offers cards from both graveyards and exiles only the chosen one")
+    void etbOffersBothGraveyardsAndExilesOnlyTheChosenCard() {
+        Card growth = new GiantGrowth();
+        Card elves = new LlanowarElves();
+        harness.setGraveyard(player1, List.of(growth));
+        harness.setGraveyard(player2, List.of(elves));
+        castAmbushWolf();
+
+        harness.passBothPriorities();
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(growth, elves);
+        assertThat(choice.maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player1, List.of(elves.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Giant Growth");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(elves);
+    }
+
+    @Test
+    @CardUsed({AmbushWolf.class, LlanowarElves.class, GroundSeal.class})
+    @DisplayName("ETB goes on the stack without a target while cards in graveyards can't be targeted")
+    void etbHasNoTargetUnderGroundSeal() {
+        Card elves = new LlanowarElves();
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player2, List.of(elves));
+        castAmbushWolf();
+
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player2, "Llanowar Elves");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AmbushWolf.class, LlanowarElves.class, GroundSeal.class})
+    @DisplayName("ETB doesn't exile its target if cards in graveyards can't be targeted anymore")
+    void targetBecomesIllegalBeforeResolution() {
+        Card elves = new LlanowarElves();
+        harness.setGraveyard(player2, List.of(elves));
+        castAmbushWolf();
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(elves.getId()));
+
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player2, "Llanowar Elves");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
     }
 
     private void castAmbushWolf() {
