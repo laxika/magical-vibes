@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarbarianBully.class, SuntailHawk.class})
+@CardUsed({BarbarianBully.class, SuntailHawk.class, Unsummon.class})
 class BarbarianBullyTest extends BaseCardTest {
 
     @Test
@@ -219,6 +221,29 @@ class BarbarianBullyTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, bully)).isZero();
         harness.assertLife(player1, 16);
         harness.assertLife(player2, 20);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A player can still have the Bully deal 4 damage to them after it left the battlefield")
+    void dealsDamageAfterLeavingTheBattlefield() {
+        Permanent bully = harness.addToBattlefieldAndReturn(player1, new BarbarianBully());
+        harness.setHand(player1, List.of(new SuntailHawk()));
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.forceActivePlayer(player1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.castAndResolveInstant(player2, 0, bully.getId());
+        harness.assertInHand(player1, "Barbarian Bully");
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 16);
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
