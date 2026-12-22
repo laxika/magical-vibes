@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ConvincingMirage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.m.MindBend;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.t.TempleGarden;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmoredAscension.class, Forest.class, Plains.class, RuneclawBear.class})
+@CardUsed({ArmoredAscension.class, ConvincingMirage.class, Forest.class, MindBend.class, Plains.class,
+        RuneclawBear.class, TempleGarden.class})
 class ArmoredAscensionTest extends BaseCardTest {
 
     @Test
@@ -211,6 +215,71 @@ class ArmoredAscensionTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(6);
         gd.playerBattlefields.get(player1.getId()).remove(firstAura);
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Armored Ascension counts a nonbasic land with the Plains type")
+    @CardUsed({TempleGarden.class})
+    void countsNonbasicPlains() {
+        Permanent bear = addCreatureReady(player1, new RuneclawBear());
+        harness.addToBattlefield(player1, new TempleGarden());
+        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new ArmoredAscension());
+        ascension.setAttachedTo(bear.getId());
+
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Armored Ascension counts a Forest that has become a Plains and not a Plains that has become an Island")
+    @CardUsed({ConvincingMirage.class})
+    void countsCurrentLandTypes() {
+        Permanent bear = addCreatureReady(player1, new RuneclawBear());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new ArmoredAscension());
+        ascension.setAttachedTo(bear.getId());
+
+        castConvincingMirage(forest, "PLAINS");
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
+
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
+
+        castConvincingMirage(plains, "ISLAND");
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
+    }
+
+    private void castConvincingMirage(Permanent land, String landType) {
+        harness.setHand(player1, List.of(new ConvincingMirage()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castEnchantment(player1, 0, land.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, landType);
+    }
+
+    @Test
+    @DisplayName("Changing Plains to Forest in its text makes it count Forests instead of Plains")
+    @CardUsed({MindBend.class})
+    void textChangeRewritesCountedLandType() {
+        Permanent bear = addCreatureReady(player1, new RuneclawBear());
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new ArmoredAscension());
+        ascension.setAttachedTo(bear.getId());
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+
+        harness.setHand(player1, List.of(new MindBend()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, ascension.getId());
+        harness.handleListChoice(player1, "PLAINS");
+        harness.handleListChoice(player1, "FOREST");
+
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isTrue();
