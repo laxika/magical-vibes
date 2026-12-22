@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -33,6 +35,7 @@ class AcademyAtTolariaWestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws seven cards at your end step if you have no cards in hand")
     void drawsSevenAtYourEndStepWithAnEmptyHand() {
         harness.setHand(player1, List.of());
         int before = gd.playerHands.get(player1.getId()).size();
@@ -45,6 +48,7 @@ class AcademyAtTolariaWestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger at your end step if you have a card in hand")
     void doesNotTriggerAtYourEndStepWithCardsInHand() {
         harness.setHand(player1, List.of(new Island()));
 
@@ -55,6 +59,7 @@ class AcademyAtTolariaWestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos makes you discard your entire hand")
     void chaosDiscardsYourEntireHand() {
         harness.setHand(player1, List.of(new Island(), new Island()));
 
@@ -66,6 +71,7 @@ class AcademyAtTolariaWestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws nothing if you have a card in hand as the end step ability resolves")
     void doesNotDrawIfHandIsNoLongerEmptyAtResolution() {
         harness.setHand(player1, List.of());
         StepTriggerService steps = GameTestEngineContext.get().getBean(StepTriggerService.class);
@@ -82,6 +88,7 @@ class AcademyAtTolariaWestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("On another player's turn, that player controls the plane and draws at their end step")
     void drawsForTheNewActivePlayerAtTheirEndStep() {
         harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of());
@@ -97,6 +104,19 @@ class AcademyAtTolariaWestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger for a nonactive player's empty hand")
+    void doesNotTriggerForNonactivePlayersEmptyHand() {
+        harness.setHand(player1, List.of(new Island()));
+        harness.setHand(player2, List.of());
+
+        StepTriggerService steps = GameTestEngineContext.get().getBean(StepTriggerService.class);
+        harness.inMutationScope(() -> steps.handleEndStepTriggers(gd));
+
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Chaos discards the hand its controller has as it resolves and leaves the opponent's hand alone")
     void chaosDiscardsOnlyItsControllersHandAtResolution() {
         Island opponentsCard = new Island();
         harness.setHand(player1, List.of());
@@ -115,6 +135,28 @@ class AcademyAtTolariaWestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding your hand to a chaos roll lets the end step ability draw seven that turn")
+    void chaosRollEnablesTheEndStepDrawInTheSameTurn() {
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        Island first = new Island();
+        Island second = new Island();
+        harness.setHand(player1, List.of(first, second));
+
+        harness.inMutationScope(() -> planar.completeRoll(gd, player1.getId(), PlanarDieResult.CHAOS));
+        assertThat(gd.stack).hasSize(1);
+        harness.passUntil(player1, TurnStep.END_STEP);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
+    }
+
+    @Test
+    @DisplayName("The end step ability still draws seven after the plane is no longer face up")
     void endStepAbilityStillResolvesAfterLeavingThePlane() {
         harness.setHand(player1, List.of());
         StepTriggerService steps = GameTestEngineContext.get().getBean(StepTriggerService.class);
