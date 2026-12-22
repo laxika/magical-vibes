@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArchpriestOfIona.class, ElvishWarrior.class, ExpeditionSkulker.class,
@@ -22,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArchpriestOfIonaTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Its power counts granted party types and assigns each creature to only one role")
     void partyPowerUsesGrantedSubtypesAndAssignsEachCreatureOnlyOnce() {
         Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
         harness.addToBattlefield(player1, new StoneworkPackbeast());
@@ -105,6 +108,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Neither the boost nor flying applies when the party stops being full before resolution")
     void losingPartyMemberBeforeResolutionPreventsBothEffects() {
         Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
         harness.addToBattlefield(player1, new ExpeditionSkulker());
@@ -124,6 +128,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target itself with a full party")
     void canTargetItselfWithFullParty() {
         Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
         addFullParty();
@@ -138,6 +143,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger at the beginning of combat on an opponent's turn")
     void fullPartyDoesNotTriggerOnOpponentsTurn() {
         Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
         addFullParty();
@@ -151,6 +157,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures an opponent controls neither increase its power nor complete the party")
     void opposingPartyMembersDoNotIncreasePowerOrEnableTrigger() {
         Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
         harness.addToBattlefield(player2, new ExpeditionSkulker());
@@ -162,6 +169,42 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.getEffectivePower(gd, archpriest)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The target keeps the boost and flying when the party stops being full after resolution")
+    void losingPartyMemberAfterResolutionKeepsBothEffects() {
+        harness.addToBattlefield(player1, new ArchpriestOfIona());
+        harness.addToBattlefield(player1, new ExpeditionSkulker());
+        Permanent warrior = harness.addToBattlefieldAndReturn(player1, new ElvishWarrior());
+        harness.addToBattlefield(player1, new ExpeditionDiviner());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, warrior));
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Its power counts its owner's party in hand and graveyard without counting itself")
+    void powerIsDefinedOutsideTheBattlefield() {
+        ArchpriestOfIona inHand = new ArchpriestOfIona();
+        ArchpriestOfIona inGraveyard = new ArchpriestOfIona();
+        harness.setHand(player1, List.of(inHand));
+        harness.setGraveyard(player1, List.of(inGraveyard));
+        harness.addToBattlefield(player1, new ExpeditionSkulker());
+        harness.addToBattlefield(player1, new ElvishWarrior());
+        harness.addToBattlefield(player2, new ExpeditionDiviner());
+
+        assertThat(gqs.getEffectiveCardPower(gd, inHand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, inHand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardPower(gd, inGraveyard)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, inGraveyard)).isEqualTo(2);
     }
 
     private void addFullParty() {
