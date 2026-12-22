@@ -1444,3 +1444,25 @@ to the entry's card otherwise, and to keep comparing the recorded graveyard stay
 
 The failing test is AcademyRectorTest, "A Clone that died as a copy of Rector may be exiled to search for an
 enchantment". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 62. Accursed Duneyard can't regenerate a noncreature permanent that has one of the listed creature types
+
+**Found:** 2026-12-22, card review of DRC 20 (Accursed Duneyard).
+
+Accursed Duneyard says "{2}, {T}: Regenerate target Shade, Skeleton, Specter, Spirit, Vampire, Wraith, or Zombie." It
+doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of
+that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred
+Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a
+creature. CR 701.19a lets any permanent be regenerated, not only a creature.
+
+The AccursedDuneyard constructor builds the ability's target filter as a PermanentAllOfPredicate of
+PermanentIsCreaturePredicate and PermanentHasAnySubtypePredicate. A noncreature permanent with a listed type fails the
+first predicate, so activating the ability with it as the target is rejected.
+
+The likely fix is to remove PermanentIsCreaturePredicate and the surrounding PermanentAllOfPredicate from the filter in
+AccursedDuneyard, leaving only PermanentHasAnySubtypePredicate. RegenerateEffect and its handler already accept any
+permanent.
+
+The failing test is in AccursedDuneyardTest: "Can regenerate a noncreature permanent with a listed creature type".
