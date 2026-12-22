@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CrimsonAcolyte;
 import com.github.laxika.magicalvibes.cards.w.WintermoonMesa;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarbedField.class, WintermoonMesa.class, BrandedBrawlers.class})
+@CardUsed({BarbedField.class, WintermoonMesa.class, BrandedBrawlers.class, CrimsonAcolyte.class, BloodMoon.class})
 class BarbedFieldTest extends BaseCardTest {
 
     @Test
@@ -135,5 +136,38 @@ class BarbedFieldTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, targetLand.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(targetLand.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed(CrimsonAcolyte.class)
+    @DisplayName("The colorless land is the damage source, so it can damage a creature with protection from red")
+    void damagesCreatureWithProtectionFromRed() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new BarbedField());
+        aura.setAttachedTo(land.getId());
+        Permanent acolyte = harness.addToBattlefieldAndReturn(player2, new CrimsonAcolyte());
+
+        harness.activateAbility(player1, 0, 2, null, acolyte.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Crimson Acolyte");
+        harness.assertInGraveyard(player2, "Crimson Acolyte");
+    }
+
+    @Test
+    @CardUsed(BloodMoon.class)
+    @DisplayName("The enchanted land keeps the granted damage ability when Blood Moon makes it a Mountain")
+    void grantedAbilitySurvivesBloodMoon() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new BarbedField());
+        aura.setAttachedTo(land.getId());
+        harness.addToBattlefield(player1, new BloodMoon());
+
+        // The land's printed abilities are gone, so the granted ability is now its first one.
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+        assertThat(land.isTapped()).isTrue();
     }
 }
