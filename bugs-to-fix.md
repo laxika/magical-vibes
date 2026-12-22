@@ -10157,3 +10157,33 @@ keeps Arcades from triggering when it enters without defender.
 
 The failing test is in ArcadesTest: "Triggers for its own entry when it enters with defender". It was not run during the
 review; the defect was confirmed by reading the code.
+
+---
+
+## 379. "Target creature that's blocking it" still accepts the former blocker after the attacking source is removed from combat
+
+**Found:** 2026-12-22, card review of SNC 233 (Arc Spitter).
+
+Arc Spitter grants "{1}: This creature deals 1 damage to target creature that's blocking it." A creature that's removed
+from combat stops being an attacking, blocking, blocked or unblocked creature (CR 506.4). So once the equipped attacker
+is removed from combat, for example by Reconnaissance, no creature is blocking it any more, even though its former
+blocker remains a blocking creature. The ability can't be activated targeting that creature, and an ability already on
+the stack has an illegal target and doesn't resolve (CR 608.2b).
+
+The engine still treats the former blocker as a legal target in both cases. CombatRemovalSupport.removeFromCombat clears
+the removed attacker's attacking flag and attack target but leaves its id in the blockingTargetIds of the creatures
+blocking it. The PermanentBlockingSourcePredicate case in PredicateEvaluationService checks only that the candidate is
+blocking and that its blockingTargetIds contain the source or, for an attachment, the attached creature. It never checks
+that this creature is still attacking. Other cards using the predicate, such as Plasma Caster, Godo's Irregulars and
+Master of Arms, share the check. Entries 51 and 225 describe similar gaps in the separate
+PermanentInCombatWithSourcePredicate, for a death trigger and for static effects; fixing those checks would not fix this
+predicate.
+
+The likely fix is for the PermanentBlockingSourcePredicate case to also require the blocked creature to be attacking
+while it is on the battlefield. The last known information path for a source that has left the battlefield must stay,
+because a blocker of an attacker that died in response is still a legal target (CR 608.2b). The variant of the predicate
+that names the triggering permanent has the same missing check. Removing the attacker's id from its blockers in
+CombatRemovalSupport.removeFromCombat and the other places that take an attacker out of combat would be an alternative.
+
+The failing tests are in ArcSpitterTest: "Cannot target the former blocker after the equipped attacker is removed from
+combat" and "Deals no damage if the equipped attacker is removed from combat in response". They have not been run yet.
