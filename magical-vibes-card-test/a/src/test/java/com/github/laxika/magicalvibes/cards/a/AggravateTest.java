@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.EverlastingTorment;
 import com.github.laxika.magicalvibes.cards.j.JayemdaeTome;
+import com.github.laxika.magicalvibes.cards.l.LoneRevenant;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbbeyGargoyles.class, Aggravate.class, EverlastingTorment.class, GrizzlyBears.class, JayemdaeTome.class})
+@CardUsed({AbbeyGargoyles.class, Aggravate.class, EverlastingTorment.class, GrizzlyBears.class, JayemdaeTome.class,
+        LoneRevenant.class})
 class AggravateTest extends BaseCardTest {
 
     @Test
@@ -139,6 +141,30 @@ class AggravateTest extends BaseCardTest {
 
         assertThat(laterBear.getMarkedDamage()).isZero();
         assertThat(gd.hasFloatingEffectOnPermanent(laterBear.getId(), MustAttackIfAbleEffect.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A hexproof creature is damaged and forced to attack because only the player is targeted")
+    void hexproofCreatureIsDamagedAndForced() {
+        Permanent revenant = addCreatureReady(player2, new LoneRevenant());
+
+        castAggravate(player2.getId());
+
+        assertThat(revenant.getMarkedDamage()).isEqualTo(1);
+        assertThat(gd.hasFloatingEffectOnPermanent(revenant.getId(), MustAttackIfAbleEffect.class)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The attack requirement ends with the turn")
+    void attackRequirementEndsWithTheTurn() {
+        Permanent enemyBear = addCreatureReady(player2, new GrizzlyBears());
+        castAggravate(player2.getId());
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.passUntil(player2, TurnStep.UPKEEP);
+
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isFalse();
     }
 
     private void castAggravate(UUID targetPlayerId) {
