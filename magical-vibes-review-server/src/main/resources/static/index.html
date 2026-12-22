@@ -26,10 +26,10 @@
     <form id="run-form">
       <div class="dialog-heading"><h2>Create a run</h2><button type="button" id="close-dialog" aria-label="Close">×</button></div>
       <p>Review every implemented card once with this model and reasoning level.</p>
-      <label>Run name<input name="name" required maxlength="200" placeholder="Luna baseline"></label>
-      <label>Model<input name="model" required maxlength="200" value="gpt-5.6-luna" list="models"></label>
-      <datalist id="models"><option value="gpt-5.6-luna"><option value="gpt-5.6-sol"></datalist>
-      <label>Reasoning level<select name="reasoningEffort"><option>low</option><option>medium</option><option>high</option><option selected>xhigh</option><option>max</option></select></label>
+      <label>Run name<input name="name" required maxlength="200" placeholder="Opus baseline"></label>
+      <label>Model<input name="model" required maxlength="200" value="claude-opus-5-6" list="models"></label>
+      <datalist id="models"><option value="claude-opus-5-6"><option value="claude-sonnet-5-6"><option value="claude-haiku-5-5"><option value="gpt-5.6-luna"><option value="gpt-5.6-sol"></datalist>
+      <label>Reasoning level<select name="reasoningEffort"><option selected>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></label>
       <p class="muted">The first run becomes active. For later runs, select “Make active” when you want workers to start them.</p>
       <button class="primary" type="submit">Create run</button>
     </form>

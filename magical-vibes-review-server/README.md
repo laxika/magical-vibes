@@ -6,11 +6,11 @@ A standalone review queue and dashboard. Runs review each implemented Java card 
 
 From the repository root:
 
-```powershell
-.\gradlew.bat :magical-vibes-review-server:bootRun
+```bash
+bash gradlew :magical-vibes-review-server:bootRun      # Windows: .\gradlew.bat
 ```
 
-Open [the dashboard](http://localhost:8091). Create a named run, set the exact Codex model identifier and reasoning level, then make it active. The first run is activated automatically. Pausing or switching the active run affects new claims; existing reviews can finish.
+Open [the dashboard](http://localhost:8091). Create a named run, set the model identifier and reasoning level (default: `claude-opus-5-6` at `low`), then make it active. The first run is activated automatically. Pausing or switching the active run affects new claims; existing reviews can finish.
 
 To run the standalone package instead:
 
@@ -31,7 +31,21 @@ Run creation scans the server checkout's current source files, including new imp
 
 ## Start workers
 
-In each clean checkout on `main`, with Git, Codex, and Windows PowerShell on `PATH`:
+There are two workers. The run's model decides which one can take its tasks: Claude models need the Linux worker, OpenAI models the Windows one. Use a separate clone for each worker, not the checkout you work in, because workers commit and push to `main` and stop when they find unrelated changes.
+
+### Linux (Claude)
+
+In each clean checkout on `main`, with `git`, `curl`, `flock`, `python3`, `node`, and a logged-in `claude` on `PATH`:
+
+```bash
+./scripts/review-worker.sh --server-url http://localhost:8091
+```
+
+Options are `--worker-id`, `--poll-seconds`, and `--max-failures`. The worker stops after three failed reviews in a row by default, so a usage limit or an expired login doesn't fail the whole queue. It waits, without claiming anything, while the active run uses a model that isn't Claude. Claude may only edit card tests and run read-only commands; Git writes and Gradle are denied. Token usage and cost come from the Claude CLI's own report, so `review-model-pricing.json` isn't used. The cost is an API estimate, not a subscription charge.
+
+### Windows (Codex)
+
+In each clean checkout on `main`, with Git, Codex, and Windows PowerShell on `PATH`. This worker doesn't check the model, so don't leave it running while a Claude run is active:
 
 ```powershell
 .\scripts\review-worker.ps1 -ServerUrl http://localhost:8091
@@ -39,15 +53,15 @@ In each clean checkout on `main`, with Git, Codex, and Windows PowerShell on `PA
 
 The worker ID defaults to the checkout folder name; override with `-WorkerId`. Start one worker per checkout. A local lock prevents two worker scripts from using the same checkout simultaneously. Workers remain running when the queue is empty and take work from whichever run the dashboard activates next. Stop with Ctrl+C.
 
-Workers report input, cached input, and output tokens from Codex's JSON usage events, and an estimated token cost in USD. The estimate uses `(input - cached input) × input rate + cached input × cached rate + output × output rate`, with rates per million tokens from [OpenAI pricing](https://developers.openai.com/api/docs/pricing). Defaults are in `scripts/review-model-pricing.json`; use `-PricingPath C:/path/to/pricing.json` for another rate table, including custom model identifiers. Prices are loaded at worker startup; restart workers after changing them.
+The Windows worker reports input, cached input, and output tokens from Codex's JSON usage events, and an estimated token cost in USD. The estimate uses `(input - cached input) × input rate + cached input × cached rate + output × output rate`, with rates per million tokens from [OpenAI pricing](https://developers.openai.com/api/docs/pricing). Defaults are in `scripts/review-model-pricing.json`; use `-PricingPath C:/path/to/pricing.json` for another rate table, including custom model identifiers. Prices are loaded at worker startup; restart workers after changing them.
 
 This is an API token estimate, not a billing total for a ChatGPT subscription. Defaults use standard short-context rates and exclude tool fees, cache-write premiums, long-context premiums, service-tier premiums, and regional surcharges. Update the configured rates as needed. Unknown models or missing usage show an unavailable cost rather than zero. Older reviews remain unavailable. Recorded costs persist with each attempt and appear on the card page (including previous attempts) and the run's card table. Upload retries preserve the original estimate without reviewing or charging the estimate twice.
 
-Before each claim, the worker pulls `origin/main`. Tasks supply their model and reasoning level. Reviews inspect shared implementation logic even when the representative printing is a reprint. Production code remains read-only. The same review instructions are shared with the existing set-based script.
+Before each claim, the worker pulls `origin/main`. Tasks supply their model and reasoning level. Reviews inspect shared implementation logic even when the representative printing is a reprint. Production code remains read-only. The Windows worker shares its review instructions with the existing set-based script; the Linux worker has its own in `review-worker.sh`.
 
-Permitted test changes are checked with focused card tests, committed, and pushed directly to `main` even when compilation or test execution fails. Build/tooling failures, two-hour timeouts, failing assertions, and invalid test interaction sequences are accepted for later repair on `main`, even when the card review returns `PASS` with no findings. Validation failures are recorded in the focused validation logs and reported in the worker output; they do not trigger a follow-up review, change the card verdict, or stop the worker. The worker uploads the review result and continues to the next task after publishing the test changes. An unexpected production edit or failed Git publication preserves the checkout and stops the worker after uploading the result. Before every push, the worker fetches `origin/main` and rebases if remote commits are missing locally. Changes arriving between that update and the push are retried with randomized increasing delays (0.5–6 seconds), up to 30 push attempts. Rebase conflicts and push failures without remote advancement stop publication with the local commit preserved. Findings retain only bug descriptions; test code and output are not included in reports.
+Permitted test changes are committed and pushed directly to `main` without being compiled or run. CI validates them, and its failures are repaired on `main` separately from the card verdict, so `PASS` does not mean that the tests pass. An unexpected production edit or failed Git publication preserves the checkout and stops the worker after uploading the result. Before every push, the worker fetches `origin/main` and rebases if remote commits are missing locally. Changes arriving between that update and the push are retried with randomized increasing delays (0.5–6 seconds), up to 30 push attempts. Rebase conflicts and push failures without remote advancement stop publication with the local commit preserved. Findings retain only bug descriptions; test code and output are not included in reports.
 
-Worker artifacts live under `magical-vibes-review-server/build/worker`, which is covered by the repository's existing build-directory ignore rule. A `pending-result.json` remains there until the server acknowledges it. Restarting the script retries that upload before doing more work. Rejected results and Codex output are preserved for recovery. Completed findings survive publication failures and remain visible in the dashboard.
+Worker artifacts live under `magical-vibes-review-server/build/worker`, which is covered by the repository's existing build-directory ignore rule. A `pending-result.json` remains there until the server acknowledges it. Restarting the script retries that upload before doing more work. Rejected results and agent output are preserved for recovery. Completed findings survive publication failures and remain visible in the dashboard.
 
 Use a separate server checkout, or an external database path, if you want to keep a live database while workers pull and rebase. Workers never stage the database; a manually staged database is also excluded from their commits.
 
@@ -100,4 +114,11 @@ Repeated identical submissions are accepted without duplicating findings. Invali
 powershell.exe -NoProfile -File scripts/test-review-worker.ps1
 ```
 
-Server tests use real temporary SQLite databases. Worker checks mock Codex and use temporary local Git repositories; they do not invoke a model or push to the project's remote.
+On Linux:
+
+```bash
+bash gradlew :magical-vibes-review-server:test :magical-vibes-review-server:bootJar
+bash scripts/test-review-worker.sh
+```
+
+Server tests use real temporary SQLite databases. Worker checks mock the agent and use temporary local Git repositories; they do not invoke a model or push to the project's remote.
