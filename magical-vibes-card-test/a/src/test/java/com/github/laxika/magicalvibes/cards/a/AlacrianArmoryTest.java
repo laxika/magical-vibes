@@ -35,6 +35,34 @@ class AlacrianArmoryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Armory gives itself +0/+1 and vigilance while it is a creature")
+    void boostsItselfWhileCreature() {
+        Permanent tezzeret = harness.addToBattlefieldAndReturn(player1, new TezzeretAgentOfBolas());
+        tezzeret.setCounterCount(CounterType.LOYALTY, 3);
+        Permanent armory = harness.addToBattlefieldAndReturn(player1, new AlacrianArmory());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, 1, null, armory.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, armory)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, armory)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, armory)).isEqualTo(6);
+        assertThat(gqs.hasKeyword(gd, armory, Keyword.VIGILANCE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A Vehicle that isn't a creature doesn't have vigilance from Armory")
+    void doesNotGrantVigilanceToNoncreatureVehicle() {
+        harness.addToBattlefield(player1, new AlacrianArmory());
+        Permanent vehicle = addVehicle(player1);
+
+        assertThat(gqs.isCreature(gd, vehicle)).isFalse();
+        assertThat(gqs.hasKeyword(gd, vehicle, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
     @DisplayName("Beginning of combat saddles a targeted Mount until end of turn")
     void saddlesMount() {
         harness.addToBattlefield(player1, new AlacrianArmory());
