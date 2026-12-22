@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.e.EnormousBaloth;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SacredWolf;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -21,18 +22,41 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArtisticProcess.class, EnormousBaloth.class, GiantSpider.class, GrizzlyBears.class, Unsummon.class})
+@CardUsed({ArtisticProcess.class, EnormousBaloth.class, GiantSpider.class, GrizzlyBears.class, SacredWolf.class, Unsummon.class})
 class ArtisticProcessTest extends BaseCardTest {
 
     private static final int MANA_NEEDED = 5;
 
     @Nested
-    @CardUsed({ArtisticProcess.class, EnormousBaloth.class, GiantSpider.class, GrizzlyBears.class, Unsummon.class})
+    @CardUsed({ArtisticProcess.class, EnormousBaloth.class, GiantSpider.class, GrizzlyBears.class, SacredWolf.class, Unsummon.class})
     @DisplayName("Mode 0: 6 damage to target creature")
     class TargetCreatureMode {
 
         @Test
+        @DisplayName("Cannot target a player")
+        void cannotTargetPlayer() {
+            harness.setHand(player1, List.of(new ArtisticProcess()));
+            harness.addMana(player1, ManaColor.RED, MANA_NEEDED);
+
+            assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0, player2.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("Cannot target an opponent's creature with hexproof")
+        void cannotTargetHexproofCreature() {
+            Permanent wolf = harness.addToBattlefieldAndReturn(player2, new SacredWolf());
+            harness.setHand(player1, List.of(new ArtisticProcess()));
+            harness.addMana(player1, ManaColor.RED, MANA_NEEDED);
+
+            assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0, wolf.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("Does nothing when its target leaves the battlefield before it resolves")
         void doesNotResolveAnotherModeWhenTargetLeavesBattlefield() {
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
             Permanent other = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
@@ -54,6 +78,7 @@ class ArtisticProcessTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Can target your own creature and deals exactly 6 damage to it")
         void canTargetOwnCreatureAndDealsExactlySixDamage() {
             Permanent target = harness.addToBattlefieldAndReturn(player1, new EnormousBaloth());
             harness.setHand(player1, List.of(new ArtisticProcess()));
@@ -95,11 +120,25 @@ class ArtisticProcessTest extends BaseCardTest {
     }
 
     @Nested
-    @CardUsed({ArtisticProcess.class, EnormousBaloth.class, GiantSpider.class, GrizzlyBears.class})
+    @CardUsed({ArtisticProcess.class, EnormousBaloth.class, GiantSpider.class, GrizzlyBears.class, SacredWolf.class})
     @DisplayName("Mode 1: 2 damage to each creature you don't control")
     class EachOpponentCreatureMode {
 
         @Test
+        @DisplayName("Damages an opponent's creature with hexproof, as it doesn't target")
+        void damagesHexproofCreature() {
+            harness.addToBattlefield(player2, new SacredWolf());
+            harness.setHand(player1, List.of(new ArtisticProcess()));
+            harness.addMana(player1, ManaColor.RED, MANA_NEEDED);
+
+            harness.castAndResolveSorcery(player1, 0, 1);
+
+            harness.assertNotOnBattlefield(player2, "Sacred Wolf");
+            harness.assertInGraveyard(player2, "Sacred Wolf");
+        }
+
+        @Test
+        @DisplayName("Damages every opposing creature and leaves your creatures and both players unharmed")
         void damagesAllOpponentCreaturesAndLeavesOwnCreaturesAndPlayersUnharmed() {
             Permanent own = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
             Permanent first = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
@@ -118,6 +157,7 @@ class ArtisticProcessTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Can be cast and resolves with no creatures on the battlefield")
         void massDamageModeCanResolveWithoutCreatures() {
             harness.setHand(player1, List.of(new ArtisticProcess()));
             harness.addMana(player1, ManaColor.RED, MANA_NEEDED);
@@ -162,6 +202,22 @@ class ArtisticProcessTest extends BaseCardTest {
     class TokenMode {
 
         @Test
+        @DisplayName("The token can attack the turn it is created")
+        void tokenCanAttackImmediately() {
+            harness.setHand(player1, List.of(new ArtisticProcess()));
+            harness.addMana(player1, ManaColor.RED, MANA_NEEDED);
+            harness.castAndResolveSorcery(player1, 0, 2);
+            Permanent token = findPermanent(player1, "Elemental");
+
+            declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(token)));
+            resolveCombat();
+
+            assertThat(token.isTapped()).isTrue();
+            harness.assertLife(player2, 17);
+        }
+
+        @Test
+        @DisplayName("The token loses haste at cleanup but keeps flying and both colors")
         void tokenLosesHasteAfterCleanupButRetainsFlyingAndBothColors() {
             harness.setHand(player1, List.of(new ArtisticProcess()));
             harness.addMana(player1, ManaColor.RED, MANA_NEEDED);
