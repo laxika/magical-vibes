@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BenalishCavalry;
 import com.github.laxika.magicalvibes.cards.e.ErrantDoomsayers;
+import com.github.laxika.magicalvibes.cards.n.NamelessInversion;
 import com.github.laxika.magicalvibes.cards.r.RamosianRevivalist;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -17,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AmrouScout.class, AmrouSeekers.class, ErrantDoomsayers.class,
-        BenalishCavalry.class, AngelsGrace.class, RamosianRevivalist.class})
+        BenalishCavalry.class, AngelsGrace.class, RamosianRevivalist.class,
+        AvianChangeling.class, NamelessInversion.class})
 class AmrouScoutTest extends BaseCardTest {
 
     @Test
@@ -86,6 +88,22 @@ class AmrouScoutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A changeling creature is a Rebel permanent card, but a changeling instant is not a permanent card")
+    void offersChangelingCreatureButNotChangelingInstant() {
+        addReadyScout();
+        AvianChangeling changelingCreature = new AvianChangeling();
+        harness.setLibrary(player1, List.of(new NamelessInversion(), changelingCreature));
+
+        activateScout();
+
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(changelingCreature);
+    }
+
+    @Test
+    @DisplayName("A Rebel with mana value 4 is not offered")
     void excludesRebelWithManaValueAboveThree() {
         addReadyScout();
         AmrouSeekers eligibleRebel = new AmrouSeekers();
@@ -100,6 +118,7 @@ class AmrouScoutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player may fail to find an eligible Rebel and still shuffles")
     void mayDeclineToFindAnEligibleRebel() {
         addReadyScout();
         AmrouSeekers eligibleRebel = new AmrouSeekers();
@@ -115,6 +134,7 @@ class AmrouScoutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can't be activated while Amrou Scout is tapped")
     void cannotActivateWhileTapped() {
         addReadyScout();
         findPermanent(player1, "Amrou Scout").tap();
@@ -125,6 +145,7 @@ class AmrouScoutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can't be activated while Amrou Scout has summoning sickness")
     void cannotActivateWithSummoningSickness() {
         harness.addToBattlefield(player1, new AmrouScout());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
