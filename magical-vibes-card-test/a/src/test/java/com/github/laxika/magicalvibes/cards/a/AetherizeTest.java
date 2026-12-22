@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DiscipleOfTheOldWays;
+import com.github.laxika.magicalvibes.cards.k.KnightWatch;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Aetherize.class, DiscipleOfTheOldWays.class})
+@CardUsed({Aetherize.class, DiscipleOfTheOldWays.class, KnightWatch.class})
 class AetherizeTest extends BaseCardTest {
 
     @Test
@@ -89,6 +90,28 @@ class AetherizeTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(attacker);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(attacker.getCard());
+    }
+
+    @Test
+    @DisplayName("Returns the caster's own declared attackers, and attacking tokens cease to exist")
+    void returnsCastersOwnAttackersIncludingTokens() {
+        harness.castFromHand(player1, new KnightWatch(), "{4}{W}");
+        harness.passBothPriorities();
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        assertThat(battlefield).hasSize(2);
+        battlefield.forEach(token -> token.setSummoningSick(false));
+        Permanent attacker = addCreatureReady(player1, new DiscipleOfTheOldWays());
+        Permanent nonAttacker = addCreatureReady(player1, new DiscipleOfTheOldWays());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(player1, List.of(0, 1, 2)));
+
+        harness.castFromHand(player1, new Aetherize(), "{3}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(nonAttacker);
+        assertThat(gd.playerHands.get(player1.getId()))
+                .contains(attacker.getCard())
+                .noneMatch(card -> card.isToken());
+        harness.assertLife(player2, 20);
     }
 
     private void castAetherize() {
