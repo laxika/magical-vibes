@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BastionOfRemembrance;
+import com.github.laxika.magicalvibes.cards.b.BoonOfTheSpiritRealm;
+import com.github.laxika.magicalvibes.cards.g.GrandEntrywayElegantRotunda;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NyxbornMarauder;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +23,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AniktheaHandOfErebos.class, NyxbornMarauder.class, SongOfTheDryads.class, GrizzlyBears.class, BastionOfRemembrance.class})
+@CardUsed({AniktheaHandOfErebos.class, NyxbornMarauder.class, SongOfTheDryads.class, GrizzlyBears.class, BastionOfRemembrance.class,
+        BoonOfTheSpiritRealm.class, GrandEntrywayElegantRotunda.class})
 class AniktheaHandOfErebosTest extends BaseCardTest {
 
     @Test
@@ -145,6 +150,52 @@ class AniktheaHandOfErebosTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Bastion of Remembrance");
         harness.assertNotOnBattlefield(player1, "Bastion of Remembrance");
+    }
+
+    @Test
+    @DisplayName("A copy of a white enchantment is only black and its own enters ability works")
+    void whiteEnchantmentCopyIsOnlyBlack() {
+        BoonOfTheSpiritRealm boon = new BoonOfTheSpiritRealm();
+        harness.setGraveyard(player1, List.of(boon));
+        Permanent anikthea = harness.enterBattlefieldAndReturn(player1, new AniktheaHandOfErebos());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(boon.getId()));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        Permanent token = findPermanent(player1, "Boon of the Spirit Realm");
+        assertThat(token.getCard().getColors()).containsExactly(CardColor.BLACK);
+        assertThat(token.getCounterCount(CounterType.BLESSING)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(4);
+        assertThat(gqs.getEffectivePower(gd, anikthea)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, anikthea)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("A token copy of a Room enters locked and its controller can unlock its doors")
+    void roomTokenCopyCanBeUnlocked() {
+        GrandEntrywayElegantRotunda room = new GrandEntrywayElegantRotunda();
+        harness.setGraveyard(player1, List.of(room));
+        harness.enterBattlefieldAndReturn(player1, new AniktheaHandOfErebos());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(room.getId()));
+        harness.passBothPriorities();
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+        assertThat(token.isRoomDoorUnlocked(0)).isFalse();
+        assertThat(token.isRoomDoorUnlocked(1)).isFalse();
+        assertThat(countPermanents(player1, "Glimmer")).isZero();
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.unlockRoomDoor(player1, gd.playerBattlefields.get(player1.getId()).indexOf(token), 0);
+        resolveAllTriggers();
+
+        assertThat(token.isRoomDoorUnlocked(0)).isTrue();
+        assertThat(token.isRoomDoorUnlocked(1)).isFalse();
+        assertThat(countPermanents(player1, "Glimmer")).isEqualTo(1);
     }
 
     @Test
