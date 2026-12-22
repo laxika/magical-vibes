@@ -1,16 +1,20 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AphettoGrifter.class, Forest.class})
+@CardUsed({AphettoGrifter.class, Forest.class, Shock.class})
 class AphettoGrifterTest extends BaseCardTest {
 
     @Test
@@ -155,6 +159,27 @@ class AphettoGrifterTest extends BaseCardTest {
 
         assertThat(grifter.isTapped()).isTrue();
         assertThat(wizard.isTapped()).isTrue();
+        assertThat(target.isTapped()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The ability still taps its target when the Grifter dies in response")
+    void abilityResolvesAfterGrifterDiesInResponse() {
+        Permanent grifter = addCreatureReady(player1, new AphettoGrifter());
+        addCreatureReady(player1, new AphettoGrifter());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.castAndResolveInstant(player2, 0, grifter.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(grifter);
+        assertThat(target.isTapped()).isFalse();
+
+        harness.passBothPriorities();
+
         assertThat(target.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
     }
