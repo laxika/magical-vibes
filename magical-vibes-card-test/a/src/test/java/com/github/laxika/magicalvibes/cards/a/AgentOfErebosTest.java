@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FeastOfDreams;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +15,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgentOfErebos.class, Forest.class, GloriousAnthem.class, GrizzlyBears.class})
+@CardUsed({AegisOfTheGods.class, AgentOfErebos.class, FeastOfDreams.class, Forest.class, GloriousAnthem.class,
+        GrizzlyBears.class})
 class AgentOfErebosTest extends BaseCardTest {
 
     @Test
@@ -145,6 +149,66 @@ class AgentOfErebosTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(ownCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentCard);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Its controller must target themselves when the opponent has hexproof")
+    void mustTargetControllerWhenOpponentHasHexproof() {
+        Forest ownCard = new Forest();
+        GrizzlyBears opponentCard = new GrizzlyBears();
+        harness.addToBattlefield(player2, new AegisOfTheGods());
+        harness.setGraveyard(player1, List.of(ownCard));
+        harness.setGraveyard(player2, List.of(opponentCard));
+        castAgentOfErebos();
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validPlayerIds()).containsExactly(player1.getId());
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(ownCard);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCard);
+    }
+
+    @Test
+    @DisplayName("The ability does nothing if the targeted player gains hexproof before it resolves")
+    void doesNotResolveWhenTargetGainsHexproof() {
+        GrizzlyBears opponentCard = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(opponentCard));
+        castAgentOfErebos();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.addToBattlefield(player2, new AegisOfTheGods());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCard);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The ability still resolves after Agent of Erebos is destroyed in response")
+    void resolvesAfterSourceIsDestroyed() {
+        GrizzlyBears opponentCard = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(opponentCard));
+        castAgentOfErebos();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        harness.setHand(player1, List.of(new FeastOfDreams()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Agent of Erebos"));
+        harness.assertInGraveyard(player1, "Agent of Erebos");
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCard);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentCard);
+        harness.assertInGraveyard(player1, "Agent of Erebos");
     }
 
     private void castAgentOfErebos() {
