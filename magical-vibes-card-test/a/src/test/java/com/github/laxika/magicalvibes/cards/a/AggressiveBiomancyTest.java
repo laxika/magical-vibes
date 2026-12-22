@@ -3,10 +3,13 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.MerchantOfSecrets;
+import com.github.laxika.magicalvibes.cards.r.RavenousChupacabra;
+import com.github.laxika.magicalvibes.cards.r.Regrowth;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,9 +18,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AggressiveBiomancy.class, GrizzlyBears.class, HillGiant.class,
-        MerchantOfSecrets.class, Unsummon.class})
+        MerchantOfSecrets.class, RavenousChupacabra.class, Regrowth.class, Unsummon.class})
 class AggressiveBiomancyTest extends BaseCardTest {
 
     @Test
@@ -145,6 +149,98 @@ class AggressiveBiomancyTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A token can't fight a creature its controller controls, and both fighting creatures deal damage")
+    void tokenFightsOnlyCreaturesYouDontControl() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new AggressiveBiomancy()));
+        addManaForX(1);
+
+        harness.castAndResolveSorcery(player1, 0, 1, bears.getId());
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handlePermanentChosen(player1, giant.getId());
+        harness.passBothPriorities();
+
+        assertThat(giant.getMarkedDamage()).isEqualTo(2);
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
+        assertThat(bears.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("The copied creature's own targeted enter ability and the fight ability each choose their own target")
+    void copiedTargetedEnterAbilityKeepsItsOwnTarget() {
+        Permanent chupacabra = harness.addToBattlefieldAndReturn(player1, new RavenousChupacabra());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new AggressiveBiomancy()));
+        addManaForX(1);
+
+        harness.castAndResolveSorcery(player1, 0, 1, chupacabra.getId());
+        for (int i = 0; i < 2; i++) {
+            PermanentChoiceContext.AttackTriggerTarget choice =
+                    (PermanentChoiceContext.AttackTriggerTarget) gd.interaction.permanentChoiceContext();
+            boolean fight = choice.effects().stream().anyMatch(FightEffect.class::isInstance);
+            harness.handlePermanentChosen(player1, fight ? giant.getId() : bears.getId());
+        }
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(giant.getMarkedDamage()).isEqualTo(2);
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(giant);
+    }
+
+    @Test
+    @DisplayName("Copying a token with a second Aggressive Biomancy gives two fight abilities with one target each")
+    void copyingTokenWithAnotherBiomancyGivesTwoFightAbilities() {
+        harness.setHand(player1, List.of(new AggressiveBiomancy(), new AggressiveBiomancy()));
+        Permanent token = createHillGiantTokenWithoutFighting();
+
+        copyTokenAndFightTwoBears(token);
+    }
+
+    @Test
+    @DisplayName("Copying a token with the same Aggressive Biomancy again gives two fight abilities with one target each")
+    void copyingTokenWithSameBiomancyGivesTwoFightAbilities() {
+        AggressiveBiomancy biomancy = new AggressiveBiomancy();
+        harness.setHand(player1, List.of(biomancy, new Regrowth()));
+        Permanent token = createHillGiantTokenWithoutFighting();
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveSorcery(player1, 0, biomancy.getId());
+
+        copyTokenAndFightTwoBears(token);
+    }
+
+    private Permanent createHillGiantTokenWithoutFighting() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        addManaForX(1);
+        harness.castAndResolveSorcery(player1, 0, 1, giant.getId());
+        if (!gd.stack.isEmpty()) {
+            harness.passBothPriorities();
+        }
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+    }
+
+    private void copyTokenAndFightTwoBears(Permanent token) {
+        Permanent firstBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent secondBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        addManaForX(1);
+
+        harness.castAndResolveSorcery(player1, 0, 1, token.getId());
+        harness.handlePermanentChosen(player1, firstBears.getId());
+        harness.handlePermanentChosen(player1, secondBears.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
     }
 
     private void addManaForX(int x) {
