@@ -1,15 +1,18 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -24,8 +27,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArdentPlea.class, Forest.class, GrizzlyBears.class, HillGiant.class,
-        LlanowarElves.class, Mountain.class, Plains.class, RuleOfLaw.class, Shock.class})
+@CardUsed({ArdentPlea.class, Cancel.class, Forest.class, GrizzlyBears.class, HillGiant.class,
+        LlanowarElves.class, Mountain.class, Naturalize.class, Plains.class, RuleOfLaw.class, Shock.class})
 class ArdentPleaTest extends BaseCardTest {
 
     @Test
@@ -128,12 +131,89 @@ class ArdentPleaTest extends BaseCardTest {
     void exaltedNoBoostWhenNotAlone() {
         harness.addToBattlefield(player1, new ArdentPlea());
         Permanent one = addCreatureReady(player1, new GrizzlyBears());
-        addCreatureReady(player1, new GrizzlyBears());
+        Permanent two = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(1, 2)); // two attackers — not alone
+        resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, one)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, one)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, two)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, two)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Exalted still boosts the lone attacker when Ardent Plea is destroyed in response")
+    void exaltedResolvesAfterSourceLeaves() {
+        Permanent plea = harness.addToBattlefieldAndReturn(player1, new ArdentPlea());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Naturalize()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player1, List.of(1));
+            assertThat(gd.stack).hasSize(1);
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.castAndResolveInstant(player1, 0, plea.getId());
+            harness.assertInGraveyard(player1, "Ardent Plea");
+            resolveAllTriggers();
+        });
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Cascade still resolves when Ardent Plea is countered in response")
+    void cascadeResolvesAfterSpellIsCountered() {
+        setupCasterTurn();
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        ArdentPlea plea = new ArdentPlea();
+
+        harness.castFromHand(player1, plea, "{1}{W}{U}");
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, plea.getId());
+        harness.assertInGraveyard(player1, "Ardent Plea");
+
+        resolveAllTriggers();
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Ardent Plea");
+    }
+
+    @Test
+    @DisplayName("The cascade hit resolves before Ardent Plea")
+    void cascadeHitResolvesBeforeArdentPlea() {
+        setupCasterTurn();
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        castArdentPlea();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Ardent Plea");
+
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Ardent Plea");
+    }
+
+    @Test
+    @DisplayName("Ardent Plea resolves normally when cascade finds an empty library")
+    void emptyLibraryDoesNotStopArdentPlea() {
+        setupCasterTurn();
+        harness.setLibrary(player1, List.of());
+
+        castArdentPlea();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Ardent Plea");
     }
 
     @Test
