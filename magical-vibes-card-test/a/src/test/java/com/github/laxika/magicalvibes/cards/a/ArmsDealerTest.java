@@ -149,6 +149,42 @@ class ArmsDealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Goblin can't be sacrificed to pay the cost")
+    void cannotSacrificeOpponentsGoblin() {
+        harness.addToBattlefield(player1, new ArmsDealer());
+        harness.addToBattlefield(player2, new SqueeGoblinNabob());
+        var wumpus = harness.addToBattlefieldAndReturn(player2, new HuntedWumpus());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, 0, null, wumpus.getId());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Arms Dealer");
+        harness.assertOnBattlefield(player2, "Squee, Goblin Nabob");
+
+        harness.passBothPriorities();
+
+        assertThat(wumpus.getMarkedDamage()).isEqualTo(4);
+        harness.assertOnBattlefield(player2, "Squee, Goblin Nabob");
+    }
+
+    @Test
+    @DisplayName("Can be activated while Arms Dealer is tapped and summoning sick")
+    void canActivateWhileTappedAndSummoningSick() {
+        var dealer = harness.addToBattlefieldAndReturn(player1, new ArmsDealer());
+        dealer.setSummoningSick(true);
+        dealer.tap();
+        var rider = harness.addToBattlefieldAndReturn(player2, new JhovallRider());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, 0, null, rider.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Arms Dealer");
+        harness.assertInGraveyard(player2, "Jhovall Rider");
+    }
+
+    @Test
     @DisplayName("Can target itself and sacrifice itself, leaving no legal target on resolution")
     void canTargetAndSacrificeItself() {
         var dealer = harness.addToBattlefieldAndReturn(player1, new ArmsDealer());
