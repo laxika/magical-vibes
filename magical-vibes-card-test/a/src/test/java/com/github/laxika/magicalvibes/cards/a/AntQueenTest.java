@@ -46,10 +46,7 @@ class AntQueenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
-        Permanent token = battlefield.stream()
-                .filter(p -> p.getCard().getName().equals("Insect"))
-                .findFirst().orElseThrow();
+        Permanent token = findPermanent(player1, "Insect");
         assertThat(token.getCard().getType()).isEqualTo(CardType.CREATURE);
         assertThat(token.getCard().getPower()).isEqualTo(1);
         assertThat(token.getCard().getToughness()).isEqualTo(1);
