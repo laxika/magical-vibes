@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.Damnation;
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.d.Despondency;
 import com.github.laxika.magicalvibes.cards.e.EssenceSliver;
+import com.github.laxika.magicalvibes.cards.f.FieryTemper;
 import com.github.laxika.magicalvibes.cards.g.GoblinDynamo;
 import com.github.laxika.magicalvibes.cards.i.ImperialHellkite;
 import com.github.laxika.magicalvibes.cards.p.Pestilence;
+import com.github.laxika.magicalvibes.cards.p.PsionicBlast;
 import com.github.laxika.magicalvibes.cards.s.SmokespewInvoker;
 import com.github.laxika.magicalvibes.cards.s.SootfeatherFlock;
 import com.github.laxika.magicalvibes.cards.u.UnstableHulk;
@@ -18,13 +21,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkromaAngelOfWrath.class, AvenEnvoy.class, DarkBanishing.class, Despondency.class,
-        EssenceSliver.class, GoblinDynamo.class, ImperialHellkite.class, Pestilence.class,
-        SmokespewInvoker.class, SootfeatherFlock.class, UnstableHulk.class})
+@CardUsed({AkromaAngelOfWrath.class, AvenEnvoy.class, Damnation.class, DarkBanishing.class, Despondency.class,
+        EssenceSliver.class, FieryTemper.class, GoblinDynamo.class, ImperialHellkite.class, Pestilence.class,
+        PsionicBlast.class, SmokespewInvoker.class, SootfeatherFlock.class, UnstableHulk.class})
 class AkromaAngelOfWrathTest extends BaseCardTest {
 
     @Test
@@ -115,9 +119,54 @@ class AkromaAngelOfWrathTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         resolveCombat();
+        if (!gd.interaction.isAwaitingInput()) {
+            // Akroma's first-strike damage was dealt; move on to the regular combat damage step.
+            harness.passBothPriorities();
+        }
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(akroma.getId(), 8));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(akroma);
+        assertThat(akroma.getMarkedDamage()).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(hulk);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Protection from red prevents a red spell from targeting Akroma")
+    void redSpellCannotTargetAkroma() {
+        Permanent akroma = addCreatureReady(player2, new AkromaAngelOfWrath());
+        harness.setHand(player1, List.of(new FieryTemper()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, akroma.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection from red");
+    }
+
+    @Test
+    @DisplayName("A blue spell can target and damage Akroma")
+    void blueSpellCanDamageAkroma() {
+        Permanent akroma = addCreatureReady(player2, new AkromaAngelOfWrath());
+        harness.setHand(player1, List.of(new PsionicBlast()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveInstant(player1, 0, akroma.getId());
+
+        assertThat(akroma.getMarkedDamage()).isEqualTo(4);
+        harness.assertOnBattlefield(player2, "Akroma, Angel of Wrath");
+    }
+
+    @Test
+    @DisplayName("Protection from black does not stop a black spell that destroys without targeting")
+    void untargetedBlackDestructionDestroysAkroma() {
+        harness.addToBattlefield(player2, new AkromaAngelOfWrath());
+        harness.setHand(player1, List.of(new Damnation()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.assertNotOnBattlefield(player2, "Akroma, Angel of Wrath");
+        harness.assertInGraveyard(player2, "Akroma, Angel of Wrath");
     }
 
     @Test
