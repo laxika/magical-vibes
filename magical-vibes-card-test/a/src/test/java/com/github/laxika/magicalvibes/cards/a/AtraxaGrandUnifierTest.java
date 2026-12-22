@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CommitMemory;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MyrConvert;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
+import com.github.laxika.magicalvibes.cards.t.Tarfire;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +19,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AtraxaGrandUnifier.class, Island.class, MyrConvert.class, PropheticPrism.class})
+@CardUsed({AtraxaGrandUnifier.class, AwakenedSkyclave.class, CommitMemory.class, InvasionOfZendikar.class,
+        Island.class, MyrConvert.class, PropheticPrism.class, Tarfire.class})
 class AtraxaGrandUnifierTest extends BaseCardTest {
 
     private static Card card(String name, CardType type, CardType... additionalTypes) {
@@ -36,14 +39,7 @@ class AtraxaGrandUnifierTest extends BaseCardTest {
 
     private void castAtraxa(List<Card> library) {
         harness.setLibrary(player1, library);
-        harness.setHand(player1, List.of(new AtraxaGrandUnifier()));
-        harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.addMana(player1, ManaColor.BLACK, 1);
-
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AtraxaGrandUnifier(), "{3}{G}{W}{U}{B}");
         resolveAllTriggers();
     }
 
@@ -133,6 +129,53 @@ class AtraxaGrandUnifierTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(myr);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({AtraxaGrandUnifier.class, Tarfire.class})
+    @DisplayName("Two kindred instants can be selected, one as the instant card and one as the kindred card")
+    void kindredIsACardTypeOfItsOwn() {
+        Card first = new Tarfire();
+        Card second = new Tarfire();
+        Card third = new Tarfire();
+        castAtraxa(List.of(first, second, third));
+
+        chooseOfferedCards(player1, 0);
+        chooseOfferedCards(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(first, second);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({AtraxaGrandUnifier.class, CommitMemory.class})
+    @DisplayName("Two instant // sorcery split cards can be selected, one for each half's card type")
+    void splitCardHasTheTypesOfBothHalves() {
+        Card first = new CommitMemory();
+        Card second = new CommitMemory();
+        castAtraxa(List.of(first, second));
+
+        chooseOfferedCards(player1, 0);
+        chooseOfferedCards(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(first, second);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({AtraxaGrandUnifier.class, InvasionOfZendikar.class, AwakenedSkyclave.class})
+    @DisplayName("A battle with a creature back face is offered only as a battle card")
+    void backFaceTypeIsNotOffered() {
+        Card battle = new InvasionOfZendikar();
+        castAtraxa(List.of(battle));
+
+        chooseOfferedCards(player1);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(battle);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
