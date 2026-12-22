@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlackKnight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -18,7 +19,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbzanSkycaptain.class, GrizzlyBears.class, HillGiant.class, Shock.class})
+@CardUsed({AbzanSkycaptain.class, ActOfTreason.class, BlackKnight.class, GrizzlyBears.class, HillGiant.class,
+        Shock.class})
 class AbzanSkycaptainTest extends BaseCardTest {
 
     @Test
@@ -123,6 +125,42 @@ class AbzanSkycaptainTest extends BaseCardTest {
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(BlackKnight.class)
+    @DisplayName("Bolster doesn't target, so it can put counters on a creature with protection from white")
+    void bolstersCreatureWithProtectionFromWhite() {
+        harness.addToBattlefield(player1, new AbzanSkycaptain());
+        Permanent knight = harness.addToBattlefieldAndReturn(player1, new BlackKnight());
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+
+        destroySkycaptain();
+        harness.passBothPriorities();
+
+        assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed(ActOfTreason.class)
+    @DisplayName("The player who controlled Abzan Skycaptain as it died bolsters, not its owner")
+    void lastControllerBolsters() {
+        Permanent skycaptain = harness.addToBattlefieldAndReturn(player2, new AbzanSkycaptain());
+        Permanent controllersCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent ownersCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, skycaptain.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(skycaptain);
+
+        destroySkycaptain();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Abzan Skycaptain");
+        assertThat(controllersCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(ownersCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void destroySkycaptain() {
