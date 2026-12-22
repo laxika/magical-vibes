@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,10 +14,31 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AncestralVengeance.class, BattleBrawler.class})
+@CardUsed({AncestralVengeance.class, AvenSkirmisher.class, BattleBrawler.class})
 class AncestralVengeanceTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Still puts the counter on your creature when the enchanted creature dies from the -1/-1")
+    void counterIsPutWhenEnchantedCreatureDies() {
+        Permanent recipient = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
+        Permanent host = harness.addToBattlefieldAndReturn(player2, new AvenSkirmisher());
+        harness.setHand(player1, List.of(new AncestralVengeance()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castEnchantment(player1, 0, host.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Aven Skirmisher");
+        harness.assertNotOnBattlefield(player2, "Aven Skirmisher");
+        harness.assertInGraveyard(player1, "Ancestral Vengeance");
+        harness.assertNotOnBattlefield(player1, "Ancestral Vengeance");
+        assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Enters attached to its target and puts a +1/+1 counter on the creature chosen for its enters ability")
     void resolvesAndPutsCounterOnTargetCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
         harness.setHand(player1, List.of(new AncestralVengeance()));
@@ -34,6 +56,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanted creature gets -1/-1 only while the Aura is on the battlefield")
     void enchantedCreatureGetsMinusOneMinusOneUntilAuraLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new AncestralVengeance());
@@ -49,6 +72,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enters ability can't target a creature an opponent controls")
     void cannotTargetOpponentsCreatureForCounter() {
         Permanent enchantedCreature = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BattleBrawler());
@@ -69,6 +93,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can enchant an opponent's creature and put the counter on a creature you control")
     void canEnchantOpponentsCreatureAndPutCounterOnDifferentCreature() {
         Permanent recipient = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
         Permanent host = harness.addToBattlefieldAndReturn(player2, new BattleBrawler());
@@ -88,6 +113,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters without putting a counter on anything when you control no creature")
     void canResolveWithoutAnyCreatureYouControl() {
         Permanent host = harness.addToBattlefieldAndReturn(player2, new BattleBrawler());
         harness.setHand(player1, List.of(new AncestralVengeance()));
@@ -104,6 +130,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The +1/+1 counter remains after the Aura leaves the battlefield")
     void counterRemainsAfterAuraLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
         harness.setHand(player1, List.of(new AncestralVengeance()));
@@ -124,6 +151,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't enter or trigger when its enchant target is gone as it resolves")
     void auraDoesNotEnterOrTriggerWhenEnchantTargetDisappears() {
         Permanent host = harness.addToBattlefieldAndReturn(player2, new BattleBrawler());
         Permanent recipient = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
@@ -142,6 +170,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enters ability still resolves after the Aura leaves the battlefield")
     void counterTriggerResolvesAfterAuraLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
         harness.setHand(player1, List.of(new AncestralVengeance()));
@@ -160,6 +189,7 @@ class AncestralVengeanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts no counter on another creature when the enters ability's target leaves the battlefield")
     void counterTriggerDoesNotRetargetWhenRecipientLeaves() {
         Permanent host = harness.addToBattlefieldAndReturn(player2, new BattleBrawler());
         Permanent recipient = harness.addToBattlefieldAndReturn(player1, new BattleBrawler());
