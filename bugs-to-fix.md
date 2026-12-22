@@ -13298,3 +13298,40 @@ subtype on DepartureHistory.lastKnownCard, without requiring a creature. The fiv
 this amount. The last known card already holds the effective subtypes, so nothing else has to be recorded.
 
 The failing test is in AshenSkinZuberaTest: "A noncreature Zubera that died this turn counts".
+
+---
+
+## 491. A creature put onto the battlefield from an opponent's graveyard goes back to the spell's controller after Gather Specimens has it enter under another player's control
+
+**Found:** 2026-12-22, card review of 6ED 112 (Ashen Powder).
+
+Ashen Powder (6ED 112) says "Put target creature card from an opponent's graveyard onto the battlefield under your
+control." Gather Specimens (ALA 45) says "If a creature would enter the battlefield under an opponent's control this
+turn, it enters under your control instead." That is a replacement effect (CR 614.1a), and it is applied before other
+replacement effects that change how the creature enters (CR 616.1b). A permanent's controller is by default the player
+under whose control it entered the battlefield (CR 110.2). So if an opponent has resolved Gather Specimens this turn,
+the creature Ashen Powder returns must enter under that opponent's control and stay there. The official ruling of
+2008-10-01 says Gather Specimens also affects creatures put onto the battlefield by a resolving spell.
+
+The engine gives the creature back to Ashen Powder's controller. BattlefieldPlacementService.place calls
+resolveEnteringController and correctly puts the permanent on the Gather Specimens player's battlefield.
+PutCardFromOpponentGraveyardOntoBattlefieldEffectHandler.resolve then calls GraveyardReturnSupport.trackStolenCreature
+with the spell's original controller. That method adds a permanent GainControlOfTargetEffect floating effect for that
+player without checking where the permanent actually entered. At the end of the next state-based action check,
+CreatureControlService.reconcileControl finds that effect, GameData.deriveControllerOf returns the spell's controller,
+and the creature is moved to that player's battlefield.
+
+Every card using PutCardFromOpponentGraveyardOntoBattlefieldEffect goes through this code, including Agadeem Occultist,
+Geth, Lord of the Vault and Ink-Eyes, Servant of Oni. GraveyardReturnSupport.reanimateTargetedCard also calls
+trackStolenCreature with the original controller, before the permanent enters, so it should be checked for the same
+fault. Entry 34 covers a different problem, the enters triggers that are missed when the entering controller changes.
+Entries 421 and 464 cover choices made by the wrong player as the creature enters.
+
+The likely fix is to record the player the permanent really enters under. The handler could look up the actual
+controller after placement with GameData.findControllerOf and pass that player to trackStolenCreature, adding a control
+effect only when that player isn't the owner. Calling BattlefieldPlacementService.resolveEnteringController before the
+permanent is placed and using its result for every later step would work too, and would also cover entries that pause
+for a choice.
+
+The failing test is AshenPowderTest, "The creature stays under the control of an opponent whose Gather Specimens takes
+it as it enters". It was not run during the review; the defect was confirmed by reading the code.
