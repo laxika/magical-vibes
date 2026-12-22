@@ -16875,3 +16875,30 @@ time, because StackEntry.isCastTransformedNonmodal would otherwise give it the f
 
 The failing test is BaithookAnglerTest, "The token a copy of a Baithook Angler spell becomes is double-faced and can
 transform". It was added from reading the code and has not been run.
+
+---
+
+## 619. Bala Ged Thief doesn't trigger when another noncreature Ally its controller controls enters
+
+**Found:** 2026-12-23, card review of ZEN 79 (Bala Ged Thief).
+
+Bala Ged Thief (ZEN 79) says "Whenever this creature or another Ally you control enters, target player reveals a number
+of cards from their hand equal to the number of Allies you control. You choose one of them. That player discards that
+card." It doesn't say "Ally creature". CR 109.2 says that a description using a subtype without the word "card" means a
+permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core
+(ECL 255) is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so Bala Ged Thief
+should trigger when it enters even though it isn't a creature.
+
+The BalaGedThief constructor builds the trigger with Triggers.enters, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL and a
+PermanentAllOfPredicate of Triggers.CREATURE and PermanentHasSubtypePredicate(CardSubtype.ALLY). TriggerMatcher skips
+that filter only for the source's own entry, so another Ally that isn't a creature as it enters fails the first
+predicate. No ability triggers, and the target player neither reveals nor discards a card. The count of Allies in the
+same ability has no creature restriction. This is the same kind of mistake as the Avatar Enthusiasts entry (554), but in
+a different card class that needs its own correction. HeroOfGomaFada uses the same filter, and the other Ally cards with
+this kind of trigger should be checked at the same time.
+
+The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.ALLY) as the filter and remove
+Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
+
+The failing test is in BalaGedThiefTest: "A noncreature Ally entering under your control triggers the ability". It was
+not run during the review; the defect was confirmed by reading the code.
