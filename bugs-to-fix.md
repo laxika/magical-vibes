@@ -6081,3 +6081,33 @@ checkProliferatelink call is skipped by the same early return and should be move
 
 The failing test is in AlphaBrawlTest: "A target with both infect and lifelink gains its controller life for the damage
 it deals". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 231. A changeling whose creature types were replaced or removed still shares a creature type with every creature
+
+**Found:** 2026-12-22, card review of SCG 110 (Alpha Status).
+
+Alpha Status gives the enchanted creature +2/+2 for each other creature on the battlefield that shares a creature type
+with it. Changeling is a characteristic-defining ability that makes the object every creature type (CR 702.73a), and it
+applies before the other effects in the type-changing layer (CR 613.3, 613.1d). An effect that then sets the creature's
+type replaces all of those types (CR 205.1a), although the creature keeps the changeling ability. If Imagecrafter makes
+Woodland Changeling a Goblin, it is only a Goblin and shares no creature type with Aven Farseer, a Bird Soldier.
+
+The layer system gets the types right: LayerSystemService adds every creature type to a changeling's state before layer
+4, and a type-setting effect then clears them, so GameQueryService.effectiveCreatureSubtypes returns only Goblin.
+PredicateEvaluationService.sharesCreatureType(Permanent, Permanent), which Alpha Status uses during static evaluation,
+ignores that result. It asks whether either permanent has the changeling keyword and, if so, returns true whenever the
+other has any creature type. The keyword is still there, so Aven Farseer keeps the +2/+2 for the Goblin. The same
+applies when a changeling has lost all creature types, for example to Amoeboid Changeling's second ability.
+
+GameQueryService.shareCreatureType(GameData, Permanent, Permanent) and the permanent side of its Permanent and Card
+overload make the same keyword check, so other shared-type effects, costs and targeting checks are affected too. Coat of
+Arms style boosts go through StaticEffectSupport.sharesCreatureType, which calls the PredicateEvaluationService method.
+
+The likely fix is to compare only the layered creature types when a permanent has a layered state, since that state
+already contains every creature type for a changeling, and to use the keyword only for permanents or cards without a
+layered state.
+
+The failing test is AlphaStatusTest, "A changeling that became only a Goblin no longer shares a type with a Bird
+Soldier". It was written from reading the code and had not been run when this was reported.
