@@ -3,9 +3,12 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Infest;
+import com.github.laxika.magicalvibes.cards.s.SarkhanVol;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BanewaspAffliction.class, GiantSpider.class, GrizzlyBears.class, FountainOfYouth.class})
+@CardUsed({BanewaspAffliction.class, GiantSpider.class, GrizzlyBears.class, FountainOfYouth.class,
+        Infest.class, SarkhanVol.class})
 class BanewaspAfflictionTest extends BaseCardTest {
 
     @Test
@@ -68,6 +72,49 @@ class BanewaspAfflictionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player who controlled a stolen creature as it died loses the life, not its owner")
+    void stolenCreaturesControllerLosesLife() {
+        Permanent sarkhan = harness.addToBattlefieldAndReturn(player1, new SarkhanVol());
+        sarkhan.setCounterCount(CounterType.LOYALTY, 4);
+        Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new BanewaspAffliction());
+        aura.setAttachedTo(spider.getId());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, 1, null, spider.getId());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Giant Spider");
+
+        spider.setMarkedDamage(4);
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Giant Spider");
+        harness.assertLife(player1, 16);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Life loss uses toughness reduced until end of turn as the creature last existed")
+    void usesTemporarilyReducedToughness() {
+        Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new BanewaspAffliction());
+        aura.setAttachedTo(spider.getId());
+        spider.setMarkedDamage(2);
+        harness.setHand(player1, List.of(new Infest()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Giant Spider");
+        harness.assertLife(player2, 18);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("The resolved Aura uses the creature's toughness with its counters as it died")
     void resolvedAuraUsesToughnessWithCountersAtDeath() {
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         harness.setHand(player1, List.of(new BanewaspAffliction()));
@@ -88,6 +135,7 @@ class BanewaspAfflictionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that dies with negative toughness causes no life change")
     void negativeToughnessDeathDoesNotGainLife() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new BanewaspAffliction());
@@ -103,6 +151,7 @@ class BanewaspAfflictionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling the enchanted creature causes no life loss")
     void exilingEnchantedCreatureDoesNotCauseLifeLoss() {
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new BanewaspAffliction());
