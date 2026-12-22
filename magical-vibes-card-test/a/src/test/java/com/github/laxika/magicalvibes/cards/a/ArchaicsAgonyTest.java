@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JudithCarnageConnoisseur;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SoulScarMage;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
+import com.github.laxika.magicalvibes.cards.w.WandOfTheWorldsoul;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,7 +27,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArchaicsAgony.class, GrizzlyBears.class, RagingGoblin.class, Shock.class, SoulScarMage.class, Twincast.class})
+@CardUsed({ArchaicsAgony.class, GrizzlyBears.class, JudithCarnageConnoisseur.class, Mountain.class, RagingGoblin.class,
+        Shock.class, SoulScarMage.class, Twincast.class, WandOfTheWorldsoul.class})
 class ArchaicsAgonyTest extends BaseCardTest {
 
     @Test
@@ -283,6 +287,75 @@ class ArchaicsAgonyTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
+    }
+
+    @Test
+    @CardUsed({ArchaicsAgony.class, GrizzlyBears.class, Shock.class, WandOfTheWorldsoul.class})
+    @DisplayName("A creature tapped for convoke doesn't add its color to the colors of mana spent")
+    void convokeCreatureIsNotManaSpent() {
+        Permanent convoker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent wand = harness.addToBattlefieldAndReturn(player1, new WandOfTheWorldsoul());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(wand), 1, null, null);
+        harness.passBothPriorities();
+        harness.setLibrary(player1, List.of(new Shock()));
+        harness.setHand(player1, List.of(new ArchaicsAgony()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castInstantWithConvoke(player1, 0, List.of(target.getId()), List.of(convoker.getId()));
+        harness.passBothPriorities();
+
+        assertThat(convoker.isTapped()).isTrue();
+        harness.assertInGraveyard(player1, "Archaic's Agony");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({ArchaicsAgony.class, GrizzlyBears.class, JudithCarnageConnoisseur.class, Shock.class})
+    @DisplayName("With deathtouch, all damage beyond the first is excess damage")
+    void deathtouchMakesDamageBeyondOneExcess() {
+        harness.addToBattlefield(player1, new JudithCarnageConnoisseur());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card first = new Shock();
+        Card second = new Shock();
+        harness.setLibrary(player1, List.of(first, second));
+        harness.setHand(player1, List.of(new ArchaicsAgony()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castSorcery(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "That spell gains deathtouch and lifelink");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertLife(player1, 22);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
+    }
+
+    @Test
+    @CardUsed({ArchaicsAgony.class, GrizzlyBears.class, Mountain.class})
+    @DisplayName("An exiled land may be played")
+    void canPlayExiledLand() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card land = new Mountain();
+        harness.setLibrary(player1, List.of(land));
+        harness.setHand(player1, List.of(new ArchaicsAgony()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, target.getId());
+
+        harness.castFromExile(player1, land.getId());
+
+        harness.assertOnBattlefield(player1, "Mountain");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 
     @Test
