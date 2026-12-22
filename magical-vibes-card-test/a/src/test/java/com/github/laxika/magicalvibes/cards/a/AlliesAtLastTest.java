@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.v.ValleyFlamecaller;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -96,6 +97,7 @@ class AlliesAtLastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no source creature chosen the spell resolves and deals no damage")
     void allowsZeroSourceCreatures() {
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
 
@@ -106,6 +108,7 @@ class AlliesAtLastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature is the source of the damage, so its damage bonus applies")
     void appliesDamageBonusForTheCreatureDealingDamage() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new ValleyFlamecaller());
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
@@ -116,6 +119,7 @@ class AlliesAtLastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A source that left deals nothing and the other still deals its damage")
     void remainingSourceDealsDamageWhenOtherSourceLeaves() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent elf = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
@@ -131,6 +135,7 @@ class AlliesAtLastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Affinity does not reduce the green mana requirement")
     void affinityDoesNotReduceTheGreenManaRequirement() {
         harness.addToBattlefield(player1, new AvatarEnthusiasts());
         harness.addToBattlefield(player1, new AvatarEnthusiasts());
@@ -145,6 +150,71 @@ class AlliesAtLastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A source that changed controller deals nothing and the other still deals its damage")
+    void sourceThatChangesControllerDealsNoDamage() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent elf = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        harness.setHand(player1, List.of(new AlliesAtLast()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castInstant(player1, 0, List.of(victim.getId(), bear.getId(), elf.getId()));
+        gd.playerBattlefields.get(player1.getId()).remove(bear);
+        gd.playerBattlefields.get(player2.getId()).add(bear);
+
+        harness.passBothPriorities();
+
+        assertThat(victim.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("With the damage target gone the sources deal no damage to each other")
+    void missingVictimMeansNoDamage() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent dreadmaw = harness.addToBattlefieldAndReturn(player1, new ColossalDreadmaw());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        harness.setHand(player1, List.of(new AlliesAtLast()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castInstant(player1, 0, List.of(victim.getId(), bear.getId(), dreadmaw.getId()));
+        gd.playerBattlefields.get(player2.getId()).remove(victim);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bear, dreadmaw);
+        assertThat(bear.getMarkedDamage()).isZero();
+        assertThat(dreadmaw.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Allies at Last");
+    }
+
+    @Test
+    @DisplayName("The damage uses each source's power as the spell resolves")
+    void usesPowerOnResolution() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        harness.setHand(player1, List.of(new AlliesAtLast()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castInstant(player1, 0, List.of(victim.getId(), bear.getId()));
+        bear.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+        harness.passBothPriorities();
+
+        assertThat(victim.getMarkedDamage()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("With more Allies than generic mana in the cost the spell costs one green, and Allies can be sources")
+    void extraAlliesStillLeaveGreenCost() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AvatarEnthusiasts());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new AvatarEnthusiasts());
+        harness.addToBattlefield(player1, new AvatarEnthusiasts());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+
+        castAndResolve(List.of(victim.getId(), first.getId(), second.getId()), 1);
+
+        assertThat(victim.getMarkedDamage()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("At most two source creatures can be chosen")
     void rejectsThreeSourceCreatures() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
