@@ -15209,3 +15209,27 @@ phase ends, before the cleanup step begins.
 
 The failing tests are in AvatarRokuFirebenderTest: "The attack mana is lost when an effect ends the combat phase" and
 "The attack mana does not last into the next turn when an effect ends the turn during combat".
+
+---
+
+## 560. Avatar of Woe's cost reduction doesn't count a graveyard card that is a creature card only because of an effect, such as Grist
+
+**Found:** 2026-12-23, card review of PCY 56 (Avatar of Woe).
+
+Avatar of Woe (PCY 56) costs {6} less to cast if there are ten or more creature cards total in all graveyards. Grist,
+the Hunger Tide (MH2 202) is a 1/1 Insect creature in addition to its other types as long as it isn't on the
+battlefield, and its 2021-06-18 ruling says that it is a creature card in a graveyard and contributes to a count of
+creature cards there. With nine other creature cards in graveyards and Grist as the tenth, Avatar of Woe must cost
+{B}{B}.
+
+The engine still charges {6}{B}{B}. The TotalCreatureCardsInGraveyardsAtLeast condition is evaluated by
+ConditionEvaluationService.totalCreatureCardsInGraveyards, which counts cards with card.hasType(CardType.CREATURE). That
+reads only the card's own type line and ignores BecomeCreatureOutsideBattlefieldEffect, card types granted to graveyard
+cards by other permanents and perpetual card types. This is the same kind of mistake as entries 156, 241 and 493, but in
+a different class and for a different mechanic, so fixing those doesn't fix this one.
+
+The likely fix is to go through the graveyards by owner in that method and use gameQueryService.cardHasType with the
+game data and the graveyard's owner, keeping the existing token check.
+
+The failing test is AvatarOfWoeTest, "Grist in a graveyard is a creature card and counts toward the ten creature cards".
+It was added without being run; the defect was confirmed by reading the code.
