@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CabalTherapy;
 import com.github.laxika.magicalvibes.cards.c.CabalTrainee;
 import com.github.laxika.magicalvibes.cards.d.DwarvenBloodboiler;
+import com.github.laxika.magicalvibes.cards.e.EmberShot;
 import com.github.laxika.magicalvibes.cards.g.GiantWarthog;
 import com.github.laxika.magicalvibes.cards.k.KrosanVerge;
+import com.github.laxika.magicalvibes.cards.s.SuturedGhoul;
 import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,7 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalthorTheDefiled.class, CabalTrainee.class, DwarvenBloodboiler.class, GiantWarthog.class, KrosanVerge.class, Xenograft.class})
+@CardUsed({BalthorTheDefiled.class, CabalTherapy.class, CabalTrainee.class, DwarvenBloodboiler.class, EmberShot.class, GiantWarthog.class, KrosanVerge.class, SuturedGhoul.class, Xenograft.class})
 class BalthorTheDefiledTest extends BaseCardTest {
 
     @Test
@@ -136,5 +140,63 @@ class BalthorTheDefiledTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Giant Warthog");
         harness.assertNotOnBattlefield(player1, "Giant Warthog");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Black and red cards that aren't creature cards stay in the graveyard")
+    void leavesNoncreatureCardsInGraveyard() {
+        harness.addToBattlefield(player1, new BalthorTheDefiled());
+        harness.setGraveyard(player1, List.of(new CabalTherapy(), new EmberShot(), new CabalTrainee()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Cabal Trainee");
+        harness.assertInGraveyard(player1, "Cabal Therapy");
+        harness.assertInGraveyard(player1, "Ember Shot");
+    }
+
+    @Test
+    @DisplayName("A second Balthor in the graveyard returns and boosts the Minions returned with it")
+    void returnsAnotherBalthor() {
+        harness.addToBattlefield(player1, new BalthorTheDefiled());
+        harness.setGraveyard(player1, List.of(new CabalTrainee(), new BalthorTheDefiled()));
+        harness.setGraveyard(player2, List.of(new CabalTrainee()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Balthor the Defiled");
+        assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "Cabal Trainee"))).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, findPermanent(player1, "Cabal Trainee"))).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, findPermanent(player2, "Cabal Trainee"))).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, findPermanent(player2, "Cabal Trainee"))).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Sutured Ghoul can't exile a creature card returning at the same time as it")
+    void suturedGhoulCannotExileCardsReturningWithIt() {
+        CabalTrainee trainee = new CabalTrainee();
+        GiantWarthog warthog = new GiantWarthog();
+        harness.addToBattlefield(player1, new BalthorTheDefiled());
+        harness.setGraveyard(player1, List.of(new SuturedGhoul(), trainee, warthog));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validCardIds()).containsExactly(warthog.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(warthog.getId()));
+
+        harness.assertOnBattlefield(player1, "Cabal Trainee");
+        Permanent ghoul = findPermanent(player1, "Sutured Ghoul");
+        assertThat(gqs.getEffectivePower(gd, ghoul)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, ghoul)).isEqualTo(5);
     }
 }
