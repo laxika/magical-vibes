@@ -9119,3 +9119,77 @@ entry for step triggers.
 
 The failing test is ApathyTest, "Moving Apathy in response still untaps the creature it enchanted when the ability
 triggered". It was not run when this entry was written.
+
+---
+
+## 342. Cards that should stay in exile are also put on the bottom of the library when the creature chosen from among them opens a choice as it enters
+
+**Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).
+
+Anzrag's Rampage (MKM 111) exiles the top X cards of its controller's library and lets them put a creature card exiled
+this way onto the battlefield. The other cards stay in exile. Nothing on the card puts them back into the library,
+whatever happens to the creature that enters.
+
+LibraryChoiceHandlerService.handleLibraryCardChosen places the chosen creature and then checks whether its entry opened
+another prompt. One such prompt is the legend rule choice (CR 704.5j) that the same method opens through
+LegendRuleService.checkLegendRule. If a prompt is open, the method handles the remaining source cards early and returns.
+That early branch knows only restToHand and the bottom of the library: every other case adds the cards to
+GameData.pendingLibraryBottomReorders. The restToExile and restToGraveyard branches further down are never reached. When
+the prompt has been answered, InputCompletionService begins the queued request and
+WarpWorldService.beginNextPendingLibraryBottomReorder adds the cards to the library. Anzrag's Rampage has already exiled
+them, so each card is then in exile and in the library at once. An effect that exiles the rest only after the choice, or
+that puts the rest into the graveyard, sends them to the wrong zone in the same way.
+
+The likely fix is to make the early branch honour restToExile and restToGraveyard: leave cards that are already in exile
+alone, exile or put into the graveyard the ones that are not there yet, and queue a bottom ordering only when the rest
+really goes to the bottom.
+
+The failing test is AnzragsRampageTest, "The rest stay in exile when the legend rule applies to the creature put onto
+the battlefield". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 343. A creature put onto the battlefield from looked-at or exiled library cards that "gains haste" loses haste at end of turn
+
+**Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).
+
+Anzrag's Rampage (MKM 111) says of the creature it puts onto the battlefield "It gains haste. Return it to your hand at
+the beginning of the next end step." No duration is stated for haste, so the effect lasts until the end of the game (CR
+611.2a). This matters when the return ability is countered, for example by Stifle, because the delayed ability triggers
+only once (CR 603.7b). It also matters when the spell resolves during an end step, because the return then waits for the
+next turn's end step (CR 513.2).
+
+The single-pick battlefield branch of LibraryChoiceHandlerService.handleLibraryCardChosen handles the grantHaste flag by
+adding a GrantKeywordEffect for haste with Duration.UNTIL_END_OF_TURN. The creature therefore has no haste from the next
+turn on.
+
+The likely fix is to grant haste with Duration.PERMANENT for cards that state no duration. The flag is shared by other
+library effects, so each card that uses it should be checked, and the duration should be carried in the parameters if
+any of them says "until end of turn".
+
+The failing test is AnzragsRampageTest, "The creature keeps haste on later turns if the return ability is countered (CR
+611.2a)". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 344. The delayed return ability created by Anzrag's Rampage has the returned creature as its source instead of the spell
+
+**Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).
+
+Anzrag's Rampage (MKM 111) creates a delayed triggered ability that returns the creature to its controller's hand at the
+beginning of the next end step. If a spell creates a delayed triggered ability, the source of that ability is that spell
+(CR 603.7d). The ability on the stack must therefore have Anzrag's Rampage, a red sorcery, as its source.
+
+LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield builds the LibrarySearchParams without a source permanent, as a
+sorcery has none. When LibraryChoiceHandlerService.handleLibraryCardChosen schedules the return, it asks
+delayedTriggerSourceCard for the source. That method returns null as soon as sourcePermanentId is null, before it looks
+at the parked stack entry in GameData.pendingEffectResolutionEntry. The caller then falls back to the entering
+permanent's card and id, so the ability is put on the stack as an ability of the creature. The exile at end step in the
+same method uses the same lookup and has the same problem when a spell creates it.
+
+The likely fix is to let delayedTriggerSourceCard return the card of pendingEffectResolutionEntry when there is no
+source permanent, or to schedule both actions with DelayedPermanentActions.scheduleForResolution, which already takes
+the source and controller from the resolving entry.
+
+The failing test is AnzragsRampageTest, "The source of the delayed return ability is Anzrag's Rampage, not the creature
+(CR 603.7d)". It has not been run; the defect was confirmed by reading the code.
