@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
+import com.github.laxika.magicalvibes.cards.f.FalseDawn;
 import com.github.laxika.magicalvibes.cards.m.MysticRemora;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,7 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdarkarUnicorn.class, BalduvianBears.class, MysticRemora.class})
+@CardUsed({AdarkarUnicorn.class, BalduvianBears.class, FalseDawn.class, MysticRemora.class})
 class AdarkarUnicornTest extends BaseCardTest {
 
     @BeforeEach
@@ -171,6 +172,55 @@ class AdarkarUnicornTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(remora);
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
+    }
+
+    @Test
+    @DisplayName("One blue mana can't pay an upkeep of two mana, so the permanent is sacrificed")
+    void insufficientManaSacrifices() {
+        unicornOnBattlefield();
+        Permanent remora = harness.addToBattlefieldAndReturn(player1, new MysticRemora());
+        remora.setCounterCount(CounterType.AGE, 1);
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        activateAddU();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player1, "Mystic Remora");
+        harness.assertInGraveyard(player1, "Mystic Remora");
+    }
+
+    @Test
+    @DisplayName("The Unicorn as the only mana source is enough to be asked to pay cumulative upkeep")
+    void onlyManaSourceStillAsksForPayment() {
+        gd.floatingEffects.clear();
+        unicornOnBattlefield();
+        Permanent remora = harness.addToBattlefieldAndReturn(player1, new MysticRemora());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        activateAddU();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(remora);
+    }
+
+    @Test
+    @CardUsed({AdarkarUnicorn.class, FalseDawn.class})
+    @DisplayName("False Dawn makes the Unicorn's blue mana white, leaving its colorless mana and restriction unchanged")
+    void falseDawnReplacesRestrictedBlueWithWhite() {
+        unicornOnBattlefield();
+        harness.setHand(player1, List.of(new FalseDawn()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        activateAddCU();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
