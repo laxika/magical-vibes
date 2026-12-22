@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MoxAmber;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.cards.s.Syncopate;
 import com.github.laxika.magicalvibes.cards.t.TheAntiquitiesWar;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArtificersAssistant.class, Spellbook.class, AdelizTheCinderWind.class,
-        GrizzlyBears.class, TheAntiquitiesWar.class})
+        GrizzlyBears.class, TheAntiquitiesWar.class, MoxAmber.class, Syncopate.class,
+        AkromaAngelOfFury.class})
 class ArtificersAssistantTest extends BaseCardTest {
 
 
@@ -226,5 +229,68 @@ class ArtificersAssistantTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, first);
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(MoxAmber.class)
+    @DisplayName("A spell that is both legendary and an artifact triggers only once")
+    void legendaryArtifactTriggersOnce() {
+        harness.addToBattlefield(player1, new ArtificersAssistant());
+        harness.setHand(player1, List.of(new MoxAmber()));
+
+        harness.castArtifact(player1, 0);
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
+    }
+
+    @Test
+    @CardUsed(Syncopate.class)
+    @DisplayName("The scry still happens when the historic spell is countered")
+    void scryResolvesAfterHistoricSpellIsCountered() {
+        harness.addToBattlefield(player1, new ArtificersAssistant());
+        Spellbook spellbook = new Spellbook();
+        harness.setHand(player1, List.of(spellbook));
+        GrizzlyBears top = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(top));
+        harness.setHand(player2, List.of(new Syncopate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castArtifact(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, 1, spellbook.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getId().equals(spellbook.getId()));
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards())
+                .containsExactly(top);
+    }
+
+    @Test
+    @DisplayName("A historic permanent put onto the battlefield without being cast does not trigger")
+    void enteringWithoutBeingCastDoesNotTrigger() {
+        harness.addToBattlefield(player1, new ArtificersAssistant());
+
+        harness.enterBattlefieldAndReturn(player1, new AdelizTheCinderWind());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(AkromaAngelOfFury.class)
+    @DisplayName("A legendary creature card cast face down is not a historic spell")
+    void faceDownLegendaryDoesNotTrigger() {
+        harness.addToBattlefield(player1, new ArtificersAssistant());
+        harness.setHand(player1, List.of(new AkromaAngelOfFury()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithMorph(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
     }
 }
