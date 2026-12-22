@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BlinkmothUrn;
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.n.NuisanceEngine;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
@@ -16,8 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Annul.class, AuriokBladewarden.class, BlinkmothUrn.class, NuisanceEngine.class,
-        Ornithopter.class, RuleOfLaw.class, SeethingSong.class})
+@CardUsed({Annul.class, AuriokBladewarden.class, BlinkmothUrn.class,
+        EncroachingMycosynth.class, NuisanceEngine.class, Ornithopter.class, RuleOfLaw.class, SeethingSong.class})
 class AnnulTest extends BaseCardTest {
 
     @Test
@@ -86,6 +87,26 @@ class AnnulTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Rule of Law");
         harness.assertNotOnBattlefield(player1, "Rule of Law");
+    }
+
+    @Test
+    @CardUsed(EncroachingMycosynth.class)
+    @DisplayName("Counters a creature spell that Encroaching Mycosynth makes an artifact")
+    void countersCreatureSpellGrantedArtifactType() {
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+        AuriokBladewarden bladewarden = new AuriokBladewarden();
+        harness.castFromHand(player1, bladewarden, "{1}{W}");
+
+        harness.setHand(player2, List.of(new Annul()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, bladewarden.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Auriok Bladewarden");
+        harness.assertNotOnBattlefield(player1, "Auriok Bladewarden");
+        harness.assertInGraveyard(player2, "Annul");
     }
 
     @Test
