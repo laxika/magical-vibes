@@ -1244,3 +1244,54 @@ when there is one source or the shield covers all of the damage.
 
 The failing test is AbunasChantTest, "The shielded creature's controller chooses which of two blockers' simultaneous
 damage is prevented".
+
+---
+
+## 55. Emerge loses the cost reduction of the creature sacrificed to pay for it
+
+**Found:** 2026-12-22, card review of INR 1 (Abundant Maw).
+
+Emerge lets a player pay the emerge cost and sacrifice a creature, with the total cost reduced by that creature's mana
+value (CR 702.119a). The total cost is locked in before any cost is paid (CR 601.2f, 601.2h), and the official emerge
+ruling says the chosen creature is still on the battlefield while the cost is determined, so its abilities may affect
+the cost. Sacrificing Herald of Kozilek (mana value 3, colorless spells you cast cost {1} less) to cast Abundant Maw for
+emerge {6}{B} must therefore cost {2}{B}.
+
+The engine charges {3}{B}. SpellCastingService validates the alternative cost while the Herald is on the battlefield and
+accepts {2}{B}. SpellCastingService.computeAlternateCastingManaPayment then records only the mana value reduction before
+it sacrifices the creature. It calls applyColoredManaCostReductions and alternativeManaCostModifier after the sacrifice,
+and both read the static cost modifiers from the current battlefield, where the Herald no longer is. With exactly {2}{B}
+available the mana payment throws after the sacrifice was made, and with more mana the player overpays. The same order
+affects any alternative cost with mana that also sacrifices or returns a permanent that changes the spell's cost, and a
+sacrificed permanent that increases costs would wrongly stop doing so.
+
+The likely fix is to work out the reduced mana cost and the generic modifier at the start of
+computeAlternateCastingManaPayment, before the first nonmana cost is paid, and to pay that locked-in amount afterwards.
+The branch for alternative costs without mana, which calls handAlternativeCostWithoutManaIncrease after the sacrifice,
+needs the same change.
+
+The failing test is AbundantMawTest, "Emerge keeps the cost reduction of the creature sacrificed to pay for it".
+
+---
+
+## 56. Emerge is offered as affordable because of a creature that can't be sacrificed
+
+**Found:** 2026-12-22, card review of INR 1 (Abundant Maw).
+
+A player can't pay a cost without the resources to pay it fully, and unpayable costs can't be paid (CR 118.3, 601.2h).
+Emerge's reduction comes from the creature actually sacrificed (CR 702.119a), so a creature that can't be sacrificed,
+such as Alexios, Deimos of Kosmos, can't make an emerge spell affordable. With Alexios (mana value 4), Grizzly Bears
+(mana value 2) and {2}{B} available, Abundant Maw can't be cast for its emerge cost, because sacrificing the Bears still
+leaves {4}{B}.
+
+The engine shows it as castable. CastingCostService.canPayAlternateHandCastFrom counts the available sacrifices with
+GameQueryService.canChooseToSacrificeForCosts, but then takes the emerge reduction from the highest mana value among all
+permanents that match the cost's filter, without that check. Alexios sets the reduction while the Bears satisfy the
+count. SpellCastingService does reject Alexios as the sacrifice, so every attempt at the offered cast is refused. The
+branch for reduceManaBySacrificedManaCost (offering) in the same method omits the check in the same way.
+
+The likely fix is to build one list of the permanents that match the filter and pass canChooseToSacrificeForCosts, and
+to use it for the count, the emerge reduction and the offering reduction.
+
+The failing test is AbundantMawTest, "Emerge isn't offered for a reduction only a creature that can't be sacrificed
+would give".
