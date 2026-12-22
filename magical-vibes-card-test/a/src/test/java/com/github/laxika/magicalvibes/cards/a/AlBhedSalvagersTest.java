@@ -4,11 +4,14 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.cards.o.OneWithTheStars;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SilverskinArmor;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,7 +24,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AlBhedSalvagers.class, GrizzlyBears.class, LightningBolt.class, MindStone.class,
-        Naturalize.class, Ornithopter.class, Shock.class, WrathOfGod.class})
+        Naturalize.class, OneWithTheStars.class, Ornithopter.class, Shock.class, SilverskinArmor.class,
+        WrathOfGod.class})
 class AlBhedSalvagersTest extends BaseCardTest {
 
     @Test
@@ -136,6 +140,51 @@ class AlBhedSalvagersTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Ornithopter");
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Al Bhed Salvagers dying while it is an artifact triggers only once")
+    void selfDeathAsArtifactTriggersOnce() {
+        Permanent salvagers = harness.addToBattlefieldAndReturn(player1, new AlBhedSalvagers());
+        Permanent armor = harness.addToBattlefieldAndReturn(player1, new SilverskinArmor());
+        armor.setAttachedTo(salvagers.getId());
+
+        destroyArtifact(player1, "Al Bhed Salvagers");
+        harness.assertInGraveyard(player1, "Al Bhed Salvagers");
+        resolveDrain(player2.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 19);
+        harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Al Bhed Salvagers dying while it is only an enchantment still triggers")
+    void selfDeathAsNoncreatureEnchantmentTriggers() {
+        Permanent salvagers = harness.addToBattlefieldAndReturn(player1, new AlBhedSalvagers());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new OneWithTheStars());
+        aura.setAttachedTo(salvagers.getId());
+
+        destroyArtifact(player1, "Al Bhed Salvagers");
+        harness.assertInGraveyard(player1, "Al Bhed Salvagers");
+        resolveDrain(player2.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player2, 19);
+        harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Only an opponent can be the target of the drain")
+    void onlyOpponentCanBeTargeted() {
+        harness.addToBattlefield(player1, new AlBhedSalvagers());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        destroyWithShock(player1, "Grizzly Bears");
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(player2.getId());
     }
 
     private void destroyAllCreatures() {
