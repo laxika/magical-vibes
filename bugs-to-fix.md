@@ -13703,3 +13703,33 @@ departure snapshot, or by evaluating the filter against characteristics captured
 
 The failing test is AshnodTheUncaringTest, "Sacrificing an enchantment that an effect made an artifact for its own
 ability triggers Ashnod". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 505. Cards exiled face down with no permission to look at them become visible to the controller when the permanent that exiled them becomes a copy of something else
+
+**Found:** 2026-12-22, card review of AFR 88 (Asmodeus the Archfiend).
+
+Asmodeus the Archfiend (AFR 88) says "If you would draw a card, exile the top card of your library face down instead."
+It gives nobody permission to look at the exiled cards. CR 406.3 says that cards exiled face down can't be examined by
+any player except when instructions allow it, and the official ruling of 2021-07-23 says no player is allowed to look at
+such a card as long as it remains exiled face down. Asmodeus becoming a copy of another creature, for example through
+True Polymorph (AFR 80), gives no such permission either.
+
+The engine shows the cards to the controller in that case. FaceDownVisibility.exileViewers finds the permanent the card
+was exiled with and asks grantsImplicitLook whether that permanent's card is one whose exile lets nobody look.
+grantsImplicitLook grants a look by default and refuses it only when it finds an effect such as
+ExileTopCardFaceDownInsteadOfDrawReplacement on the card it is given, which is source.getCard(), the permanent's current
+card. PermanentCopierService.applyCloneCopy replaces that card with the copy, so after Asmodeus becomes a copy of Hill
+Giant Herdgorger the refusing effect is gone. Asmodeus's exile records no exiler, so the permanent's current controller
+becomes a viewer. GameViewProjectionFactory then includes the exiled cards in that player's game state.
+
+The other refusals in grantsImplicitLook read the current card in the same way, so other permanents that exile cards
+face down without a look, such as those using ExileTopCardsToSourceEffect face down or a hand exiled face down, are
+exposed to the same problem.
+
+The likely fix is to decide whether a look is allowed when the card is exiled and to record it on the ExiledCardEntry or
+as an explicit look permission, instead of deriving it later from the abilities the source permanent has now.
+
+The failing test is AsmodeusTheArchfiendTest, "Cards exiled by Binding Contract stay hidden after Asmodeus becomes a
+copy of another creature".
