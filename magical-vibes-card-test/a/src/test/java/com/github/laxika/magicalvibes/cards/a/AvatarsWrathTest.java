@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Boltfire;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.h.HogMonkey;
 import com.github.laxika.magicalvibes.cards.m.MishrasFactory;
 import com.github.laxika.magicalvibes.cards.f.FireNationAttacks;
@@ -17,8 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvatarsWrath.class, HogMonkey.class, AangAirbendingMaster.class, AvatarAang.class, AirbendersReversal.class,
-        MishrasFactory.class, FireNationAttacks.class, Plains.class})
+@CardUsed({AvatarsWrath.class, HogMonkey.class, DourPortMage.class, AvatarAang.class, AirbendersReversal.class,
+        MishrasFactory.class, FireNationAttacks.class, Plains.class, Boltfire.class})
 class AvatarsWrathTest extends BaseCardTest {
 
     @Test
@@ -239,18 +241,40 @@ class AvatarsWrathTest extends BaseCardTest {
     @Test
     @DisplayName("All other creatures are airbent as one exile, so a one-or-more leave ability triggers once")
     void airbendsAllOtherCreaturesAsOneEvent() {
-        Permanent aang = harness.addToBattlefieldAndReturn(player1, new AangAirbendingMaster());
+        Permanent portMage = harness.addToBattlefieldAndReturn(player1, new DourPortMage());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new HogMonkey());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new HogMonkey());
+        harness.setLibrary(player1, List.of(new Plains(), new Plains()));
         harness.setHand(player1, List.of(new AvatarsWrath()));
         addAvatarWrathMana();
 
-        harness.castAndResolveSorcery(player1, 0, aang.getId());
+        harness.castAndResolveSorcery(player1, 0, portMage.getId());
+        assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(first.getOriginalCard().getId())).isNotNull();
         assertThat(gd.findExiledCard(second.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 1);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Opponents can't cast flashforward spells from exile")
+    void opponentsCannotCastFlashforwardSpells() {
+        Boltfire bolt = new Boltfire();
+        harness.setExile(player2, List.of(bolt));
+        harness.castFromHand(player1, new AvatarsWrath(), "{2}{W}{W}");
+        harness.passBothPriorities();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castFromExileWithFlashforward(player2, bolt.getId(), player1.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(bolt.getId())).isNotNull();
+        assertThat(gd.stack).isEmpty();
     }
 
     private void addAvatarWrathMana() {
