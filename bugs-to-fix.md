@@ -8402,3 +8402,30 @@ The failing tests are in AnimateArtifactTest: "Enchanting an artifact that alrea
 power and toughness", "Enchanting a crewed Vehicle leaves it with its printed power and toughness" and "A creature card
 that is only a Treasure artifact is animated with P/T equal to its mana value". They were not run during the review; the
 defect was confirmed by reading the code.
+
+---
+
+## 316. Animation Module doesn't trigger when an opponent puts +1/+1 counters on a permanent you control
+
+**Found:** 2026-12-22, card review of KLD 194 (Animation Module).
+
+Animation Module (KLD 194) says "Whenever one or more +1/+1 counters are put on a permanent you control, you may pay
+{1}. If you do, create a 1/1 colorless Servo artifact creature token." The trigger event doesn't say who puts the
+counters, so the ability triggers whichever player puts them (CR 603.2). If an opponent uses their own Animation Module
+to give your creature another +1/+1 counter, your Animation Module must trigger and offer you the payment.
+
+The engine puts the counter but the ability doesn't trigger. AnimationModule registers its ability with
+Triggers.youPutPlusOneCountersOnPermanentYouControl(), which is the factory for "whenever you put one or more +1/+1
+counters on a permanent you control". CounterTriggers.plusOneOnControlledPermanent raises that trigger only when the
+permanent's controller is also the player who put the counters. The same method has an unrestricted trigger for
+creatures you control (Triggers.plusOneCountersPutOnCreatureYouControl()), but nothing equivalent for any permanent you
+control.
+
+The likely fix is to add a Triggers factory for "whenever one or more +1/+1 counters are put on a permanent you
+control", with CounterEvent.PLUS_ONE_COUNTERS_PUT and ObjectRelation.YOU_CONTROL and no creature filter.
+CounterTriggers.plusOneOnControlledPermanent should raise it for every placement, whoever the placing player is, and
+AnimationModule should use it. The matching must keep this trigger apart from the one restricted to creatures, so that
+neither ability triggers twice or for the wrong permanent. The agent-docs row that names the current factory for
+Animation Module needs the same correction.
+
+The failing test is in AnimationModuleTest: "A +1/+1 counter an opponent puts on your permanent offers you a Servo".
