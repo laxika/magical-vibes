@@ -169,6 +169,23 @@ class ArgothSanctumOfNatureTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Argoth and a Mishra that is a copy of Titania stay exiled because they aren't a meld pair")
+    void doesNotMeldWithMeldCardOfAnotherPairCopyingTitania() {
+        Permanent argoth = addReadyArgoth(player1);
+        Permanent copy = harness.addToBattlefieldAndReturn(player1, new MishraClaimedByGix());
+        copy.setCard(new TitaniaVoiceOfGaea());
+        harness.setGraveyard(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.findExiledCard(argoth.getOriginalCard().getId())).isNotNull();
+        assertThat(gd.findExiledCard(copy.getOriginalCard().getId())).isNotNull();
+    }
+
+    @Test
     void tokenAbilityCannotBeActivatedWithNonemptyStack() {
         Permanent argoth = addReadyArgoth(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
