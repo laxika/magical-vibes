@@ -72,6 +72,7 @@ class AbsorbVisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targeting yourself at 3 life loses 4 and gains 4 before you could lose the game")
     void canTargetSelfWithoutChangingFinalLifeTotal() {
         harness.setLife(player1, 3);
         harness.setHand(player1, List.of(new AbsorbVis()));
@@ -85,6 +86,7 @@ class AbsorbVisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Basic landcycling puts the chosen basic land into hand and changes no life totals")
     void basicLandcyclingPutsSelectedLandIntoHandWithoutDrainingLife() {
         harness.setHand(player1, List.of(new AbsorbVis()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -107,6 +109,23 @@ class AbsorbVisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Basic landcycling finds and draws nothing when the library has no basic lands")
+    void basicLandcyclingWithoutBasicLandsDoesNotDraw() {
+        harness.setHand(player1, List.of(new AbsorbVis()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Basic landcycling may find nothing even with basic lands in the library")
     void basicLandcyclingCanFailToFindEvenWithBasicLandsAvailable() {
         harness.setHand(player1, List.of(new AbsorbVis()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -123,6 +142,7 @@ class AbsorbVisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Basic landcycling resolves with an empty library")
     void basicLandcyclingResolvesWithAnEmptyLibrary() {
         harness.setHand(player1, List.of(new AbsorbVis()));
         harness.setLibrary(player1, List.of());
@@ -138,6 +158,7 @@ class AbsorbVisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Basic landcycling requires black mana and discards nothing when it can't be paid")
     void basicLandcyclingRequiresBlackManaAndDoesNotDiscardOnFailedPayment() {
         harness.setHand(player1, List.of(new AbsorbVis()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
