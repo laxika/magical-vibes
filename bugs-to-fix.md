@@ -17702,3 +17702,32 @@ PermanentControllerControlsPermanentCountAtMostPredicate, should be checked for 
 
 The failing test is BarbarianOutcastTest, "Changing Swamp to Island in its text makes it look for Islands instead of
 Swamps".
+
+---
+
+## 648. Several "prevent the next damage that source would deal" shields on one source count as one, so a second Barbed Wire activation prevents nothing from the same damage event
+
+**Found:** 2026-12-23, card review of MMQ 287 (Barbed Wire).
+
+Barbed Wire (MMQ 287) says "{2}: Prevent the next 1 damage that would be dealt by this artifact this turn." Each
+resolved activation creates its own prevention effect. After one replacement or prevention effect has been applied, the
+process repeats with every other effect that is now applicable (CR 616.1f), and a shield for a specific amount keeps
+preventing damage until it is used up (CR 615.7). If Karn, Silver Golem animates Barbed Wire into a 3/3 and its ability
+has resolved twice, its 3 combat damage to a player must be reduced to 1.
+
+The engine deals 2 damage. PreventNextDamageBySelfEffectHandler.resolve correctly adds one
+SourceNextDamageToAnyTargetShield per activation, but the ChosenSourceNextDamageShield rule in PlayerDamagePreventions
+is built with effect(...), so it has one instance and one applied key however many shields exist.
+DamagePreventionService.applyChosenSourceNextDamageToAnyTargetShield returns as soon as the first matching prevention
+shield has been used. ReplacementOrderService then marks the key as applied, and DamageCandidateSource.collect no longer
+offers the rule for that event, so the second shield stays unused. The rule of the same name in
+PermanentDamagePreventions has the same problem for damage to permanents. It is normally hidden for shields that prevent
+the whole event, because the first one leaves no damage, but it shows for shields with a limited amount.
+
+The likely fix is to offer one option per matching shield, with the floating effect's id as the instance, as bonusRule
+and multiplierRule in DamageCandidateSource do, and to apply only the selected shield, for both players and permanents.
+This is the same kind of mistake as the entry about several "prevent all but 1 of that damage" effects, but it is in a
+different rule and a different service method, so fixing one doesn't fix the other.
+
+The failing test is BarbedWireTest, "Two activations prevent two of the damage animated Barbed Wire deals at once". It
+was not run during the review; the defect was confirmed by reading the code.
