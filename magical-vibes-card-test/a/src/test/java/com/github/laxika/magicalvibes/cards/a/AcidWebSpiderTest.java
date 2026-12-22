@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
+import com.github.laxika.magicalvibes.cards.d.Disperse;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
@@ -20,8 +23,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AcidWebSpider.class, GrizzlyBears.class, LeoninScimitar.class, LoxodonWarhammer.class,
-        Memnite.class, SkyEelSchool.class})
+@CardUsed({AcidWebSpider.class, DarksteelAxe.class, Disperse.class, GrizzlyBears.class, LeoninScimitar.class,
+        LoxodonWarhammer.class, Memnite.class, SkyEelSchool.class})
 class AcidWebSpiderTest extends BaseCardTest {
 
     /**
@@ -219,6 +222,53 @@ class AcidWebSpiderTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Acid Web Spider");
         harness.assertOnBattlefield(player2, "Memnite");
+    }
+
+    @Test
+    @DisplayName("Only Equipment, controlled by either player, is offered as a target")
+    void offersOnlyEquipmentOfEitherPlayer() {
+        Permanent ownEquipment = harness.addToBattlefieldAndReturn(player1, new DarksteelAxe());
+        Permanent opposingEquipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+        harness.addToBattlefield(player2, new Memnite());
+        harness.castFromHand(player1, new AcidWebSpider(), "{3}{G}{G}");
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validIds())
+                .containsExactlyInAnyOrder(ownEquipment.getId(), opposingEquipment.getId());
+    }
+
+    @Test
+    @DisplayName("Indestructible Equipment can be targeted but is not destroyed")
+    void doesNotDestroyIndestructibleEquipment() {
+        Permanent axe = harness.addToBattlefieldAndReturn(player2, new DarksteelAxe());
+        castAndAcceptMay(axe.getId());
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player2, "Darksteel Axe");
+        harness.assertNotInGraveyard(player2, "Darksteel Axe");
+    }
+
+    @Test
+    @DisplayName("The trigger still destroys the Equipment after Acid Web Spider leaves the battlefield")
+    void destroysEquipmentAfterSpiderLeaves() {
+        Permanent scimitar = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+        harness.castFromHand(player1, new AcidWebSpider(), "{3}{G}{G}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, scimitar.getId());
+
+        harness.setHand(player1, List.of(new Disperse()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Acid Web Spider"));
+        harness.assertInHand(player1, "Acid Web Spider");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player2, "Leonin Scimitar");
+        harness.assertInGraveyard(player2, "Leonin Scimitar");
     }
 
     @Test
