@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BanishingLight;
 import com.github.laxika.magicalvibes.cards.c.CharcoalDiamond;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.cards.s.SorcerousSpyglass;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.t.ThreefoldThunderhulk;
 import com.github.laxika.magicalvibes.cards.w.WatcherOfTheSpheres;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AbuelosAwakening.class, BanishingLight.class, CharcoalDiamond.class, HolyDay.class, Pacifism.class,
-        SoulWarden.class, ThreefoldThunderhulk.class, WatcherOfTheSpheres.class})
+        SorcerousSpyglass.class, SoulWarden.class, ThreefoldThunderhulk.class, WatcherOfTheSpheres.class})
 class AbuelosAwakeningTest extends BaseCardTest {
 
     @Test
@@ -60,7 +61,37 @@ class AbuelosAwakeningTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gqs.getEffectivePower(gd, watcher)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, watcher)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, watcher)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("An artifact that has its controller choose a card name as it enters still has flying")
+    void artifactWithEntryNameChoiceHasFlying() {
+        Card artifact = new SorcerousSpyglass();
+        harness.setGraveyard(player1, List.of(artifact));
+        harness.setHand(player1, List.of(new AbuelosAwakening()));
+        addMana(0);
+
+        harness.castSorcery(player1, 0, 0, artifact.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Charcoal Diamond");
+
+        Permanent returned = findPermanent(player1, artifact.getName());
+        assertThat(gqs.isCreature(gd, returned)).isTrue();
+        assertThat(gqs.hasKeyword(gd, returned, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Cannot target an artifact card in an opponent's graveyard")
+    void rejectsCardInOpponentsGraveyard() {
+        Card artifact = new CharcoalDiamond();
+        harness.setGraveyard(player2, List.of(artifact));
+        harness.setHand(player1, List.of(new AbuelosAwakening()));
+        addMana(0);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0, artifact.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
