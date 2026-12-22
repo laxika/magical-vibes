@@ -1,18 +1,24 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.f.FaerieTrickery;
 import com.github.laxika.magicalvibes.cards.f.FieryCannonade;
+import com.github.laxika.magicalvibes.cards.h.HostageTaker;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
+import com.github.laxika.magicalvibes.cards.m.MetallicMimic;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.p.PryingBlade;
 import com.github.laxika.magicalvibes.cards.r.RiggingRunner;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,8 +26,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcaneAdaptation.class, JungleDelver.class, PryingBlade.class, RiggingRunner.class, FieryCannonade.class})
+@CardUsed({ArcaneAdaptation.class, JungleDelver.class, PryingBlade.class, RiggingRunner.class, FieryCannonade.class,
+        MetallicMimic.class, Opalescence.class, FaerieTrickery.class, HostageTaker.class})
 class ArcaneAdaptationTest extends BaseCardTest {
 
     @Test
@@ -325,5 +333,82 @@ class ArcaneAdaptationTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Jungle Delver");
         harness.assertNotOnBattlefield(player2, "Jungle Delver");
         harness.assertInGraveyard(player2, "Jungle Delver");
+    }
+
+    @Test
+    @DisplayName("A creature gets Metallic Mimic's counter because it enters as the chosen type")
+    void creatureEntersAsChosenTypeForMetallicMimic() {
+        addAdaptation(CardSubtype.GOBLIN);
+        Permanent mimic = harness.addToBattlefieldAndReturn(player1, new MetallicMimic());
+        mimic.setChosenSubtype(CardSubtype.GOBLIN);
+
+        harness.castFromHand(player1, new JungleDelver(), "{G}");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Jungle Delver").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An animated Arcane Adaptation is itself a creature of the chosen type")
+    void animatedAdaptationIncludesItself() {
+        harness.addToBattlefield(player1, new Opalescence());
+        Permanent adaptation = addAdaptation(CardSubtype.GOBLIN);
+
+        assertThat(gqs.isCreature(gd, adaptation)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, adaptation, CardSubtype.GOBLIN)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Your own creature spell is a Faerie spell for Faerie Trickery when Faerie is chosen")
+    void ownCreatureSpellHasChosenTypeForTargeting() {
+        addAdaptation(CardSubtype.FAERIE);
+        JungleDelver delver = new JungleDelver();
+        delver.setOwnerId(player1.getId());
+        harness.castFromHand(player1, delver, "{G}");
+
+        assertFaerieTrickeryCannotTarget(delver);
+    }
+
+    @Test
+    @DisplayName("A creature spell you control but an opponent owns is the chosen type")
+    void controlledCreatureSpellOwnedByOpponentHasChosenType() {
+        addAdaptation(CardSubtype.FAERIE);
+        JungleDelver delver = new JungleDelver();
+        delver.setOwnerId(player2.getId());
+        Permanent delverPermanent = harness.addToBattlefieldAndReturn(player2, delver);
+        harness.setHand(player1, List.of(new HostageTaker()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castCreature(player1, 0, 0, delverPermanent.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).anyMatch(card -> card.getId().equals(delver.getId()));
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castFromExile(player1, delver.getId());
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
+
+        assertFaerieTrickeryCannotTarget(delver);
+    }
+
+    private Permanent addAdaptation(CardSubtype chosen) {
+        Permanent adaptation = harness.addToBattlefieldAndReturn(player1, new ArcaneAdaptation());
+        adaptation.setChosenSubtype(chosen);
+        return adaptation;
+    }
+
+    private void assertFaerieTrickeryCannotTarget(Card spell) {
+        harness.setHand(player2, List.of(new FaerieTrickery()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, spell.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }
