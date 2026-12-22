@@ -16698,3 +16698,54 @@ entry is waiting on a choice.
 
 The failing test is in BadWolfBayTest: "After chaos, a land can't be played from exile and its enters ability doesn't
 trigger". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 613. Badgermole Cub adds {G} when a creature is tapped for a mana ability that produces no mana
+
+**Found:** 2026-12-23, card review of TLA 167 (Badgermole Cub).
+
+Badgermole Cub (TLA 167) says "Whenever you tap a creature for mana, add an additional {G}." An ability that triggers
+whenever a permanent is tapped for mana triggers whenever such a mana ability resolves and produces mana (CR 106.12a).
+If Magus of the Coffers ("{2}, {T}: Add {B} for each Swamp you control") is activated by a player with no Swamps, no
+mana is produced and the Cub must not trigger.
+
+The engine adds {G} anyway. ActivatedAbilityExecutionService.payCostsAndActivate emits TapEvent.CreatureTappedForMana
+for every {T} mana ability of a creature, without checking whether mana was added, and the event carries no information
+about what was produced. TapTriggers.creatureTapped then collects the Cub's ability with an empty set of produced
+colors. The check in TapTriggers.collect for a tap that produced nothing only skips abilities that read the type of mana
+produced, and the Cub's doesn't. TapTriggers.nonlandPermanentTapped, used for Kinnan, Bonder Prodigy, does return early
+when no mana was produced.
+
+The likely fix is to emit the creature event only when the ability added mana or is still waiting for its color choice,
+or to give the event the mana totals from before the activation and the pending flag, as PermanentTappedForMana has, and
+return early in creatureTapped when nothing was produced. AbilityActivationService also emits the event for the mana of
+basic land types and should follow the same rule.
+
+The failing test is BadgermoleCubTest, "A creature's mana ability that produces no mana adds no additional green mana".
+It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 614. An opponent's land creature tapped for its basic land type mana through Piracy doesn't count as a creature tapped for mana
+
+**Found:** 2026-12-23, card review of TLA 167 (Badgermole Cub).
+
+Piracy lets a player tap lands they don't control for mana. Tapping a permanent for mana is activating a mana ability of
+it that includes {T} in its cost (CR 106.12), so tapping an opponent's Dryad Arbor this way is tapping a creature for
+mana. Badgermole Cub (TLA 167), "Whenever you tap a creature for mana, add an additional {G}", must trigger for the
+player who tapped it, because the ability doesn't require that player to control the creature.
+
+The engine adds only the land's own mana. For a land that makes mana from its basic land types,
+AbilityActivationService.tapForeignLandForMana taps the permanent and adds the mana itself, then emits only
+TapEvent.LandTappedForMana. It never emits TapEvent.CreatureTappedForMana, so TapTriggers.creatureTapped isn't reached.
+The ordinary tap path in the same class also emits CreatureTappedForMana, SelfTappedForMana, PermanentTappedForMana and
+BecameTapped, and all of these are missing here. Other abilities that watch those events, such as Eloren Wilds'
+"Whenever a player taps a permanent for mana", therefore miss the tap too. A foreign land with a written mana ability
+goes through activateAbilityInternalImpl and does emit them.
+
+The likely fix is to share the event sequence of the ordinary tap path with tapForeignLandForMana, reading whether the
+land is a creature before the mana is added.
+
+The failing test is BadgermoleCubTest, "Tapping an opponent's land creature for mana through Piracy adds an additional
+green mana". It has not been run yet; the defect was found by reading the code.
