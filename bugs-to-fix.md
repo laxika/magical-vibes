@@ -7838,3 +7838,50 @@ that other cards can't miss the flag.
 
 The failing test is AngelOfIndemnityTest, "An Aura returned by the ETB enters attached to a creature its controller
 chooses (CR 303.4f)".
+
+---
+
+## 295. Angel of Suffering prevents combat damage while an effect such as Frenzied Baloth's says combat damage can't be prevented
+
+**Found:** 2026-12-22, card review of SNC 67 (Angel of Suffering).
+
+Angel of Suffering (SNC 67) says "If damage would be dealt to you, prevent that damage and mill twice that many cards."
+Its ruling says that if the damage can't be prevented, its controller still mills twice that many cards. Under CR 615.12
+a prevention effect applied to unpreventable damage prevents none of it, but its additional effects take place. With
+Frenzied Baloth ("Combat damage can't be prevented") on the battlefield, combat damage to the Angel's controller must
+therefore be dealt, and they mill as well.
+
+The engine mills but also prevents the damage. DamageSupport.applyAngelOfSufferingReplacement asks
+GameQueryService.isDamagePreventable(gameData), the overload that knows nothing about combat and skips every
+DamageCantBePreventedEffect that is combatOnly. The PreventAndMill rule in PlayerDamageFinalReplacements calls the
+method without passing ctx.combat(), and the combat damage event isn't marked unpreventable for a global combat-only
+effect, because CombatDamageService.collectCombatDamage only checks effects that name the damage source.
+
+The likely fix is to pass ctx.combat() to applyAngelOfSufferingReplacement and use isDamagePreventable(gameData, combat)
+there, as applyImmortalCoilPrevention does. The failing test is AngelOfSufferingTest, "Combat damage is dealt and still
+mills while combat damage can't be prevented".
+
+---
+
+## 296. Angel of Suffering prevents a creature's unpreventable combat damage when another creature deals preventable combat damage at the same time
+
+**Found:** 2026-12-22, card review of SNC 67 (Angel of Suffering).
+
+Angel of Suffering (SNC 67) says "If damage would be dealt to you, prevent that damage and mill twice that many cards."
+Combat damage is dealt simultaneously (CR 510.2), and damage that can't be prevented isn't prevented although the
+effect's other instructions still happen (CR 615.12). If Excruciator (7 damage that can't be prevented) and Cabaretti
+Initiate (1 damage) hit the Angel's controller together, 1 damage must be prevented, 7 must be dealt, and the player
+mills 16 cards.
+
+The engine prevents all 8 damage. The PreventAndMill rule in PlayerDamageFinalReplacements is a REPLACEMENT rule with
+the WHOLE scope. For such a rule DamageCandidateSource.wholeView builds one view of the total amount with unpreventable
+set to false, and singleSource marks it unpreventable only if every portion is. The rule also passes ctx.amount() as the
+preventable damage to DamageSupport.applyAngelOfSufferingReplacement, so that method prevents the full amount, and
+DamageCandidateSource.run then lowers the whole event with DamageEvent.withAmount instead of withPreventableAmount.
+Excruciator attacking alone works, because then the whole event is marked unpreventable.
+
+The likely fix is to give the rule the WHOLE_INCLUDING_UNPREVENTABLE scope through wholeIncludingUnpreventable(), which
+mills for the full amount and removes only preventable damage. The view should also expose how much of its damage is
+preventable, so that applyAngelOfSufferingReplacement gets the right preventableDamage: its log, its prevented-damage
+notice and the extra mills of a second Angel for the remaining damage all depend on that number. The failing test is
+AngelOfSufferingTest, "Only the preventable part of simultaneous combat damage is prevented, and all of it mills".
