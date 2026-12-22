@@ -5855,3 +5855,32 @@ should be checked for the same omission.
 
 The failing tests are in AllWillBeOneTest: "Triggers for the lore counter a Saga you control enters with" and "Triggers
 for the lore counter you put on your Saga as your precombat main phase begins".
+
+---
+
+## 223. Changing the text of a permanent that says certain spells can't be countered, such as Allosaurus Shepherd, doesn't change which spells it protects
+
+**Found:** 2026-12-22, card review of 2X2 132 (Allosaurus Shepherd).
+
+Allosaurus Shepherd (2X2 132) says "Green spells you control can't be countered." Sleight of Mind says "Change the text
+of target spell or permanent by replacing all instances of one color word with another." A text-changing effect can
+apply to the words of an object's rules text (CR 612.1), and it changes a color word used as a color word (CR 612.2). A
+static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a). If green
+becomes red on the Shepherd, its controller's red spells can't be countered and their green spells can be.
+
+The engine keeps protecting green spells only. GameQueryService.spellsCantBeCounteredProtects collects each
+ControllerSpellsCantBeCounteredEffect through activeStaticEffects. That method ends in staticEffectsIncludingTemporary
+and collectActiveStaticEffects, which return the declared effects without applying the permanent's text replacements or
+a global color-word change such as Swirl the Mists. Transforming the effect there would not be enough either, because
+the private TextChangeTransformer.apply(CardEffect, Substitution) has no case for ControllerSpellsCantBeCounteredEffect
+and returns it unchanged from the default branch. Other cards that pass this effect a predicate naming a color or a
+creature type, such as Root Sliver, have the same defect.
+
+The likely fix has two parts. Add a ControllerSpellsCantBeCounteredEffect case to TextChangeTransformer.apply that
+rewrites its predicate with the existing apply(CardPredicate, Substitution) and keeps the other components. Then have
+spellsCantBeCounteredProtects read each effect through GameQueryService.asTextChanged with the source permanent. This is
+related to the entry about Aether Shockwave, but that entry concerns resolving effects that act on a set of permanents,
+whose text changes are already passed to the transformer. Here the static ability is never passed to it.
+
+The failing test is in AllosaurusShepherdTest: "Changing green to red in the Shepherd's text makes it protect red spells
+instead of green ones". It was not run during the review; the defect was confirmed by reading the code.
