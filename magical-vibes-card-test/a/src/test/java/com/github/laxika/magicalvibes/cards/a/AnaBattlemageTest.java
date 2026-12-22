@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.s.SerraSphinx;
+import com.github.laxika.magicalvibes.cards.v.VampiricLink;
 import com.github.laxika.magicalvibes.cards.z.RoostOfDrakes;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,8 +16,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnaBattlemage.class, SerraSphinx.class, RoostOfDrakes.class})
+@CardUsed({AnaBattlemage.class, SerraSphinx.class, RoostOfDrakes.class, VampiricLink.class, DoubleMajor.class})
 class AnaBattlemageTest extends BaseCardTest {
 
     @Test
@@ -188,6 +191,125 @@ class AnaBattlemageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Drake");
+    }
+
+    @Test
+    @CardUsed({AnaBattlemage.class, SerraSphinx.class})
+    @DisplayName("Entering without being cast triggers neither kicker ability")
+    void enteringWithoutBeingCastTriggersNothing() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new SerraSphinx());
+        harness.setHand(player2, List.of(new SerraSphinx(), new SerraSphinx(), new SerraSphinx()));
+
+        harness.enterBattlefieldAndReturn(player1, new AnaBattlemage());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
+    }
+
+    @Test
+    @CardUsed({AnaBattlemage.class, SerraSphinx.class})
+    @DisplayName("Paying only the black kicker makes no player discard")
+    void blackKickerAloneDoesNotDiscard() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new SerraSphinx());
+        harness.setHand(player2, List.of(new SerraSphinx(), new SerraSphinx(), new SerraSphinx()));
+        harness.setHand(player1, List.of(new AnaBattlemage()));
+        addMana(3, ManaColor.BLACK);
+
+        castWithAdditionalCosts(List.of("{1}{B}"));
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, creature.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(creature.isTapped()).isTrue();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
+    }
+
+    @Test
+    @CardUsed({AnaBattlemage.class, SerraSphinx.class})
+    @DisplayName("Paying only the blue kicker taps no creature and deals no damage, and its controller can be the target")
+    void blueKickerAloneTargetingItsController() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new SerraSphinx());
+        harness.setHand(player1, List.of(new AnaBattlemage(), new SerraSphinx()));
+        addMana(4, ManaColor.BLUE);
+
+        harness.castKickedCreature(player1, 0, player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleCardChosen(player1, 0);
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Serra Sphinx");
+        assertThat(creature.isTapped()).isFalse();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed(AnaBattlemage.class)
+    @DisplayName("The black kicker cannot be paid more than once")
+    void blackKickerCannotBePaidTwice() {
+        harness.setHand(player1, List.of(new AnaBattlemage()));
+        addMana(4, ManaColor.BLACK, ManaColor.BLACK);
+
+        assertThatThrownBy(() -> castWithAdditionalCosts(List.of("{1}{B}", "{1}{B}")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AnaBattlemage.class, SerraSphinx.class, VampiricLink.class})
+    @DisplayName("The tapped creature, not Ana Battlemage, is the source of the damage")
+    void tappedCreatureIsTheDamageSource() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new SerraSphinx());
+        harness.addToBattlefieldAndReturn(player1, new VampiricLink()).setAttachedTo(creature.getId());
+        harness.setHand(player1, List.of(new AnaBattlemage()));
+        addMana(3, ManaColor.BLACK);
+
+        castWithAdditionalCosts(List.of("{1}{B}"));
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, creature.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 16);
+        harness.assertLife(player1, 24);
+    }
+
+    @Test
+    @CardUsed({AnaBattlemage.class, SerraSphinx.class, DoubleMajor.class})
+    @DisplayName("A token copy of a spell kicked with the black kicker also has its tap ability trigger")
+    void copyOfBlackKickedSpellIsAlsoKicked() {
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new SerraSphinx());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new SerraSphinx());
+        AnaBattlemage battlemage = new AnaBattlemage();
+        harness.setHand(player1, List.of(battlemage, new DoubleMajor()));
+        addMana(3, ManaColor.BLACK);
+
+        castWithAdditionalCosts(List.of("{1}{B}"));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, battlemage.getId());
+
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, first.getId());
+        harness.passBothPriorities();
+        assertThat(first.isTapped()).isTrue();
+        harness.assertLife(player2, 16);
+
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, second.getId());
+        harness.passBothPriorities();
+        assertThat(second.isTapped()).isTrue();
+        harness.assertLife(player2, 12);
     }
 
     private void addMana(int colorless, ManaColor... additionalColors) {
