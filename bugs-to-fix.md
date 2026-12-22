@@ -7055,3 +7055,31 @@ lists.
 
 The failing test is AminatousAuguryTest, "After a creature spell is cast, the other exiled creature cards are no longer
 offered as castable". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 267. "Becomes blocked by one or more [quality] creatures" abilities don't trigger when an effect adds the first matching blocker to an already blocked attacker
+
+**Found:** 2026-12-22, card review of PLS 78 (Amphibious Kavu).
+
+Amphibious Kavu (PLS 78) says "Whenever this creature blocks or becomes blocked by one or more blue and/or black
+creatures, this creature gets +3/+3 until end of turn." An ability that triggers when a creature becomes blocked by at
+least a certain number of creatures can also be triggered by effects that add blockers (CR 509.3e). So if the attacking
+Kavu is blocked only by a green creature and Balduvian Warlord then makes a blue creature block it, the Kavu is blocked
+by one or more blue or black creatures for the first time that combat and the ability must trigger.
+
+Instead nothing triggers. BlockTriggers.becomesBlocked considers abilities without the EACH_BLOCKER multiplicity only
+when its newlyBlocked argument is true. In BlockTriggers.trigger, the EFFECT and ENTERED_BLOCKING cases pass false when
+the attacker was already blocked, whatever the qualities of its earlier blockers. That is right for a plain "becomes
+blocked" ability (CR 509.3c), but not for one with a filter on the blockers. A creature put onto the battlefield
+blocking the Kavu is missed in the same way. Serra Inquisitors is written the same way and is affected. Hedron Blade is
+affected through attachedCombat, which both cases call only for a newly blocked attacker.
+
+The likely fix is to treat an ability with a blocker filter and no EACH_BLOCKER multiplicity separately in the EFFECT
+and ENTERED_BLOCKING cases: trigger it when the added blocker matches the filter and no matching creature had already
+blocked that attacker this combat, and do the same in attachedCombat. It must not trigger again when a matching creature
+had already blocked, because the official ruling says the ability triggers only once per combat. Unfiltered "becomes
+blocked" abilities must keep the newlyBlocked check.
+
+The failing test is AmphibiousKavuTest, "Blocked by a green creature, Amphibious Kavu gets the boost when an effect adds
+a blue blocker". It has not been run yet.
