@@ -93,6 +93,7 @@ class AgainstAllOddsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Flicker mode can target a noncreature artifact you control")
     void flickersNoncreatureArtifact() {
         harness.addToBattlefield(player1, new CrucibleOfWorlds());
         prepareSpell();
@@ -106,6 +107,7 @@ class AgainstAllOddsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Graveyard mode returns a noncreature artifact card with mana value 3")
     void returnsNoncreatureArtifactWithManaValueThree() {
         Card artifact = new CrucibleOfWorlds();
         harness.setGraveyard(player1, List.of(artifact));
@@ -118,6 +120,7 @@ class AgainstAllOddsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Graveyard mode can't target a creature card with mana value 4")
     void rejectsCreatureWithManaValueFour() {
         Card creature = new HillGiant();
         harness.setGraveyard(player1, List.of(creature));
@@ -128,6 +131,7 @@ class AgainstAllOddsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Graveyard mode can't target a card in an opponent's graveyard")
     void rejectsCardInOpponentsGraveyard() {
         Card creature = new LlanowarElves();
         harness.setGraveyard(player2, List.of(creature));
@@ -138,6 +142,7 @@ class AgainstAllOddsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Flickering a creature owned by an opponent returns it under that opponent's control")
     void returnsStolenCreatureUnderOwnersControl() {
         var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         gd.stolenCreatures.put(bears.getId(), player2.getId());
@@ -151,6 +156,7 @@ class AgainstAllOddsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With both modes, still flickers when the graveyard target left before resolution")
     void stillFlickersWhenGraveyardTargetLeavesBeforeResolution() {
         Card creature = new LlanowarElves();
         harness.setGraveyard(player1, List.of(creature));
@@ -169,6 +175,77 @@ class AgainstAllOddsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With both modes, still returns the graveyard card when the flicker target left before resolution")
+    void stillReturnsCardWhenFlickerTargetLeavesBeforeResolution() {
+        Card creature = new LlanowarElves();
+        harness.setGraveyard(player1, List.of(creature));
+        var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        prepareSpell();
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3).targetId(creature.getId())
+                .targetIds(List.of(bears.getId())).build());
+        gd.playerBattlefields.get(player1.getId()).remove(bears);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("With both modes, doesn't flicker a creature an opponent gained control of before resolution")
+    void doesNotFlickerTargetThatChangedControllers() {
+        Card creature = new LlanowarElves();
+        harness.setGraveyard(player1, List.of(creature));
+        var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        prepareSpell();
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3).targetId(creature.getId())
+                .targetIds(List.of(bears.getId())).build());
+        gd.playerBattlefields.get(player1.getId()).remove(bears);
+        gd.playerBattlefields.get(player2.getId()).add(bears);
+        gd.stolenCreatures.put(bears.getId(), player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(harness.getPermanentId(player2, "Grizzly Bears")).isEqualTo(bears.getId());
+    }
+
+    @Test
+    @DisplayName("Graveyard mode returns no other card when its target left the graveyard")
+    void doesNotReturnAnotherCardWhenTargetLeftGraveyard() {
+        Card target = new LlanowarElves();
+        Card other = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(target, other));
+        prepareSpell();
+
+        harness.castSorcery(player1, 0, -2, target.getId());
+        harness.setGraveyard(player1, List.of(other));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Against All Odds");
+    }
+
+    @Test
+    @DisplayName("Choosing both modes requires a target for each of them")
+    void bothModesRequireBothTargets() {
+        Card creature = new LlanowarElves();
+        harness.setGraveyard(player1, List.of(creature));
+        var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        prepareSpell();
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3)
+                .targetIds(List.of(bears.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3)
+                .targetId(creature.getId()).build()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A flickered token doesn't return")
     void exiledTokenDoesNotReturn() {
         harness.addToBattlefield(player1, new Mobilization());
         harness.addMana(player1, ManaColor.WHITE, 1);
