@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KitsaOtterballElite;
+import com.github.laxika.magicalvibes.cards.m.MarangRiverRegent;
 import com.github.laxika.magicalvibes.cards.p.PearlOfWisdom;
 import com.github.laxika.magicalvibes.cards.r.RunAwayTogether;
 import com.github.laxika.magicalvibes.cards.s.ShoreUp;
@@ -22,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AlaniaDivergentStorm.class, Divination.class, GrizzlyBears.class, KitsaOtterballElite.class,
-        Shock.class, AlaniasPathmaker.class, PearlOfWisdom.class, RunAwayTogether.class, ShoreUp.class})
+        Shock.class, AlaniasPathmaker.class, PearlOfWisdom.class, RunAwayTogether.class, ShoreUp.class,
+        MarangRiverRegent.class})
 class AlaniaDivergentStormTest extends BaseCardTest {
 
     @Test
@@ -223,6 +225,61 @@ class AlaniaDivergentStormTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(8);
         assertThat(gd.stack).filteredOn(StackEntry::isCopy).singleElement()
                 .satisfies(copy -> assertThat(copy.getCard().getName()).isEqualTo("Shock"));
+    }
+
+    @Test
+    @DisplayName("A second instant cast in response doesn't stop the first instant from being copied")
+    void secondInstantInResponseDoesNotStopTheCopy() {
+        Permanent alania = harness.addToBattlefieldAndReturn(player1, new AlaniaDivergentStorm());
+        Permanent pathmaker = harness.addToBattlefieldAndReturn(player1, new AlaniasPathmaker());
+        harness.setHand(player1, List.of(new ShoreUp(), new ShoreUp()));
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new ShoreUp()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, alania.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.castAndResolveInstant(player1, 0, pathmaker.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).singleElement()
+                .satisfies(copy -> assertThat(copy.getTargetId()).isEqualTo(alania.getId()));
+    }
+
+    @Test
+    @DisplayName("An opponent's first instant doesn't trigger Alania or use up its controller's first instant")
+    void opponentsInstantDoesNotTriggerOrCount() {
+        Permanent alania = harness.addToBattlefieldAndReturn(player1, new AlaniaDivergentStorm());
+        Permanent opponentPathmaker = harness.addToBattlefieldAndReturn(player2, new AlaniasPathmaker());
+        harness.setHand(player1, List.of(new ShoreUp()));
+        harness.setHand(player2, List.of(new ShoreUp()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, opponentPathmaker.getId());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).noneMatch(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY);
+        harness.passBothPriorities();
+
+        harness.castInstant(player1, 0, alania.getId());
+        declineTriggerAndResolveSpell();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An instant Omen cast as the first instant spell of the turn triggers Alania")
+    void instantOmenIsTheFirstInstant() {
+        harness.addToBattlefield(player1, new AlaniaDivergentStorm());
+        harness.setHand(player1, List.of(new MarangRiverRegent()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castWithAlternateCost(player1, 0, List.of());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
     }
 
     private void acceptTriggerAndCreateCopy() {
