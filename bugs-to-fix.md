@@ -4904,3 +4904,31 @@ PermanentIsSourcePermanentPredicate should be checked for the same problem.
 
 The failing test is in AlandraSkyDreamerTest: "Alandra still gets the boost if an opponent gains control of her before
 the ability resolves".
+
+---
+
+## 188. The free-cast ability of a card whose last time counter was removed still casts the card after it left exile and was exiled again
+
+**Found:** 2026-12-22, card review of HBG 230 (Alaundo the Seer).
+
+Alaundo the Seer (HBG 230) gives the card it exiles "When the last time counter is removed from this card, if it's
+exiled, you may cast it without paying its mana cost." An object that moves from one zone to another becomes a new
+object with no memory of, or relation to, its previous existence (CR 400.7). So if the card is put into its owner's
+graveyard in response, for example with Pull from Eternity, and then exiled again, for example with Coffin Purge, the
+ability that is still on the stack must not let its owner cast that new exiled card. Suspend's last-counter ability (CR
+702.62a) works the same way.
+
+The engine still offers the cast and makes it. RemoveTimeCounterFromExiledCardEffectHandler.queueCastTrigger puts the
+ability on the stack with only the card's id, in the CastExiledCardWithoutPayingManaCostEffect and as the entry's target
+id. It never records which stay in exile the ability came from. As the ability resolves,
+CastExiledCardWithoutPayingManaCostEffectHandler.resolve passes that id to
+ExileFreeCastSupport.castFromExileWithoutPaying, which calls GameData.findExiledCard and finds the new object. Both the
+ability gained from Alaundo and every suspend card's casting ability go through this path.
+
+The likely fix is to have queueCastTrigger record the card's current exile entry version (GameData.exileEntryVersionsOf)
+on the stack entry with StackEntry.setSourceExileEntryVersion, as BlockTriggers and RulesEventPipeline already do. The
+ability should then do nothing, without asking its controller, when the card's exile entry version no longer matches or
+the card isn't in exile.
+
+The failing test is in AlaundoTheSeerTest: "The casting ability can't cast the card after it left exile and was exiled
+again". It has not been run yet.
