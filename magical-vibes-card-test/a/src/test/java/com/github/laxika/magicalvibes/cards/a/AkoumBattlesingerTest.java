@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.s.StoneworkPuma;
 import com.github.laxika.magicalvibes.cards.w.WalkingAtlas;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AkoumBattlesinger.class, StoneworkPuma.class, WalkingAtlas.class})
+@CardUsed({AkoumBattlesinger.class, BurstLightning.class, Conspiracy.class, StoneworkPuma.class, WalkingAtlas.class})
 class AkoumBattlesingerTest extends BaseCardTest {
 
     @Test
@@ -180,5 +183,38 @@ class AkoumBattlesingerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, battlesinger)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, firstAlly)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, secondAlly)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("The boost still happens when Battlesinger dies with its ability on the stack")
+    void boostResolvesAfterSourceDies() {
+        Permanent battlesinger = harness.addToBattlefieldAndReturn(player1, new AkoumBattlesinger());
+        harness.setHand(player1, List.of(new StoneworkPuma(), new BurstLightning()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, battlesinger.getId());
+        harness.assertInGraveyard(player1, "Akoum Battlesinger");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "Stonework Puma"))).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Its own entry triggers it even when it enters without the Ally type")
+    void ownEntryTriggersWithoutAllyType() {
+        Permanent conspiracy = harness.addToBattlefieldAndReturn(player1, new Conspiracy());
+        conspiracy.setChosenSubtype(CardSubtype.GOBLIN);
+
+        Permanent battlesinger = harness.enterBattlefieldAndReturn(player1, new AkoumBattlesinger());
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gqs.getEffectivePower(gd, battlesinger)).isEqualTo(1);
     }
 }
