@@ -11753,3 +11753,79 @@ SetBasePowerToughnessEffect filter with a null context as well and should be cha
 
 The failing test is ArlinnKordTest, "The emblem gives its abilities to a land that has become a creature". It was not
 run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 435. "Each creature you control enters with an additional +1/+1 counter" from a resolved ability ignores a noncreature card that enters as a creature
+
+**Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).
+
+Arlinn, the Pack's Hope (MID 211) says "Until your next turn, ... each creature you control enters with an additional
++1/+1 counter on it." This is a replacement effect (CR 614.1c). CR 614.12 says to determine which such effects apply by
+checking the characteristics of the permanent as it would exist on the battlefield, including continuous effects that
+already exist and would apply to it. With March of the Machines on the battlefield, Moonsilver Key would enter as an
+artifact creature, so it must get the counter.
+
+The engine gives it none. BattlefieldPlacementService.applyAdditionalEnterCountersThisTurn returns early unless
+permanent.getCard().hasType(CardType.CREATURE), which reads only the card's own types. For the same reason a creature
+card that wouldn't be a creature on the battlefield passes the check and gets a counter it shouldn't have. Zameck
+Guildmage uses the same effect and is affected too. The sibling method for static abilities,
+applyControlledCreaturesEnterWithAdditionalCounters, already uses isCreatureAsEntering.
+
+The likely fix is to replace the printed type check with isCreatureAsEntering(gameData, controllerId, permanent), made
+only when a matching floating effect exists so that ordinary entries don't pay for the extra query.
+
+The failing test is in ArlinnThePacksHopeTest: "+1 gives a counter to an artifact that enters as a creature because of
+March of the Machines". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 436. A permanent that has lost daybound or nightbound still transforms as it becomes night or day
+
+**Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).
+
+Daybound and nightbound are static abilities of the permanent that has them (CR 702.145b, 702.145e). Imprisoned in the
+Moon (EMN 65) makes the enchanted permanent lose all other abilities, which applies in layer 6 (CR 613.1f). An Arlinn,
+the Pack's Hope (MID 211) enchanted with it has no daybound, so it must stay on its front face as it becomes night.
+
+The engine transforms it anyway. DayNightService.transformDayNightPermanents selects permanents by
+permanent.getCard().getKeywords() containing DAYBOUND or NIGHTBOUND, which are the printed keywords of the current face,
+and never asks whether the permanent still has the ability. Every daybound and nightbound card is affected, with any
+effect that removes all abilities. AnimationSupport.isDayNightBound reads the printed keywords in the same way, so a
+permanent without daybound is also wrongly prevented from being transformed by other effects.
+
+The likely fix is to test the effective keyword, or to skip permanents for which
+GameQueryService.hasLostPrintedAbilities is true, in both places. Because a player transforms such a permanent any time
+it has the ability on the wrong face (CR 702.145c, 702.145f), one that regains daybound at night must then transform at
+that moment.
+
+The failing test is in ArlinnThePacksHopeTest: "Arlinn doesn't transform as it becomes night after losing daybound". It
+was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 437. A daybound or nightbound permanent that phases in on the wrong face for the current day or night doesn't transform
+
+**Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).
+
+Any time a player controls a permanent that is front face up with daybound and it's night, that player transforms it,
+and any time a player controls a permanent that is back face up with nightbound and it's day, that player transforms it.
+This happens immediately (CR 702.145c, 702.145f). A phased-out permanent is treated as though it does not exist (CR
+702.26b), so it doesn't transform while it is phased out, but it must do so as soon as it phases in. For example,
+Arlinn, the Moon's Fury (MID 211) becomes a creature at night and is phased out with Slip Out the Back. It becomes day
+during the opponent's untap step and is still day when Arlinn phases in. Arlinn must transform into Arlinn, the Pack's
+Hope.
+
+The engine leaves it on its nightbound face. DayNightService.transformDayNightPermanents runs only when the designation
+changes and visits only playerBattlefields, while phased-out permanents are kept in phasedOutPermanents.
+PhasingService.phaseIn puts the permanent back on the battlefield without checking its face against the current
+designation, and UntapStepService then calls DayNightService.checkAtUntap, which does nothing when the designation stays
+the same. The permanent stays on the wrong face until the designation changes again. Every daybound and nightbound card
+is affected.
+
+The likely fix is a DayNightService method that transforms every permanent on the wrong face for the current
+designation, called by PhasingService after all simultaneous phasing in and out is done and before the day or night
+check of the untap step.
+
+The failing test is in ArlinnThePacksHopeTest: "Arlinn transforms on phasing in if it became day while phased out". It
+was not run during the review; the defect was confirmed by reading the code.
