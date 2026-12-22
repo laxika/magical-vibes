@@ -764,3 +764,32 @@ take the tokens, which that check already allows.
 
 The failing test is AbhorrentOverlordTest, "Harpies protected by The Master, Multiplied can't be chosen for the upkeep
 sacrifice".
+
+---
+
+## 37. A multi-target return from graveyards to the battlefield still returns a targeted card that left the graveyard and came back
+
+**Found:** 2026-12-22, card review of ECC 7 (Aberrant Return).
+
+Aberrant Return (ECC 7) puts one, two, or three target creature cards from graveyards onto the battlefield. An object
+that changes zones becomes a new object (CR 400.7), and a target that's no longer in the zone it was in when it was
+targeted is illegal (CR 608.2b). So if a targeted card is returned to the battlefield in response and dies again before
+the spell resolves, the card now in the graveyard is not the target and must stay there. If that was the only target,
+the spell doesn't resolve.
+
+The engine returns it anyway. GameData.recordGraveyardTargetVersions records each target card's graveyard stay on the
+stack entry, and StackEntry.isTargetCardSameGraveyardObject compares it, but only
+GraveyardReturnSupport.processTargetedGraveyardTargets and ExileCardsEffectHandler ask it.
+ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler finds each target by card id alone, both in
+resolveFromAllGraveyards and in resolveForController, so every card using
+ReturnTargetCardsFromGraveyardToBattlefieldEffect is affected. TargetLegalityService.isTargetCardLegalOnResolution also
+only checks that a card with that id is in a graveyard, so a spell whose only target did this isn't removed from the
+stack as having no legal target.
+
+The likely fix is to make TargetLegalityService.isTargetCardLegalOnResolution return false for a graveyard card when
+entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId)) is false, and to skip such a card
+in both target loops of ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler and in its
+resolveRandomTwoAndPutRestOnBottom, so the remaining legal targets still return.
+
+The failing test is in AberrantReturnTest: "Doesn't return a targeted card that left the graveyard and came back before
+resolution". It has not been run yet.
