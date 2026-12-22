@@ -4876,3 +4876,31 @@ change should be needed.
 
 The failing test is AlacrianArmoryTest, "Armory gives itself +0/+1 and vigilance while it is a creature". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 187. Alandra, Sky Dreamer doesn't get her own boost when an opponent gains control of her before the ability resolves
+
+**Found:** 2026-12-22, card review of MKC 94 (Alandra, Sky Dreamer).
+
+Alandra, Sky Dreamer (MKC 94) says "Whenever you draw your fifth card each turn, Alandra and Drakes you control each get
++X/+X until end of turn, where X is the number of cards in your hand." CR 201.5 says that text referring to the object
+it's on by name means just that particular object. "You control" describes the Drakes, so Alandra herself should get the
+boost whoever controls her as the ability resolves. CR 603.3a keeps the ability under the control of the player who
+controlled Alandra when it triggered, so that player's hand and Drakes are still the ones used. No official ruling
+covers this exact case, so this rests on reading "you control" as applying to the Drakes only.
+
+The AlandraSkyDreamer constructor uses BoostEffect.creaturesYouControl with a PermanentAnyOfPredicate of
+PermanentIsSourcePermanentPredicate and the Drake subtype. That factory narrows Subjects.creaturesYouControl(), so the
+source is only considered while it is on the battlefield of the ability's controller. If an opponent resolves Ray of
+Command on Alandra in response, BoostEffectHandler.resolve finds only the original controller's Drakes, and Alandra
+stays 2/4.
+
+The likely fix is to give the boost the subject Subjects.allOf(Subjects.source(), ...) with the Drakes you control as
+the second part. SubjectResolutionService already resolves that as a union without duplicates, so Alandra is still
+boosted only once while she is also a Drake. BoostEffect needs a factory that takes such a combined subject and reads
+the amounts once from the source. Other cards that boost themselves by name together with a group they control through
+PermanentIsSourcePermanentPredicate should be checked for the same problem.
+
+The failing test is in AlandraSkyDreamerTest: "Alandra still gets the boost if an opponent gains control of her before
+the ability resolves".
