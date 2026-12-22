@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.e.EidolonOfRhetoric;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
+import com.github.laxika.magicalvibes.cards.s.ScaleTheHeights;
 import com.github.laxika.magicalvibes.cards.t.ThrillOfPossibility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AshiokNightmareMuse.class, Forest.class, GrizzlyBears.class,
-        EidolonOfRhetoric.class, NyxbornColossus.class, ThrillOfPossibility.class})
+        EidolonOfRhetoric.class, NyxbornColossus.class, ScaleTheHeights.class, ThrillOfPossibility.class})
 class AshiokNightmareMuseTest extends BaseCardTest {
 
     @Test
@@ -149,6 +150,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Nightmare's block trigger exiles the only card of an opponent's one-card library")
     void nightmareBlockTriggerExilesShortOpponentLibrary() {
         addReadyAshiok(player1, 5);
         harness.activateAbility(player1, 0, 0, null, null);
@@ -171,6 +173,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-3 lets the owner exile the card that was just returned")
     void minusThreeCanExileReturnedCard() {
         addReadyAshiok(player1, 5);
         Card targetCard = new NyxbornColossus();
@@ -188,6 +191,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-3 on a token makes its owner exile a real card from hand")
     void minusThreeBouncesTokenThenExilesRealCard() {
         addReadyAshiok(player1, 5);
         harness.activateAbility(player1, 0, 0, null, null);
@@ -208,6 +212,92 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-3 on a stolen creature makes its owner, not its controller, exile a card")
+    void minusThreeOnStolenCreatureExilesFromOwnersHand() {
+        addReadyAshiok(player1, 5);
+        Card stolenCard = new NyxbornColossus();
+        stolenCard.setOwnerId(player1.getId());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player1, stolenCard);
+        setOwnerAndController(stolen, player1, player2);
+        Card controllersCard = new Forest();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(controllersCard));
+
+        harness.activateAbility(player1, 0, 1, null, stolen.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(stolenCard);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(controllersCard);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("-3 on a stolen token makes the token's owner, not its controller, exile a card (CR 111.2)")
+    void minusThreeOnStolenTokenExilesFromOwnersHand() {
+        addReadyAshiok(player1, 5);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        Permanent nightmare = findPermanent(player1, "Nightmare");
+        addReadyAshiok(player2, 5);
+        setOwnerAndController(nightmare, player1, player2);
+        Card ownersCard = new Forest();
+        Card controllersCard = new Forest();
+        harness.setHand(player1, List.of(ownersCard));
+        harness.setHand(player2, List.of(controllersCard));
+
+        harness.activateAbility(player2, 0, 1, null, nightmare.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(nightmare);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(controllersCard);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(ownersCard);
+    }
+
+    @Test
+    @DisplayName("-7 may cast a spell with up to one target when there is no legal target (CR 601.2c)")
+    void minusSevenCastsSpellWithOptionalTargetWhenNoTargetExists() {
+        addReadyAshiok(player1, 7);
+        harness.setLife(player1, 20);
+        Card drawn = new Forest();
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setHand(player1, List.of());
+        Card scale = new ScaleTheHeights();
+        gd.addToExile(player2.getId(), scale);
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(scale.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.findExiledCard(scale.getId())).isNull();
+        harness.assertLife(player1, 22);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("-7 can't cast a spell whose mandatory additional cost can't be paid")
+    void minusSevenLeavesSpellWithUnpayableAdditionalCostInExile() {
+        addReadyAshiok(player1, 7);
+        Card thrill = new ThrillOfPossibility();
+        gd.addToExile(player2.getId(), thrill);
+        harness.setHand(player1, List.of());
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMultipleCardsChosen(player1, List.of(thrill.getId()));
+        }
+
+        assertThat(gd.findExiledCard(thrill.getId())).isNotNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("-7 lets its controller cast none of the offered spells")
     void minusSevenMayCastNoSpells() {
         addReadyAshiok(player1, 7);
         Card exiled = new NyxbornColossus();
@@ -224,6 +314,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-7 can't cast a spell beyond Eidolon of Rhetoric's one-spell limit")
     void minusSevenRespectsSpellCastingLimit() {
         addReadyAshiok(player1, 7);
         harness.addToBattlefield(player2, new EidolonOfRhetoric());
@@ -248,6 +339,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-7 asks for the discard that Thrill of Possibility requires as an additional cost")
     void minusSevenAllowsPayableAdditionalCost() {
         addReadyAshiok(player1, 7);
         Card thrill = new ThrillOfPossibility();
