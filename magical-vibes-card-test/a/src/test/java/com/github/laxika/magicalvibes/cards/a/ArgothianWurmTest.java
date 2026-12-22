@@ -1,20 +1,23 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GorillaWarrior;
 import com.github.laxika.magicalvibes.cards.r.Rescind;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArgothianWurm.class, Forest.class, Rescind.class})
+@CardUsed({ArgothianWurm.class, Forest.class, GorillaWarrior.class, Rescind.class})
 class ArgothianWurmTest extends BaseCardTest {
 
     private void castAndResolveToChoice() {
@@ -161,5 +164,61 @@ class ArgothianWurmTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .noneMatch(card -> card.getName().equals("Argothian Wurm"));
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The opponent may sacrifice after the active player declines")
+    void opponentSacrificesAfterActivePlayerDeclines() {
+        harness.addToBattlefield(player1, new Forest());
+        castAndResolveToChoice();
+
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertOnBattlefield(player1, "Forest");
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertNotOnBattlefield(player1, "Argothian Wurm");
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst().getName())
+                .isEqualTo("Argothian Wurm");
+    }
+
+    @Test
+    @DisplayName("A land sacrifice tucks only the Wurm whose entry triggered the ability")
+    void sacrificeTucksOnlyTheEnteringWurm() {
+        Permanent earlierWurm = harness.addToBattlefieldAndReturn(player1, new ArgothianWurm());
+        castAndResolveToChoice();
+        Permanent enteringWurm = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> !permanent.getId().equals(earlierWurm.getId()))
+                .findFirst().orElseThrow();
+
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(earlierWurm);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(enteringWurm.getCard());
+        harness.assertInGraveyard(player2, "Forest");
+    }
+
+    @Test
+    @CardUsed({ArgothianWurm.class, GorillaWarrior.class})
+    @DisplayName("Trample assigns excess combat damage to the defending player")
+    void trampleDealsExcessCombatDamage() {
+        harness.setLife(player2, 20);
+        addCreatureReady(player1, new ArgothianWurm());
+        Permanent blocker = addCreatureReady(player2, new GorillaWarrior());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+
+        assertThat(gd.interaction.activeInteraction())
+                .isInstanceOf(PendingInteraction.CombatDamageAssignment.class);
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(
+                blocker.getId(), 2,
+                player2.getId(), 4
+        ));
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(16);
+        harness.assertInGraveyard(player2, "Gorilla Warrior");
+        harness.assertOnBattlefield(player1, "Argothian Wurm");
     }
 }
