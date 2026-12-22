@@ -4128,3 +4128,33 @@ and the other callers that pass getOriginalCard().getId() to GameData.isCommande
 should be recorded under the id of the component that is the commander.
 
 The failing test is AinokStrikeLeaderTest, "Attacking with a creature your commander mutated onto creates a Goblin".
+
+---
+
+## 159. A creature that attacked and then phased out still counts as having attacked this turn when it phases in on a later turn
+
+**Found:** 2026-12-22, card review of TLE 75 (Air Nomad Student).
+
+Air Nomad Student says "At the beginning of your end step, if this creature didn't attack this turn, put a +1/+1 counter
+on it." If it attacks, phases out later that turn (for example to Reality Ripple), and phases in during its controller's
+next untap step, it hasn't attacked during that new turn. If it then doesn't attack, the condition is true at the end
+step (CR 603.4) and it must get a counter. A permanent keeps its history through phasing (CR 702.26d), but an attack on
+an earlier turn is not an attack "this turn".
+
+The engine stores the attack in Permanent.attackedThisTurn and attacksThisTurn. The per-turn reset in GameData that
+increments turnSerial clears them, together with blockedThisTurn and becomeTargetCounterUsedThisTurn, through
+forEachPermanent, which only visits playerBattlefields. Phased-out permanents are kept in phasedOutPermanents, and the
+separate loop over that map in the same method clears only chosenModeLabelsThisTurn and
+permanentIdsThatDealtDamageThisTurn. PhasingService.phaseIn doesn't clear the marks either, and the turn's reset has
+already run by the time the creature phases in during the untap step.
+ConditionEvaluationService.sourceDidntAttackThisTurn therefore still reads the old attack and the ability doesn't
+trigger. TurnProgressionService.advanceTurn also calls recordTurnEnded on phased-out permanents, so the stale mark is
+recorded as an attack during the opponent's turn too. Everything else that reads these per-turn marks is affected in the
+same way, including raid-style "if this creature attacked this turn" conditions and predicates for creatures that
+attacked or blocked this turn.
+
+The likely fix is to run the same per-turn reset on the permanents in phasedOutPermanents as on those on the
+battlefield, by sharing one reset for both loops.
+
+The failing test is in AirNomadStudentTest: "A Student that attacked and then phased out gets a counter on the turn it
+phases in if it doesn't attack".
