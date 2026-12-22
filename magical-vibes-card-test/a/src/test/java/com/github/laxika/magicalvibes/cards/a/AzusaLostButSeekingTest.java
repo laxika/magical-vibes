@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.Exploration;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -103,6 +106,44 @@ class AzusaLostButSeekingTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
         assertThat(countPermanents(player1, "Forest")).isEqualTo(3);
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @CardUsed({Exploration.class})
+    @DisplayName("Azusa's additional land plays add to another card's additional land play")
+    void isCumulativeWithOtherAdditionalLandPlays() {
+        harness.addToBattlefield(player1, new AzusaLostButSeeking());
+        harness.addToBattlefield(player1, new Exploration());
+        harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
+
+        for (int i = 0; i < 4; i++) {
+            harness.playLand(player1, 0);
+        }
+
+        assertThatThrownBy(() -> harness.playLand(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+        assertThat(countPermanents(player1, "Forest")).isEqualTo(4);
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @CardUsed({TurnToFrog.class})
+    @DisplayName("Azusa grants no additional land plays after losing all abilities")
+    void losingAllAbilitiesRemovesAdditionalLandPlays() {
+        var azusa = harness.addToBattlefieldAndReturn(player1, new AzusaLostButSeeking());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, azusa.getId());
+        harness.setHand(player1, List.of(new Forest(), new Forest()));
+
+        harness.playLand(player1, 0);
+
+        assertThatThrownBy(() -> harness.playLand(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+        assertThat(countPermanents(player1, "Forest")).isEqualTo(1);
         harness.assertInHand(player1, "Forest");
     }
 
