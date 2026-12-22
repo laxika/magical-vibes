@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.m.MurderousCut;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.s.SummitProwler;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmamentCorps.class, AlpineGrizzly.class, SummitProwler.class, MurderousCut.class})
+@CardUsed({ArmamentCorps.class, AlpineGrizzly.class, SummitProwler.class, MurderousCut.class,
+        RayOfCommand.class})
 class ArmamentCorpsTest extends BaseCardTest {
 
     @Test
@@ -121,6 +123,40 @@ class ArmamentCorpsTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Armament Corps");
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The ETB ability must target at least one creature and at most two")
+    void rejectsZeroOrThreeTargets() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AlpineGrizzly());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new SummitProwler());
+        harness.castFromHand(player1, new ArmamentCorps(), "{2}{W}{B}{G}");
+        harness.passBothPriorities();
+        java.util.UUID corpsId = harness.getPermanentId(player1, "Armament Corps");
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                List.of(first.getId(), second.getId(), corpsId)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A target an opponent gains control of in response gets no counter and its counter is lost")
+    void stolenTargetGetsNoCounter() {
+        Permanent stolen = harness.addToBattlefieldAndReturn(player1, new AlpineGrizzly());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new SummitProwler());
+        castArmamentCorps(List.of(stolen.getId(), kept.getId()));
+        harness.passBothPriorities();
+
+        harness.setHand(player2, List.of(new RayOfCommand()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player2, 0, stolen.getId());
+        harness.assertOnBattlefield(player2, "Alpine Grizzly");
+        harness.passBothPriorities();
+
+        assertThat(stolen.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(kept.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private void castArmamentCorps(List<java.util.UUID> targetIds) {
