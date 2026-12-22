@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SailorOfMeans;
+import com.github.laxika.magicalvibes.cards.u.UniversalAutomaton;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -24,7 +25,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdmiralBeckettBrass.class, GrizzlyBears.class, SailorOfMeans.class})
+@CardUsed({AdmiralBeckettBrass.class, GrizzlyBears.class, SailorOfMeans.class, UniversalAutomaton.class})
 class AdmiralBeckettBrassTest extends BaseCardTest {
 
 
@@ -104,10 +105,80 @@ class AdmiralBeckettBrassTest extends BaseCardTest {
 
     @Nested
     @DisplayName("End-step trigger — gain control if 3+ Pirates dealt combat damage")
-    @CardUsed({AdmiralBeckettBrass.class, GrizzlyBears.class, SailorOfMeans.class})
+    @CardUsed({AdmiralBeckettBrass.class, GrizzlyBears.class, SailorOfMeans.class, UniversalAutomaton.class})
     class EndStepTrigger {
 
         @Test
+        @DisplayName("Changelings that dealt combat damage count as Pirates")
+        @CardUsed({AdmiralBeckettBrass.class, SailorOfMeans.class, UniversalAutomaton.class})
+        void changelingsCountAsPirates() {
+            harness.addToBattlefield(player1, new AdmiralBeckettBrass());
+            for (int i = 0; i < 3; i++) {
+                Permanent changeling = harness.addToBattlefieldAndReturn(player1, new UniversalAutomaton());
+                changeling.setAttacking(true);
+                changeling.setAttackTarget(player2.getId());
+            }
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new SailorOfMeans());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.COMBAT_DAMAGE);
+            harness.resolveCombatDamage();
+
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.passUntil(TurnStep.END_STEP);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.passBothPriorities();
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
+        }
+
+        @Test
+        @DisplayName("Noncombat damage dealt by a Pirate doesn't count toward the threshold")
+        @CardUsed({AdmiralBeckettBrass.class, SailorOfMeans.class})
+        void noncombatDamageDoesNotCount() {
+            harness.addToBattlefield(player1, new AdmiralBeckettBrass());
+            for (int i = 0; i < 2; i++) {
+                Permanent pirate = harness.addToBattlefieldAndReturn(player1, new SailorOfMeans());
+                recordCombatDamageToPlayer(pirate, player2.getId());
+            }
+            Permanent thirdPirate = harness.addToBattlefieldAndReturn(player1, new SailorOfMeans());
+            DamageHistoryFixtures.record(gd, new DamageRecord(
+                    DamageHistoryFixtures.permanentSource(gd, thirdPirate, player1.getId()),
+                    DamageRecord.Recipient.player(player2.getId()), 1, false, 0));
+            harness.addToBattlefield(player2, new SailorOfMeans());
+
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.passUntil(TurnStep.END_STEP);
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Still gains control if Admiral Beckett Brass leaves before the ability resolves")
+        @CardUsed({AdmiralBeckettBrass.class, SailorOfMeans.class})
+        void gainsControlWhenAdmiralLeavesBeforeResolution() {
+            Permanent admiral = harness.addToBattlefieldAndReturn(player1, new AdmiralBeckettBrass());
+            for (int i = 0; i < 3; i++) {
+                Permanent pirate = harness.addToBattlefieldAndReturn(player1, new SailorOfMeans());
+                recordCombatDamageToPlayer(pirate, player2.getId());
+            }
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new SailorOfMeans());
+
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.passUntil(TurnStep.END_STEP);
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.sacrifice(admiral);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(target).doesNotContain(admiral);
+            assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+        }
+
+        @Test
+        @DisplayName("Counts a creature that became a Pirate between two combats")
         void countsCreatureThatBecamePirateBetweenCombats() {
             harness.forceActivePlayer(player1);
             harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -137,6 +208,7 @@ class AdmiralBeckettBrassTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Can target your own permanent when three Pirates dealt combat damage to you")
         void canTargetOwnPermanentWhenControllerWasDamagedByThreePirates() {
             Permanent admiral = harness.addToBattlefieldAndReturn(player1, new AdmiralBeckettBrass());
             for (int i = 0; i < 3; i++) {
@@ -154,6 +226,7 @@ class AdmiralBeckettBrassTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Counts Pirates that left before Admiral entered, and control lasts after Admiral leaves")
         void countsPiratesThatLeftBeforeAdmiralEnteredAndControlPersistsWithoutAdmiral() {
             for (int i = 0; i < 3; i++) {
                 Permanent pirate = harness.addToBattlefieldAndReturn(player1, new SailorOfMeans());
@@ -186,6 +259,7 @@ class AdmiralBeckettBrassTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Two Pirates dealing combat damage twice each count as only two Pirates")
         void repeatedDamageByTwoPiratesDoesNotMeetThreshold() {
             harness.addToBattlefield(player1, new AdmiralBeckettBrass());
             for (int i = 0; i < 2; i++) {
