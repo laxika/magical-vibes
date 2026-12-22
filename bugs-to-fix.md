@@ -3592,3 +3592,29 @@ limits from the same starting total.
 
 The failing test is AgathaOfTheVileCauldronTest, "Agatha's reduction can be applied before Boom Scholar's to make an
 exhaust ability free".
+
+---
+
+## 140. Ageless Sentinels keeps creature types from earlier effects when it becomes a Bird Giant
+
+**Found:** 2026-12-22, card review of SCG 1 (Ageless Sentinels).
+
+Ageless Sentinels says "When this creature blocks, it becomes a Bird Giant, and it loses defender." The effect sets its
+creature types, and new subtypes replace all existing subtypes from the same set (CR 205.1a). Whatever its creature
+types were when the ability resolves, it must be exactly a Bird Giant afterwards. If Imagecrafter made it a Goblin
+earlier in the turn, it must stop being a Goblin.
+
+The engine removes only Wall. AgelessSentinels uses BecomeCreatureTypeWithBasePowerToughnessEffect.replacingSubtype with
+Bird added and Wall replaced, followed by a second, additive effect for Giant. In the replacedSubtype branch,
+BecomeCreatureTypeWithBasePowerToughnessEffectHandler.resolve collects the current effective creature types, removes the
+one replaced subtype, adds the new one, and stores every remaining type as a permanent floating effect. The Sentinels
+therefore becomes a Goblin Bird Giant, and it stays a Goblin even after Imagecrafter's until-end-of-turn effect has
+ended.
+
+The likely fix is to replace the first two steps in AgelessSentinels with one
+BecomeCreatureTypeWithBasePowerToughnessEffect.settingCreatureTypes(null, null, null, CardSubtype.BIRD,
+CardSubtype.GIANT), which already overrides all earlier creature types. Evolved Sleeper's first ability and Figure of
+Destiny's second ability use the same replacingSubtype form for "becomes a ..." text and should be changed the same way.
+
+The failing test is in AgelessSentinelsTest: "Becoming a Bird Giant replaces a creature type set by an earlier effect".
+It was written from reading the code and had not been run when this was reported.
