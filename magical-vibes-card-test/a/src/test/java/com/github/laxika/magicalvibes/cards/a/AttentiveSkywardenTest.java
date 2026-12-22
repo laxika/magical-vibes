@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EyesOfGitaxias;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfInnistrad;
+import com.github.laxika.magicalvibes.cards.o.OkoThiefOfCrowns;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,7 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AttentiveSkywarden.class, InvasionOfInnistrad.class})
+@CardUsed({AttentiveSkywarden.class, EyesOfGitaxias.class, InvasionOfInnistrad.class, OkoThiefOfCrowns.class})
 class AttentiveSkywardenTest extends BaseCardTest {
 
     @Test
@@ -41,7 +45,7 @@ class AttentiveSkywardenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(incubator.isTransformed()).isTrue();
-        assertThat(incubator.getCard().getName()).isEqualTo("Phyrexian");
+        assertThat(incubator.getCard().getName()).isEqualTo("Phyrexian Token");
     }
 
     @Test
@@ -111,15 +115,71 @@ class AttentiveSkywardenTest extends BaseCardTest {
         assertThat(own.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
+    @Test
+    @DisplayName("An Incubator token that lost its artifact types to Oko is not a legal target")
+    void incubatorTurnedIntoElkIsNotALegalTarget() {
+        Permanent elk = addIncubator(player1);
+        Permanent incubator = addIncubator(player1);
+        Permanent oko = harness.addToBattlefieldAndReturn(player1, new OkoThiefOfCrowns());
+        oko.setCounterCount(CounterType.LOYALTY, 4);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(oko), 1, null, elk.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isArtifact(gd, elk)).isFalse();
+
+        Permanent attacker = addCreatureReady(player1, new AttentiveSkywarden());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
+
+        resolveCombat();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds()).containsExactly(incubator.getId());
+    }
+
+    @Test
+    @DisplayName("An Incubator token transformed in response is no longer a legal target and stays a Phyrexian")
+    void incubatorTransformedInResponseIsNotTransformedBack() {
+        harness.setHand(player1, List.of(new EyesOfGitaxias()));
+        harness.setLibrary(player1, List.of(new AttentiveSkywarden()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        Permanent incubator = gd.playerBattlefields.get(player1.getId()).getFirst();
+        Permanent attacker = addCreatureReady(player1, new AttentiveSkywarden());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
+
+        resolveCombat();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, incubator.getId());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(incubator.isTransformed()).isTrue();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(incubator.isTransformed()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, incubator)).isEqualTo(3);
+    }
+
     private Permanent addIncubator(com.github.laxika.magicalvibes.model.Player player) {
         Card incubator = new Card();
         incubator.setName("Incubator");
         incubator.setType(CardType.ARTIFACT);
+        incubator.setSubtypes(List.of(CardSubtype.INCUBATOR));
         incubator.setManaCost("");
         incubator.setToken(true);
 
         Card phyrexian = new Card();
-        phyrexian.setName("Phyrexian");
+        phyrexian.setName("Phyrexian Token");
         phyrexian.setType(CardType.CREATURE);
         phyrexian.setManaCost("");
         phyrexian.setAdditionalTypes(Set.of(CardType.ARTIFACT));
