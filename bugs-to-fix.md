@@ -5473,3 +5473,81 @@ The failing test is in AlignedHeartTest, with the display name "A Monk token get
 noncreature spell". It was not run during the review; the defect was confirmed by reading the code. The older test of
 the token's boost doesn't show the defect because it checks the Monk after only the first of the two triggers has
 resolved.
+
+---
+
+## 209. Aligned Hedron Network still exiles creatures, permanently, when it left the battlefield before its enters ability resolves
+
+**Found:** 2026-12-22, card review of BFZ 222 (Aligned Hedron Network).
+
+Aligned Hedron Network (BFZ 222) says "When this artifact enters, exile all creatures with power 5 or greater until this
+artifact leaves the battlefield." If the specified event has already occurred after the ability triggered but before its
+effect would happen, the object doesn't move (CR 610.3b). The official ruling says the same: if the Network leaves the
+battlefield before its triggered ability resolves, no creatures will be exiled.
+
+The engine exiles them anyway. The AlignedHedronNetwork constructor uses the two-argument constructor of
+ExileAllPermanentsUntilSourceLeavesEffect, which sets requiresSourcePresent to false.
+ExileAllPermanentsUntilSourceLeavesEffectHandler.resolve therefore skips its check that the source is still on the
+battlefield, exiles every matching creature and registers the returns under the id of a permanent that has already left.
+Nothing processes those returns later, so the creatures stay in exile for the rest of the game.
+
+The likely fix is to pass true for requiresSourcePresent in the AlignedHedronNetwork constructor, as Temporary Lockdown,
+Pinnacle Starcage and Consulate Crackdown already do. The check then also has to accept a phased-out source, which is
+entry 183.
+
+The failing test is AlignedHedronNetworkTest, "No creature is exiled if the network leaves before its enters ability
+resolves". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 210. A mass "exile until this leaves the battlefield" effect returns no card of a melded creature and only one card of a mutated creature
+
+**Found:** 2026-12-22, card review of BFZ 222 (Aligned Hedron Network).
+
+Aligned Hedron Network (BFZ 222) exiles all creatures with power 5 or greater until it leaves the battlefield. If an
+effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds both cards and
+takes the same actions on each of them (CR 713.8c). The same is true of all the components of a merged permanent (CR
+731.3c). When the Network has exiled Brisela, Voice of Nightmares and then leaves, both Gisela, the Broken Blade and
+Bruna, the Fading Light must return.
+
+The engine returns neither. ExileAllPermanentsUntilSourceLeavesEffectHandler.resolve registers one PendingExileReturn
+per permanent, for Permanent.getOriginalCard. For a melded permanent that is the meld result card, which is never put
+into exile, because PermanentRemovalService.removePermanentToExile exiles the two component cards.
+PermanentRemovalService.handleExileReturnOnLeave then finds no exile entry for the meld result and skips it. For a
+creature merged by mutate, only the component that is the original card returns. The handler is shared, so Temporary
+Lockdown, Consulate Crackdown, Pinnacle Starcage, Realm Razer, Worldgorger Dragon and Wall of Nets have the same problem
+with any melded or merged permanent they exile.
+
+The likely fix is to read Permanent.cardsLeavingBattlefield before the permanent is removed and to register one
+PendingExileReturn for each of those cards, as ExileTargetPermanentUntilSourceLeavesEffectHandler already does.
+
+The failing test is AlignedHedronNetworkTest, "Both cards of an exiled melded creature return when the network leaves".
+It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 211. When Aligned Hedron Network exiles itself, it and the creatures exiled after it never return
+
+**Found:** 2026-12-22, card review of BFZ 222 (Aligned Hedron Network).
+
+Aligned Hedron Network (BFZ 222) can be a creature with power 5 or greater as its enters ability resolves, for example
+with March of the Machines and Glorious Anthem on the battlefield. The official ruling says that it then exiles itself
+along with the other creatures with power 5 or greater, and that those cards immediately return to the battlefield. This
+follows from CR 610.3: the effect that returns the cards is created immediately after the Network leaves the
+battlefield.
+
+The engine leaves the Network in exile, together with every creature exiled after it.
+ExileAllPermanentsUntilSourceLeavesEffectHandler.resolve removes the matching permanents one by one and registers each
+PendingExileReturn only after that permanent has been removed. When it removes the Network,
+PermanentRemovalService.removePermanentToExile calls handleExileReturnOnLeave at once, which returns only the cards
+registered so far. The Network's own return and those of the permanents that follow are then registered under the id of
+a permanent that has already left, so nothing ever processes them. Opening the permanent leave batch doesn't help,
+because it groups the events but doesn't postpone handleExileReturnOnLeave. Creatures that were exiled before the
+Network return while the other creatures are still being exiled.
+
+The likely fix is to handle a source that is among the permanents to exile separately: exile all the permanents and
+register all the returns first, and then process the returns for the source once, so that all the cards enter together.
+Registering the returns before the removals and removing the source last would have a similar effect.
+
+The failing test is AlignedHedronNetworkTest, "A network that is a creature with power 5 exiles itself and every exiled
+card returns immediately". It was not run during the review; the defect was confirmed by reading the code.
