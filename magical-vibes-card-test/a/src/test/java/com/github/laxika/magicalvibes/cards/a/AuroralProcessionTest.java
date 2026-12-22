@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -85,6 +87,69 @@ class AuroralProcessionTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).containsExactly(target.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(other.getId(), spell.getId());
+    }
+
+    @Test
+    @CardUsed(Forest.class)
+    @DisplayName("Returns a land card from your graveyard to your hand")
+    void returnsLandCard() {
+        Card land = new Forest();
+        Card spell = new AuroralProcession();
+        harness.setGraveyard(player1, List.of(land));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, land.getId());
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
+    }
+
+    @Test
+    @DisplayName("Doesn't return anything if a second copy cast in response already returned the target")
+    void doesNothingWhenResponseReturnedTheTarget() {
+        Card target = new HolyDay();
+        Card other = new GrizzlyBears();
+        Card first = new AuroralProcession();
+        Card second = new AuroralProcession();
+        harness.setGraveyard(player1, List.of(target, other));
+        harness.setHand(player1, List.of(first, second));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(target);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(target);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(other, second, first);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(GroundSeal.class)
+    @DisplayName("Doesn't return the target if cards in graveyards can't be targeted anymore as it resolves")
+    void doesNotResolveWhenGraveyardCardsCannotBeTargeted() {
+        Card target = new HolyDay();
+        Card spell = new AuroralProcession();
+        harness.setGraveyard(player1, List.of(target));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(target, spell);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
