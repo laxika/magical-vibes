@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -61,6 +62,7 @@ class ArmageddonClockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draw step trigger uses the last known doom counters after Armageddon Clock is destroyed in response")
     void drawStepUsesLastKnownCountersAfterClockLeaves() {
         Permanent clock = addClock(player1);
         clock.setCounterCount(CounterType.DOOM, 3);
@@ -130,6 +132,7 @@ class ArmageddonClockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's upkeep doesn't put a doom counter on Armageddon Clock")
     void opponentsUpkeepDoesNotAddDoomCounter() {
         Permanent clock = addClock(player1);
         clock.setCounterCount(CounterType.DOOM, 2);
@@ -141,6 +144,7 @@ class ArmageddonClockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's draw step deals no damage")
     void opponentsDrawStepDoesNotDealDamage() {
         Permanent clock = addClock(player1);
         clock.setCounterCount(CounterType.DOOM, 3);
@@ -155,6 +159,7 @@ class ArmageddonClockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Controller may remove a doom counter during an opponent's upkeep")
     void controllerCanRemoveCounterDuringOpponentsUpkeep() {
         Permanent clock = addClock(player1);
         clock.setCounterCount(CounterType.DOOM, 2);
@@ -170,6 +175,7 @@ class ArmageddonClockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The remove-counter ability can be activated with no doom counters and does nothing")
     void removalCanBeActivatedWithoutDoomCounters() {
         Permanent clock = addClock(player1);
         harness.forceActivePlayer(player1);
@@ -184,6 +190,7 @@ class ArmageddonClockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Removing a doom counter in response to the upkeep trigger doesn't stop the new counter")
     void removalInResponseToUpkeepTriggerDoesNotPreventNewCounter() {
         Permanent clock = addClock(player1);
         clock.setCounterCount(CounterType.DOOM, 1);
@@ -196,6 +203,52 @@ class ArmageddonClockTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(clock.getCounterCount(CounterType.DOOM)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A player may remove several doom counters in one upkeep by paying for each")
+    void opponentRemovesSeveralCountersInOneUpkeep() {
+        Permanent clock = addClock(player1);
+        clock.setCounterCount(CounterType.DOOM, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.COLORLESS, 8);
+
+        harness.activateAbility(player2, 0, null, null);
+        harness.activateAbility(player2, 0, null, null);
+        resolveAllTriggers();
+
+        assertThat(clock.getCounterCount(CounterType.DOOM)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An opponent can't remove a doom counter in response to the draw step trigger")
+    void opponentCannotRemoveCounterDuringDrawStep() {
+        Permanent clock = addClock(player1);
+        clock.setCounterCount(CounterType.DOOM, 2);
+        advanceToDraw(player1);
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("upkeep");
+        assertThat(clock.getCounterCount(CounterType.DOOM)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The game is a draw when the draw step damage is lethal to both players")
+    void lethalDamageToBothPlayersIsADraw() {
+        Permanent clock = addClock(player1);
+        clock.setCounterCount(CounterType.DOOM, 3);
+        harness.setLife(player1, 3);
+        harness.setLife(player2, 3);
+
+        advanceToDraw(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isNull();
     }
 
     private Permanent addClock(Player owner) {
