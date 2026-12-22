@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BeaconOfImmortality;
+import com.github.laxika.magicalvibes.cards.b.BloodTithe;
+import com.github.laxika.magicalvibes.cards.f.FontOfIre;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AegisOfTheGods.class, BeaconOfImmortality.class, Shock.class, Humble.class})
+@CardUsed({AegisOfTheGods.class, BeaconOfImmortality.class, BloodTithe.class, FontOfIre.class, Shock.class,
+        Humble.class})
 class AegisOfTheGodsTest extends BaseCardTest {
 
     @Test
@@ -97,6 +100,59 @@ class AegisOfTheGodsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Opponent cannot target the controller with an activated ability")
+    void opponentCannotTargetControllerWithActivatedAbility() {
+        harness.addToBattlefield(player1, new AegisOfTheGods());
+        harness.addToBattlefield(player2, new FontOfIre());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.RED, 4);
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, player1.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("hexproof");
+
+        harness.assertOnBattlefield(player2, "Font of Ire");
+    }
+
+    @Test
+    @DisplayName("A spell already targeting the player does not resolve once Aegis is on the battlefield")
+    void spellDoesNotResolveWhenAegisArrivesInResponse() {
+        harness.setLife(player1, 20);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, player1.getId());
+
+        harness.addToBattlefield(player1, new AegisOfTheGods());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertInGraveyard(player2, "Shock");
+    }
+
+    @Test
+    @DisplayName("Hexproof does not stop an opponent's spell that has no target")
+    void untargetedSpellStillAffectsController() {
+        harness.addToBattlefield(player1, new AegisOfTheGods());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new BloodTithe()));
+        harness.addMana(player2, ManaColor.BLACK, 4);
+
+        harness.castAndResolveSorcery(player2, 0, 0);
+
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 23);
     }
 
     @Test
