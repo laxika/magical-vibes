@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.c.ChandraTorchOfDefiance;
 import com.github.laxika.magicalvibes.cards.g.GalvanicBlast;
 import com.github.laxika.magicalvibes.cards.v.VulshokReplica;
 import com.github.laxika.magicalvibes.cards.g.GoldMyr;
@@ -17,11 +19,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuriokReplica.class, GoldMyr.class, GalvanicBlast.class, VulshokReplica.class})
+@CardUsed({AuriokReplica.class, GoldMyr.class, GalvanicBlast.class, VulshokReplica.class,
+        ChandraTorchOfDefiance.class})
 class AuriokReplicaTest extends BaseCardTest {
 
     @Test
@@ -233,7 +237,7 @@ class AuriokReplicaTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GalvanicBlast()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, player1.getId());
-        java.util.UUID sourceId = gd.stack.getLast().getTargetableId();
+        UUID sourceId = gd.stack.getLast().getTargetableId();
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -316,6 +320,68 @@ class AuriokReplicaTest extends BaseCardTest {
         attacker.setAttacking(true);
         harness.resolveCombatDamage();
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Choosing a permanent spell also prevents damage from the permanent it becomes")
+    void preventsDamageFromPermanentThatChosenSpellBecomes() {
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new AuriokReplica());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new VulshokReplica()));
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castArtifact(player2, 0);
+        UUID spellId = gd.stack.getLast().getTargetableId();
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, spellId);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Vulshok Replica");
+
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Vulshok Replica");
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("An emblem in the command zone can be chosen and its damage is prevented")
+    void canChooseEmblemAsSource() {
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new AuriokReplica());
+        Permanent chandra = harness.addToBattlefieldAndReturn(player2, new ChandraTorchOfDefiance());
+        chandra.setCounterCount(CounterType.LOYALTY, 7);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player2, 0, 3, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.emblems).hasSize(1);
+        UUID emblemId = gd.emblems.getFirst().sourceCard().getId();
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validPermanentIds()).contains(emblemId);
+        harness.handlePermanentChosen(player1, emblemId);
+
+        harness.setHand(player2, List.of(new GalvanicBlast()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.handlePermanentChosen(player2, player1.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        // Only Galvanic Blast's 2 damage is dealt; the emblem's 5 is prevented.
+        harness.assertLife(player1, 18);
     }
 
     private Permanent addReadyReplica(Player player) {
