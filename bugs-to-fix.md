@@ -13913,3 +13913,57 @@ Bifurcate.
 
 The failing test is AssemblyHallTest, "Revealing a creature card with all card names can find any card in the library".
 It has not been run yet.
+
+---
+
+## 512. Library of Leng wrongly replaces the discard of "you may discard your hand. If you do", so Astonishing Spider-Man draws the discarded hand back
+
+**Found:** 2026-12-22, card review of MSC 740 (Astonishing Spider-Man).
+
+Astonishing Spider-Man (MSC 740) says "Whenever Astonishing Spider-Man attacks, you may discard your hand. If you do,
+draw a card for each card you've discarded this turn." CR 118.12 says that in "[A player] may [do something]. If [that
+player] [does], [effect]" the action is a cost, paid when the ability resolves. Library of Leng only applies if an
+effect causes you to discard, and its 2004-10-04 ruling says it can't be used when you discard a card as a cost, because
+costs aren't effects. The discarded hand must therefore go to the graveyard.
+
+The engine puts the hand on top of the library instead, and the draw that follows picks the same cards up again.
+DiscardEffectHandler.resolve marks a discard read by a later "if they do" with GameData.discardPaidAsCost, but
+DiscardHandEffectHandler.resolve and discardHand never set that mark.
+GraveyardService.findDiscardToLibraryReplacementSource therefore still finds Library of Leng, and
+GraveyardService.discardCardFor moves each card to the top of the library. The card class also gives the handler nothing
+to recognise: it is a MayEffect around a sequence of DiscardHandEffect and DrawCardEffect, with no condition reading the
+discard. Narset, Jeskai Waymaster (TDM 209) has the same wording and the same structure, and other "you may discard your
+hand. If you do" cards built this way share the problem.
+
+The likely fix is to set discardPaidAsCost while DiscardHandEffectHandler discards a hand as the optional action of an
+"if you do", and to clear it afterwards. The cards need a way to say so, for example a ConditionalEffect on
+HappenedThisWay.discarded() or a flag on the effect. A plain condition on the number of cards discarded would be wrong,
+because a player with an empty hand may still choose to discard it and draw for cards discarded earlier in the turn.
+
+The failing test is in AstonishingSpiderManTest: "Library of Leng doesn't replace the hand discard, as "you may discard
+your hand. If you do" is a cost". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 513. Library of Leng puts every card of a discarded hand on top of the library without asking its controller
+
+**Found:** 2026-12-22, card review of MSC 740 (Astonishing Spider-Man).
+
+Library of Leng (5ED 387) lets its controller choose to put a card an effect makes them discard on top of their library
+instead of into their graveyard. Its 2004-10-04 ruling says that if more than one card is discarded due to a single
+effect, the player decides whether or not to use it on each of the cards. A player discarding their hand to an effect
+such as One with Nothing should therefore be asked about each card and may let any of them go to the graveyard.
+
+The engine never asks when a whole hand is discarded. DiscardHandEffectHandler.discardHand calls
+GraveyardService.discardCard for each card, and GraveyardService.discardCardFor puts the card on top of the library
+whenever findDiscardToLibraryReplacementSource finds a replacement. The question is only asked on the other discard
+paths, such as PlayerInteractionSupport.discardOrAskReplacement and CardChoiceHandlerService. Every spell or ability
+that uses DiscardHandEffect as an effect rather than a cost is affected, as are the other callers of discardHand. This
+is separate from the missing choice of order when several cards go on top, which concerns the paths that do ask.
+
+The likely fix is to have discardHand collect the player's answer for each card before the hand is discarded, then
+discard all the cards together as one event, and to hold the rest of the resolution, such as a following draw, until the
+answers are in.
+
+No failing test was added, because Astonishing Spider-Man's own discard is a cost that Library of Leng doesn't apply to.
+The defect was found during its review and confirmed by reading the code.
