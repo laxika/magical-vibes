@@ -215,6 +215,35 @@ class AsylumVisitorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When both players control a Visitor, the nonactive player's ability resolves first and both draw")
+    void nonactivePlayersVisitorResolvesFirst() {
+        harness.addToBattlefield(player1, new AsylumVisitor());
+        harness.addToBattlefield(player2, new AsylumVisitor());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new AsylumVisitor()));
+        harness.setLibrary(player2, List.of(new AsylumVisitor()));
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+        int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        advanceToUpkeep(player2);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 1);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(opponentLifeBefore);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 1);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(opponentLifeBefore - 1);
+    }
+
+    @Test
     @DisplayName("An upkeep that begins with a card in hand never triggers even if the hand empties later")
     void emptyingHandAfterUpkeepBeginsDoesNotTrigger() {
         harness.addToBattlefield(player1, new AsylumVisitor());
