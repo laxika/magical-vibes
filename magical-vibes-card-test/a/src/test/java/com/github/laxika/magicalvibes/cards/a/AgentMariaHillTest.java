@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.h.HelicarrierStrike;
+import com.github.laxika.magicalvibes.cards.q.QuinjetTechnician;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -8,16 +9,19 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgentMariaHill.class, HelicarrierStrike.class})
+@CardUsed({AgentMariaHill.class, HelicarrierStrike.class, QuinjetTechnician.class})
 class AgentMariaHillTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Gets a +1/+1 counter and draws a card when tapped to pay a teamwork cost")
     void getsACounterAndDrawsWhenTappedForTeamwork() {
         Permanent maria = addCreatureReady(player1, new AgentMariaHill());
         Card drawnCard = card("Drawn card");
@@ -34,6 +38,7 @@ class AgentMariaHillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining teamwork neither taps Maria nor triggers her ability")
     void mayDeclineTeamworkWithoutTappingOrTriggeringMaria() {
         Permanent maria = addCreatureReady(player1, new AgentMariaHill());
         harness.setHand(player1, List.of(teamworkSpell(2)));
@@ -46,6 +51,7 @@ class AgentMariaHillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can pay teamwork while summoning sick, and her ability resolves before the spell")
     void canPayTeamworkWhileSummoningSickAndTriggerBeforeTheSpellResolves() {
         Permanent maria = harness.addToBattlefieldAndReturn(player1, new AgentMariaHill());
         maria.setSummoningSick(true);
@@ -72,6 +78,7 @@ class AgentMariaHillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still draws a card if Maria dies before her ability resolves")
     void stillDrawsIfMariaDiesBeforeHerTriggerResolves() {
         Permanent maria = addCreatureReady(player1, new AgentMariaHill());
         Permanent attacker = addCreatureReady(player2, new AgentMariaHill());
@@ -100,6 +107,56 @@ class AgentMariaHillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping another creature for teamwork does not trigger Maria's ability")
+    void anotherCreaturePayingTeamworkDoesNotTriggerMaria() {
+        Permanent maria = addCreatureReady(player1, new AgentMariaHill());
+        Permanent technician = addCreatureReady(player1, new QuinjetTechnician());
+        Card topCard = new HelicarrierStrike();
+        harness.setLibrary(player1, List.of(topCard));
+
+        castStrikeAtAttacker(List.of(technician.getId()));
+        resolveAllTriggers();
+
+        assertThat(technician.isTapped()).isTrue();
+        assertThat(maria.isTapped()).isFalse();
+        assertThat(maria.getPlusOnePlusOneCounters()).isZero();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
+        harness.assertInGraveyard(player2, "Agent Maria Hill");
+    }
+
+    @Test
+    @DisplayName("Triggers once when tapped together with another creature for more power than teamwork needs")
+    void triggersOnceWhenTappedAlongsideAnotherCreature() {
+        Permanent maria = addCreatureReady(player1, new AgentMariaHill());
+        Permanent technician = addCreatureReady(player1, new QuinjetTechnician());
+        Card firstCard = new HelicarrierStrike();
+        Card secondCard = new HelicarrierStrike();
+        harness.setLibrary(player1, List.of(firstCard, secondCard));
+
+        castStrikeAtAttacker(List.of(maria.getId(), technician.getId()));
+        resolveAllTriggers();
+
+        assertThat(maria.isTapped()).isTrue();
+        assertThat(technician.isTapped()).isTrue();
+        assertThat(maria.getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(technician.getPlusOnePlusOneCounters()).isZero();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(secondCard);
+    }
+
+    /** Player 1 casts Helicarrier Strike at an attacking creature of player 2, tapping {@code payers} for teamwork. */
+    private void castStrikeAtAttacker(List<UUID> payers) {
+        Permanent attacker = addCreatureReady(player2, new AgentMariaHill());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player1.getId());
+        attacker.tap();
+        harness.setHand(player1, List.of(new HelicarrierStrike()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstantWithSacrifices(player1, 0, attacker.getId(), payers);
+    }
+
+    @Test
+    @DisplayName("Tapping to attack does not trigger Maria's ability")
     void attackingDoesNotTriggerTheTeamworkAbility() {
         Permanent maria = addCreatureReady(player1, new AgentMariaHill());
         Card topCard = new HelicarrierStrike();
