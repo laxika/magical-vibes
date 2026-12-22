@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.d.DarksteelGargoyle;
 import com.github.laxika.magicalvibes.cards.e.ElspethKnightErrant;
+import com.github.laxika.magicalvibes.cards.f.FlaringPain;
+import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarbedLightning.class, DarksteelGargoyle.class, ElspethKnightErrant.class})
+@CardUsed({BarbedLightning.class, DarksteelGargoyle.class, ElspethKnightErrant.class, FlaringPain.class,
+        GideonBlackblade.class})
 class BarbedLightningTest extends BaseCardTest {
 
     @Test
@@ -121,6 +125,48 @@ class BarbedLightningTest extends BaseCardTest {
 
         harness.assertLife(player2, 17);
         assertThat(creature.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Entwined spell still damages the creature when its planeswalker target leaves")
+    void entwinedResolvesWithOnlyCreatureTargetLegal() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new DarksteelGargoyle());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ElspethKnightErrant());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+        harness.setHand(player1, List.of(new BarbedLightning()));
+        addMana(2);
+        harness.castModalInstantWithModes(
+                player1, 0, 1, 2, new int[]{0, 1}, List.of(creature.getId(), planeswalker.getId()));
+
+        gd.playerBattlefields.get(player2.getId()).remove(planeswalker);
+        gd.playerGraveyards.get(player2.getId()).add(planeswalker.getCard());
+        harness.passBothPriorities();
+
+        assertThat(creature.getMarkedDamage()).isEqualTo(3);
+        assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Both modes can target the same planeswalker creature, which is dealt 3 damage twice")
+    void entwinedModesCanShareAPlaneswalkerCreature() {
+        Permanent gideon = harness.addToBattlefieldAndReturn(player1, new GideonBlackblade());
+        gideon.setCounterCount(CounterType.LOYALTY, 10);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        // Gideon prevents damage dealt to him during his controller's turn.
+        harness.castFromHand(player1, new FlaringPain(), "{1}{R}");
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new BarbedLightning()));
+        addMana(2);
+
+        harness.castModalInstantWithModes(
+                player1, 0, 1, 2, new int[]{0, 1}, List.of(gideon.getId(), gideon.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gideon.getMarkedDamage()).isEqualTo(6);
+        assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        harness.assertOnBattlefield(player1, "Gideon Blackblade");
     }
 
     private void cast(int[] modes, List<UUID> targets) {
