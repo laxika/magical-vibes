@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.b.BlazingArchon;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.w.WindbornMuse;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -128,6 +131,7 @@ class AlluringSirenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted creature able to attack cannot stay out of combat")
     void readyTargetCannotStayOutOfCombat() {
         addReadySiren(player1);
         Permanent target = addCreatureReady(player2, new RuneclawBear());
@@ -140,6 +144,7 @@ class AlluringSirenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The targeted creature attacks the Siren's controller")
     void readyTargetCanAttackSirenController() {
         addReadySiren(player1);
         Permanent target = addCreatureReady(player2, new RuneclawBear());
@@ -154,6 +159,7 @@ class AlluringSirenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped target is not required to attack")
     void tappedTargetIsNotRequiredToAttack() {
         addReadySiren(player1);
         Permanent target = addCreatureReady(player2, new RuneclawBear());
@@ -167,6 +173,59 @@ class AlluringSirenTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(Pacifism.class)
+    @DisplayName("A target that can't attack because of Pacifism is not required to attack")
+    void pacifiedTargetIsNotRequiredToAttack() {
+        addReadySiren(player1);
+        Permanent target = addCreatureReady(player2, new RuneclawBear());
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        Permanent pacifism = harness.addToBattlefieldAndReturn(player1, new Pacifism());
+        pacifism.setAttachedTo(target.getId());
+
+        declareAttackers(player2, List.of());
+
+        assertThat(target.isAttackedThisTurn()).isFalse();
+    }
+
+    @Test
+    @CardUsed(WindbornMuse.class)
+    @DisplayName("The target's controller is not required to pay a cost to attack with it")
+    void targetIsNotRequiredToAttackWhenAttackingCostsMana() {
+        addReadySiren(player1);
+        harness.addToBattlefield(player1, new WindbornMuse());
+        Permanent target = addCreatureReady(player2, new RuneclawBear());
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.addMana(player2, ManaColor.GREEN, 2);
+
+        declareAttackers(player2, List.of());
+
+        assertThat(target.isAttackedThisTurn()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Only the targeted creature is required to attack")
+    void untargetedCreatureMayStayHome() {
+        addReadySiren(player1);
+        Permanent target = addCreatureReady(player2, new RuneclawBear());
+        Permanent other = addCreatureReady(player2, new RuneclawBear());
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> declareAttackers(player2, List.of(1)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must attack");
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> gs.declareAttackers(gd, player2, List.of(0)));
+
+        assertThat(target.isAttacking()).isTrue();
+        assertThat(other.isAttacking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A summoning-sick target is not required to attack")
     void summoningSickTargetIsNotRequiredToAttack() {
         addReadySiren(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
@@ -179,6 +238,7 @@ class AlluringSirenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick Siren cannot activate its tap ability")
     void summoningSickSirenCannotPayTapCost() {
         harness.addToBattlefield(player1, new AlluringSiren());
         Permanent target = addCreatureReady(player2, new RuneclawBear());
@@ -189,6 +249,7 @@ class AlluringSirenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability fizzles if its controller gains control of the target")
     void targetBecomingControlledByAbilityControllerMakesAbilityFizzle() {
         addReadySiren(player1);
         Permanent target = addCreatureReady(player2, new RuneclawBear());
@@ -204,6 +265,7 @@ class AlluringSirenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still resolves after the Siren leaves the battlefield")
     void abilityStillResolvesAfterSirenLeavesBattlefield() {
         Permanent siren = addReadySiren(player1);
         Permanent target = addCreatureReady(player2, new RuneclawBear());
@@ -221,6 +283,7 @@ class AlluringSirenTest extends BaseCardTest {
 
     @Test
     @CardUsed(JaceBeleren.class)
+    @DisplayName("Cannot target an opponent's noncreature planeswalker")
     void cannotTargetOpponentsPlaneswalker() {
         addReadySiren(player1);
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
@@ -232,6 +295,7 @@ class AlluringSirenTest extends BaseCardTest {
 
     @Test
     @CardUsed(JaceBeleren.class)
+    @DisplayName("The target must attack the Siren's controller rather than their planeswalker")
     void cannotAttackPlaneswalkerWhenSirenControllerCanBeAttacked() {
         addReadySiren(player1);
         Permanent jace = harness.enterBattlefieldAndReturn(player1, new JaceBeleren());
@@ -247,6 +311,7 @@ class AlluringSirenTest extends BaseCardTest {
 
     @Test
     @CardUsed({BlazingArchon.class, JaceBeleren.class})
+    @DisplayName("The target may attack a planeswalker when the Siren's controller can't be attacked")
     void mayAttackPlaneswalkerWhenSirenControllerCannotBeAttacked() {
         addReadySiren(player1);
         harness.addToBattlefield(player1, new BlazingArchon());
@@ -265,6 +330,7 @@ class AlluringSirenTest extends BaseCardTest {
 
     @Test
     @CardUsed({BlazingArchon.class, JaceBeleren.class})
+    @DisplayName("The target may stay home when only a planeswalker can be attacked")
     void mayDeclineToAttackWhenOnlyPlaneswalkerCanBeAttacked() {
         addReadySiren(player1);
         harness.addToBattlefield(player1, new BlazingArchon());
