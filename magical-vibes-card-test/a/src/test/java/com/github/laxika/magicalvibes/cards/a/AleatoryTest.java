@@ -16,9 +16,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 @CardUsed({Aleatory.class, FemerefScouts.class, Island.class})
 class AleatoryTest extends BaseCardTest {
@@ -99,7 +103,7 @@ class AleatoryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Aleatory()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
         harness.castInstant(player1, 0, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
@@ -115,11 +119,17 @@ class AleatoryTest extends BaseCardTest {
     @DisplayName("Can target its controller's nonattacking creature at end of combat without drawing immediately")
     void targetsOwnCreatureAtEndOfCombat() {
         harness.forceActivePlayer(player1);
+        addCreatureReady(player1, new FemerefScouts());
         Permanent target = addCreatureReady(player1, new FemerefScouts());
+        addCreatureReady(player2, new FemerefScouts());
         harness.setHand(player1, List.of(new Aleatory()));
+        harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
+            declareAttackersAndPrepareBlockers(List.of(0));
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+            harness.passUntil(player1, TurnStep.END_OF_COMBAT);
+        });
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
 
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
@@ -129,6 +139,66 @@ class AleatoryTest extends BaseCardTest {
         int boost = gameLogContains("wins the coin flip") ? 1 : 0;
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1 + boost);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4 + boost);
+    }
+
+    @Test
+    @DisplayName("Winning the flip gives the target +1/+1 only until end of turn")
+    void wonFlipBoostsUntilEndOfTurn() {
+        Permanent target = castWithFlip(true);
+
+        assertThat(gameLogContains("wins the coin flip")).isTrue();
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(5);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Losing the flip gives no boost but still draws a card at the next turn's upkeep")
+    void lostFlipStillDraws() {
+        Permanent target = castWithFlip(false);
+
+        assertThat(gameLogContains("loses the coin flip")).isTrue();
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        advanceToUpkeep(player2);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    private Permanent castWithFlip(boolean heads) {
+        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
+        when(random.nextBoolean()).thenReturn(heads);
+        try (var coins = mockStatic(ThreadLocalRandom.class)) {
+            coins.when(ThreadLocalRandom::current).thenReturn(random);
+            return setUpAndCast();
+        }
+    }
+
+    @Test
+    @DisplayName("Cannot be cast at end of combat when no creature attacked and the declare blockers step was skipped")
+    void cannotCastWhenDeclareBlockersStepWasSkipped() {
+        harness.forceActivePlayer(player1);
+        Permanent target = addCreatureReady(player1, new FemerefScouts());
+        harness.setHand(player1, List.of(new Aleatory()));
+        harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
+            declareAttackers(List.of());
+            harness.passUntil(player1, TurnStep.END_OF_COMBAT);
+        });
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
     }
 
     @Test
