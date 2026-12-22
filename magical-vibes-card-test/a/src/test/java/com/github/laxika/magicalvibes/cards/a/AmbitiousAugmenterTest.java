@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.e.ElementalBond;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Hurricane;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Skinrender;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -22,7 +24,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AmbitiousAugmenter.class, GrizzlyBears.class, Hurricane.class, Shock.class, WrathOfGod.class})
+@CardUsed({AmbitiousAugmenter.class, AnointedProcession.class, Counterspell.class, ElementalBond.class,
+        GrizzlyBears.class, Hurricane.class, Shock.class, Skinrender.class, WrathOfGod.class})
 class AmbitiousAugmenterTest extends BaseCardTest {
 
     private Permanent addAugmenter(Player player) {
@@ -158,6 +161,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every kind of counter the creature had is put on the Fractal, not just +1/+1 counters")
     void deathTransfersEveryCounterType() {
         Permanent augmenter = addAugmenter(player1);
         augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -177,6 +181,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Dying with only a stun counter still triggers, and the 0/0 Fractal then dies")
     void deathWithOnlyNonStatCountersStillTriggers() {
         Permanent augmenter = addAugmenter(player1);
         augmenter.setCounterCount(CounterType.STUN, 1);
@@ -192,6 +197,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Increment does nothing if the mana spent no longer exceeds either stat as it resolves")
     void incrementRechecksStatsAtResolution() {
         Permanent augmenter = addAugmenter(player1);
         setUpMainPhase(player1);
@@ -206,6 +212,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Increment triggers when the mana spent exceeds only the creature's toughness")
     void incrementCanCompareAgainstToughnessAlone() {
         Permanent augmenter = addAugmenter(player1);
         PermanentGrants.setPowerBoost(gd, augmenter, 2);
@@ -219,7 +226,72 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     }
 
     @Test
-    @CardUsed({ElementalBond.class})
+    @DisplayName("An opponent's spell doesn't trigger increment")
+    void opponentSpellDoesNotTriggerIncrement() {
+        Permanent augmenter = addAugmenter(player1);
+        setUpMainPhase(player2);
+        harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
+
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+        assertThat(augmenter.getPlusOnePlusOneCounters()).isZero();
+    }
+
+    @Test
+    @DisplayName("Increment still resolves after the spell that triggered it is countered")
+    void incrementResolvesAfterSpellIsCountered() {
+        Permanent augmenter = addAugmenter(player1);
+        setUpMainPhase(player1);
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.castFromHand(player1, bears, "{1}{G}");
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(augmenter.getPlusOnePlusOneCounters()).isZero();
+        resolveAllTriggers();
+        assertThat(augmenter.getPlusOnePlusOneCounters()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("When token creation is doubled, each Fractal gets all of the counters")
+    void eachDoubledFractalGetsAllCounters() {
+        Permanent augmenter = addAugmenter(player1);
+        augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.addToBattlefield(player1, new AnointedProcession());
+        setUpMainPhase(player2);
+        harness.castFromHand(player2, new WrathOfGod(), "{2}{W}{W}");
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Fractal")).hasSize(2)
+                .allSatisfy(fractal -> assertThat(fractal.getPlusOnePlusOneCounters()).isEqualTo(2));
+    }
+
+    @Test
+    @DisplayName("Both the +1/+1 and the -1/-1 counters it died with are put on the Fractal")
+    void minusCountersThatKilledItAreIncluded() {
+        Permanent augmenter = addAugmenter(player1);
+        augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
+        PermanentGrants.setToughnessBoost(gd, augmenter, -2); // now a 5/3
+        setUpMainPhase(player2);
+        harness.setHand(player2, List.of(new Skinrender()));
+        harness.addMana(player2, ManaColor.BLACK, 4);
+        harness.castCreature(player2, 0, augmenter.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ambitious Augmenter");
+        List<Permanent> fractals = findPermanents(player1, "Fractal");
+        assertThat(fractals).hasSize(1);
+        // Four +1/+1 and three -1/-1 counters were put on it; state-based actions then removed three pairs.
+        assertThat(fractals.getFirst().getPlusOnePlusOneCounters()).isEqualTo(1);
+        assertThat(fractals.getFirst().getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+        assertThat(gqs.getEffectiveToughness(gd, fractals.getFirst())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The Fractal enters as a 0/0 and gets its counters afterwards, so Elemental Bond doesn't trigger")
     void fractalEntersBeforeReceivingCounters() {
         Permanent augmenter = addAugmenter(player1);
         augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
