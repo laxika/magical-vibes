@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CanopyGorger;
 import com.github.laxika.magicalvibes.cards.w.Wastes;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkoumFlameseeker.class, Wastes.class})
+@CardUsed({AkoumFlameseeker.class, CanopyGorger.class, Wastes.class})
 class AkoumFlameseekerTest extends BaseCardTest {
 
     @Test
@@ -174,6 +175,56 @@ class AkoumFlameseekerTest extends BaseCardTest {
                 harness.activateAbility(player1, battlefieldIndex(flameseeker), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(ally.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An untapped non-Ally creature cannot pay the cohort cost")
+    void nonAllyCannotPayCost() {
+        Permanent flameseeker = addCreatureReady(player1, new AkoumFlameseeker());
+        Permanent nonAlly = addCreatureReady(player1, new CanopyGorger());
+
+        assertThatThrownBy(() ->
+                harness.activateAbility(player1, battlefieldIndex(flameseeker), 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough untapped permanents to tap");
+        assertThat(flameseeker.isTapped()).isFalse();
+        assertThat(nonAlly.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("With several other Allies, the controller chooses which one to tap")
+    void controllerChoosesWhichAllyToTap() {
+        Permanent flameseeker = addCreatureReady(player1, new AkoumFlameseeker());
+        Permanent untouchedAlly = addCreatureReady(player1, new AkoumFlameseeker());
+        Permanent chosenAlly = addCreatureReady(player1, new AkoumFlameseeker());
+
+        harness.activateAbility(player1, battlefieldIndex(flameseeker), 0, null, null);
+        harness.handlePermanentChosen(player1, chosenAlly.getId());
+
+        assertThat(flameseeker.isTapped()).isTrue();
+        assertThat(chosenAlly.isTapped()).isTrue();
+        assertThat(untouchedAlly.isTapped()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The ability still discards and draws after Flameseeker leaves the battlefield, using the hand as it resolves")
+    void resolvesWithoutSourceUsingCurrentHand() {
+        Wastes laterCard = new Wastes();
+        Wastes drawnCard = new Wastes();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(drawnCard));
+        Permanent flameseeker = addCreatureReady(player1, new AkoumFlameseeker());
+        addCreatureReady(player1, new AkoumFlameseeker());
+
+        harness.activateAbility(player1, battlefieldIndex(flameseeker), 0, null, null);
+        gd.playerBattlefields.get(player1.getId()).remove(flameseeker);
+        harness.setHand(player1, List.of(laterCard));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(laterCard);
     }
 
     private int battlefieldIndex(Permanent permanent) {
