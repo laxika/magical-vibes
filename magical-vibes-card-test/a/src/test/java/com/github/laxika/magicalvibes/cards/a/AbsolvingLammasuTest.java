@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.Terror;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbsolvingLammasu.class, GrizzlyBears.class, Terror.class})
+@CardUsed({AbsolvingLammasu.class, GrizzlyBears.class, Terror.class, TurnToFrog.class})
 class AbsolvingLammasuTest extends BaseCardTest {
 
     @Test
@@ -136,6 +138,47 @@ class AbsolvingLammasuTest extends BaseCardTest {
         assertThat(bls.canBlock(gd, opponentCreature)).isTrue();
         assertThat(gqs.hasKeyword(gd, ownCreature, com.github.laxika.magicalvibes.model.Keyword.MENACE)).isFalse();
         assertThat(gqs.hasKeyword(gd, opponentCreature, com.github.laxika.magicalvibes.model.Keyword.MENACE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A creature suspected after losing all abilities has menace and can't block")
+    void suspectingAfterAbilityLossGrantsAbilities() {
+        harness.addToBattlefield(player1, new AbsolvingLammasu());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        castTurnToFrog(target);
+
+        killLammasu(harness.getPermanentId(player1, "Absolving Lammasu"));
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(target.isSuspected()).isTrue();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.MENACE)).isTrue();
+        assertThat(bls.canBlock(gd, target)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A suspected creature that loses all abilities can block but stays suspected")
+    void abilityLossAfterSuspectingKeepsDesignation() {
+        harness.addToBattlefield(player1, new AbsolvingLammasu());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        killLammasu(harness.getPermanentId(player1, "Absolving Lammasu"));
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        castTurnToFrog(target);
+
+        assertThat(target.isSuspected()).isTrue();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.MENACE)).isFalse();
+        assertThat(bls.canBlock(gd, target)).isTrue();
+    }
+
+    private void castTurnToFrog(Permanent target) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, target.getId());
     }
 
     private void killLammasu(UUID lammasuId) {
