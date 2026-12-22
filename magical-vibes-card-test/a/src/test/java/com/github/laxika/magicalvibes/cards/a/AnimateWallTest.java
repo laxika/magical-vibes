@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MistformWall;
 import com.github.laxika.magicalvibes.cards.w.WallOfStone;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnimateWall.class, GrizzlyBears.class, WallOfStone.class})
+@CardUsed({AnimateWall.class, GrizzlyBears.class, MistformWall.class, WallOfStone.class})
 class AnimateWallTest extends BaseCardTest {
 
     private Permanent addWall() {
@@ -121,6 +123,7 @@ class AnimateWallTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can enchant a Wall an opponent controls")
     void canEnchantOpponentsWall() {
         Permanent wall = addCreatureReady(player2, new WallOfStone());
         harness.setHand(player1, List.of(new AnimateWall()));
@@ -148,6 +151,7 @@ class AnimateWallTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolving Animate Wall attaches it to the targeted Wall")
     void resolvingAnimateWallAttachesToTargetedWall() {
         Permanent wall = addWall();
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -197,6 +201,42 @@ class AnimateWallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castEnchantment(player1, 0, wall.getId());
         gd.playerBattlefields.get(player1.getId()).remove(wall);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player1, "Animate Wall");
+        harness.assertInGraveyard(player1, "Animate Wall");
+    }
+
+    @Test
+    @DisplayName("Animate Wall goes to the graveyard when the enchanted creature stops being a Wall")
+    void enchantedCreatureStoppingBeingWallPutsAuraIntoGraveyard() {
+        Permanent wall = addCreatureReady(player1, new MistformWall());
+        attachAnimateWall(wall);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Animate Wall");
+        harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
+
+        harness.assertNotOnBattlefield(player1, "Animate Wall");
+        harness.assertInGraveyard(player1, "Animate Wall");
+        harness.assertOnBattlefield(player1, "Mistform Wall");
+    }
+
+    @Test
+    @DisplayName("Animate Wall doesn't resolve if its target stops being a Wall in response")
+    void targetStoppingBeingWallMakesAuraFailToResolve() {
+        Permanent wall = addCreatureReady(player1, new MistformWall());
+        harness.setHand(player1, List.of(new AnimateWall()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castEnchantment(player1, 0, wall.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
 
         harness.passBothPriorities();
 
