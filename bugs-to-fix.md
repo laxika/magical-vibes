@@ -4369,3 +4369,28 @@ instance, as multiplierRule and bonusRule in DamageCandidateSource already do, f
 
 The failing test is in AjaniSteadfastTest: "Two emblems each apply, so doubled damage to their controller is always
 reduced to 1". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 168. Ajani's Chosen doesn't trigger for its own entry when it enters the battlefield as an enchantment
+
+**Found:** 2026-12-22, card review of M14 2 (Ajani's Chosen).
+
+Ajani's Chosen (M14 2) says "Whenever an enchantment you control enters, create a 2/2 white Cat creature token." It does
+not say "another enchantment". CR 603.6a says that all permanents on the battlefield, including the newcomers, are
+checked for enters-the-battlefield triggers that match the event. With Enchanted Evening on the battlefield, Ajani's
+Chosen enters as an enchantment creature, so its own ability must trigger.
+
+The AjanisChosen constructor registers the ability with Triggers.enters(Triggers.ENCHANTMENT,
+ObjectRelation.ANOTHER_YOU_CONTROL). TriggerMatcher.relates recognizes that the entering permanent is the source and
+returns false, because ObjectRelation.includesThis is false for that relation. The ability therefore never triggers for
+Ajani's Chosen itself. Entry 150 describes the same kind of wrong relation on Agent's Toolkit, for creatures entering.
+
+The likely fix is to use ObjectRelation.YOU_CONTROL, as Ondu Spiritdancer and Triton Waverider do. The enchantment
+filter still keeps Ajani's Chosen from triggering when it enters as a plain creature. The Javadoc of
+CreateTokenAndAttachTriggeringAuraEffect names the old relation and should be updated with it. Other cards that register
+Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL) should be checked against their Oracle text
+for the word "another".
+
+The failing test is AjanisChosenTest, "Triggers for its own entry when it enters as an enchantment". It was not run
+during the review; the defect was confirmed by reading the code.
