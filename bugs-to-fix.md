@@ -6427,3 +6427,79 @@ before the optional card type choice, so that both ways of completing the return
 
 The failing test is in AltarOfTheWretchedTest: "Don't Blink shuffles the crafted Bonemass into its owner's library as it
 would enter from exile". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 244. Changing the text of a spell that targets a spell, such as Gainsay, doesn't change which spells are legal targets for it
+
+**Found:** 2026-12-22, card review of TOR 22 (Alter Reality).
+
+Alter Reality (TOR 22) says "Change the text of target spell or permanent by replacing all instances of one color word
+with another." Gainsay (PLS 26) says "Counter target blue spell." CR 608.2b says a target can become illegal because an
+effect changed the text of the spell, and a spell whose targets are all illegal doesn't resolve. If blue becomes red on
+a Gainsay that targets a blue spell that isn't red, Gainsay must not resolve and the blue spell must stay on the stack.
+
+The engine still counters the blue spell. For a target on the stack,
+TargetLegalityService.isPrimaryTargetLegalOnResolution takes the declared StackEntryPredicateTargetFilter from
+primaryTargetFilter and checks its predicate without applying resolutionTextReplacements, which the battlefield branches
+do apply. Applying them there would not be enough either, because TextChangeTransformer.transformTargetFilter returns
+every filter that isn't a PermanentPredicateTargetFilter unchanged. Global color-word changes such as Swirl the Mists
+are missed on this path for the same reason.
+
+The likely fix is to make transformTargetFilter also rewrite a StackEntryPredicateTargetFilter with the existing
+apply(StackEntryPredicate, Substitution), and to pass the filter through it with resolutionTextReplacements in the stack
+branch of isPrimaryTargetLegalOnResolution. The entry about Ali Baba's activated ability is related, but it concerns
+which text changes an ability reads, not a filter that is never transformed.
+
+The failing test is in AlterRealityTest: "Changing blue to red in Gainsay's text makes its blue target spell illegal".
+It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 245. A copy of a spell whose text was changed also has the changed text
+
+**Found:** 2026-12-22, card review of TOR 22 (Alter Reality).
+
+CR 707.2 says a copy acquires the copiable values of the original object, and that other effects, including
+text-changing effects, are not copied. If Alter Reality (TOR 22) changes green to black on Perish (TMP 147, "Destroy all
+green creatures. They can't be regenerated.") and Twincast (SOK 60) then copies Perish, the copy must destroy all green
+creatures. Only the original destroys black creatures.
+
+The engine's copy destroys black creatures as well. TextChangeContinuation.changeText applies a text change to a spell
+by overwriting the effects on its stack entry through replaceEffectToResolve. CopySupport.createCopyStackEntry then
+builds the copy with a new list of source.getEffectsToResolve(), so the rewritten effects are copied as if they were
+copiable values. Every effect that copies a spell through that method has the same defect, and so does every
+text-changing card that can target a spell.
+
+The likely fix is to keep the spell's effects as they were announced and apply spellTextReplacements when the spell
+resolves, so that the copy starts from the unchanged effects. Alternatively, the stack entry could remember its effects
+from before any text change and createCopyStackEntry could copy those, keeping the chosen modes and other decisions.
+
+The failing test is in AlterRealityTest: "A copy of a spell doesn't copy the change made to the spell's text". It was
+not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 246. A text change made to a permanent spell that is then countered applies to the permanent if the card later enters the battlefield without being cast
+
+**Found:** 2026-12-22, card review of TOR 22 (Alter Reality).
+
+CR 400.7 says an object that moves to another zone becomes a new object with no memory of its previous existence. CR
+400.7a makes an exception only for the permanent that a permanent spell becomes. If Alter Reality (TOR 22) changes red
+to green on a Paladin en-Vec spell, Counterspell counters it and Zombify (ODY 171) returns the card to the battlefield,
+the new permanent must have its printed protection from black and from red.
+
+The engine gives it protection from green instead of red. TextChangeContinuation.changeText records the change in
+GameData.spellTextReplacements under the card's id. That record is removed as a spell is cast, as it finishes resolving
+or fizzles in StackResolutionService, and as a permanent enters. CounterSupport.counterSpell and its variants, which put
+the card in a graveyard, hand, library or exile, never remove it. When the card later enters from any zone,
+BattlefieldPlacementService.carrySpellTextReplacements finds the old record under the same card id and puts the text
+change on the new permanent.
+
+The likely fix is to clear the record whenever a spell leaves the stack other than by becoming a permanent, in one
+shared place used by the countering methods and by effects that return or exile a spell. As a safeguard, the carry-over
+could also be limited to permanents that enter from a resolving spell. GameData.spellColorOverrides is recorded, removed
+and carried over in the same places, so a color set on a countered spell should be cleared with it.
+
+The failing test is in AlterRealityTest: "A creature spell countered after its text was changed returns from the
+graveyard with its printed text". It was not run during the review; the defect was confirmed by reading the code.
