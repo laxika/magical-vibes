@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.h.HungryGraffalon;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
+import com.github.laxika.magicalvibes.cards.w.WandOfTheWorldsoul;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,6 +19,80 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AjanisResponse.class, HungryGraffalon.class})
 class AjanisResponseTest extends BaseCardTest {
+
+    @Test
+    @CardUsed({WandOfTheWorldsoul.class})
+    @DisplayName("Can't target a tapped noncreature permanent")
+    void cannotTargetTappedNoncreaturePermanent() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new WandOfTheWorldsoul());
+        artifact.tap();
+        harness.addToBattlefield(player2, new HungryGraffalon());
+        harness.setHand(player1, List.of(new AjanisResponse()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, artifact.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a creature");
+
+        harness.assertInHand(player1, "Ajani's Response");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({Omniscience.class})
+    @DisplayName("Can be cast without paying its mana cost when it targets an untapped creature")
+    void freeCastCanTargetUntappedCreature() {
+        harness.addToBattlefield(player1, new Omniscience());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new HungryGraffalon());
+        harness.setHand(player1, List.of(new AjanisResponse()));
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Hungry Graffalon");
+        harness.assertInGraveyard(player1, "Ajani's Response");
+    }
+
+    @Test
+    @CardUsed({WandOfTheWorldsoul.class})
+    @DisplayName("Convoke can help pay the full cost when it targets an untapped creature")
+    void convokeHelpsPayFullCost() {
+        Permanent convokeCreature = harness.addToBattlefieldAndReturn(player1, new HungryGraffalon());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new HungryGraffalon());
+        grantConvokeToNextSpell();
+        harness.setHand(player1, List.of(new AjanisResponse()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castInstantWithConvoke(player1, 0, List.of(target.getId()), List.of(convokeCreature.getId()));
+
+        assertThat(convokeCreature.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Hungry Graffalon");
+    }
+
+    @Test
+    @CardUsed({WandOfTheWorldsoul.class})
+    @DisplayName("Tapping the target for convoke doesn't reduce the cost that was already determined")
+    void tappingTargetForConvokeDoesNotReduceCost() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new HungryGraffalon());
+        grantConvokeToNextSpell();
+        harness.setHand(player1, List.of(new AjanisResponse()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castInstantWithConvoke(player1, 0, List.of(target.getId()), List.of(target.getId()));
+
+        assertThat(target.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Hungry Graffalon");
+    }
+
+    private void grantConvokeToNextSpell() {
+        Permanent wand = harness.addToBattlefieldAndReturn(player1, new WandOfTheWorldsoul());
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(wand), 1, null, null);
+        harness.passBothPriorities();
+    }
 
     @Test
     @DisplayName("Costs {1}{W} when targeting a tapped creature")
