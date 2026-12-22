@@ -4772,3 +4772,83 @@ instead of inferring it from the step ordinal and the combat count. GameData.fir
 this for spells limited to before combat damage.
 
 The failing test is AlabornVeteranTest, "Cannot activate during an additional upkeep after combat".
+
+---
+
+## 183. A creature's "exile target until this leaves the battlefield" ability does nothing if its source phased out before the ability resolved
+
+**Found:** 2026-12-22, card review of MOM 3 (Alabaster Host Intercessor).
+
+Alabaster Host Intercessor (MOM 3) says "When this creature enters, exile target creature an opponent controls until
+this creature leaves the battlefield." The object stays where it is only if the specified event has already occurred
+before the triggered ability resolves (CR 610.3b). Phasing out doesn't cause a permanent to change zones, and effects
+that check its history don't treat phasing as leaving the battlefield (CR 702.26d). So if the Intercessor phases out in
+response, for example to Slip Out the Back, the target must still be exiled, and it returns only once the Intercessor
+really leaves the battlefield.
+
+The engine leaves the target on the battlefield. ExileTargetPermanentUntilSourceLeavesEffectHandler.resolve looks for
+the source with GameQueryService.findPermanentById, which only searches playerBattlefields. PhasingService keeps
+phased-out permanents in GameData.phasedOutPermanents, so the lookup returns null, and the handler returns early as if
+the source had left. Every card using this effect with exileIfSourceAlreadyLeft set to false is affected.
+ExileAllPermanentsUntilSourceLeavesEffectHandler uses the same lookup in its own check.
+
+The likely fix is to look for the source in phasedOutPermanents as well when deciding whether it has already left, and
+to register the return under its permanent id as usual. The id is unchanged when the permanent phases in, so the
+existing return on leaving then works.
+
+The failing test is in AlabasterHostIntercessorTest: "The ETB still exiles its target if the source phased out before
+resolution". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 184. A card exiled until a permanent leaves the battlefield still returns after it left exile and was exiled again by something else
+
+**Found:** 2026-12-22, card review of MOM 3 (Alabaster Host Intercessor).
+
+Alabaster Host Intercessor (MOM 3) exiles a creature until it leaves the battlefield. An object that moves from one zone
+to another becomes a new object with no relation to its previous existence (CR 400.7). If the exiled card is put into
+its owner's graveyard with Pull from Eternity and is then exiled with Cremate, it is no longer the object the
+Intercessor exiled, so it must stay in exile when the Intercessor leaves.
+
+The engine returns it to the battlefield. PermanentRemovalService.handleExileReturnOnLeave takes the PendingExileReturn
+records of the leaving permanent and, when there is a single one, calls returnPendingExiledCard. That method checks that
+the exile entry still belongs to the source only for returns to the graveyard. For a return to the battlefield or to a
+hand it calls GameData.removeFromExile with the card id, which matches any stay in exile. Nothing drops the pending
+record when the card leaves exile. The branch for several cards returning together already compares the exile entry's
+sourcePermanentId with the leaving permanent, so only the single return is wrong. Every card that exiles one card this
+way is affected, such as Banisher Priest and Banishing Light.
+
+The likely fix is to record the card's exile entry version (GameData.exileEntryVersionsOf) in PendingExileReturn when
+the return is registered, and to skip the return when that stay has ended. Comparing sourcePermanentId, as the branch
+for several cards does, would also cover this case, provided every place that registers a return tags its exile entry
+with the source.
+
+The failing test is in AlabasterHostIntercessorTest: "A card that left exile and was exiled again by another effect
+doesn't return when the source leaves". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 185. Cards exiled by two permanents that leave the battlefield at the same time return one after the other instead of together
+
+**Found:** 2026-12-22, card review of MOM 3 (Alabaster Host Intercessor).
+
+Two Alabaster Host Intercessors (MOM 3) have each exiled a creature until they leave the battlefield, and Day of
+Judgment destroys both. The effects that return the exiled cards are simultaneous when the events that cause them are
+simultaneous, and the example in CR 610.3d describes this exact situation with two Banisher Priests. The two creatures
+therefore enter together and each sees the other enter. If both are Soul Wardens, each triggers once and their
+controller gains 2 life.
+
+The engine returns them one at a time. DepartureService performs the batch by calling
+PermanentRemovalService.departToGraveyard for each permanent, and each of those calls ends in handleExileReturnOnLeave,
+which immediately puts that permanent's exiled card onto the battlefield through returnExiledCardToBattlefield. That
+method calls handleCreatureEnteredBattlefield straight away, and RulesEventPipeline.triggerEnteringObservers matches the
+abilities that see the creature enter before the second card has returned. The first Soul Warden sees the second one
+enter but not the other way round, so the player gains only 1 life. The existing CR 610.3d handling in
+handleExileReturnOnLeave covers only several cards exiled by one source.
+
+The likely fix is to collect the pending returns of all permanents that leave in one batch and, once the last of them
+has left, enter them together through BattlefieldEntryBatchSupport.begin, as is already done for several cards exiled by
+one source.
+
+The failing test is in AlabasterHostIntercessorTest: "Creatures exiled by two Intercessors that die together return at
+the same time and see each other enter". It was not run during the review; the defect was confirmed by reading the code.
