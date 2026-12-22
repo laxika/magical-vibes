@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AlabornGrenadierTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Attacking does not cause it to tap")
     void vigilanceKeepsItUntappedWhenItAttacks() {
         Permanent grenadier = addCreatureReady(player1, new AlabornGrenadier());
 
@@ -23,6 +25,7 @@ class AlabornGrenadierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking does not cause it to tap when the opponent controls it")
     void vigilanceKeepsOpponentControlledAttackerUntapped() {
         Permanent grenadier = addCreatureReady(player2, new AlabornGrenadier());
         addCreatureReady(player1, new AlabornGrenadier());
@@ -34,6 +37,7 @@ class AlabornGrenadierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot attack while tapped despite vigilance")
     void vigilanceDoesNotAllowTappedCreatureToAttack() {
         Permanent grenadier = addCreatureReady(player1, new AlabornGrenadier());
         grenadier.tap();
@@ -46,6 +50,7 @@ class AlabornGrenadierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot attack while summoning sick despite vigilance")
     void vigilanceDoesNotBypassSummoningSickness() {
         Permanent grenadier = addCreatureReady(player1, new AlabornGrenadier());
         grenadier.setSummoningSick(true);
