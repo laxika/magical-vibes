@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CatharCommando;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.h.HallowedFountain;
 import com.github.laxika.magicalvibes.cards.h.HinterlandLogger;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmbitiousFarmhand.class, CatharCommando.class, HinterlandLogger.class, Plains.class, Forest.class})
+@CardUsed({AmbitiousFarmhand.class, CatharCommando.class, HinterlandLogger.class, HallowedFountain.class,
+        Plains.class, Forest.class})
 class AmbitiousFarmhandTest extends BaseCardTest {
 
     @Test
@@ -222,6 +225,51 @@ class AmbitiousFarmhandTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("The search can't find a nonbasic land with the Plains type")
+    void searchExcludesNonbasicPlains() {
+        castFarmhand();
+        Plains plains = new Plains();
+        harness.setLibrary(player1, List.of(new HallowedFountain(), plains));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(plains);
+    }
+
+    @Test
+    @DisplayName("Coven counts powers as modified by +1/+1 counters")
+    void covenUsesModifiedPower() {
+        Permanent farmhand = addCreatureReady(player1, new AmbitiousFarmhand());
+        harness.addToBattlefield(player1, new HinterlandLogger());
+        Permanent secondFarmhand = harness.addToBattlefieldAndReturn(player1, new AmbitiousFarmhand());
+        secondFarmhand.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.activateAbility(player1, indexOf(farmhand), null, null);
+        harness.passBothPriorities();
+
+        assertThat(farmhand.isTransformed()).isTrue();
+        assertThat(secondFarmhand.isTransformed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A +1/+1 counter that makes two powers equal turns coven off")
+    void covenIsLostWhenCounterEqualizesPowers() {
+        Permanent farmhand = addCreatureReady(player1, new AmbitiousFarmhand());
+        farmhand.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.addToBattlefield(player1, new HinterlandLogger());
+        harness.addToBattlefield(player1, new CatharCommando());
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(farmhand), null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different powers");
     }
 
     private void castFarmhand() {
