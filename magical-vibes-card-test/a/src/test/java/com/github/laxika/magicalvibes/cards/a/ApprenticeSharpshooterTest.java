@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SkywarpSkaab;
+import com.github.laxika.magicalvibes.cards.w.WarriorsResolve;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,8 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ApprenticeSharpshooter.class, GrizzlyBears.class, SkywarpSkaab.class})
-class ApprenticeSharpshooterTest extends BaseCardTest {
+@CardUsed({ApprenticeSharpshooter.class, GrizzlyBears.class, SkywarpSkaab.class, WarriorsResolve.class})
+classApprenticeSharpshooterTest extends BaseCardTest {
 
     @Test
     @DisplayName("Training puts a +1/+1 counter on Apprentice Sharpshooter when it attacks with a greater-power creature")
@@ -58,7 +59,9 @@ class ApprenticeSharpshooterTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
     }
+
     @Test
+    @DisplayName("Reach lets Apprentice Sharpshooter block a creature with flying")
     void reachAllowsBlockingFlyingCreature() {
         Permanent sharpshooter = addCreatureReady(player2, new ApprenticeSharpshooter());
         addCreatureReady(player1, new SkywarpSkaab());
@@ -70,6 +73,7 @@ class ApprenticeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Training triggers only once when several creatures with greater power attack")
     void trainingTriggersOnlyOnceWithMultipleGreaterPowerAttackers() {
         Permanent sharpshooter = addCreatureReady(player1, new ApprenticeSharpshooter());
         addCreatureReady(player1, new SkywarpSkaab());
@@ -83,6 +87,7 @@ class ApprenticeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Training still puts the counter after the other attacker's power is no longer greater")
     void trainingStillResolvesAfterAllyLosesGreaterPower() {
         Permanent sharpshooter = addCreatureReady(player1, new ApprenticeSharpshooter());
         Permanent ally = addCreatureReady(player1, new ApprenticeSharpshooter());
@@ -98,6 +103,7 @@ class ApprenticeSharpshooterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Training does not trigger when the creature with greater power does not attack")
     void trainingDoesNotTriggerWithNonattackingGreaterPowerCreature() {
         Permanent sharpshooter = addCreatureReady(player1, new ApprenticeSharpshooter());
         addCreatureReady(player1, new SkywarpSkaab());
@@ -106,5 +112,20 @@ class ApprenticeSharpshooterTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(sharpshooter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({ApprenticeSharpshooter.class, SkywarpSkaab.class, WarriorsResolve.class})
+    @DisplayName("Printed training and training granted by Warrior's Resolve trigger separately")
+    void eachInstanceOfTrainingTriggersSeparately() {
+        Permanent sharpshooter = addCreatureReady(player1, new ApprenticeSharpshooter());
+        addCreatureReady(player1, new SkywarpSkaab());
+        harness.addToBattlefield(player1, new WarriorsResolve());
+
+        declareAttackers(List.of(0, 1));
+
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+        assertThat(sharpshooter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 }
