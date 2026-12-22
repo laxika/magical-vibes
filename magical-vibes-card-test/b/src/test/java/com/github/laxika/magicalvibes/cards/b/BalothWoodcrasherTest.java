@@ -103,6 +103,27 @@ class BalothWoodcrasherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land entering on the opponent's turn boosts only its controller's Baloth Woodcrasher")
+    void landOnOpponentsTurnBoostsOnlyItsControllersCreature() {
+        Permanent baloth = harness.addToBattlefieldAndReturn(player1, new BalothWoodcrasher());
+        Permanent opposingBaloth = harness.addToBattlefieldAndReturn(player2, new BalothWoodcrasher());
+        harness.forceActivePlayer(player2);
+
+        harness.enterBattlefieldAndReturn(player1, new Forest());
+
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, baloth)).isEqualTo(8);
+        assertThat(gqs.getEffectiveToughness(gd, baloth)).isEqualTo(8);
+        assertThat(gqs.hasKeyword(gd, baloth, Keyword.TRAMPLE)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, opposingBaloth)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, opposingBaloth)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, opposingBaloth, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
     @DisplayName("A nonland entering does not trigger landfall")
     void nonlandEntryDoesNotTrigger() {
         Permanent baloth = harness.addToBattlefieldAndReturn(player1, new BalothWoodcrasher());
