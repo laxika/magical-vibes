@@ -146,6 +146,36 @@ class AuriokBladewardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Negative source power gives no boost instead of shrinking the target")
+    void negativePowerGivesNoBoost() {
+        Permanent bladewarden = addReadyBladewarden(player1);
+        PermanentGrants.setPowerBoost(gd, bladewarden, -3);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, bladewarden)).isEqualTo(-2);
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The boost doesn't change if Auriok Bladewarden's power changes after resolution")
+    void boostIsLockedInAfterResolution() {
+        Permanent bladewarden = addReadyBladewarden(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        bladewarden.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+        assertThat(gqs.getEffectivePower(gd, bladewarden)).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("A summoning-sick Bladewarden cannot pay the tap cost")
     void cannotActivateWhileSummoningSick() {
         harness.addToBattlefield(player1, new AuriokBladewarden());
