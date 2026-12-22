@@ -10323,3 +10323,57 @@ library when the message is built.
 
 The failing test is ArcaneInfusionTest, "With no instant or sorcery among them, the four cards are shown to their
 controller only".
+
+---
+
+## 385. An effect that makes a creature lose hexproof, such as Arcane Lighthouse's, doesn't remove hexproof from monocolored, from multicolored or from a card type
+
+**Found:** 2026-12-22, card review of C14 59 (Arcane Lighthouse).
+
+Arcane Lighthouse says "Until end of turn, creatures your opponents control lose hexproof and shroud and can't have
+hexproof or shroud." A "hexproof from [quality]" ability is a hexproof ability (CR 702.11d), and any effect that causes
+an object to lose hexproof causes it to lose all "hexproof from [quality]" abilities (CR 702.11e). After the ability
+resolves, an opponent's Sphinx of the Guildpact must be a legal target for a monocolored spell such as Shock.
+
+The engine only does this for hexproof from a color. GameQueryService.hasHexproofFromColor returns false when HEXPROOF
+is among the removed keywords or cantHaveOrGainKeyword reports it as blocked.
+GameQueryService.hasColorModeSourceRestriction, which answers hasHexproofFromMonocolored and
+hasHexproofFromMulticolored, has no such check, and neither has hasHexproofFromCardType. They find the printed or
+granted TargetingRestrictionEffect and still report the restriction, so TargetLegalityService.validateHexproofFromColor
+rejects the target. Sphinx of the Guildpact, General Ferrous Rokiric, Niv-Mizzet, Guildpact, Niv-Mizzet, Supreme and
+Elenda, Saint of Dusk are affected, and so is every other effect that removes or forbids hexproof, such as Archetype of
+Endurance.
+
+The likely fix is to move the check at the start of hasHexproofFromColor into a shared helper and use it in
+hasHexproofFromCardType, hasAnyHexproofVariant and the opponent-only case of hasColorModeSourceRestriction. The
+restrictions that aren't hexproof, which also stop the permanent's own controller, must stay unaffected.
+
+The failing test is ArcaneLighthouseTest, "Losing hexproof also removes hexproof from monocolored". It was written from
+reading the code and had not been run when this was reported.
+
+---
+
+## 386. A "can't have hexproof" restriction, such as Arcane Lighthouse's, is erased when the affected creature later loses all abilities
+
+**Found:** 2026-12-22, card review of C14 59 (Arcane Lighthouse).
+
+Arcane Lighthouse stops the affected creatures from having hexproof or shroud until end of turn. While an effect says an
+object "can't have" an ability, no effect or keyword counter can add that ability to it, and the part of a resolving
+spell that would add it doesn't apply (CR 113.11). The restriction is not an ability the creature gained; a stated
+quality of an object is different from a granted ability (CR 113.12). So if Turn to Frog makes the creature lose all
+abilities and its controller then casts Ranger's Guile on it, the creature must get +1/+1 but not hexproof.
+
+The engine treats the restriction as a granted ability. For a floating CantHaveOrGainKeywordEffect,
+LayerSystemService.applyL6Instance calls CharacteristicState.blockKeyword and then addStaticEffect. When a later
+LosesAllAbilitiesEffect applies, CharacteristicState.loseAllAbilities clears blockedKeywords and removes every granted
+static effect that isn't registered as a non-ability effect. GameQueryService.cantHaveOrGainKeyword then returns false,
+so GrantKeywordEffectHandler creates the hexproof grant and the later layer 6 pass applies it. loseAllNonManaAbilities
+clears the restriction in the same way. The static form used by the Archetype cards, such as Archetype of Endurance,
+goes through the same blockKeyword and addStaticEffect calls, so it is lost too when the ability removal has the later
+timestamp.
+
+The likely fix is to register the restriction with addNonAbilityEffect instead of addStaticEffect in both places in
+applyL6Instance, and to stop clearing blockedKeywords in loseAllAbilities and loseAllNonManaAbilities.
+
+The failing test is ArcaneLighthouseTest, "A creature that later loses all abilities still can't gain hexproof". It was
+written from reading the code and had not been run when this was reported.
