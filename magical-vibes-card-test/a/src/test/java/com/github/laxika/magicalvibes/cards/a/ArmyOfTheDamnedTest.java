@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -11,8 +13,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmyOfTheDamned.class})
+@CardUsed({ArmyOfTheDamned.class, Cancel.class})
 class ArmyOfTheDamnedTest extends BaseCardTest {
 
     @Test
@@ -74,6 +77,52 @@ class ArmyOfTheDamnedTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Army of the Damned");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getName().equals("Army of the Damned"));
+    }
+
+    @Test
+    @DisplayName("A countered flashback cast creates no Zombies and is still exiled")
+    void counteredFlashbackIsExiled() {
+        ArmyOfTheDamned army = new ArmyOfTheDamned();
+        harness.setGraveyard(player1, List.of(army));
+        harness.addMana(player1, ManaColor.BLACK, 10);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castFlashback(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, army.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(findPermanents(player1, "Zombie")).isEmpty();
+        harness.assertNotInGraveyard(player1, "Army of the Damned");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(army);
+    }
+
+    @Test
+    @DisplayName("Flashback cannot be cast outside a main phase")
+    void flashbackRequiresSorceryTiming() {
+        harness.setGraveyard(player1, List.of(new ArmyOfTheDamned()));
+        harness.addMana(player1, ManaColor.BLACK, 10);
+        harness.forceStep(TurnStep.UPKEEP);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Army of the Damned");
+    }
+
+    @Test
+    @DisplayName("Flashback cannot be cast for the card's mana cost")
+    void flashbackRequiresItsOwnCost() {
+        harness.setGraveyard(player1, List.of(new ArmyOfTheDamned()));
+        harness.addMana(player1, ManaColor.BLACK, 8);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Army of the Damned");
     }
 
     @Test
