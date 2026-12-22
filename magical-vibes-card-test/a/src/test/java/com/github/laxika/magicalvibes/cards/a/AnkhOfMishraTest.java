@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.u.UntamedWilds;
 import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AnkhOfMishra.class, Forest.class, Mountain.class, GrizzlyBears.class, WordOfSeizing.class,
-        Boomerang.class, Disenchant.class})
+        Boomerang.class, Disenchant.class, UntamedWilds.class})
 class AnkhOfMishraTest extends BaseCardTest {
 
     @Test
@@ -92,6 +93,25 @@ class AnkhOfMishraTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("A land a spell puts onto the battlefield from the library triggers Ankh of Mishra once")
+    void landFetchedBySpellTriggersOnce() {
+        harness.addToBattlefield(player2, new AnkhOfMishra());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setLibrary(player1, List.of(new Forest(), new Mountain()));
+
+        harness.castFromHand(player1, new UntamedWilds(), "{2}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
 
     @Test
