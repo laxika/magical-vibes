@@ -121,6 +121,21 @@ class AccursedHordeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Zombie stays indestructible for the rest of the turn after it stops attacking")
+    void keepsIndestructibleAfterItStopsAttacking() {
+        addHorde();
+        Permanent attacker = addCreatureReady(player1, new AccursedHorde());
+        attacker.setAttacking(true);
+        addManaForAbility();
+
+        harness.activateAbility(player1, 0, 0, null, attacker.getId());
+        harness.passBothPriorities();
+        attacker.setAttacking(false);
+
+        assertThat(gqs.hasKeyword(gd, attacker, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
     @DisplayName("The ability requires black mana, not just two generic mana")
     void cannotActivateWithoutBlackMana() {
         Permanent horde = addCreatureReady(player1, new AccursedHorde());
