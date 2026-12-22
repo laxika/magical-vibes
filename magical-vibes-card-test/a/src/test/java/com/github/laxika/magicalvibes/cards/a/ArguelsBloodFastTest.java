@@ -291,6 +291,42 @@ class ArguelsBloodFastTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Looming Altisaur");
     }
 
+    @Test
+    @DisplayName("Temple can be used right after the upkeep trigger transforms it and no longer has the draw ability")
+    void templeIsUsableAfterUpkeepTransform() {
+        Permanent enchantment = addEnchantmentReady(player1);
+        addCreatureReady(player1, new LoomingAltisaur());
+        harness.setLife(player1, 5);
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        harness.activateAbility(player1, indexOf(player1, enchantment), 0, null, null);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 12);
+        harness.assertInGraveyard(player1, "Looming Altisaur");
+        assertThat(enchantment.isTapped()).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
+    }
+
+    @Test
+    @DisplayName("An animated Temple can be sacrificed to its own ability and gains life equal to its toughness")
+    void animatedTempleCanSacrificeItself() {
+        Permanent temple = addTransformedTemple(player1);
+        temple.setSummoningSick(false);
+        animateUntilEndOfTurn(temple, 2, 3);
+        harness.setLife(player1, 10);
+
+        harness.activateAbility(player1, indexOf(player1, temple), 0, null, null);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 13);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(temple);
+        harness.assertInGraveyard(player1, "Arguel's Blood Fast");
+    }
+
     private Permanent addEnchantmentReady(Player player) {
         return harness.addToBattlefieldAndReturn(player, new ArguelsBloodFast());
     }
