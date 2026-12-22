@@ -1653,3 +1653,33 @@ same creature check and should be corrected with it.
 
 The failing test is AcquireTest, "A noncreature artifact's enters ability triggers under your control (CR 603.6a)". It
 has not been run.
+
+---
+
+## 70. A creature goaded by two static goad effects of the same player gets two attack requirements instead of one
+
+**Found:** 2026-12-22, card review of PIP 53 (Acquired Mutation).
+
+CR 701.15d says that once a player has goaded a creature, the same player goading it again has no effect and doesn't
+create additional combat requirements. Under CR 701.15b the goading player of a static "is goaded" effect is the
+controller of the permanent that causes it, so two Acquired Mutations (or any mix of the Impetus Auras, Bloodthirsty
+Blade and similar cards) controlled by one player and attached to the same creature must impose the goad requirement
+once.
+
+AttackLegalityService.getMustAttackRequirementCount(GameData, Permanent) removes repeated goads by the same player only
+in its loop over floating effects, through the goadingPlayerIds set. The earlier loop over the static effects of all
+permanents counts every applicable CombatAttackRequirementEffect, including each GoadEquippedCreatureEffect, without
+looking at who controls the source, and it doesn't record that player in goadingPlayerIds. Two static goads by one
+player therefore count as two, and so do a static goad and a floating goad by the same player.
+
+The count matters with two players because CombatAttackService.validateMaximumAttackRequirements compares totals under
+CR 508.1d. With Silent Arbiter on the battlefield, a creature with two of the opponent's Acquired Mutations and another
+creature with one of them each have a single goad requirement, so either may be the lone attacker. The engine rejects
+attacking with the second creature because it thinks attacking with the first obeys more requirements.
+
+The likely fix is to create goadingPlayerIds before the static loop and, for a static effect that is a GoadStatusEffect
+with makesGoaded(), count it only when adding the source permanent's controller to the set succeeds. The floating loop
+then shares the same set. Goads by different players must still count separately (CR 701.15c).
+
+Failing test: AcquiredMutationTest, "A second Aura of the same player adds no attack requirement, so another goaded
+creature may be the lone attacker". It was added from reading the code and has not been run.
