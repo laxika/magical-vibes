@@ -75,6 +75,43 @@ class AcademyWallTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The draw and discard finish before the spell resolves, and the drawn card can be discarded")
+    void lootsBeforeTheSpellResolves() {
+        harness.addToBattlefield(player1, new AcademyWall());
+        harness.setHand(player1, List.of(new Shock(), new Forest()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 1);
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInHand(player1, "Forest");
+        harness.assertLife(player2, 20);
+
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("A second spell cast while the trigger is still on the stack does not trigger it again")
+    void secondSpellInResponseToTriggerDoesNotTriggerAgain() {
+        harness.addToBattlefield(player1, new AcademyWall());
+        harness.setHand(player1, List.of(new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castInstant(player1, 0, player2.getId());
+        assertThat(gd.stack).hasSize(2);
+
+        harness.castInstant(player1, 0, player2.getId());
+
+        assertThat(gd.stack).hasSize(3);
+    }
+
+    @Test
     @DisplayName("Sorcery casts also allow drawing and discarding")
     void sorceryCastAllowsLooting() {
         harness.addToBattlefield(player1, new AcademyWall());
