@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Persuasion;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,8 +17,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdventurousEaterHaveABite.class, GrizzlyBears.class, Persuasion.class})
+@CardUsed({AdventurousEaterHaveABite.class, Clone.class, GrizzlyBears.class, Persuasion.class})
 class AdventurousEaterHaveABiteTest extends BaseCardTest {
 
     
@@ -70,10 +73,7 @@ class AdventurousEaterHaveABiteTest extends BaseCardTest {
     }
 
     private Permanent castAdventurousEater() {
-        harness.setHand(player1, List.of(new AdventurousEaterHaveABite()));
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AdventurousEaterHaveABite(), "{2}{B}");
         harness.passBothPriorities(); // resolve creature spell
         resolveAllTriggers();
 
@@ -83,10 +83,7 @@ class AdventurousEaterHaveABiteTest extends BaseCardTest {
     @Test
     @DisplayName("Adventurous Eater is prepared immediately when its creature spell resolves")
     void preparedBeforeAnyEnterTriggerResolves() {
-        harness.setHand(player1, List.of(new AdventurousEaterHaveABite()));
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AdventurousEaterHaveABite(), "{2}{B}");
         harness.passBothPriorities();
 
         Permanent eater = findPermanent(player1, "Adventurous Eater");
@@ -151,5 +148,63 @@ class AdventurousEaterHaveABiteTest extends BaseCardTest {
         assertThat(eater.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertLife(player2, 21);
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("The former controller of prepared Adventurous Eater can't cast Have a Bite")
+    void formerControllerCannotCastPrepareSpell() {
+        Permanent eater = castAdventurousEater();
+        UUID copyId = eater.getPreparedSpellCardId();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new Persuasion()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castEnchantment(player2, 0, eater.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(eater);
+
+        harness.forceActivePlayer(player1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, copyId, eater.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(eater.isPrepared()).isTrue();
+        assertThat(gd.findExiledCard(copyId)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Have a Bite can't be cast outside a main phase, and Adventurous Eater stays prepared")
+    void prepareSpellKeepsSorceryTiming() {
+        Permanent eater = castAdventurousEater();
+        UUID copyId = eater.getPreparedSpellCardId();
+        harness.forceStep(TurnStep.END_STEP);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, copyId, eater.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(eater.isPrepared()).isTrue();
+        assertThat(gd.findExiledCard(copyId)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A Clone entering as a copy of Adventurous Eater enters prepared and may cast Have a Bite")
+    void cloneOfAdventurousEaterEntersPrepared() {
+        Permanent original = addCreatureReady(player2, new AdventurousEaterHaveABite());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+
+        Permanent clone = findPermanent(player1, "Adventurous Eater");
+        assertThat(clone.isPrepared()).isTrue();
+        assertThat(original.isPrepared()).isFalse();
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castFromExile(player1, clone.getPreparedSpellCardId(), clone.getId());
+        harness.passBothPriorities();
+
+        assertThat(clone.isPrepared()).isFalse();
+        assertThat(clone.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        harness.assertLife(player1, 21);
     }
 }
