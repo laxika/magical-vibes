@@ -16902,3 +16902,35 @@ Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change 
 
 The failing test is in BalaGedThiefTest: "A noncreature Ally entering under your control triggers the ability". It was
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 620. A land tapped for a mana ability that produces no mana still triggers abilities that watch for a land being tapped for mana
+
+**Found:** 2026-12-23, card review of HBG 266 (Baldur's Gate).
+
+Baldur's Gate (HBG 266) says "{2}, {T}: Add X mana of any one color, where X is the number of other Gates you control."
+With no other Gates, the ability resolves and adds nothing. An ability that triggers whenever a permanent is tapped for
+mana triggers whenever such a mana ability resolves and produces mana (CR 106.12a), so Manabarbs ("Whenever a player
+taps a land for mana, Manabarbs deals 1 damage to that player") must not trigger.
+
+The engine triggers it anyway. When no color choice is pending, ActivatedAbilityExecutionService emits
+TapEvent.LandTappedForMana for the land's mana ability with the set of newly produced mana types, even when that set is
+empty. TapTriggers.landTapped never checks for an empty set, and the check in TapTriggers.collect for a tap that
+produced nothing applies only to its permanentTap callers, which land taps are not, and only to abilities that read the
+type of mana produced. Manabarbs therefore deals its damage. Triggered mana abilities that add fixed mana, such as Wild
+Growth's, also resolve and add mana. Any land whose mana ability can add zero mana is affected, for example one that
+adds mana for each permanent of some kind.
+
+This is separate from the Badgermole Cub defect, which concerns TapEvent.CreatureTappedForMana and
+TapTriggers.creatureTapped. Fixing that event does not change the land event.
+
+The likely fix is to emit LandTappedForMana and LandManaAbilityAddedMana from ActivatedAbilityExecutionService only when
+the ability added mana. The path that waits for a color choice already emits the event after the mana is added, in
+ManaChoiceSupport.completeParkedManaActivation. The check should compare the mana totals from before and after the
+ability, and leave alone abilities whose mana is added later, which are already excluded by manaAddedAtResolution.
+TapTriggers.anyPlayerTapsPermanent likewise has no general early return for a tap that produced nothing and should
+follow the same rule.
+
+The failing test is in BaldursGateTest: "The second ability adding no mana doesn't trigger Manabarbs (CR 106.12a)". It
+has not been run yet; the defect was found by reading the code.
