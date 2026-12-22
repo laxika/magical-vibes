@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Murder;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AureliaTheLawAbove.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AureliaTheLawAbove.class, Forest.class, GrizzlyBears.class, Murder.class})
 class AureliaTheLawAboveTest extends BaseCardTest {
 
     @Test
@@ -132,6 +134,32 @@ class AureliaTheLawAboveTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0, 1, 2, 3, 4, 5));
+            resolveAllTriggers();
+        });
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
+        harness.assertLife(player1, 23);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Both abilities still resolve in full after an attacker and Aurelia are destroyed in response")
+    void triggersResolveAfterAttackerAndAureliaAreDestroyed() {
+        Permanent aurelia = addReadyAurelia(player1);
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addReadyAttackers(player1, 4);
+        Forest forest = new Forest();
+        harness.setHand(player1, List.of(new Murder(), new Murder()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+        harness.setLibrary(player1, List.of(forest));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player1, List.of(1, 2, 3, 4, 5));
+            harness.castAndResolveInstant(player1, 0, attacker.getId());
+            harness.castAndResolveInstant(player1, 0, aurelia.getId());
+            harness.assertInGraveyard(player1, "Grizzly Bears");
+            harness.assertInGraveyard(player1, "Aurelia, the Law Above");
+            assertThat(gd.stack).hasSize(2);
             resolveAllTriggers();
         });
 
