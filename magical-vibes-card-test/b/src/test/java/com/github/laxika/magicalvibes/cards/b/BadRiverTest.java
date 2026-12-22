@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.Taiga;
+import com.github.laxika.magicalvibes.cards.u.UndergroundSea;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -20,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BadRiver.class, CrystalVein.class, Forest.class, Island.class, Mountain.class, Swamp.class})
+@CardUsed({BadRiver.class, CrystalVein.class, Forest.class, Island.class, Mountain.class, Swamp.class,
+        Taiga.class, UndergroundSea.class})
 class BadRiverTest extends BaseCardTest {
 
     @Test
@@ -136,6 +139,26 @@ class BadRiverTest extends BaseCardTest {
         assertThat(found.isTapped()).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(island);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed({BadRiver.class, Taiga.class, UndergroundSea.class})
+    @DisplayName("Can find a nonbasic land with the Island or Swamp type, but not one with other basic land types")
+    void canFindNonbasicIslandOrSwamp() {
+        Taiga taiga = new Taiga();
+        UndergroundSea sea = new UndergroundSea();
+        harness.addToBattlefield(player1, new BadRiver());
+        harness.setLibrary(player1, List.of(taiga, sea));
+        harness.activateAbility(player1, 0, null, null);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(sea);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Underground Sea").isTapped()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(taiga);
     }
 
     @Test
