@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CranialArchive;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.h.HordelingOutburst;
+import com.github.laxika.magicalvibes.cards.o.OpenTheVaults;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -11,7 +14,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AltarOfTheBrood.class, Forest.class})
+@CardUsed({AltarOfTheBrood.class, AbzanBanner.class, CranialArchive.class, Forest.class, HordelingOutburst.class,
+        OpenTheVaults.class})
 class AltarOfTheBroodTest extends BaseCardTest {
 
     @Test
@@ -100,6 +104,46 @@ class AltarOfTheBroodTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(controllerCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each token created at the same time triggers the Altar separately")
+    void simultaneousTokensEachTrigger() {
+        harness.addToBattlefield(player1, new AltarOfTheBrood());
+        harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        harness.castFromHand(player1, new HordelingOutburst(), "{1}{R}{R}");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(3);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("An Altar entering with other permanents triggers for each of those you control but not for itself")
+    void triggersForPermanentsEnteringSimultaneously() {
+        harness.setGraveyard(player1, List.of(new CranialArchive(), new AltarOfTheBrood(), new AbzanBanner()));
+        harness.setGraveyard(player2, List.of(new CranialArchive()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        harness.castFromHand(player1, new OpenTheVaults(), "{4}{W}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Altar of the Brood");
+        harness.assertOnBattlefield(player2, "Cranial Archive");
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
     }
 
     @Test
