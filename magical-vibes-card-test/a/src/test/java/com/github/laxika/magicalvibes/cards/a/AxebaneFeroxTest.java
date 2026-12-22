@@ -26,6 +26,34 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AxebaneFeroxTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Evidence spent on the ward trigger for one spell can't also pay the trigger for another spell")
+    void evidenceSpentOnOneWardTriggerCannotPayAnother() {
+        Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
+        Card evidence = new AxebaneFerox();
+        Card shock = new Shock();
+        Card giantGrowth = new GiantGrowth();
+        harness.setGraveyard(player2, List.of(evidence));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(shock, giantGrowth));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.GREEN, 1);
+
+        harness.castInstant(player2, 0, ferox.getId());
+        harness.castAndResolveInstant(player2, 0, ferox.getId());
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleMultipleCardsChosen(player2, List.of(evidence.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(evidence);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactlyInAnyOrder(shock, giantGrowth);
+        assertThat(gqs.getEffectivePower(gd, ferox)).isEqualTo(7);
+        assertThat(ferox.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Ward counters an opponent's spell without asking when that player can't collect evidence 4")
     void wardCountersSpellWhenControllerCannotCollectEvidence() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         harness.forceActivePlayer(player2);
@@ -41,6 +69,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to collect evidence counters the spell and exiles no cards")
     void decliningToCollectEvidenceCountersSpell() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         Card first = new GrizzlyBears();
@@ -60,6 +89,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Collecting evidence exiles the chosen cards and lets the spell resolve")
     void collectingEvidenceLetsTargetedSpellResolveAndExilesChosenCards() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         Card first = new GrizzlyBears();
@@ -87,6 +117,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward doesn't trigger for a spell its controller casts")
     void controllersOwnSpellDoesNotTriggerWard() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         harness.setHand(player1, List.of(new GiantGrowth()));
@@ -100,6 +131,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only cards in the spell's controller's own graveyard can be collected as evidence")
     void evidenceFromFeroxControllersGraveyardCannotPayOpponentsWard() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         Card evidence = new AxebaneFerox();
@@ -118,6 +150,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Too little mana value is rejected, more than 4 is allowed, and unselected cards stay in the graveyard")
     void collectingMoreThanFourManaValueLeavesUnselectedCardsInGraveyard() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         Card first = new AxebaneFerox();
@@ -144,6 +177,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward counters an opponent's activated ability and leaves its source on the battlefield")
     void wardCountersOpponentsActivatedAbilityWithoutRemovingItsSource() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
@@ -160,6 +194,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Collecting evidence lets an opponent's activated ability resolve")
     void collectingEvidenceAllowsOpponentsActivatedAbilityToResolve() {
         Permanent ferox = harness.addToBattlefieldAndReturn(player1, new AxebaneFerox());
         addCreatureReady(player2, new ProdigalPyromancer());
@@ -180,6 +215,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can attack on the turn it enters the battlefield")
     void canAttackOnTheTurnItEntersTheBattlefield() {
         harness.setHand(player1, List.of(new AxebaneFerox()));
         harness.addMana(player1, ManaColor.GREEN, 4);
@@ -194,6 +230,7 @@ class AxebaneFeroxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deathtouch destroys a blocker whose toughness is greater than the damage dealt")
     void deathtouchDestroysABlockerWithMoreToughnessThanDamageDealt() {
         harness.addToBattlefield(player1, new AxebaneFerox());
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
