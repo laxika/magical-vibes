@@ -5448,3 +5448,28 @@ and Niv-Mizzet, Guildpact do. The value is then still read as the ability resolv
 
 The failing test is in AlibouAncientWitnessTestMarRegression: "Scries the same X as the damage when the damage is
 replaced by sacrificing the tapped artifacts".
+
+---
+
+## 208. Aligned Heart's Monk tokens get +2/+2 instead of +1/+1 for each noncreature spell because they have prowess twice
+
+**Found:** 2026-12-22, card review of TDC 12 (Aligned Heart).
+
+Aligned Heart creates 1/1 white Monk creature tokens with prowess. Prowess means "Whenever you cast a noncreature spell,
+this creature gets +1/+1 until end of turn" (CR 702.108a), and only multiple instances of prowess trigger separately (CR
+702.108b). The token has one instance, so one noncreature spell should make it 2/2.
+
+The AlignedHeart constructor passes Keyword.PROWESS to CreateTokenEffect and also passes a TriggeredAbility in the
+token's abilities that gives +1/+1 whenever its controller casts a noncreature spell. TokenCardFactory.create adds that
+ability to the token card, and TriggerIndex.permanentAbilities returns it together with the KeywordTriggers.PROWESS
+ability that keywordAbilities adds for the keyword. SpellTriggers.dispatchSpellWatch then puts both on the stack, so
+each noncreature spell gives the Monk +2/+2. The explicit ability was not removed when prowess became a keyword ability
+listed by the trigger index.
+
+The likely fix is to remove the monkTokenEffects list from AlignedHeart and pass an empty list of token abilities, as
+ElshaThreefoldMaster does for the same token.
+
+The failing test is in AlignedHeartTest, with the display name "A Monk token gets only +1/+1 from prowess for one
+noncreature spell". It was not run during the review; the defect was confirmed by reading the code. The older test of
+the token's boost doesn't show the defect because it checks the Monk after only the first of the two triggers has
+resolved.
