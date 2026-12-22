@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.Dissipate;
+import com.github.laxika.magicalvibes.cards.d.DoomedTraveler;
 import com.github.laxika.magicalvibes.cards.s.SilverchaseFox;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.ThunderscapeFamiliar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -16,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltarsReap.class, SilverchaseFox.class, Dissipate.class, Swamp.class})
+@CardUsed({AltarsReap.class, SilverchaseFox.class, Dissipate.class, Swamp.class, DoomedTraveler.class,
+        ThunderscapeFamiliar.class})
 class AltarsReapTest extends BaseCardTest {
 
     @Test
@@ -117,6 +120,42 @@ class AltarsReapTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Swamp");
         harness.assertOnBattlefield(player1, "Silverchase Fox");
         harness.assertInHand(player1, "Altar's Reap");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Sacrificing Thunderscape Familiar still gives its cost reduction to Altar's Reap")
+    void sacrificedCostReducerStillReducesCost() {
+        Permanent familiar = harness.addToBattlefieldAndReturn(player1, new ThunderscapeFamiliar());
+        harness.setHand(player1, List.of(new AltarsReap()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castInstantWithSacrifice(player1, 0, null, familiar.getId());
+
+        harness.assertInGraveyard(player1, "Thunderscape Familiar");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The sacrificed creature's death trigger resolves before Altar's Reap draws")
+    void sacrificedCreatureDeathTriggerResolvesFirst() {
+        Permanent traveler = harness.addToBattlefieldAndReturn(player1, new DoomedTraveler());
+        harness.setHand(player1, List.of(new AltarsReap()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castInstantWithSacrifice(player1, 0, null, traveler.getId());
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        assertThat(findPermanents(player1, "Spirit")).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.stack).isEmpty();
     }
 
