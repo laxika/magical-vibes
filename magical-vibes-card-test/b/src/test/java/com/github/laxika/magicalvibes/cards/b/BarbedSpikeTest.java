@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.cards.c.ChatterfangSquirrelGeneral;
 import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.s.Scrollshift;
+import com.github.laxika.magicalvibes.cards.u.UnholyHeat;
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BarbedSpike.class, GrizzlyBears.class, BreakTies.class, ChatterfangSquirrelGeneral.class,
-        EsixFractalBloom.class, ParallelLives.class})
+        EsixFractalBloom.class, ParallelLives.class, Scrollshift.class, UnholyHeat.class, WordOfSeizing.class})
 class BarbedSpikeTest extends BaseCardTest {
 
     @Test
@@ -139,6 +142,88 @@ class BarbedSpikeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, thopter)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, thopter)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, thopter, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Stays on the battlefield unattached when its Thopter dies")
+    void staysOnBattlefieldWhenThopterDies() {
+        castAndResolveBarbedSpike();
+        harness.setHand(player2, List.of(new UnholyHeat()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castInstant(player2, 0, findPermanent(player1, "Thopter").getId());
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Thopter")).isZero();
+        assertThat(findPermanent(player1, "Barbed Spike").getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("A Barbed Spike flickered in response stays on the Thopter its new trigger made")
+    void originalTriggerDoesNotMoveFlickeredBarbedSpike() {
+        castBarbedSpikeLeavingTriggerOnStack();
+        Permanent original = findPermanent(player1, "Barbed Spike");
+        harness.setHand(player1, List.of(new Scrollshift()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castInstant(player1, 0, original.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        Permanent returned = findPermanent(player1, "Barbed Spike");
+        Permanent firstThopter = findPermanent(player1, "Thopter");
+        assertThat(returned.getId()).isNotEqualTo(original.getId());
+        assertThat(returned.getAttachedTo()).isEqualTo(firstThopter.getId());
+
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Thopter")).isEqualTo(2);
+        assertThat(returned.getAttachedTo()).isEqualTo(firstThopter.getId());
+    }
+
+    @Test
+    @DisplayName("A Barbed Spike stolen in response is still attached to its original controller's Thopter")
+    void stolenBarbedSpikeAttachesToOriginalControllersThopter() {
+        castBarbedSpikeLeavingTriggerOnStack();
+        stealBarbedSpikeInResponse();
+
+        resolveAllTriggers();
+
+        Permanent thopter = findPermanent(player1, "Thopter");
+        assertThat(countPermanents(player2, "Thopter")).isZero();
+        assertThat(findPermanent(player2, "Barbed Spike").getAttachedTo()).isEqualTo(thopter.getId());
+        assertThat(gqs.getEffectivePower(gd, thopter)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The player who stole Barbed Spike chooses which doubled Thopter it equips")
+    void stolenBarbedSpikesControllerChoosesBetweenDoubledThopters() {
+        harness.addToBattlefield(player1, new ParallelLives());
+        castBarbedSpikeLeavingTriggerOnStack();
+        stealBarbedSpikeInResponse();
+
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Thopter")).hasSize(2);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+    }
+
+    private void castBarbedSpikeLeavingTriggerOnStack() {
+        harness.setHand(player1, List.of(new BarbedSpike()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    private void stealBarbedSpikeInResponse() {
+        harness.setHand(player2, List.of(new WordOfSeizing()));
+        harness.addMana(player2, ManaColor.RED, 5);
+        harness.castInstant(player2, 0, findPermanent(player1, "Barbed Spike").getId());
+        harness.passBothPriorities();
+        assertThat(countPermanents(player2, "Barbed Spike")).isEqualTo(1);
     }
 
     private void castAndResolveBarbedSpike() {
