@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AkkiBlizzardHerder.class, GnarledMass.class, GodsEyeGateToTheReikai.class,
         TendoIceBridge.class})
@@ -151,6 +152,46 @@ class AkkiBlizzardHerderTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Tendo Ice Bridge");
         harness.assertOnBattlefield(player1, "Gods' Eye, Gate to the Reikai");
         harness.assertOnBattlefield(player2, "Gods' Eye, Gate to the Reikai");
+    }
+
+    @Test
+    @DisplayName("A player's only land stays until the other player has made their mandatory choice")
+    void onlyLandWaitsForOtherPlayersMandatoryChoice() {
+        Permanent herder = harness.addToBattlefieldAndReturn(player1, new AkkiBlizzardHerder());
+        harness.addToBattlefield(player1, new TendoIceBridge());
+        harness.addToBattlefield(player2, new TendoIceBridge());
+        harness.addToBattlefield(player2, new GodsEyeGateToTheReikai());
+
+        herder.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Tendo Ice Bridge");
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player1, "Tendo Ice Bridge");
+
+        harness.handleMultiplePermanentsChosen(player2,
+                List.of(harness.getPermanentId(player2, "Tendo Ice Bridge")));
+
+        harness.assertInGraveyard(player1, "Tendo Ice Bridge");
+        harness.assertInGraveyard(player2, "Tendo Ice Bridge");
+        harness.assertOnBattlefield(player2, "Gods' Eye, Gate to the Reikai");
+    }
+
+    @Test
+    @DisplayName("Its controller still sacrifices a land when the opponent controls none")
+    void controllerSacrificesWhenOpponentHasNoLand() {
+        Permanent herder = harness.addToBattlefieldAndReturn(player1, new AkkiBlizzardHerder());
+        harness.addToBattlefield(player1, new TendoIceBridge());
+        harness.addToBattlefield(player2, new GnarledMass());
+
+        herder.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Tendo Ice Bridge");
+        harness.assertOnBattlefield(player2, "Gnarled Mass");
     }
 
     @Test
