@@ -158,6 +158,54 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    @DisplayName("The remaining target is still detained when the other one leaves the battlefield")
+    void remainingLegalTargetIsDetained() {
+        Permanent archon = addReadyArchon();
+        Permanent leaving = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent staying = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        declareAttackers(List.of(indexOf(player1, archon)));
+        harness.handleMultiplePermanentsChosen(player1, List.of(leaving.getId(), staying.getId()));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, leaving));
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> declareAttack(staying))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
+    @Test
+    @DisplayName("Detain persists after the Archon leaves the battlefield")
+    void detainPersistsAfterArchonLeaves() {
+        Permanent archon = addReadyArchon();
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        attackAndDetain(List.of(bear.getId()), archon);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, archon));
+
+        assertThatThrownBy(() -> declareAttack(bear))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
+    @Test
+    @DisplayName("A detained noncreature permanent that becomes a creature can't attack")
+    void detainedArtifactThatBecomesCreatureCannotAttack() {
+        Permanent archon = addReadyArchon();
+        Permanent detained = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        attackAndDetain(List.of(detained.getId()), archon);
+
+        animateUntilEndOfTurn(detained, 2, 2);
+        assertThat(gqs.isCreature(gd, detained)).isTrue();
+
+        assertThatThrownBy(() -> declareAttack(detained))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
     private Permanent addReadyArchon() {
         Permanent archon = addCreatureReady(player1, new ArchonOfTheTriumvirate());
         harness.setLife(player1, 20);
