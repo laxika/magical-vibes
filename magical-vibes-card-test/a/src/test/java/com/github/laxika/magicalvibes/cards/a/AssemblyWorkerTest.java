@@ -150,6 +150,38 @@ class AssemblyWorkerTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(AmoeboidChangeling.class)
+    @DisplayName("The ability can target a creature with the Assembly-Worker type and a different name")
+    void canBoostDifferentlyNamedAssemblyWorker() {
+        addCreatureReady(player1, new AssemblyWorker());
+        Permanent changeling = addCreatureReady(player1, new AmoeboidChangeling());
+
+        harness.activateAbility(player1, 0, null, changeling.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, changeling)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, changeling)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(AmoeboidChangeling.class)
+    @DisplayName("The ability does nothing if its target stops being an Assembly-Worker in response")
+    void doesNotBoostTargetThatLostItsType() {
+        addCreatureReady(player1, new AssemblyWorker());
+        Permanent target = addCreatureReady(player1, new AssemblyWorker());
+        addCreatureReady(player1, new AmoeboidChangeling());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.activateAbility(player1, 2, 1, null, target.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("A target that leaves and returns is not boosted by the old ability")
     void doesNotBoostReturnedTarget() {
         Permanent source = addCreatureReady(player1, new AssemblyWorker());
