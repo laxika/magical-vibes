@@ -85,6 +85,25 @@ class AyeshaTanakaArmorerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Artifacts controlled by the attacking player don't make Ayesha unblockable")
+    void attackersOwnArtifactsDontCount() {
+        Permanent ayesha = addReadyAyesha();
+        harness.addToBattlefield(player1, new MindStone());
+        harness.addToBattlefield(player1, new MindStone());
+        harness.addToBattlefield(player1, new MindStone());
+        harness.addToBattlefield(player2, new MindStone());
+        harness.addToBattlefield(player2, new MindStone());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
+                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
+                gd.playerBattlefields.get(player1.getId()).indexOf(ayesha))));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
     @DisplayName("The controller may decline all eligible artifacts and only the top four cards move")
     void mayChooseNoArtifacts() {
         addReadyAyesha();
