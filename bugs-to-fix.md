@@ -15747,3 +15747,36 @@ effect that damages several recipients, once the shield applies to all of them.
 
 The failing test is AweStrikeTest, "Combat damage prevented to two blockers is gained as one life-gain event". It was
 not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 579. Radiant Swan (Awestruck Cygnet) loses its name and base power and toughness 4/4 when it loses all abilities
+
+**Found:** 2026-12-23, card review of YBLB 1 (Awestruck Cygnet).
+
+Awestruck Cygnet (YBLB 1) says "As long as this card's intensity is 3 or more, it has base power and toughness 4/4, has
+flying and vigilance, and is named Radiant Swan." This is one static ability with parts in several layers. Setting the
+name is a text-changing effect (CR 612.8) and applies in layer 3 (CR 613.1c), the keywords apply in layer 6 (CR 613.1f),
+and the base power and toughness apply in layer 7b (CR 613.4b). An effect that starts to apply in one layer keeps
+applying to the same objects in later layers even if the ability generating it is removed during the process (CR 613.6).
+If Merfolk Trickster makes a Radiant Swan lose all abilities, the name has already been set in layer 3, so the creature
+stays a 4/4 named Radiant Swan and loses only flying and vigilance.
+
+From reading the code, the engine makes it a 2/1 named Awestruck Cygnet. The AwestruckCygnet constructor writes the
+ability as three separate ConditionalEffects, and nothing records that they are one ability.
+LayerSystemService.admitsConditionalWrapper doesn't admit a conditional SetNameEffect to layer 3, and it admits a
+conditional SetBasePowerToughnessEffect to layer 7b only when that effect names a layer 4 part of the same ability or
+depends on an unlocked Room door. Both parts are therefore left to the loop over the target's own static effects in
+GameQueryService's static bonus computation, which skips every effect that isn't layer-managed once the permanent's
+state says it loses all abilities. The name is wrongly removed as well, although layer 3 comes before the ability
+removal in layer 6.
+
+The likely fix is to admit a conditional SetNameEffect to layer 3 when its condition reads only fingerprinted state,
+which SourceIntensityThreshold does, and to keep the legacy loop from applying it a second time. The same-ability link
+of SetBasePowerToughnessEffect, now limited to a layer 4 part, should be extended to a layer 3 part whose contribution
+is recorded, and the card should use it. The keyword grant needs the same link so that it survives an ability removal
+with an earlier timestamp. That half resembles entry 522, which concerns a layer 4 part and keyword grants only and
+wouldn't correct the name or the base power and toughness here.
+
+The failing test is AwestruckCygnetTest, "Radiant Swan keeps its name and base 4/4 but not its keywords when it loses
+all abilities". It was written from reading the code and has not been run yet.
