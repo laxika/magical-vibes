@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +18,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AshesToAshes.class, GrizzlyBears.class, HillGiant.class, Ornithopter.class, Unsummon.class})
+@CardUsed({AshesToAshes.class, DourPortMage.class, GrizzlyBears.class, HillGiant.class, Ornithopter.class,
+        Unsummon.class})
 class AshesToAshesTest extends BaseCardTest {
 
     @Test
@@ -210,5 +213,24 @@ class AshesToAshesTest extends BaseCardTest {
                 .noneMatch(c -> c.getName().equals("Hill Giant"));
         harness.assertLife(player1, 15);
         harness.assertInGraveyard(player1, "Ashes to Ashes");
+    }
+
+    @Test
+    @DisplayName("Both creatures are exiled simultaneously, so Dour Port-Mage targeted first sees the other leave")
+    void creaturesExiledTogetherSeeEachOtherLeave() {
+        Permanent mage = harness.addToBattlefieldAndReturn(player1, new DourPortMage());
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        GrizzlyBears drawn = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setHand(player1, List.of(new AshesToAshes()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(mage.getId(), giant.getId()));
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Dour Port-Mage");
+        harness.assertNotOnBattlefield(player1, "Hill Giant");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
     }
 }
