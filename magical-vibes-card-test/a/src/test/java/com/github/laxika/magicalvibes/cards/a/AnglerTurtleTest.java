@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Propaganda;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.w.WallOfFrost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnglerTurtle.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AnglerTurtle.class, Frogify.class, GrizzlyBears.class, Propaganda.class, Shock.class, WallOfFrost.class})
 class AnglerTurtleTest extends BaseCardTest {
 
     @Test
@@ -87,6 +90,57 @@ class AnglerTurtleTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttackers(player2, List.of(0)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
+    }
+
+    @Test
+    @DisplayName("Attacking with every able opposing creature is a legal declaration")
+    void attackingWithEveryAbleCreatureIsLegal() {
+        Permanent turtle = addCreatureReady(player1, new AnglerTurtle());
+        turtle.tap();
+        addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackers(player2, List.of(0, 1));
+
+        harness.assertLife(player1, 16);
+    }
+
+    @Test
+    @DisplayName("An opponent's creature with defender is not required to attack")
+    void defenderIsNotForced() {
+        harness.addToBattlefield(player1, new AnglerTurtle());
+        Permanent wall = addCreatureReady(player2, new WallOfFrost());
+
+        declareAttackers(player2, List.of());
+
+        assertThat(wall.isAttacking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An opponent is not required to pay a cost to attack, even with the mana available")
+    void opponentNeedNotPayAttackCost() {
+        harness.addToBattlefield(player1, new AnglerTurtle());
+        harness.addToBattlefield(player1, new Propaganda());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        declareAttackers(player2, List.of());
+
+        assertThat(bears.isAttacking()).isFalse();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Angler Turtle imposes no attack requirement after losing its abilities")
+    void requirementEndsWhenTurtleLosesAbilities() {
+        Permanent turtle = harness.addToBattlefieldAndReturn(player1, new AnglerTurtle());
+        Permanent frogify = harness.addToBattlefieldAndReturn(player1, new Frogify());
+        frogify.setAttachedTo(turtle.getId());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackers(player2, List.of());
+
+        assertThat(bears.isAttacking()).isFalse();
     }
 
     @Test
