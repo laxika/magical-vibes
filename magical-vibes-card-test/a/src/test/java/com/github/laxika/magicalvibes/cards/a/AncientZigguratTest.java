@@ -3,7 +3,11 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CourtHomunculus;
 import com.github.laxika.magicalvibes.cards.d.DragonsoulKnight;
+import com.github.laxika.magicalvibes.cards.d.DregscapeZombie;
 import com.github.laxika.magicalvibes.cards.m.ManaforceMace;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
+import com.github.laxika.magicalvibes.cards.w.WorldheartPhoenix;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -22,7 +26,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AncientZiggurat.class, CourtHomunculus.class, DragonsoulKnight.class, ManaforceMace.class})
+@CardUsed({AncientZiggurat.class, AcademyDrake.class, CourtHomunculus.class, DragonsoulKnight.class,
+        DregscapeZombie.class, ManaforceMace.class, Mulldrifter.class, WorldheartPhoenix.class})
 class AncientZigguratTest extends BaseCardTest {
 
     private static Card createCreature(String name, String manaCost, CardColor color, CardSubtype... subtypes) {
@@ -183,6 +188,73 @@ class AncientZigguratTest extends BaseCardTest {
         harness.assertInHand(player1, "Manaforce Mace");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Produced mana can pay part of a creature spell's kicker cost")
+    void producedManaPaysKickerCost() {
+        harness.addToBattlefield(player1, new AncientZiggurat());
+        harness.setHand(player1, List.of(new AcademyDrake()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Academy Drake").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isZero();
+    }
+
+    @Test
+    @DisplayName("Produced mana can pay a creature spell's evoke cost")
+    void producedManaPaysEvokeCost() {
+        harness.addToBattlefield(player1, new AncientZiggurat());
+        harness.setHand(player1, List.of(new Mulldrifter()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        harness.castCreatureWithEvoke(player1, 0, null);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isZero();
+    }
+
+    @Test
+    @DisplayName("Produced mana can pay Worldheart Phoenix's alternative cost from the graveyard")
+    void producedManaPaysGraveyardAlternativeCost() {
+        harness.addToBattlefield(player1, new AncientZiggurat());
+        harness.setGraveyard(player1, List.of(new WorldheartPhoenix()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "GREEN");
+
+        harness.castFromGraveyard(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Worldheart Phoenix").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isZero();
+    }
+
+    @Test
+    @DisplayName("Produced mana cannot pay for unearth, which is an activated ability")
+    void producedManaCannotPayUnearth() {
+        harness.addToBattlefield(player1, new AncientZiggurat());
+        harness.setGraveyard(player1, List.of(new DregscapeZombie()));
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInGraveyard(player1, "Dregscape Zombie");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.BLACK)).isEqualTo(1);
     }
 
     @Test
