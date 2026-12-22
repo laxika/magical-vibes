@@ -123,6 +123,50 @@ class BarbedSextantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana from one Barbed Sextant can pay for another, and each draws its own card at the next upkeep")
+    void chainedSextantsEachDrawACard() {
+        harness.addToBattlefield(player1, new BarbedSextant());
+        harness.addToBattlefield(player1, new BarbedSextant());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        harness.assertNotOnBattlefield(player1, "Barbed Sextant");
+
+        advanceToUpkeep(player2);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
+    }
+
+    @Test
+    @DisplayName("Activated during an opponent's turn, it draws at the beginning of its controller's own upkeep")
+    void activationOnOpponentsTurnDrawsAtOwnUpkeep() {
+        advanceToUpkeep(player2);
+        harness.addToBattlefield(player1, new BarbedSextant());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "BLACK");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+    }
+
+    @Test
     @DisplayName("Cannot activate the ability while Barbed Sextant is tapped")
     void cannotActivateWhileTapped() {
         Permanent sextant = harness.addToBattlefieldAndReturn(player1, new BarbedSextant());
