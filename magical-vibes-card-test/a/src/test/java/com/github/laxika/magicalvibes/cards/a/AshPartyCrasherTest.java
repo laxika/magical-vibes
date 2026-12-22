@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BoundaryLandsRanger;
+import com.github.laxika.magicalvibes.cards.h.HopefulVigil;
+import com.github.laxika.magicalvibes.cards.t.TwistedFealty;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AshPartyCrasher.class, Forest.class, BoundaryLandsRanger.class})
+@CardUsed({AshPartyCrasher.class, Forest.class, BoundaryLandsRanger.class, HopefulVigil.class, TwistedFealty.class})
 class AshPartyCrasherTest extends BaseCardTest {
 
     @Test
@@ -113,6 +116,38 @@ class AshPartyCrasherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ranger.getCard()));
 
         declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        assertThat(ash.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A noncreature permanent and a created token enable celebration without Ash entering this turn")
+    void countsEnchantmentAndCreatedToken() {
+        Permanent ash = addCreatureReady(player1, new AshPartyCrasher());
+        harness.castFromHand(player1, new HopefulVigil(), "{1}{W}");
+        resolveAllTriggers();
+        assertThat(findPermanents(player1, "Knight")).hasSize(1);
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        assertThat(ash.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("After changing control, Ash counts permanents that entered under its new controller's control")
+    void usesNewControllersEntries() {
+        Permanent ash = addCreatureReady(player2, new AshPartyCrasher());
+        harness.enterBattlefieldAndReturn(player1, new BoundaryLandsRanger());
+        harness.enterBattlefieldAndReturn(player1, new BoundaryLandsRanger());
+        harness.setHand(player1, List.of(new TwistedFealty()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, List.of(ash.getId()));
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(ash);
+
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(ash)));
         resolveAllTriggers();
 
         assertThat(ash.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
