@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DawntreaderElk;
 import com.github.laxika.magicalvibes.cards.h.HeavyMattock;
+import com.github.laxika.magicalvibes.cards.t.TraitorousBlood;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarTheDoor.class, DawntreaderElk.class, HeavyMattock.class})
+@CardUsed({BarTheDoor.class, DawntreaderElk.class, HeavyMattock.class, TraitorousBlood.class})
 class BarTheDoorTest extends BaseCardTest {
 
     @Test
@@ -180,6 +181,25 @@ class BarTheDoorTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A boosted creature keeps the boost after an opponent gains control of it, and their own creature gets none")
+    void boostStaysWithCreatureAfterControlChange() {
+        Permanent boosted = harness.addToBattlefieldAndReturn(player2, new DawntreaderElk());
+        Permanent opposing = harness.addToBattlefieldAndReturn(player1, new DawntreaderElk());
+        harness.setHand(player2, List.of(new BarTheDoor()));
+        harness.addMana(player2, ManaColor.WHITE, 3);
+        harness.castAndResolveInstant(player2, 0);
+
+        harness.setHand(player1, List.of(new TraitorousBlood()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, boosted.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(boosted, opposing);
+        assertThat(gqs.getEffectivePower(gd, boosted)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, boosted)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, opposing)).isEqualTo(2);
     }
 
     @Test
