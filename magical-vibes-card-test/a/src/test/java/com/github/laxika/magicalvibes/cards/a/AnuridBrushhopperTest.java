@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.ElephantGuide;
 import com.github.laxika.magicalvibes.cards.g.GiantWarthog;
 import com.github.laxika.magicalvibes.cards.i.IronshellBeetle;
+import com.github.laxika.magicalvibes.cards.t.ToxicStench;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnuridBrushhopper.class, GiantWarthog.class, IronshellBeetle.class})
+@CardUsed({AnuridBrushhopper.class, ElephantGuide.class, GiantWarthog.class, IronshellBeetle.class,
+        ToxicStench.class})
 class AnuridBrushhopperTest extends BaseCardTest {
 
     @Test
@@ -225,5 +229,62 @@ class AnuridBrushhopperTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Anurid Brushhopper");
         assertThat(findPermanent(player1, "Anurid Brushhopper").isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Destroyed in response, Anurid Brushhopper stays in the graveyard and doesn't return")
+    void destroyedInResponseDoesNotReturn() {
+        Permanent brushhopper = addCreatureReady(player1, new AnuridBrushhopper());
+        harness.setGraveyard(player1, List.of(new GiantWarthog(), new GiantWarthog(), new GiantWarthog(),
+                new GiantWarthog(), new GiantWarthog()));
+        harness.setHand(player1, List.of(new GiantWarthog(), new GiantWarthog()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.setHand(player1, List.of(new ToxicStench()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castInstant(player1, 0, brushhopper.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Anurid Brushhopper");
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Anurid Brushhopper");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Anurid Brushhopper");
+        harness.assertNotOnBattlefield(player1, "Anurid Brushhopper");
+    }
+
+    @Test
+    @DisplayName("Exiling it puts its Aura into the graveyard without a dies trigger, and it returns without the Aura")
+    void exileDropsAttachedAuraWithoutDying() {
+        Permanent brushhopper = addCreatureReady(player1, new AnuridBrushhopper());
+        harness.setHand(player1, List.of(new ElephantGuide()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castEnchantment(player1, 0, brushhopper.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, brushhopper)).isEqualTo(6);
+        harness.setHand(player1, List.of(new GiantWarthog(), new GiantWarthog()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Elephant Guide");
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player1, "Elephant");
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        Permanent returned = findPermanent(player1, "Anurid Brushhopper");
+        assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(4);
+        harness.assertInGraveyard(player1, "Elephant Guide");
     }
 }
