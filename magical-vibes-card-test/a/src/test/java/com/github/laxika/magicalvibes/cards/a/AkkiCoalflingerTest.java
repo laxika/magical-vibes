@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -83,6 +83,52 @@ class AkkiCoalflingerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
+    }
+
+    @Test
+    @DisplayName("Cannot activate the ability while summoning sick")
+    void cannotActivateWhileSummoningSick() {
+        Permanent coalflinger = harness.addToBattlefieldAndReturn(player1, new AkkiCoalflinger());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(coalflinger.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The ability still resolves after Akki Coalflinger leaves the battlefield")
+    void resolvesWithoutItsSource() {
+        Permanent coalflinger = addCreatureReady(player1, new AkkiCoalflinger());
+        Permanent attacker = addCreatureReady(player1, new WanderingOnes());
+        attacker.setAttacking(true);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        gd.playerBattlefields.get(player1.getId()).remove(coalflinger);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, attacker, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("An attacker given first strike kills an equal blocker without taking damage")
+    void grantedFirstStrikeAppliesInCombat() {
+        addCreatureReady(player1, new AkkiCoalflinger());
+        Permanent attacker = addCreatureReady(player1, new WanderingOnes());
+        Permanent blocker = addCreatureReady(player2, new WanderingOnes());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(1));
+            harness.addMana(player1, ManaColor.RED, 1);
+            harness.activateAbility(player1, 0, null, null);
+            harness.passBothPriorities();
+        });
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
+        resolveCombat();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
     }
 
     @Test
