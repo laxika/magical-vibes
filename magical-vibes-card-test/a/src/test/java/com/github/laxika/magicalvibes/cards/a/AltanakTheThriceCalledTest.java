@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.e.ElaborateFirecannon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.r.RimehornAurochs;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +22,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltanakTheThriceCalled.class, ElaborateFirecannon.class, Forest.class, Shock.class})
+@CardUsed({AltanakTheThriceCalled.class, AgonyWarp.class, Cancel.class, ElaborateFirecannon.class, Forest.class,
+        RimehornAurochs.class, Shock.class})
 class AltanakTheThriceCalledTest extends BaseCardTest {
 
     @Test
@@ -92,6 +97,60 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws only one card when one opponent's spell targets Altanak twice")
+    void drawsOnceWhenOneSpellTargetsAltanakTwice() {
+        Permanent altanak = harness.addToBattlefieldAndReturn(player1, new AltanakTheThriceCalled());
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+        harness.setHand(player2, List.of(new AgonyWarp()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+
+        harness.castInstant(player2, 0, List.of(altanak.getId(), altanak.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+    }
+
+    @Test
+    @DisplayName("Draws only one card when one opponent's ability targets Altanak twice")
+    void drawsOnceWhenOneAbilityTargetsAltanakTwice() {
+        Permanent altanak = harness.addToBattlefieldAndReturn(player1, new AltanakTheThriceCalled());
+        addCreatureReady(player2, new RimehornAurochs());
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+        gd.playerManaPools.get(player2.getId())
+                .add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.activateAbilityWithMultiTargets(player2, 0, 0, List.of(altanak.getId(), altanak.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+    }
+
+    @Test
+    @DisplayName("Still draws a card when the spell that targeted Altanak is countered in response")
+    void drawsEvenIfTargetingSpellIsCountered() {
+        Permanent altanak = harness.addToBattlefieldAndReturn(player1, new AltanakTheThriceCalled());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(new Cancel()));
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castInstant(player2, 0, altanak.getId());
+        harness.castAndResolveInstant(player1, 0, shock.getId());
+
+        harness.assertInGraveyard(player2, "Shock");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(altanak.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Doesn't draw a card when its controller's own spell targets Altanak")
     void doesNotDrawWhenOwnSpellTargetsAltanak() {
         Permanent altanak = harness.addToBattlefieldAndReturn(player1, new AltanakTheThriceCalled());
         harness.setHand(player1, List.of(new Shock()));
@@ -103,6 +162,7 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a land card in an opponent's graveyard, and pays no costs for trying")
     void rejectsLandInOpponentsGraveyardWithoutPayingCosts() {
         AltanakTheThriceCalled altanak = new AltanakTheThriceCalled();
         Card forest = new Forest();
@@ -121,6 +181,7 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target two land cards, and pays no costs for trying")
     void rejectsMultipleLandTargetsWithoutPayingCosts() {
         AltanakTheThriceCalled altanak = new AltanakTheThriceCalled();
         Card firstForest = new Forest();
@@ -139,6 +200,7 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discards Altanak as a cost and returns nothing if the targeted land leaves the graveyard")
     void paysDiscardImmediatelyAndDoesNotReturnLandThatLeavesGraveyard() {
         AltanakTheThriceCalled altanak = new AltanakTheThriceCalled();
         Card forest = new Forest();
@@ -162,6 +224,7 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws a card for each opponent's spell that targets Altanak, before that spell resolves")
     void drawsForEachSeparateOpponentsSpellBeforeThoseSpellsResolve() {
         Permanent altanak = harness.addToBattlefieldAndReturn(player1, new AltanakTheThriceCalled());
         int handBefore = gd.playerHands.get(player1.getId()).size();
@@ -183,6 +246,7 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't draw a card when its controller's own ability targets Altanak")
     void doesNotDrawWhenOwnAbilityTargetsAltanak() {
         Permanent altanak = harness.addToBattlefieldAndReturn(player1, new AltanakTheThriceCalled());
         harness.addToBattlefield(player1, new ElaborateFirecannon());
@@ -197,6 +261,7 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't activate the hand ability without a land card to target")
     void cannotDiscardAltanakWithoutALandTarget() {
         AltanakTheThriceCalled altanak = new AltanakTheThriceCalled();
         harness.setHand(player1, List.of(altanak));
@@ -215,6 +280,7 @@ class AltanakTheThriceCalledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't activate the hand ability without green mana")
     void cannotPayTheHandAbilityWithOnlyGenericMana() {
         AltanakTheThriceCalled altanak = new AltanakTheThriceCalled();
         Card forest = new Forest();
