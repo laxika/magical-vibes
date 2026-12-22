@@ -1,8 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
+import com.github.laxika.magicalvibes.cards.g.GenerousPatron;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.s.SakashimasStudent;
+import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgentFrankHorrigan.class, GrizzlyBears.class})
+@CardUsed({AgentFrankHorrigan.class, CorpsejackMenace.class, GenerousPatron.class, GrizzlyBears.class,
+        HardenedScales.class, SakashimasStudent.class, VorinclexMonstrousRaider.class})
 class AgentFrankHorriganTest extends BaseCardTest {
 
     @Test
@@ -119,6 +126,90 @@ class AgentFrankHorriganTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AgentFrankHorrigan.class, GrizzlyBears.class, SakashimasStudent.class})
+    @DisplayName("A copy of Agent Frank Horrigan that enters attacking hasn't attacked and isn't indestructible")
+    void enteringAttackingDoesNotGiveIndestructible() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent original = addCreatureReady(player2, new AgentFrankHorrigan());
+        original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        declareAttackers(List.of(0));
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        SakashimasStudent studentCard = new SakashimasStudent();
+        harness.setHand(player1, List.of(studentCard));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateHandAbility(player1, 0, attacker.getId());
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+        // The copied enters ability stops at its proliferate choice, still in the declare blockers step.
+        resolveAllTriggers();
+
+        Permanent copy = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard() == studentCard)
+                .findFirst()
+                .orElseThrow();
+        assertThat(copy.getCard().getName()).isEqualTo("Agent Frank Horrigan");
+        assertThat(copy.isAttacking()).isTrue();
+        assertThat(gqs.hasKeyword(gd, copy, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @CardUsed({AgentFrankHorrigan.class, GenerousPatron.class, GrizzlyBears.class})
+    @DisplayName("Proliferating a creature an opponent controls triggers Generous Patron")
+    void proliferatingTriggersCountersPutOnCreatureAbility() {
+        addCreatureReady(player1, new GenerousPatron());
+        Permanent opposingBears = addCreatureReady(player2, new GrizzlyBears());
+        opposingBears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        castHorrigan();
+        resolveAllTriggers();
+
+        proliferateOn(opposingBears);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.handleMultiplePermanentsChosen(player1, List.of());
+            resolveAllTriggers();
+        });
+
+        assertThat(opposingBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({AgentFrankHorrigan.class, GrizzlyBears.class, VorinclexMonstrousRaider.class})
+    @DisplayName("Its controller's Vorinclex doubles the counters proliferated onto an opponent's creature")
+    void proliferatingPlayerPutsTheCounters() {
+        addCreatureReady(player1, new VorinclexMonstrousRaider());
+        Permanent opposingBears = addCreatureReady(player2, new GrizzlyBears());
+        opposingBears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        castHorrigan();
+        resolveAllTriggers();
+
+        proliferateOn(opposingBears);
+
+        assertThat(opposingBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AgentFrankHorrigan.class, CorpsejackMenace.class, GrizzlyBears.class, HardenedScales.class})
+    @DisplayName("The creature's controller chooses the order of Hardened Scales and Corpsejack Menace when proliferating")
+    void controllerChoosesReplacementOrderWhenProliferating() {
+        harness.addToBattlefield(player1, new HardenedScales());
+        addCreatureReady(player1, new CorpsejackMenace());
+        Permanent bears = addCreatureWithCounter();
+        castHorrigan();
+        resolveAllTriggers();
+
+        proliferateOn(bears);
+
+        // No counter is put until the order is chosen: it decides between three and four more counters.
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private Permanent addCreatureWithCounter() {
