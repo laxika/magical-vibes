@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GideonChampionOfJustice;
+import com.github.laxika.magicalvibes.cards.p.PalisadeGiant;
 import com.github.laxika.magicalvibes.cards.s.SafePassage;
 import com.github.laxika.magicalvibes.cards.s.ShieldedPassage;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AureliasFury.class, GiantGrowth.class, GrizzlyBears.class,
-        GideonChampionOfJustice.class, SafePassage.class, ShieldedPassage.class})
+        GideonChampionOfJustice.class, PalisadeGiant.class, SafePassage.class, ShieldedPassage.class,
+        Unsummon.class})
 class AureliasFuryTest extends BaseCardTest {
 
     /** Index 0 is a noncreature spell (Giant Growth), index 1 a creature spell (Grizzly Bears). */
@@ -95,6 +98,70 @@ class AureliasFuryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that is dealt the damage through redirection is tapped")
+    void redirectedDamageTapsTheCreatureActuallyDamaged() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new PalisadeGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castFuryForX(1, Map.of(bears.getId(), 1));
+
+        assertThat(giant.getMarkedDamage()).isEqualTo(1);
+        assertThat(bears.getMarkedDamage()).isZero();
+        assertThat(bears.isTapped()).isFalse();
+        assertThat(giant.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A targeted player whose damage is redirected to a creature can still cast noncreature spells")
+    void playerWhoseDamageIsRedirectedToCreatureIsNotRestricted() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new PalisadeGiant());
+
+        castFuryForX(1, Map.of(player2.getId(), 1));
+
+        harness.assertLife(player2, 20);
+        assertThat(giant.getMarkedDamage()).isEqualTo(1);
+        assertThat(player2Playable()).contains(0, 1);
+    }
+
+    /** Casts Aurelia's Fury, then player2 returns {@code creature} to hand in response before it resolves. */
+    private void castFuryAndUnsummonInResponse(int xValue, Map<UUID, Integer> assignments, Permanent creature) {
+        harness.setHand(player1, List.of(new AureliasFury()));
+        harness.addMana(player1, ManaColor.RED, 1 + xValue);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstantForX(player1, 0, xValue, assignments);
+        harness.castAndResolveInstant(player2, 0, creature.getId());
+        harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Remaining legal targets are dealt only their original share when another target becomes illegal")
+    void remainingTargetKeepsOriginalDivision() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castFuryAndUnsummonInResponse(3, Map.of(bears.getId(), 2, player2.getId(), 1), bears);
+
+        harness.assertInHand(player2, "Grizzly Bears");
+        harness.assertLife(player2, 19);
+        assertThat(player2Playable()).doesNotContain(0).contains(1);
+    }
+
+    @Test
+    @DisplayName("Does nothing when its only target becomes illegal")
+    void doesNothingWhenOnlyTargetIsIllegal() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castFuryAndUnsummonInResponse(1, Map.of(bears.getId(), 1), bears);
+
+        harness.assertInGraveyard(player1, "Aurelia's Fury");
+        harness.assertLife(player2, 20);
+        assertThat(player2Playable()).contains(0);
+    }
+
+    @Test
+    @DisplayName("A creature whose damage is prevented is not tapped")
     void preventedCreatureDamageDoesNotTapCreature() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new ShieldedPassage()));
@@ -108,6 +175,7 @@ class AureliasFuryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player whose damage is prevented can still cast noncreature spells")
     void preventedPlayerDamageDoesNotRestrictCasting() {
         harness.setHand(player2, List.of(new SafePassage()));
         harness.addMana(player2, ManaColor.WHITE, 3);
@@ -120,6 +188,7 @@ class AureliasFuryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage redirected to another player restricts the player actually dealt damage")
     void redirectedPlayerDamageRestrictsThePlayerActuallyDamaged() {
         AureliasFury fury = new AureliasFury();
         gd.addShield(new SourceDamageRedirectShield(
@@ -136,6 +205,7 @@ class AureliasFuryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A damaged noncreature planeswalker loses loyalty but is not tapped")
     void damagedNoncreaturePlaneswalkerIsNotTapped() {
         Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonChampionOfJustice());
         gideon.setCounterCount(CounterType.LOYALTY, 4);
@@ -148,6 +218,7 @@ class AureliasFuryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast with X = 0 and no targets")
     void zeroXCanBeCastWithoutTargets() {
         castFuryForX(0, Map.of());
 
@@ -158,6 +229,7 @@ class AureliasFuryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't assign 0 damage to a chosen target")
     void eachChosenTargetMustReceivePositiveDamage() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new AureliasFury()));
