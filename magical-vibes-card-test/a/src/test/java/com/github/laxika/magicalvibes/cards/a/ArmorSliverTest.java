@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.h.HeartSliver;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.m.MoggConscripts;
 import com.github.laxika.magicalvibes.cards.m.MuscleSliver;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -11,10 +13,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArmorSliver.class, MuscleSliver.class, MoggConscripts.class, HeartSliver.class,
-        AmoeboidChangeling.class})
+        AmoeboidChangeling.class, DarkBanishing.class, Humility.class})
 class ArmorSliverTest extends BaseCardTest {
 
     @Test
@@ -65,6 +69,54 @@ class ArmorSliverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, heartSliver)).isEqualTo(baseToughness + 1);
+    }
+
+    @Test
+    @DisplayName("Two Armor Slivers each give every Sliver a separate instance of the ability")
+    void multipleArmorSliversGrantCumulativeAbilities() {
+        Permanent first = addCreatureReady(player1, new ArmorSliver());
+        Permanent second = addCreatureReady(player2, new ArmorSliver());
+        Permanent heartSliver = addCreatureReady(player1, new HeartSliver());
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, first)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, second)).hasSize(2);
+        assertThat(gs.getEffectiveActivatedAbilities(gd, heartSliver)).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Destroying Armor Sliver ends the grant but not an ability already activated by another Sliver")
+    void activatedAbilityResolvesAfterArmorSliverLeaves() {
+        Permanent armorSliver = addCreatureReady(player1, new ArmorSliver());
+        Permanent heartSliver = addCreatureReady(player1, new HeartSliver());
+        int baseToughness = gqs.getEffectiveToughness(gd, heartSliver);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.setHand(player1, List.of(new DarkBanishing()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castInstant(player1, 0, armorSliver.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Armor Sliver");
+        assertThat(gs.getEffectiveActivatedAbilities(gd, heartSliver)).isEmpty();
+        assertThat(gqs.getEffectiveToughness(gd, heartSliver)).isEqualTo(baseToughness);
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectiveToughness(gd, heartSliver)).isEqualTo(baseToughness + 1);
+    }
+
+    @Test
+    @DisplayName("Armor Sliver grants nothing under Humility, even when it entered after Humility")
+    void grantsNothingUnderHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent armorSliver = addCreatureReady(player1, new ArmorSliver());
+        Permanent heartSliver = addCreatureReady(player1, new HeartSliver());
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, armorSliver)).isEmpty();
+        assertThat(gs.getEffectiveActivatedAbilities(gd, heartSliver)).isEmpty();
     }
 
     @Test
