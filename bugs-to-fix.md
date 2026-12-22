@@ -793,3 +793,28 @@ resolveRandomTwoAndPutRestOnBottom, so the remaining legal targets still return.
 
 The failing test is in AberrantReturnTest: "Doesn't return a targeted card that left the graveyard and came back before
 resolution". It has not been run yet.
+
+---
+
+## 38. A modal triggered ability can choose a mode that targets a graveyard card while cards in graveyards can't be targeted
+
+**Found:** 2026-12-22, card review of MH2 1 (Abiding Grace).
+
+Abiding Grace says "At the beginning of your end step, choose one — You gain 1 life; or return target creature card with
+mana value 1 from your graveyard to the battlefield." Under CR 603.3c and CR 700.2b, a mode that would be illegal
+because no legal target can be chosen can't be chosen. With Ground Seal or Silent Gravestone on the battlefield no card
+in a graveyard can be targeted, so the return mode must not be offered and only the gain-life mode is available.
+
+The engine offers and accepts the return mode anyway. TriggeredAbilityQueueService.hasLegalTriggeredModeTarget, which
+filters the modes offered, counts the graveyard cards that match the mode's filter but never asks
+GameQueryService.canGraveyardCardsBeTargeted. TriggerTargetCollector.hasLegalGraveyardTarget, which
+TriggeredModalChoiceContinuation.validate reaches through hasLegalModeTargets, has the same omission. After the mode is
+chosen, TriggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger does apply the restriction, finds no
+candidates and drops the ability, so the controller gets neither mode. Any other modal triggered ability with a mode
+that requires a target card in a graveyard goes through the same checks.
+
+The likely fix is to treat a mode that requires a graveyard target as having no legal target in both methods when
+canGraveyardCardsBeTargeted returns false. Sharing one candidate check with processNextSpellGraveyardTargetTrigger would
+also cover its other targeting restrictions, such as isLandCardTargetRestricted.
+
+The failing test is AbidingGraceTest, "Reanimation mode can't be chosen while cards in graveyards can't be targeted".
