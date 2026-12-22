@@ -10036,3 +10036,36 @@ doesn't apply twice. Face-down entries and the counter's timestamp should be che
 
 The failing test is ArbiterOfTheIdealTest, "The manifestation counter triggers an ability watching for counters you put
 on a permanent (CR 122.6)". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 375. Mana abilities whose amount is counted from the board, such as Arbor Adherent's, add nothing to the mana a player could still make, so X payments are capped too low
+
+**Found:** 2026-12-22, card review of TDC 42 (Arbor Adherent).
+
+Arbor Adherent says "{T}: Add X mana of any one color, where X is the greatest toughness among other creatures you
+control." A player may activate a mana ability whenever a rule or effect asks for a mana payment, even in the middle of
+resolving an ability (CR 605.3a). When Flameblast Dragon attacks and its ability asks its controller to pay {X}{R}, an
+untapped Arbor Adherent beside the 5/5 Dragon can add five red mana, so its controller must be able to choose X = 4.
+
+The engine offers at most X = 1. ResolutionCostPaymentService.mostXPayable bounds the question with
+PotentialManaService.buildManaWindowPoolForSpecialAction, which reads each mana ability through manaOptionsFor. For an
+AwardAnyColorManaEffect with a dynamic amount and no restriction, estimatedMutuallyExclusiveManaColors,
+estimatedCountsAllColors and estimateManaAmount decide what is counted. AwardAnyColorManaEffect.estimatedFlatAmount only
+knows Fixed and FixedIfCondition, and PotentialManaService.estimateManaAmount only knows Fixed, CountersOnSource,
+SourcePower and FixedIfCondition and returns 0 for every other amount. GreatestToughnessAmongControlled is therefore
+counted as no mana, and only the Adherent's first ability, one mana of any color, is left.
+XValueChoiceInteractionHandler.handleAnswer then rejects any X above that bound, even after the player has added the
+mana.
+
+The same pool bounds the X, kicker and alternative cost questions of spells cast step by step and decides which cards
+and abilities are shown as payable, so those are too restrictive in the same way. Other mana abilities with an amount
+outside that short list go through the same estimateManaAmount fallback.
+
+The likely fix is to have PotentialManaService.estimateManaAmount evaluate the remaining amounts with
+AmountEvaluationService and AmountContext.forManaAbility for the permanent and its controller, as
+ActivatedAbilityExecutionService does when the ability resolves, and to have manaOptionsFor offer that amount in each of
+the five colors for an unrestricted AwardAnyColorManaEffect whose amount isn't flat.
+
+The failing test is in ArborAdherentTest: "A payment of {X}{R} counts the mana the second ability could still add". It
+has not been run yet; the defect was found by reading the code.
