@@ -9585,3 +9585,30 @@ mistake in their own classes, which have their own entries.
 
 The failing test is in AquaticIncursionTest: "The ability can target a noncreature Merfolk permanent". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 359. A morph or disguise creature cast face up for a granted evoke cost isn't sacrificed when it enters
+
+**Found:** 2026-12-22, card review of YECL 4 (Aquatic Subtlety).
+
+Aquatic Subtlety (YECL 4) makes blue creature cards in hand perpetually gain "Evoke—Exile a blue card from your hand."
+Evoke includes the triggered ability "When this permanent enters, if its evoke cost was paid, its controller sacrifices
+it" (CR 702.74a). A blue creature card with morph, such as Aphetto Alchemist, can be cast face up for the granted evoke
+cost, and it must then be sacrificed after it enters.
+
+The engine lets the player exile the blue card and cast the creature face up, but the creature stays on the battlefield.
+SpellCastingService.chooseCastFace correctly treats the cast as face up, because the cost paid isn't the card's printed
+one, and SpellCastingService.prepareSpell adds SacrificeSelfIfEvokedEffect to the spell. SpellCastingService.stampCast
+then sets StackEntry.evoked only when card.getMorphCost() is null. That condition is meant to leave out face-down casts,
+but it leaves out every card that has morph or disguise. ResolvedPermanentSpellEntrySupport copies the false flag to the
+permanent, so SacrificeSelfIfEvokedEffect finds that the evoke cost wasn't paid and the ability doesn't trigger. The
+evoke that a permanent grants, as Ashling, the Limitless does, goes through the same condition.
+
+The likely fix is to test whether the spell is being cast face down (cast.castingFaceDown()) in stampCast instead of
+whether the card has a morph cost. The mana payment code in the same class, in the alternative cost validation and in
+computeAlternateCastingManaPayment, also uses card.getMorphCost() to mean a face-down cast. It should be checked at the
+same time for granted evoke costs that contain mana.
+
+The failing test is AquaticSubtletyTest, "A blue morph creature cast face up for granted Evoke is sacrificed when it
+enters". It has not been run; the defect was found by reading the code.
