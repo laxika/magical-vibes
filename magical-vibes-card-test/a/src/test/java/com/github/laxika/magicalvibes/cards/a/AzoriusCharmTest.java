@@ -32,6 +32,30 @@ class AzoriusCharmTest extends BaseCardTest {
     class LifelinkMode {
 
         @Test
+        @DisplayName("Two charms on the same attacker gain life only once for its combat damage")
+        void multipleLifelinkGrantsAreRedundant() {
+            Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+            harness.setLife(player1, 20);
+            harness.setLife(player2, 20);
+            harness.setHand(player1, List.of(new AzoriusCharm(), new AzoriusCharm()));
+            addWU();
+            addWU();
+
+            harness.castInstant(player1, 0, 0, null);
+            harness.passBothPriorities();
+            harness.castInstant(player1, 0, 0, null);
+            harness.passBothPriorities();
+
+            attacker.setAttacking(true);
+            attacker.setAttackTarget(player2.getId());
+            resolveCombat();
+
+            harness.assertLife(player1, 22);
+            harness.assertLife(player2, 18);
+        }
+
+        @Test
+        @DisplayName("Affects only the creatures you control as it resolves")
         void affectsCreaturesPresentAtResolutionOnly() {
             Permanent original = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             harness.setHand(player1, List.of(new AzoriusCharm()));
@@ -121,6 +145,7 @@ class AzoriusCharmTest extends BaseCardTest {
     class TuckMode {
 
         @Test
+        @DisplayName("Puts your own blocking creature on top of your library")
         void tucksOwnBlockingCreature() {
             Permanent blocker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             blocker.setBlocking(true);
@@ -137,6 +162,7 @@ class AzoriusCharmTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Does nothing if the target stops attacking before resolution")
         void doesNotTuckCreatureThatStopsAttackingBeforeResolution() {
             Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
             attacker.setAttacking(true);
@@ -156,6 +182,7 @@ class AzoriusCharmTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Puts a creature controlled by another player into its owner's library")
         void tucksToOwnersLibraryWhenControlledByOpponent() {
             GrizzlyBears card = new GrizzlyBears();
             card.setOwnerId(player1.getId());
