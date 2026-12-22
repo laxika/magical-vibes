@@ -3083,3 +3083,31 @@ a PutCountersEffect. The chosen total is then placed with the replacements marke
 
 The failing test is in AetherbornMarauderTest: "Controller chooses the order of Corpsejack Menace and Hardened Scales
 for the moved counters".
+
+---
+
+## 122. A land card with an Adventure in hand is never offered by effects that let a player cast spells from hand without paying their mana costs
+
+**Found:** 2026-12-22, card review of DRC 17 (Aetherflux Conduit).
+
+Aetherflux Conduit says "You may cast any number of spells from your hand without paying their mana costs." A land card
+with an Adventure, such as Zanarkand, Ancient Metropolis // Lasting Fayth, can be cast as its Adventure this way: when
+casting an adventurer card as an Adventure, only the alternative characteristics are evaluated to see if it can be cast
+(CR 716.3a, 601.3e). The official rulings on Zanarkand say that effects that allow a player to cast a spell without
+paying its mana cost may be applied to the Adventure.
+
+HandFreeCastOfferSupport.offers loops over the hand and skips a card as soon as card.hasType(CardType.LAND) is true.
+That check looks only at the card's normal characteristics and comes before the code that adds the Adventure offer, so
+the land's Adventure is never offered. If the hand holds nothing else castable, the player gets no prompt at all.
+MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler builds Aetherflux Conduit's offers there, and other cards
+using that effect, such as Maelstrom Archangel, share the gap. CastCardsWithoutPayingManaCostEffectHandler and
+CastCardEffectHandler use the same class. This is separate from the Abstract Performance entry, whose cause is in
+GraveyardReturnSupport and LibraryChoiceHandlerService.
+
+The likely fix is to apply the land check only to the offer of the card as itself, and to judge the Adventure offer by
+the Adventure face alone, including whether its additional costs can be paid.
+MayCastHandlerService.handleMayCastFromHandWithoutPaying already gives an Adventure offer the Adventure's
+characteristics before its own land check, so that check should not reject the cast.
+
+The failing test is AetherfluxConduitTest, "A land card with an Adventure in hand may be cast for free as its Adventure
+(CR 716.3a)". It has not been run yet.
