@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BogardanHellkite;
+import com.github.laxika.magicalvibes.cards.g.GraveyardShovel;
+import com.github.laxika.magicalvibes.cards.m.MinamoSightbender;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SoovrilPatientAntiquarian;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AdricMathematicalGenius.class, ProdigalPyromancer.class, Shock.class,
-        AngelOfMercy.class, BogardanHellkite.class})
+        AngelOfMercy.class, BogardanHellkite.class, MinamoSightbender.class,
+        GraveyardShovel.class, SoovrilPatientAntiquarian.class})
 class AdricMathematicalGeniusTest extends BaseCardTest {
 
     @Test
@@ -81,6 +86,63 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of an ability with X in its target restriction may choose a new target legal for the original's X")
+    void copyOfXBoundedAbilityMayChooseNewTargetWithinX() {
+        Permanent adric = addCreatureReady(player1, new AdricMathematicalGenius());
+        addCreatureReady(player1, new MinamoSightbender());
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.activateAbility(player1, 1, 1, pyromancer.getId());
+        UUID target = gd.stack.getLast().getTargetableId();
+        harness.activateAbility(player1, 0, null, target);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput())
+                .as("Adric has power 1, so it is a legal new target for X = 1")
+                .isTrue();
+        harness.handlePermanentChosen(player1, adric.getId());
+        resolveAllTriggers();
+
+        assertThat(gqs.hasCantBeBlocked(gd, adric)).isTrue();
+        assertThat(gqs.hasCantBeBlocked(gd, pyromancer)).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A copy of an ability that targets a card in exile may choose another exiled card")
+    void copyOfAbilityTargetingExiledCardMayChooseAnotherExiledCard() {
+        AngelOfMercy firstExiled = new AngelOfMercy();
+        AngelOfMercy secondExiled = new AngelOfMercy();
+        harness.addToBattlefield(player1, new GraveyardShovel());
+        harness.addToBattlefield(player1, new GraveyardShovel());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.setGraveyard(player1, List.of(firstExiled));
+        harness.activateAbility(player1, 0, null, player1.getId());
+        harness.passBothPriorities();
+        harness.setGraveyard(player1, List.of(secondExiled));
+        harness.activateAbility(player1, 1, null, player1.getId());
+        harness.passBothPriorities();
+        assertThat(gd.findExiledCard(firstExiled.getId())).isNotNull();
+        assertThat(gd.findExiledCard(secondExiled.getId())).isNotNull();
+
+        addCreatureReady(player1, new AdricMathematicalGenius());
+        addCreatureReady(player1, new SoovrilPatientAntiquarian());
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.activateAbility(player1, 3, null, firstExiled.getId(), Zone.EXILE);
+        UUID target = gd.stack.getLast().getTargetableId();
+        harness.activateAbility(player1, 2, null, target);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput())
+                .as("The other card exiled from the graveyard this turn is a legal new target")
+                .isTrue();
+    }
+
+    @Test
+    @DisplayName("The copy of an activated ability may be given a new target")
     void canChooseNewTargetForActivatedAbilityCopy() {
         addCreatureReady(player1, new AdricMathematicalGenius());
         addCreatureReady(player1, new ProdigalPyromancer());
@@ -98,6 +160,7 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot copy an opponent's activated ability")
     void cannotCopyOpponentsActivatedAbility() {
         addCreatureReady(player1, new AdricMathematicalGenius());
         addCreatureReady(player2, new ProdigalPyromancer());
@@ -112,6 +175,7 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copies a triggered ability that has no targets")
     void copiesUntargetedTriggeredAbility() {
         addCreatureReady(player1, new AdricMathematicalGenius());
         harness.setHand(player1, List.of(new AngelOfMercy()));
@@ -128,6 +192,7 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped, summoning-sick Adric can be sacrificed to counter a triggered ability")
     void sacrificesSummoningSickTappedAdricToCounterTriggeredAbility() {
         Permanent adric = harness.addToBattlefieldAndReturn(player1, new AdricMathematicalGenius());
         adric.tap();
@@ -147,6 +212,7 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers new targets for the copy of a divided-damage triggered ability")
     void offersNewTargetsForCopiedDividedDamageTrigger() {
         addCreatureReady(player1, new AdricMathematicalGenius());
         harness.setHand(player1, List.of(new BogardanHellkite()));
@@ -163,6 +229,7 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing is copied when the target ability is countered first")
     void copyFailsWhenOriginalAbilityIsCounteredBeforeResolution() {
         addCreatureReady(player1, new AdricMathematicalGenius());
         addCreatureReady(player1, new ProdigalPyromancer());
@@ -180,6 +247,7 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick Adric cannot activate the copy ability")
     void summoningSickAdricCannotActivateTapAbility() {
         harness.addToBattlefield(player1, new AdricMathematicalGenius());
         addCreatureReady(player1, new ProdigalPyromancer());
@@ -192,6 +260,7 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy ability cannot target a spell you control")
     void copyAbilityCannotTargetSpellYouControl() {
         addCreatureReady(player1, new AdricMathematicalGenius());
         harness.setHand(player1, List.of(new Shock()));
