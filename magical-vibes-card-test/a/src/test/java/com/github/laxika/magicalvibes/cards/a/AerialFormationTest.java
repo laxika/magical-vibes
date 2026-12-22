@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AerialFormation.class, GrizzlyBears.class, Forest.class})
+@CardUsed({AerialFormation.class, GrizzlyBears.class, Forest.class, Omniscience.class, Twincast.class})
 class AerialFormationTest extends BaseCardTest {
 
     @Test
@@ -175,6 +177,60 @@ class AerialFormationTest extends BaseCardTest {
         for (Permanent creature : List.of(first, second, third)) {
             assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
             assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
+            assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
+        }
+    }
+
+    @Test
+    @CardUsed({AerialFormation.class, GrizzlyBears.class, Omniscience.class})
+    @DisplayName("Casting without paying the mana cost still charges Strive for the second target")
+    void freeCastStillChargesStrive() {
+        harness.addToBattlefield(player1, new Omniscience());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AerialFormation()));
+        List<UUID> targets = List.of(first.getId(), second.getId());
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, targets))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Aerial Formation");
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player1, 0, targets);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        for (Permanent creature : targets.stream().map(id -> gqs.findPermanentById(gd, id)).toList()) {
+            assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
+            assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
+            assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
+        }
+    }
+
+    @Test
+    @CardUsed({AerialFormation.class, GrizzlyBears.class, Twincast.class})
+    @DisplayName("A copy keeps every target of the original without another Strive payment")
+    void copyKeepsAllTargets() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        AerialFormation formation = new AerialFormation();
+        harness.setHand(player1, List.of(formation));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, formation.getId());
+        harness.handleMayAbilityChosen(player2, false);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        for (Permanent creature : List.of(first, second)) {
+            assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
+            assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
             assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
         }
     }
