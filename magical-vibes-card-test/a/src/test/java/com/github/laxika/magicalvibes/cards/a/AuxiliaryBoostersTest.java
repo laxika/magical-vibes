@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,8 +16,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuxiliaryBoosters.class, GrizzlyBears.class})
+@CardUsed({AuxiliaryBoosters.class, GrizzlyBears.class, AnointedProcession.class})
 class AuxiliaryBoostersTest extends BaseCardTest {
 
     @Test
@@ -102,6 +105,60 @@ class AuxiliaryBoostersTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, secondRobot)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, secondRobot)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, secondRobot, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @CardUsed({AuxiliaryBoosters.class, AnointedProcession.class})
+    @DisplayName("When the Robot creation is doubled, the controller chooses which Robot the Equipment is attached to")
+    void doubledRobotsLetControllerChooseHost() {
+        harness.addToBattlefield(player1, new AnointedProcession());
+        Permanent boosters = harness.enterBattlefieldAndReturn(player1, new AuxiliaryBoosters());
+        resolveAllTriggers();
+
+        List<Permanent> robots = findPermanents(player1, "Robot");
+        assertThat(robots).hasSize(2);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validPermanentIds())
+                .containsExactlyInAnyOrder(robots.get(0).getId(), robots.get(1).getId());
+
+        harness.handlePermanentChosen(player1, robots.get(1).getId());
+
+        assertThat(boosters.getAttachedTo()).isEqualTo(robots.get(1).getId());
+        assertThat(gqs.getEffectivePower(gd, robots.get(0))).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, robots.get(0), Keyword.FLYING)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, robots.get(1))).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, robots.get(1), Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Equip cannot target an opponent's creature")
+    void cannotEquipOpponentsCreature() {
+        Permanent boosters = harness.addToBattlefieldAndReturn(player1, new AuxiliaryBoosters());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be a creature you control");
+        assertThat(boosters.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("Equip cannot be activated during an opponent's turn")
+    void cannotEquipDuringOpponentsTurn() {
+        Permanent boosters = harness.addToBattlefieldAndReturn(player1, new AuxiliaryBoosters());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("sorcery speed");
+        assertThat(boosters.getAttachedTo()).isNull();
     }
 
     private void addManaForAuxiliaryBoosters() {
