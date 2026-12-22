@@ -8309,3 +8309,33 @@ CopySupport.createCopyStackEntry copy only the former.
 
 The failing test is in AnimalAttendantTest: "A copy of the creature spell its mana was spent on doesn't enter with the
 additional counter". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 313. Animal Magnetism puts the chosen creature card into the graveyard when it can't enter the battlefield
+
+**Found:** 2026-12-22, card review of ONS 245 (Animal Magnetism).
+
+Animal Magnetism (ONS 245) says "An opponent chooses a creature card from among them. Put that card onto the battlefield
+and the rest into your graveyard." "The rest" is the revealed cards other than the chosen one. Grafdigger's Cage says
+creature cards in libraries can't enter the battlefield. A "can't" effect takes precedence (CR 101.2), and the
+impossible part of an instruction is ignored (CR 101.3). The chosen card is therefore not moved at all: it stays in the
+library, and only the other revealed cards go to the graveyard. No official ruling covers this exact interaction. This
+reading treats choosing the card as legal, because the choice is a separate instruction from putting the card onto the
+battlefield.
+
+By reading the code, the engine puts the chosen card into the graveyard too.
+BattlefieldEntryBatchSupport.continueChoices correctly skips a card that
+GameQueryService.isCardBlockedFromEnteringFromZone reports as blocked, so the card stays in the library. The last step
+in the AnimalMagnetism constructor is PutExiledCardsIntoOwnersGraveyardEffect with Subjects.revealedThisWay().
+SubjectResolutionService.cardsThisWay resolves that to every revealed card still in the library, which includes the
+chosen one. The same happens with any other CardsCantEnterBattlefieldFromZonesEffect that covers the chosen card in a
+library, such as Weathered Runestone's.
+
+The likely fix is in the card. The last step should name Subjects.except(Subjects.revealedThisWay(),
+Subjects.cardsThisWay(StepKind.CHOOSE)), as Interplanar Tunnel and Ecological Appreciation already do. When no creature
+card was revealed, the choose step records nothing, so all the revealed cards still go to the graveyard.
+
+The failing test is AnimalMagnetismTest, "With Grafdigger's Cage on the battlefield, the chosen creature stays in the
+library and only the rest go to the graveyard". It was not run during the review; the defect was confirmed by reading
+the code.
