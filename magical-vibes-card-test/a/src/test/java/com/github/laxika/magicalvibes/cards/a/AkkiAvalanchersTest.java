@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.b.BlindWithAnger;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -10,10 +12,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkkiAvalanchers.class, Forest.class})
+@CardUsed({AkkiAvalanchers.class, BlindWithAnger.class, Forest.class})
 class AkkiAvalanchersTest extends BaseCardTest {
 
     @Test
@@ -141,6 +145,29 @@ class AkkiAvalanchersTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AkkiAvalanchers.class, BlindWithAnger.class, Forest.class})
+    @DisplayName("Activation limit still applies after another player gains control of it")
+    void activationLimitSurvivesControlChange() {
+        Permanent akki = harness.addToBattlefieldAndReturn(player2, new AkkiAvalanchers());
+        harness.addToBattlefield(player2, new Forest());
+        harness.activateAbility(player2, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, akki)).isEqualTo(3);
+
+        harness.setHand(player1, List.of(new BlindWithAnger()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castAndResolveInstant(player1, 0, akki.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(akki);
+        harness.addToBattlefield(player1, new Forest());
+
+        assertThatThrownBy(() -> harness.activateAbilityOfPermanent(player1, akki, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("only once each turn");
+        harness.assertOnBattlefield(player1, "Forest");
+        assertThat(gqs.getEffectivePower(gd, akki)).isEqualTo(3);
     }
 
     @Test
