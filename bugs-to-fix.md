@@ -13110,3 +13110,34 @@ a missing battlefield.
 
 The failing test is AsgardianInspirationTest, "Triggers once for each source you control that deals noncombat damage to
 an opponent at once". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 484. "The first artifact spell you cast each turn" abilities forget that an earlier spell was an artifact through a type grant, so Ashad, the Lone Cyberman gives casualty to a second artifact spell
+
+**Found:** 2026-12-22, card review of WHO 113 (Ashad, the Lone Cyberman).
+
+Ashad, the Lone Cyberman (WHO 113) gives casualty 2 to the first nonlegendary artifact spell its controller casts each
+turn. Encroaching Mycosynth (ONE 47) makes permanent spells its controller controls artifacts in addition to their other
+types, and Biotransference (40K 30) does the same for creature spells. A Grizzly Bears spell cast while its caster
+controls Ashad and Encroaching Mycosynth is therefore the first nonlegendary artifact spell of the turn, and a Mind
+Stone cast after it resolves must not have casualty.
+
+The engine still offers casualty for the Mind Stone. CastingCostService.spellCastingAbilityGrantValues goes through
+GameData.getSpellsCastThisTurn and matches each earlier card against the grant's filter with
+PredicateEvaluationService.matchesCardPredicate. Its CardTypePredicate case calls GameQueryService.cardHasType, which
+works out the granted types from where the card is now. Once the Bears are on the battlefield,
+SubjectResolutionService.namesCardOutsideTheBattlefield returns false for them, so they no longer count as an artifact
+spell. The reverse error follows from the same code: a creature card cast before the grant existed and since put into
+its owner's graveyard is seen as an artifact and uses up the first artifact spell.
+GameQueryService.hasSpellCastingAbilityGrant and getSpellCastingAbilityGrantValues contain the same check.
+
+The cast record already keeps whether a spell was an artifact spell as it was cast: SpellEvents.asCast fills
+SpellEvent.AsCast.artifact, and GameData.wasArtifactSpellWhenCastThisTurn reads it, as CastingPermissionService does for
+Ethersworn Canonist. The likely fix is to record the spell's effective characteristics as it becomes cast and to match
+earlier spells against those in all three methods, through one shared helper. The entry about April O'Neil, Hacktivist
+describes a related mistake in AmountEvaluationService.countCardTypesAmongSpellsCastThisTurn, but that is separate code
+which reads only printed types, so fixing it alone would not fix this.
+
+The failing test is in AshadTheLoneCybermanTest: "A creature spell that Encroaching Mycosynth made an artifact spell is
+the first artifact spell of the turn". It was not run during the review; the defect was confirmed by reading the code.
