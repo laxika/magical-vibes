@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DampenThought;
+import com.github.laxika.magicalvibes.cards.e.EyeOfNowhere;
 import com.github.laxika.magicalvibes.cards.f.Frostling;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.cards.t.TendoIceBridge;
@@ -16,8 +18,40 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AkkiRaider.class, AkkiBlizzardHerder.class, Frostling.class, TendoIceBridge.class, SongOfTheDryads.class})
+@CardUsed({AkkiRaider.class, AkkiBlizzardHerder.class, Frostling.class, TendoIceBridge.class, SongOfTheDryads.class,
+        DampenThought.class, EyeOfNowhere.class})
 class AkkiRaiderTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Does not trigger when land cards are milled")
+    void doesNotTriggerWhenLandsAreMilled() {
+        Permanent raider = harness.addToBattlefieldAndReturn(player1, new AkkiRaider());
+        harness.setLibrary(player2, List.of(new TendoIceBridge(), new TendoIceBridge(), new TendoIceBridge(),
+                new TendoIceBridge(), new TendoIceBridge()));
+        harness.setHand(player1, List.of(new DampenThought()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        harness.assertInGraveyard(player2, "Tendo Ice Bridge");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, raider)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Does not trigger when a land is returned to its owner's hand")
+    void doesNotTriggerWhenLandIsReturnedToHand() {
+        Permanent raider = harness.addToBattlefieldAndReturn(player1, new AkkiRaider());
+        Permanent bridge = harness.addToBattlefieldAndReturn(player2, new TendoIceBridge());
+        harness.setHand(player1, List.of(new EyeOfNowhere()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveSorcery(player1, 0, bridge.getId());
+
+        harness.assertInHand(player2, "Tendo Ice Bridge");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, raider)).isEqualTo(2);
+    }
 
     @Test
     @DisplayName("Gets +1/+0 when an opponent's land is sacrificed")
