@@ -1,17 +1,22 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.MurmuringPhantasm;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Aetherling.class})
+@CardUsed({Aetherling.class, MurmuringPhantasm.class, SwordsToPlowshares.class})
 class AetherlingTest extends BaseCardTest {
 
     @Test
@@ -262,6 +267,73 @@ class AetherlingTest extends BaseCardTest {
         Permanent returned = findPermanent(player1, "Aetherling");
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(5);
+    }
+
+    @Test
+    @CardUsed({Aetherling.class, SwordsToPlowshares.class})
+    @DisplayName("Aetherling doesn't return if another spell exiles it in response to its first ability")
+    void doesNotReturnWhenExiledByAnotherSpellInResponse() {
+        Permanent aetherling = addCreatureReady(player1, new Aetherling());
+        harness.setHand(player2, List.of(new SwordsToPlowshares()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.castInstant(player2, 0, aetherling.getId());
+        resolveAllTriggers();
+        advanceToEndStep();
+
+        harness.assertNotOnBattlefield(player1, "Aetherling");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(c -> c.getName().equals("Aetherling"));
+    }
+
+    @Test
+    @DisplayName("Activating the first ability twice in a row returns Aetherling only once")
+    void stackedExileActivationsReturnOnce() {
+        addCreatureReady(player1, new Aetherling());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
+        resolveAllTriggers();
+        harness.assertNotOnBattlefield(player1, "Aetherling");
+        advanceToEndStep();
+
+        assertThat(countPermanents(player1, "Aetherling")).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({Aetherling.class, MurmuringPhantasm.class})
+    @DisplayName("A creature can't be declared as a blocker for Aetherling after the second ability resolves")
+    void secondAbilityPreventsBlocks() {
+        Permanent aetherling = addCreatureReady(player1, new Aetherling());
+        addCreatureReady(player2, new MurmuringPhantasm());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        aetherling.setAttacking(true);
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked");
+    }
+
+    @Test
+    @DisplayName("The fourth ability can be activated while Aetherling's power is 0 or less")
+    void fourthAbilityWorksAtZeroPower() {
+        Permanent aetherling = addCreatureReady(player1, new Aetherling());
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        for (int i = 0; i < 5; i++) {
+            harness.activateAbility(player1, 0, 3, null, null);
+            harness.passBothPriorities();
+        }
+
+        harness.assertOnBattlefield(player1, "Aetherling");
+        assertThat(gqs.getEffectivePower(gd, aetherling)).isEqualTo(-1);
+        assertThat(gqs.getEffectiveToughness(gd, aetherling)).isEqualTo(10);
     }
 
     private void advanceToEndStep() {
