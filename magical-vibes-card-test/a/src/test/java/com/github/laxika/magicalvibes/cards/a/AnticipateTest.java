@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Anticipate.class, ColossalDreadmaw.class, Shock.class, Plains.class})
 class AnticipateTest extends BaseCardTest {
@@ -50,6 +51,48 @@ class AnticipateTest extends BaseCardTest {
         assertThat(deck).containsSubsequence(plains, dreadmaw);
         assertThat(deck.getLast()).isSameAs(dreadmaw);
         harness.assertInGraveyard(player1, "Anticipate");
+    }
+
+    @Test
+    @DisplayName("Exactly one card must be chosen: choosing none or two is rejected and the choice stays open")
+    void mustChooseExactlyOneCard() {
+        Card dreadmaw = new ColossalDreadmaw();
+        Card shock = new Shock();
+        Card plains = new Plains();
+        harness.setLibrary(player1, List.of(dreadmaw, shock, plains));
+        harness.setHand(player1, List.of(new Anticipate()));
+        addMana();
+
+        harness.castAndResolveInstant(player1, 0);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(dreadmaw.getId(), shock.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.handleMultipleCardsChosen(player1, List.of(plains.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(plains);
+    }
+
+    @Test
+    @DisplayName("The cards looked at are never revealed in the game log")
+    void doesNotRevealCards() {
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(new ColossalDreadmaw(), shock, new Plains()));
+        harness.setHand(player1, List.of(new Anticipate()));
+        addMana();
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardOrder(List.of(0, 1)));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        assertThat(gameLogContains("Shock")).isFalse();
+        assertThat(gameLogContains("Colossal Dreadmaw")).isFalse();
+        assertThat(gameLogContains("Plains")).isFalse();
     }
 
     @Test
