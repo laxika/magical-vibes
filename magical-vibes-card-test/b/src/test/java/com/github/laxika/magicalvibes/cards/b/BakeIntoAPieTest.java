@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AdamantWill;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -13,7 +14,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BakeIntoAPie.class, LlanowarElves.class, Forest.class})
+@CardUsed({BakeIntoAPie.class, LlanowarElves.class, Forest.class, AdamantWill.class})
 class BakeIntoAPieTest extends BaseCardTest {
 
     @Test
@@ -97,6 +98,26 @@ class BakeIntoAPieTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Bake into a Pie");
         harness.assertNotOnBattlefield(player1, "Food");
         harness.assertOnBattlefield(player2, "Food");
+    }
+
+    @Test
+    @DisplayName("Creates Food even if the target became indestructible in response and is not destroyed")
+    void createsFoodWhenTargetIsIndestructible() {
+        harness.addToBattlefield(player2, new LlanowarElves());
+        UUID target = harness.getPermanentId(player2, "Llanowar Elves");
+        harness.setHand(player1, List.of(new BakeIntoAPie()));
+        harness.setHand(player2, List.of(new AdamantWill()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.castInstant(player1, 0, target);
+
+        harness.castAndResolveInstant(player2, 0, target);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Llanowar Elves");
+        harness.assertInGraveyard(player1, "Bake into a Pie");
+        harness.assertOnBattlefield(player1, "Food");
+        harness.assertNotOnBattlefield(player2, "Food");
     }
 
     @Test
