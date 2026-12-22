@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -57,5 +59,23 @@ class AshenmoorGougerTest extends BaseCardTest {
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gouger.isBlocking()).isFalse();
+    }
+
+    @Test
+    @CardUsed({TurnToFrog.class})
+    @DisplayName("Ashenmoor Gouger can block after losing all abilities")
+    void canBlockAfterLosingAllAbilities() {
+        Permanent gouger = addCreatureReady(player2, new AshenmoorGouger());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, gouger.getId());
+        attacker.setAttacking(true);
+        prepareDeclareBlockers();
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
+
+        assertThat(gouger.isBlocking()).isTrue();
     }
 }
