@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -133,5 +135,31 @@ class AkkiDrillmasterTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, source, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Granted haste lets a newly entered creature attack")
+    void grantedHasteEnablesAttack() {
+        addCreatureReady(player1, new AkkiDrillmaster());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new AkkiDrillmaster());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        declareAttackers(List.of(1));
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Ability still grants haste when Akki Drillmaster leaves the battlefield in response")
+    void grantsHasteAfterSourceLeaves() {
+        Permanent source = addCreatureReady(player1, new AkkiDrillmaster());
+        Permanent target = addCreatureReady(player1, new AkkiDrillmaster());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(source);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isTrue();
     }
 }
