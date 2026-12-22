@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
+import com.github.laxika.magicalvibes.cards.e.Evacuation;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AzoriusAethermage.class, Boomerang.class, Forest.class, GrizzlyBears.class, Humility.class, Island.class})
+@CardUsed({AzoriusAethermage.class, Boomerang.class, Evacuation.class, Forest.class, GrizzlyBears.class, Humility.class,
+        Island.class, RaiseTheAlarm.class})
 class AzoriusAethermageTest extends BaseCardTest {
 
     @Test
@@ -45,14 +48,62 @@ class AzoriusAethermageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AzoriusAethermage());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new Boomerang()));
-        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.BLUE, 3);
 
         castAndResolveBounce(target.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.playerHands.get(player1.getId())).contains(target.getOriginalCard());
-        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(drawnCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(target.getOriginalCard());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(drawnCard);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Returning a creature token to your hand triggers the ability")
+    void returningTokenTriggers() {
+        Forest drawnCard = new Forest();
+        harness.setLibrary(player1, List.of(drawnCard));
+        harness.addToBattlefield(player1, new AzoriusAethermage());
+        harness.setHand(player1, List.of(new RaiseTheAlarm(), new Boomerang()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0);
+        Permanent token = findPermanents(player1, "Soldier").getFirst();
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        castAndResolveBounce(token.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(findPermanents(player1, "Soldier")).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
+    }
+
+    @Test
+    @DisplayName("Creatures returned together with Aethermage each trigger it, except an opponent's")
+    void simultaneousReturnsTriggerOncePerOwnedPermanent() {
+        Forest firstDraw = new Forest();
+        Forest secondDraw = new Forest();
+        Forest undrawn = new Forest();
+        harness.setLibrary(player1, List.of(firstDraw, secondDraw, undrawn));
+        Permanent aethermage = harness.addToBattlefieldAndReturn(player1, new AzoriusAethermage());
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Evacuation()));
+        harness.addMana(player1, ManaColor.BLUE, 8);
+
+        harness.castAndResolveInstant(player1, 0);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(
+                aethermage.getOriginalCard(), ownBears.getOriginalCard(), firstDraw, secondDraw);
+        assertThat(gd.playerHands.get(player2.getId())).contains(opposingBears.getOriginalCard());
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(undrawn);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
