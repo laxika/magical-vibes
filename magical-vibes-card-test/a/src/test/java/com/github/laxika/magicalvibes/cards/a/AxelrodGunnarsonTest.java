@@ -2,21 +2,25 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BarbaryApes;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
+import com.github.laxika.magicalvibes.cards.s.SoulsFire;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AxelrodGunnarson.class, BarbaryApes.class, ChandraNalaar.class})
+@CardUsed({AxelrodGunnarson.class, BarbaryApes.class, ChandraNalaar.class, SoulsFire.class})
 class AxelrodGunnarsonTest extends BaseCardTest {
 
     @Test
@@ -162,6 +166,85 @@ class AxelrodGunnarsonTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Trample damage beyond lethal is dealt to the defending player and the ability still triggers")
+    void tramplesOverTheBlockerAndTriggers() {
+        addAttackingAxelrod();
+        Permanent blocker = addBlocker(2, 2);
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 2, player2.getId(), 3));
+        harness.assertLife(player2, 17);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 21);
+        harness.assertLife(player2, 16);
+        harness.assertInGraveyard(player2, "Barbary Apes");
+    }
+
+    @CardUsed(SoulsFire.class)
+    @Test
+    @DisplayName("The ability triggers for a creature you control that dies to Axelrod's noncombat damage")
+    void triggersForOwnCreatureKilledByNoncombatDamage() {
+        Permanent axelrod = addCreatureReady(player1, new AxelrodGunnarson());
+        Permanent apes = addCreatureReady(player1, new BarbaryApes());
+
+        castSoulsFire(axelrod, apes);
+        harness.assertInGraveyard(player1, "Barbary Apes");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 21);
+        harness.assertLife(player2, 19);
+    }
+
+    @CardUsed(SoulsFire.class)
+    @Test
+    @DisplayName("The ability doesn't trigger when a creature damaged only by another creature dies")
+    void doesNotTriggerForCreatureDamagedByAnotherCreature() {
+        addCreatureReady(player1, new AxelrodGunnarson());
+        Permanent source = addCreatureReady(player1, new BarbaryApes());
+        Permanent victim = addCreatureReady(player2, new BarbaryApes());
+
+        castSoulsFire(source, victim);
+
+        harness.assertInGraveyard(player2, "Barbary Apes");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("The ability doesn't trigger when a creature Axelrod damaged dies on a later turn")
+    void doesNotTriggerWhenDamagedCreatureDiesOnLaterTurn() {
+        addAttackingAxelrod();
+        Permanent blocker = addBlocker(2, 6);
+        passCombatDamage(blocker);
+        assertThat(blocker.getMarkedDamage()).isEqualTo(5);
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(player2, TurnStep.UPKEEP);
+
+        TestCards.mutableCard(blocker).setToughness(0);
+        harness.runStateBasedActions();
+
+        harness.assertInGraveyard(player2, "Barbary Apes");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    private void castSoulsFire(Permanent source, Permanent victim) {
+        harness.setHand(player1, List.of(new SoulsFire()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveInstant(player1, 0, List.of(source.getId(), victim.getId()));
     }
 
     private Permanent addAttackingAxelrod() {
