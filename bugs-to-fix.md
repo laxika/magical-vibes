@@ -10578,3 +10578,32 @@ ChoiceContext.CounterReplacementOrder carries a PutCountersEffect today, so it h
 
 The failing test is in ArcboundShikariTest: "The target's controller chooses the order of Corpsejack Menace and Hardened
 Scales for modular's counters". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 394. Eloren Wilds doesn't trigger when the permanent tapped for mana was sacrificed to pay for that mana ability
+
+**Found:** 2026-12-22, card review of INV 320 (Archaeological Dig).
+
+Archaeological Dig's second ability is "{T}, Sacrifice this land: Add one mana of any color." Activating a mana ability
+with {T} in its activation cost is tapping the permanent for mana (CR 106.12), and an ability that triggers on a
+permanent being tapped for mana triggers whenever such a mana ability resolves and produces mana (CR 106.12a). The
+permanent doesn't have to be on the battlefield at that time. Eloren Wilds says "Whenever a player taps a permanent for
+mana, that player adds one mana of any type that permanent produced", so sacrificing Archaeological Dig for green mana
+should give two green mana.
+
+The engine adds only the Dig's own mana. ActivatedAbilityExecutionService emits TapEvent.PermanentTappedForMana with the
+permanent, but by then it has been sacrificed as a cost. TapTriggers.anyPlayerTapsPermanent looks it up again with
+GameQueryService.findPermanentById, gets null and returns before it matches any ability, those of face-up planes
+included. Any permanent with a "{T}, Sacrifice this" mana ability is affected, for example a Treasure token. The
+land-only trigger doesn't have this problem: ManaChoiceSupport.completeParkedManaActivation and TapTriggers.landTapped
+handle a land that has already left the battlefield, so Overabundance is written to work with the same activation.
+
+The likely fix is to stop returning early in anyPlayerTapsPermanent and use the permanent carried by the event, or its
+departed snapshot, for its id. The rest of the path already copes with a departed permanent:
+TapTriggers.tappedAsItLastExisted reads the snapshot, and an ability that needs the produced mana is held until the
+color is chosen. A trigger with a filter on the tapped permanent goes through tapForManaMatches, which deliberately
+matches no filter for a departed permanent, and that can stay as it is.
+
+Failing test: ArchaeologicalDigTest, "Sacrificing it for mana triggers Eloren Wilds, which adds one more mana of the
+chosen color". It has not been run yet.
