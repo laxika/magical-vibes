@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.cards.t.TheInfamousCruelclaw;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AetherTide.class, RagingGoblin.class, Spellbook.class})
+@CardUsed({AetherTide.class, RagingGoblin.class, Spellbook.class, TheInfamousCruelclaw.class})
 class AetherTideTest extends BaseCardTest {
 
     @Test
@@ -122,6 +125,7 @@ class AetherTideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discards are paid as the spell is cast, and the targets can have different controllers")
     void discardsArePaidBeforeResolutionAndTargetsCanHaveDifferentControllers() {
         harness.addToBattlefield(player1, new RagingGoblin());
         harness.addToBattlefield(player2, new RagingGoblin());
@@ -148,6 +152,7 @@ class AetherTideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be cast by discarding fewer creature cards than X")
     void cannotPayWithFewerDiscardsThanX() {
         harness.addToBattlefield(player1, new RagingGoblin());
         harness.addToBattlefield(player2, new RagingGoblin());
@@ -163,6 +168,7 @@ class AetherTideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot discard the same creature card twice to pay the additional cost")
     void cannotDiscardTheSameCreatureCardTwice() {
         harness.addToBattlefield(player1, new RagingGoblin());
         harness.addToBattlefield(player2, new RagingGoblin());
@@ -178,6 +184,77 @@ class AetherTideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target the same creature twice")
+    void cannotTargetTheSameCreatureTwice() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        harness.setHand(player1, List.of(new AetherTide(), new RagingGoblin(), new RagingGoblin()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        assertThatThrownBy(() -> harness.castSorceryWithDiscards(player1, 0, 2,
+                List.of(creature.getId(), creature.getId()), List.of(1, 2)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Still returns the remaining target when another target has left the battlefield")
+    void returnsRemainingLegalTarget() {
+        Permanent departed = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        Permanent remaining = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        harness.setHand(player1, List.of(new AetherTide(), new RagingGoblin(), new RagingGoblin()));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castSorceryWithDiscards(player1, 0, 2,
+                List.of(departed.getId(), remaining.getId()), List.of(1, 2));
+        gd.playerBattlefields.get(player2.getId()).remove(departed);
+        harness.setGraveyard(player2, List.of(departed.getCard()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(remaining.getCard());
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(departed.getCard());
+    }
+
+    @Test
+    @DisplayName("Returns a creature to its owner's hand, not its controller's")
+    void returnsStolenCreatureToItsOwner() {
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        setOwnerAndController(stolen, player1, player2);
+        harness.setHand(player1, List.of(new AetherTide(), new RagingGoblin()));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castSorceryWithDiscards(player1, 0, 1, List.of(stolen.getId()), List.of(1));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(stolen.getCard());
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AetherTide.class, RagingGoblin.class, TheInfamousCruelclaw.class})
+    @DisplayName("Exiled by The Infamous Cruelclaw, it may be cast with X equal to 0 and no targets")
+    void cruelclawOffersCastWithXZero() {
+        AetherTide tide = new AetherTide();
+        harness.setLibrary(player1, List.of(tide));
+        harness.setHand(player1, List.of(new RagingGoblin()));
+        Permanent cruelclaw = addCreatureReady(player1, new TheInfamousCruelclaw());
+        cruelclaw.setAttacking(true);
+
+        prepareDeclareBlockers(player1);
+        gs.declareBlockers(gd, player2, List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(tide);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("X above one hundred still returns exactly X creatures")
     void xAboveOneHundredStillReturnsExactlyXCreatures() {
         harness.setHand(player2, List.of());
         List<Card> hand = new ArrayList<>();
