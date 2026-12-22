@@ -102,7 +102,23 @@ class ArtificersHexTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
 
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(p -> p.getId().equals(creature.getId()));
+    }
+
+    @Test
+    @DisplayName("The trigger does not fire during the upkeep of the equipped creature's controller")
+    void doesNotFireOnEquippedCreatureControllersUpkeep() {
+        Permanent creature = addCreatureReady(player2, new KalonianTusker());
+        Permanent shield = addEquipment(player2);
+        shield.setAttachedTo(creature.getId());
+        addHexOn(player1, shield);
+
+        advanceToUpkeep(player2);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(p -> p.getId().equals(creature.getId()));
     }
 
