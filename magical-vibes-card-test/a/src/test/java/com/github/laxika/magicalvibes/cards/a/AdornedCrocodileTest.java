@@ -74,6 +74,42 @@ class AdornedCrocodileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player who controlled Adorned Crocodile gets the token, and the card goes to its owner's graveyard")
+    void lastControllerCreatesTokenWhenOwnedByOpponent() {
+        AdornedCrocodile card = new AdornedCrocodile();
+        card.setOwnerId(player1.getId());
+        Permanent crocodile = harness.addToBattlefieldAndReturn(player2, card);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, crocodile));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Adorned Crocodile");
+        assertThat(countPermanents(player2, "Zombie Druid")).isEqualTo(1);
+        assertThat(countPermanents(player1, "Zombie Druid")).isZero();
+    }
+
+    @Test
+    @DisplayName("After Adorned Crocodile dies, its renew ability can target the Zombie Druid it created")
+    void renewCanTargetTokenCreatedByItsOwnDeath() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent crocodile = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, crocodile));
+        harness.passBothPriorities();
+        Permanent token = findPermanent(player1, "Zombie Druid");
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateGraveyardAbility(player1, 0, token.getId());
+        harness.passBothPriorities();
+
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        harness.assertNotInGraveyard(player1, "Adorned Crocodile");
+        assertThat(countPermanents(player1, "Zombie Druid")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Renew can target an opponent's creature and exiles Adorned Crocodile as the cost is paid")
     void renewCanTargetOpponentsCreatureAndPaysExileCostImmediately() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AdornedCrocodile());
         readyRenew();
@@ -90,6 +126,7 @@ class AdornedCrocodileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Renew can't be activated during its controller's upkeep")
     void renewCannotBeActivatedOutsideMainPhase() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
         readyRenew();
@@ -101,6 +138,7 @@ class AdornedCrocodileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Renew can't be activated while another ability is on the stack")
     void renewCannotBeActivatedWithNonemptyStack() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
         harness.setGraveyard(player1, List.of(new AdornedCrocodile(), new AdornedCrocodile()));
@@ -117,6 +155,7 @@ class AdornedCrocodileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Renew can't be paid for with red mana")
     void renewRequiresBlackMana() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
         harness.setGraveyard(player1, List.of(new AdornedCrocodile()));
@@ -131,6 +170,7 @@ class AdornedCrocodileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Adorned Crocodile stays exiled when the target of renew leaves the battlefield before resolution")
     void renewDoesNotRefundCostWhenTargetLeavesBattlefield() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
         readyRenew();
@@ -147,6 +187,7 @@ class AdornedCrocodileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling Adorned Crocodile from the battlefield creates no token")
     void exileFromBattlefieldDoesNotTriggerDeathAbility() {
         Permanent crocodile = harness.addToBattlefieldAndReturn(player1, new AdornedCrocodile());
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
