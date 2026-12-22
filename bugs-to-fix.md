@@ -3442,3 +3442,31 @@ about spells with exactly X targets, whose cause is in CastTargetSupport.hasLega
 
 The failing test is AetherworksMarvelTest, "A spell with up to one target may be cast with no targets when there is no
 legal target (CR 601.2c)". It has not been run yet.
+
+---
+
+## 135. Afterburner Expert's exhaust trigger returns it to the battlefield even if it left the graveyard before the ability resolved
+
+**Found:** 2026-12-22, card review of DFT 150 (Afterburner Expert).
+
+Afterburner Expert (DFT 150) has "Whenever you activate an exhaust ability, return this card from your graveyard to the
+battlefield." An object that moves from one zone to another becomes a new object with no relation to its previous
+existence (CR 400.7). So if the card is exiled in response, for example with Tormod's Crypt, is returned to its owner's
+hand, or leaves the graveyard and comes back, the ability must not return it.
+
+The engine returns it anyway. SpellTriggers.collectGraveyardActivationTriggers puts the ability on the stack with the
+record built by SpellTriggers.activationRecord, which never calls StackEntry.setSourceGraveyardEntryVersion. The cast
+abilities of graveyard cards in the same class do record it. As the ability resolves,
+PutCardsOntoBattlefieldEffectHandler asks SubjectResolutionService.sourceObjectCard for the card. With no recorded stay
+and no source permanent, that method falls back to looking for the card by id in the hand, exile and graveyard. It finds
+the new object in whichever of those zones it is in, and the handler puts it onto the battlefield from there.
+
+This is separate from entry 63, which is about cast abilities of cards in exile that don't record their exile stay. That
+is a different collector and a different zone, although the fallback in sourceObjectCard is the same.
+
+The likely fix is to have collectGraveyardActivationTriggers read gameData.graveyardEntryVersion(card.getId()) as the
+ability triggers and stamp it on the entry with setSourceGraveyardEntryVersion, together with the activation record.
+sourceObjectCard then already returns nothing once that stay has ended.
+
+The failing test is in AfterburnerExpertTest: "Doesn't return Afterburner Expert if it was exiled from the graveyard
+before the trigger resolved". It was not run during the review; the defect was confirmed by reading the code.
