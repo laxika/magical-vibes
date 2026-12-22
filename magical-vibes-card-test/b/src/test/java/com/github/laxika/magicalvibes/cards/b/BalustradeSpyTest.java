@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.SidisiBroodTyrant;
 import com.github.laxika.magicalvibes.cards.w.WateryGrave;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -82,6 +83,31 @@ class BalustradeSpyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(land);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remaining);
+    }
+
+    @Test
+    @CardUsed({LightningBolt.class, WateryGrave.class})
+    @DisplayName("The ability still resolves after Balustrade Spy dies in response")
+    void resolvesAfterSourceDies() {
+        var creature = new BalustradeSpy();
+        var land = new WateryGrave();
+        var remaining = new BalustradeSpy();
+        var bolt = new LightningBolt();
+        harness.setLibrary(player2, List.of(creature, land, remaining));
+        harness.setHand(player2, List.of(bolt));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        castBalustradeSpy(player2.getId());
+        harness.passBothPriorities();
+        harness.castInstant(player2, 0, harness.getPermanentId(player1, "Balustrade Spy"));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Balustrade Spy");
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(bolt);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactlyInAnyOrder(bolt, creature, land);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remaining);
     }
 
