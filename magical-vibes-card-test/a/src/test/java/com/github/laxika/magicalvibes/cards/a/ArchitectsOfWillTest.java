@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("Architects of Will")
-@CardUsed({ArchitectsOfWill.class})
+@CardUsed({ArchitectsOfWill.class, Terminate.class})
 class ArchitectsOfWillTest extends BaseCardTest {
 
     @Test
@@ -59,6 +60,38 @@ class ArchitectsOfWillTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 0, 1)));
 
         assertThat(gd.playerDecks.get(player2.getId()).get(0)).isSameAs(originallyThird);
+    }
+
+    @Test
+    @CardUsed({ArchitectsOfWill.class, Terminate.class})
+    @DisplayName("The library is still reordered after Architects of Will is destroyed in response, leaving the fourth card in place")
+    void triggerResolvesAfterSourceIsDestroyed() {
+        Card first = new ArchitectsOfWill();
+        Card second = new Terminate();
+        Card third = new ArchitectsOfWill();
+        Card fourth = new Terminate();
+        harness.setLibrary(player2, List.of(first, second, third, fourth));
+        harness.setHand(player1, List.of(new ArchitectsOfWill()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castCreature(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new Terminate()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, harness.getPermanentId(player1, "Architects of Will"));
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Architects of Will");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 0, 1)));
+
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(third, first, second, fourth);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
