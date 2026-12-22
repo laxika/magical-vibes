@@ -16531,3 +16531,31 @@ separately.
 
 There is no failing test, because the harness answers the prompt directly with a card id and so doesn't go through the
 client. The defect was confirmed by reading the engine and client code.
+
+---
+
+## 607. Delirium doesn't count a card type that a graveyard card has only because of an effect, such as Grist being a creature card
+
+**Found:** 2026-12-23, card review of EMN 150 (Backwoods Survivalists).
+
+Backwoods Survivalists (EMN 150) gets +1/+1 and has trample as long as there are four or more card types among cards in
+your graveyard. Grist, the Hunger Tide (MH2 202) is a 1/1 Insect creature in addition to its other types as long as it
+isn't on the battlefield, and its 2021-06-18 rulings say that it is a creature card in the graveyard. With Grist, an
+instant and a sorcery in the graveyard there are four card types (planeswalker, creature, instant and sorcery), so
+Backwoods Survivalists must be 5/4 with trample.
+
+The engine leaves it a 4/3 without trample. The Delirium condition is evaluated by
+ConditionEvaluationService.isDeliriumMet, which collects only card.getType() and card.getAdditionalTypes(). Those are
+the types on the card's own type line, so the method ignores BecomeCreatureOutsideBattlefieldEffect, card types granted
+to graveyard cards by other permanents and perpetual card types. Every card that uses the Delirium condition is
+affected. The methods cardTypesAmongCardsInGraveyardAtLeast and permanentTypesInGraveyardAtLeast in the same class, and
+AmountEvaluationService.countCardTypesAmongCardsInGraveyard, collect the types the same way. This is the same kind of
+mistake as entries 156, 241, 493 and 560, but in different methods and for a different mechanic, so fixing those doesn't
+fix this one.
+
+The likely fix is a shared helper that collects the card types of a graveyard card by testing each CardType with
+gameQueryService.cardHasType, passing the game data and the graveyard's owner, and keeps the existing token check. All
+of these methods should use it.
+
+The failing test is BackwoodsSurvivalistsTest, "Grist in the graveyard counts as both a planeswalker and a creature card
+for delirium". It was not run during the review; the defect was confirmed by reading the code.
