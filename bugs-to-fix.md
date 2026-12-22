@@ -232,3 +232,53 @@ null value to recognize a resumed resolution.
 
 The failing test is AGoodThingTest, "The controller's own spell can't exile A Good Thing after players made choices
 during its resolution".
+
+---
+
+## 16. A permanent that left the battlefield connives for the ability's controller instead of the player who last controlled it
+
+**Found:** 2026-12-22, card review of MSH 44 (A.I.M. Scientists).
+
+CR 701.50b says that if a permanent is no longer on the battlefield as an effect instructs it to connive, its last known
+information determines which object connived and who controlled it. So if an opponent gains control of A.I.M. Scientists
+while its enters trigger is on the stack and it then dies, that opponent draws and discards.
+
+DrawDiscardAndConniveEffectHandler.connivingPlayerId looks up the permanent's current controller and, when the permanent
+is gone, falls back to entry.getControllerId(), the controller of the ability. Its Javadoc calls that player the last
+known controller, which is wrong whenever control changed before the permanent left. The same wrong player is stored in
+PendingConnive and passed to ActionEvents.connived, so abilities that trigger on conniving also see the wrong
+controller. Every card using DrawDiscardAndConniveEffect on its source or triggering permanent shares the fallback.
+
+The likely fix is to remember the source permanent's controller as it leaves. PermanentRemovalService already takes the
+source snapshot for stack entries at that point and records removed controllers for target and triggering permanents
+(getRemovedPermanentControllers), but not for the source. connivingPlayerId should read that record before falling back
+to the ability's controller.
+
+The failing test is AIMScientistsTest, "The player who last controlled it connives when it was stolen and died before
+the trigger resolves".
+
+---
+
+## 17. Connive goes on to its discard while its draw is still waiting for a dredge or other draw replacement choice
+
+**Found:** 2026-12-22, card review of MSH 44 (A.I.M. Scientists).
+
+CR 701.50a has the permanent's controller draw a card, then discard a card. A replacement of that draw, such as dredge
+(CR 702.52a), is part of the draw instruction and has to be completed before the discard, and the instructions are
+followed in the order written (CR 608.2c). A player who dredges Stinkweed Imp for A.I.M. Scientists' connive must be
+able to discard the Imp and get the +1/+1 counter.
+
+DrawDiscardAndConniveEffectHandler.connive calls applyDrawCards and then at once computes the discard amount from the
+hand and calls resolveDiscardCards, without checking whether the draw stopped for a choice. DrawService opens the dredge
+prompt as a GraveyardChoice, and the DiscardChoice begun right after it replaces it, because
+InteractionState.beginInteraction overwrites the active interaction outside a nested prompt window. With cards in hand,
+the player is never offered dredge, and discards without having drawn. With an empty hand, the discard amount is
+computed as zero, so the connived event fires early and no discard follows once the dredge choice is answered. The
+handler's extra draws from DrawBeforeConniveReplacementEffect are made in the same way.
+
+The likely fix is to split connive into a draw step and a discard-and-counter step on the resolving entry, as
+conniveOneAtATime already does with insertEffectsToResolve, so the second step runs and reads the hand only after the
+draw's choices are answered.
+
+The failing test is AIMScientistsTest, "Dredging instead of connive's draw finishes before the discard, which can
+discard the dredged card".
