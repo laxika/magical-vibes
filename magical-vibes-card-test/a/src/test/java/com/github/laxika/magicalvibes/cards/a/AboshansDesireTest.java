@@ -17,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AboshansDesire.class, WoodlandDruid.class, Plains.class})
+@CardUsed({AboshansDesire.class, Afflict.class,WoodlandDruid.class, Plains.class})
 class AboshansDesireTest extends BaseCardTest {
 
     @Test
@@ -135,6 +135,45 @@ class AboshansDesireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castEnchantment(player1, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Reaching threshold in response makes an opponent's spell on the stack do nothing")
+    void gainingShroudMakesSpellOnStackIllegal() {
+        harness.setGraveyard(player1, graveyardWithSevenCards().subList(0, 6));
+        Permanent creature = addCreatureReady(player1, new WoodlandDruid());
+        attachAura(player1, creature);
+        harness.setHand(player2, List.of(new Afflict()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        int toughness = gqs.getEffectiveToughness(gd, creature);
+
+        harness.castInstant(player2, 0, creature.getId());
+        harness.setGraveyard(player1, graveyardWithSevenCards());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(toughness);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        harness.assertInGraveyard(player2, "Afflict");
+        harness.assertOnBattlefield(player1, "Aboshan's Desire");
+    }
+
+    @Test
+    @DisplayName("Only the enchanted creature gains flying and shroud, and it loses both when the Aura leaves")
+    void keywordsFollowTheAura() {
+        harness.setGraveyard(player1, graveyardWithSevenCards());
+        Permanent creature = addCreatureReady(player1, new WoodlandDruid());
+        Permanent other = addCreatureReady(player1, new WoodlandDruid());
+        attachAura(player1, creature);
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.SHROUD)).isTrue();
+        assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, other, Keyword.SHROUD)).isFalse();
+
+        gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Aboshan's Desire"));
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.SHROUD)).isFalse();
     }
 
     private void attachAura(Player controller, Permanent creature) {
