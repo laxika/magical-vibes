@@ -5884,3 +5884,29 @@ whose text changes are already passed to the transformer. Here the static abilit
 
 The failing test is in AllosaurusShepherdTest: "Changing green to red in the Shepherd's text makes it protect red spells
 instead of green ones". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 224. A creature that chooses a color as it enters still makes the choice when an effect such as Humility has removed its abilities
+
+**Found:** 2026-12-22, card review of INV 297 (Alloy Golem).
+
+Alloy Golem (INV 297) says "As this creature enters, choose a color. This creature is the chosen color." The choice is a
+replacement effect (CR 614.1c). CR 614.12 says to determine which such effects apply by checking the characteristics of
+the permanent as it would exist on the battlefield, including continuous effects that already exist and would apply to
+it. With Humility on the battlefield the Golem would have no abilities there, so no color is chosen and it stays
+colorless.
+
+The engine asks for the color anyway. StackResolutionService.resolveArtifactSpell looks for a ChooseColorEffect among
+the entered card's getStaticEffects() and calls PlayerInputService.beginColorChoice without checking whether the
+permanent has lost its printed abilities. The color is then stored on the permanent, and because color effects apply in
+layer 5, before abilities are removed in layer 6 (CR 613.1e, 613.1f), the Golem really becomes that color.
+AsEntersInteractionService.handleCreatureEnteredBattlefield has the same unguarded lookup, which covers nonartifact
+creatures and copies such as a Clone.
+
+The likely fix is to skip the color choice in both places when GameQueryService.hasLostPrintedAbilities is true for the
+permanent that just entered, as EtbTriggerService.processCreatureETBEffects already does for its mode and creature type
+choices. The entry must then go on to its enters triggers without the choice. The neighboring as-enters choices in the
+same two methods read the static effects in the same way and should be checked at the same time.
+
+The failing test is in AlloyGolemTest: "Enters colorless without a color choice while Humility removes its abilities".
