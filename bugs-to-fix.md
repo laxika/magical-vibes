@@ -17233,3 +17233,31 @@ corrected at the same time.
 
 The failing test is BaneAlleyBrokerTest, "Returning one of several face-down exiled cards doesn't name it in the public
 game log". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 631. A manifested or cloaked creature with {X} in its morph cost can't be turned face up for that cost while its mana cost is also payable, because the engine keeps asking which cost to pay
+
+**Found:** 2026-12-23, card review of LGN 60 (Bane of the Living).
+
+Bane of the Living (LGN 60) has mana cost {2}{B}{B} and morph {X}{B}{B}. A card with morph that is manifested may be
+turned face up either with the morph procedure or with the manifest procedure (CR 701.40c), and when the morph cost
+includes X, the permanent's other abilities use the X chosen for that special action (CR 702.37f). A player with
+{2}{B}{B} available who controls a manifested Bane may therefore pay the morph cost with X = 2, and all creatures get
+-2/-2.
+
+The engine never completes that payment. GameService.turnFaceUpInternal sees that both costs are payable and asks for
+"Mana cost" or "Morph cost". The answer goes through completeTurnFaceUpCostChoice, which passes payMorphCost = true, and
+the method then calls beginTurnFaceUpXChoice to ask for X. The PendingInteraction.TurnFaceUpXValueChoice created there
+doesn't record which cost was picked. When X is answered, completeTurnFaceUpXChoice calls the turnFaceUpInternal
+overload that passes payMorphCost = null, so the method finds both costs payable again and repeats the first question.
+Picking the morph cost again leads back to the X question with the earlier X discarded. The player can only leave the
+loop by paying the mana cost, which makes X 0. The same happens to any manifested or cloaked creature whose morph,
+megamorph or disguise cost contains {X} when its mana cost is payable from the mana pool at the same time.
+
+The likely fix is to carry the chosen payment method in TurnFaceUpXValueChoice and to have
+TurnFaceUpXValueChoiceInteractionHandler and completeTurnFaceUpXChoice pass it on as payMorphCost. Every call to
+beginTurnFaceUpXChoice should record it, including the one that asks again because more mana has to be produced.
+
+The failing test is BaneOfTheLivingTest, "A manifested Bane can be turned face up for its morph cost with X when its
+mana cost is payable too". It has not been run; the defect was confirmed by reading the code.
