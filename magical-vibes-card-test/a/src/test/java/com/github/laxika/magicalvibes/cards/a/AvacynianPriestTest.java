@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.cards.d.DoomedTraveler;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
+import com.github.laxika.magicalvibes.cards.v.VillageIronsmith;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.cards.b.BlazingTorch;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,7 +21,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvacynianPriest.class, WalkingCorpse.class, DoomedTraveler.class, BlazingTorch.class})
+@CardUsed({AvacynianPriest.class, WalkingCorpse.class, DoomedTraveler.class, BlazingTorch.class,
+        AmoeboidChangeling.class, VillageIronsmith.class, Moonmist.class})
 class AvacynianPriestTest extends BaseCardTest {
 
 
@@ -191,6 +194,76 @@ class AvacynianPriestTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AvacynianPriest.class, WalkingCorpse.class, AmoeboidChangeling.class})
+    @DisplayName("The ability doesn't tap a target that became a Human in response")
+    void doesNotTapTargetThatBecameHuman() {
+        addCreatureReady(player1, new AvacynianPriest());
+        addCreatureReady(player1, new AmoeboidChangeling());
+        Permanent target = addCreatureReady(player2, new WalkingCorpse());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.activateAbility(player1, 1, 0, null, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(target.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({AvacynianPriest.class, DoomedTraveler.class, AmoeboidChangeling.class})
+    @DisplayName("Can tap a printed Human that lost all creature types")
+    void canTapHumanThatLostCreatureTypes() {
+        addCreatureReady(player1, new AvacynianPriest());
+        addCreatureReady(player1, new AmoeboidChangeling());
+        Permanent target = addCreatureReady(player2, new DoomedTraveler());
+        harness.activateAbility(player1, 1, 1, null, target.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({AvacynianPriest.class, AmoeboidChangeling.class})
+    @DisplayName("Cannot target a creature with changeling, which is also a Human")
+    void cannotTargetChangeling() {
+        addCreatureReady(player1, new AvacynianPriest());
+        Permanent changeling = addCreatureReady(player2, new AmoeboidChangeling());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, changeling.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AvacynianPriest.class, VillageIronsmith.class, Moonmist.class})
+    @DisplayName("Can target a Human Werewolf only after it transforms into a non-Human Werewolf")
+    void canTargetWerewolfOnlyAfterItTransforms() {
+        addCreatureReady(player1, new AvacynianPriest());
+        Permanent werewolf = addCreatureReady(player2, new VillageIronsmith());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, werewolf.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+        harness.passBothPriorities();
+        assertThat(werewolf.isTransformed()).isTrue();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, werewolf.getId());
+        harness.passBothPriorities();
+
+        assertThat(werewolf.isTapped()).isTrue();
     }
 
     @Test
