@@ -15435,3 +15435,31 @@ check in a different method.
 
 The failing test is in AvenTrailblazerTest: "Counts the Forest type of creatures that an effect has made Forest lands".
 It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 568. Aven Warhawk and seven other creatures with amplify check only their printed creature types instead of the types they have as they enter
+
+**Found:** 2026-12-23, card review of LGN 4 (Aven Warhawk).
+
+Aven Warhawk (LGN 4) has amplify 1. Amplify lets its controller reveal any number of cards from their hand "that share a
+creature type with it" (CR 702.38a). The reminder text names Bird and Soldier only because those are its printed types.
+How the replacement effect applies is determined from the characteristics the permanent would have on the battlefield,
+including continuous effects that already exist and would apply to it (CR 614.12). If its controller has Conspiracy with
+Goblin chosen, Aven Warhawk enters as a Goblin and every creature card in that player's hand is a Goblin too, so a
+Beacon of Destiny in hand can be revealed for a +1/+1 counter.
+
+The engine offers no reveal in that case. The AvenWarhawk constructor passes AmplifyEffect a CardAnyOfPredicate of
+CardSubtypePredicate for BIRD and SOLDIER. BattlefieldPlacementService.beginAmplifyChoice evaluates that filter on the
+cards in hand, which are now Goblins and match neither type, so the creature enters without counters. An effect that
+adds a type, such as Xenograft, goes wrong in the same way for cards that share only the added type.
+
+DaruStinger, CanopyCrawler, EmbalmedBrawler, FeralThrowback, GhastlyRemains, GloweringRogon and ZombieBrute also pass a
+fixed CardSubtypePredicate and have the same fault. KilnmouthDragon uses CardSharesCreatureTypeWithSourcePredicate,
+which beginAmplifyChoice already evaluates against the entering permanent.
+
+The likely fix is to use CardSharesCreatureTypeWithSourcePredicate in all eight cards. Arsenal Thresher also uses
+AmplifyEffect, but its text asks for artifact cards, so its filter must stay.
+
+The failing test is AvenWarhawkTest, "Amplify reveals cards sharing the creature types it has as it enters". It was not
+run during the review; the defect was confirmed by reading the code.
