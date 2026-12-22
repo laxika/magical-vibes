@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,6 +26,21 @@ class AcceleratedMutationTest extends BaseCardTest {
     void givesTargetCreaturePlusGreatestManaValueAmongYourPermanents() {
         harness.addToBattlefield(player1, new ElvishAberration());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new TreetopScout());
+        harness.setHand(player1, List.of(new AcceleratedMutation()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(6);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Uses only the greatest mana value, not the total, and counts the target if you control it")
+    void usesGreatestManaValueRatherThanTotal() {
+        harness.addToBattlefield(player1, new Stabilizer());
+        harness.addToBattlefield(player1, new TreetopScout());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new ElvishAberration());
         harness.setHand(player1, List.of(new AcceleratedMutation()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
