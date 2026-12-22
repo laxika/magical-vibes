@@ -1,19 +1,25 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.m.MonstrousRage;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.cards.p.Persuasion;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ATaleForTheAges.class, GrizzlyBears.class, Pacifism.class, Opalescence.class})
+@CardUsed({ATaleForTheAges.class, GrizzlyBears.class, Pacifism.class, Opalescence.class,
+        LeoninScimitar.class, MonstrousRage.class, Persuasion.class})
 class ATaleForTheAgesTest extends BaseCardTest {
 
     private Permanent attachPacifism(Permanent creature, UUID controllerId) {
@@ -129,5 +135,48 @@ class ATaleForTheAgesTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, tale)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, tale)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A creature that is only equipped is not enchanted and gets no bonus")
+    void equipmentDoesNotCount() {
+        harness.addToBattlefield(player1, new ATaleForTheAges());
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent scimitar = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        scimitar.setAttachedTo(bear.getId());
+
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A Role token makes the creature enchanted")
+    void roleTokenCounts() {
+        harness.addToBattlefield(player1, new ATaleForTheAges());
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new MonstrousRage()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, bear.getId());
+
+        // 2/2, +2/+0 from Monstrous Rage, +1/+1 from the Monster Role, +2/+2 from A Tale for the Ages
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(7);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("An opponent's creature gets the bonus once you gain control of it with an Aura")
+    void stolenCreatureIsBoosted() {
+        harness.addToBattlefield(player1, new ATaleForTheAges());
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Persuasion()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.castEnchantment(player1, 0, bear.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(4);
     }
 }
