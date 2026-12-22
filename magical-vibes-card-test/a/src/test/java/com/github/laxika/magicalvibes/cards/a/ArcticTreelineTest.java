@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcticTreeline.class})
+@CardUsed({ArcticTreeline.class, BloodMoon.class})
 class ArcticTreelineTest extends BaseCardTest {
 
     @Test
@@ -78,6 +79,42 @@ class ArcticTreelineTest extends BaseCardTest {
             assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
             assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, color)).isEqualTo(1);
         }
+    }
+
+    @Test
+    @DisplayName("Enters tapped when put onto the battlefield without being played")
+    void entersTappedWhenPutOntoBattlefield() {
+        Permanent land = harness.enterBattlefieldAndReturn(player1, new ArcticTreeline());
+
+        assertThat(land.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Cannot produce a color other than green or white")
+    void cannotProduceOtherColors() {
+        addLandReady(player1);
+        harness.activateAbility(player1, 0, null, null);
+
+        for (ManaColor color : List.of(ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED)) {
+            assertThatThrownBy(() -> harness.handleListChoice(player1, color.name()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isZero();
+        }
+    }
+
+    @Test
+    @CardUsed({ArcticTreeline.class, BloodMoon.class})
+    @DisplayName("Under Blood Moon it enters untapped and taps for red mana that is still snow mana")
+    void entersUntappedAndMakesRedSnowManaUnderBloodMoon() {
+        harness.addToBattlefield(player2, new BloodMoon());
+        harness.setHand(player1, List.of(new ArcticTreeline()));
+
+        harness.playLand(player1, 0);
+
+        assertThat(findPermanent(player1, "Arctic Treeline").isTapped()).isFalse();
+        harness.tapPermanent(player1, 0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, ManaColor.RED)).isEqualTo(1);
     }
 
     private void tapFor(ManaColor color) {
