@@ -4184,3 +4184,29 @@ exiled land card, so it needs no change.
 
 The failing test is AirbendersReversalTest, "The airbend mode can target an earthbent land creature, which then returns
 tapped". It was not run during the review; the defect was found by reading the code.
+
+---
+
+## 161. Airbending a land card with an Adventure doesn't let its owner cast the Adventure for {2}
+
+**Found:** 2026-12-22, card review of TLA 8 (Airbending Lesson).
+
+Airbending Lesson (TLA 8) says "Airbend target nonland permanent." CR 701.65a says that for each card exiled this way,
+for as long as it remains exiled, its owner may cast it by paying {2} rather than paying its mana cost. A land card with
+an Adventure, such as Zanarkand, Ancient Metropolis // Lasting Fayth, can't be cast as the land, but it can be cast as
+its Adventure: when casting an adventurer card as an Adventure, only the alternative characteristics are evaluated to
+see if it can be cast (CR 716.3a). Airbending Lesson can exile such a card while it is a face-down 2/2 creature (CR
+708.2a), and effects that airbend creatures, such as Avatar's Wrath, can exile it while it is an animated land.
+
+AirbendTargetPermanentEffectHandler.grantAirbentCast grants the permission only when !exiledCard.hasType(CardType.LAND),
+which looks only at the card's normal characteristics. The land card is exiled with no permission at all, so casting
+Lasting Fayth from exile is refused with "No permission to play this exiled card". Every card that airbends permanents
+shares this handler. This is separate from the Abstract Performance and Aetherflux Conduit entries, whose causes are in
+other classes.
+
+The likely fix is to use CastingPermissionService.castPermissionReaches in place of the land check, and to put
+CastingPermissionService.castOnlySpellFilter on the granted permission, so that the Adventure may be cast but the land
+still can't be played from exile.
+
+The failing test is AirbendingLessonTest, "The owner of an airbent face-down land card with an Adventure may cast the
+Adventure for {2} (CR 716.3a)". It has not been run yet.
