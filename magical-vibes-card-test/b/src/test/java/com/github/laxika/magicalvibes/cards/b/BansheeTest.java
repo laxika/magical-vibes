@@ -1,16 +1,20 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AweStrike;
 import com.github.laxika.magicalvibes.cards.s.Squire;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Banshee.class, Squire.class})
+@CardUsed({Banshee.class, Squire.class, AweStrike.class})
 class BansheeTest extends BaseCardTest {
 
     @Test
@@ -29,6 +33,7 @@ class BansheeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With X equal to 1, deals no damage to the target and 1 damage to its controller")
     void roundsTargetHalfDownToZeroWhenXIsOne() {
         addCreatureReady(player1, new Banshee());
         harness.setLife(player1, 20);
@@ -73,6 +78,7 @@ class BansheeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With X equal to 0, deals no damage but still taps")
     void zeroXDealsNoDamageButStillTapsSource() {
         var banshee = addCreatureReady(player1, new Banshee());
         harness.setLife(player1, 20);
@@ -87,6 +93,7 @@ class BansheeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An even X deals equal halves to the target and its controller")
     void evenXDealsEqualHalves() {
         addCreatureReady(player1, new Banshee());
         harness.setLife(player1, 20);
@@ -101,6 +108,7 @@ class BansheeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targeting its controller deals both halves to that player")
     void targetingControllerDealsBothHalvesToThatPlayer() {
         addCreatureReady(player1, new Banshee());
         harness.setLife(player1, 20);
@@ -113,6 +121,7 @@ class BansheeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still deals its damage after Banshee leaves the battlefield")
     void abilityStillResolvesAfterSourceLeavesBattlefield() {
         addCreatureReady(player1, new Banshee());
         harness.setLife(player1, 20);
@@ -128,6 +137,26 @@ class BansheeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both halves are one instance of damage, so preventing the next damage it would deal prevents both")
+    void preventingNextDamagePreventsBothHalves() {
+        Permanent banshee = addCreatureReady(player1, new Banshee());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new AweStrike()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, banshee.getId());
+
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.activateAbility(player1, 0, 5, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 20);
+        // Awe Strike's controller gains the 2 and the 3 damage prevented.
+        harness.assertLife(player1, 25);
+    }
+
+    @Test
+    @DisplayName("Cannot be activated while summoning sick")
     void cannotActivateWhileSummoningSick() {
         harness.addToBattlefield(player1, new Banshee());
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -137,6 +166,7 @@ class BansheeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated again while tapped")
     void cannotActivateAgainWhileTapped() {
         addCreatureReady(player1, new Banshee());
         harness.addMana(player1, ManaColor.BLACK, 4);
