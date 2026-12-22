@@ -15285,3 +15285,35 @@ to a permanent that already has the type.
 
 The failing test is AvenEternalTest, "Amassing an Army that is already a Zombie doesn't keep it a Zombie once the effect
 making it one ends". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 563. A plotted card that may also be cast from exile through another permission can't be cast through it on the turn it became plotted
+
+**Found:** 2026-12-23, card review of OTJ 4 (Aven Interrupter).
+
+Plot lets the card's owner cast it from exile without paying its mana cost during their main phase while the stack is
+empty, on any turn after the one it became plotted in (CR 702.170d). This is a permission and it takes nothing away from
+the card's other permissions. A player may begin to cast a spell if any rule or effect allows it and none prohibits it
+(CR 601.3). Misthollow Griffin (AVR 68) says "You may cast this card from exile." If Aven Interrupter (OTJ 4) exiles it
+and it becomes plotted, its owner can still cast it that same turn for {2}{U}{U}, plus {2} for Aven Interrupter's cost
+increase, once the stack is empty in their main phase.
+
+The engine refuses that cast. SpellCastingService.checkExileCast tests GameData.plottedCardIds before it looks at which
+permission the cast uses. It throws "A plotted card cannot be cast on the turn it became plotted", or "A plotted card
+can be cast only at sorcery speed", even when the cast announces the mana cost and the card has its own ExileCast
+option. CastLegality.exileSpellAvailable has the same unconditional check, so the card isn't offered either. Eternal
+Scourge and Squee, the Immortal are affected in the same way, as is any plotted card that another effect also lets a
+player cast from exile. The sorcery-speed check also wrongly limits such a cast when the card is an instant or has
+flash.
+
+The likely fix is to apply the plot timing only to the free cast that plot itself allows. In checkExileCast, a cast that
+another permission covers (the card's own exile cast, foretell, flashforward or a permission from another source) should
+skip the plot checks and follow the spell's normal timing and costs. The free cast from plot should then stay
+unavailable until a later turn. PlotExiledCardsEffectHandler grants plot's permission as a general exile play permission
+with a free cast, so the engine must tell it apart from the other permissions. CastLegality.exileSpellAvailable should
+follow the same rule.
+
+The failing test is AvenInterrupterTest, "A plotted card that may be cast from exile by its own ability can be cast for
+its mana cost on the turn it became plotted". It was not run during the review; the defect was found by reading the
+code.
