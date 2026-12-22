@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlightMamba;
+import com.github.laxika.magicalvibes.cards.b.BlightbellyRat;
 import com.github.laxika.magicalvibes.cards.e.EvolvingAdaptive;
 import com.github.laxika.magicalvibes.cards.e.ExperimentalAugury;
 import com.github.laxika.magicalvibes.cards.j.JaceThePerfectedMind;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HistoryOfBenalia;
 import com.github.laxika.magicalvibes.cards.p.PrologueToPhyresis;
 import com.github.laxika.magicalvibes.cards.s.ScarscaleRitual;
 import com.github.laxika.magicalvibes.cards.w.WhirlerVirtuoso;
@@ -12,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,8 +28,85 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AllWillBeOne.class, PrologueToPhyresis.class, EvolvingAdaptive.class,
         ArchfiendOfTheDross.class, JaceThePerfectedMind.class, ExperimentalAugury.class,
-        WhirlerVirtuoso.class, GrizzlyBears.class, ScarscaleRitual.class})
+        WhirlerVirtuoso.class, GrizzlyBears.class, ScarscaleRitual.class, BlightbellyRat.class,
+        BlightMamba.class, HistoryOfBenalia.class})
 class AllWillBeOneTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Two creatures with toxic dealing combat damage together trigger it once for all the poison counters")
+    void simultaneousToxicDamageTriggersOnce() {
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        addCreatureReady(player1, new BlightbellyRat());
+        addCreatureReady(player1, new BlightbellyRat());
+
+        declareAttackers(player1, List.of(1, 2));
+        resolveCombat();
+
+        assertThat(gd.playerPoisonCounters.get(player2.getId())).isEqualTo(2);
+        harness.assertLife(player2, 16);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 14);
+    }
+
+    @Test
+    @DisplayName("Triggers when your creature with infect puts -1/-1 counters on a creature with combat damage")
+    void triggersForInfectCombatDamageToCreature() {
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        addCreatureReady(player1, new BlightMamba());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(List.of(1));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
+        resolveCombat();
+
+        assertThat(blocker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Triggers for the lore counter a Saga you control enters with")
+    void triggersForSagaEnteringWithLoreCounter() {
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        harness.setHand(player1, List.of(new HistoryOfBenalia()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "History of Benalia").getCounterCount(CounterType.LORE)).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Triggers for the lore counter you put on your Saga as your precombat main phase begins")
+    void triggersForSagaTurnBasedLoreCounter() {
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        Permanent saga = harness.addToBattlefieldAndReturn(player1, new HistoryOfBenalia());
+        saga.setCounterCount(CounterType.LORE, 1);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
+    }
 
     @Test
     @DisplayName("Triggers once when you put a counter on a creature to pay a spell's additional cost")
