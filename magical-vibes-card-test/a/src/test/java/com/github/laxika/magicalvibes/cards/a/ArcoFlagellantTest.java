@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GoForTheThroat;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(ArcoFlagellant.class)
+@CardUsed({ArcoFlagellant.class, GoForTheThroat.class})
 class ArcoFlagellantTest extends BaseCardTest {
 
     @Test
@@ -114,6 +116,57 @@ class ArcoFlagellantTest extends BaseCardTest {
         harness.assertLife(player1, 17);
         assertThat(gqs.hasKeyword(gd, token, Keyword.INDESTRUCTIBLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, original, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Squad still creates its tokens when Arco-Flagellant is destroyed in response to the trigger")
+    void squadCreatesTokensAfterSourceDies() {
+        harness.setHand(player1, List.of(new ArcoFlagellant(), new GoForTheThroat()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}", "{2}"));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Arco-Flagellant").getId());
+        harness.assertNotOnBattlefield(player1, "Arco-Flagellant");
+        harness.assertInGraveyard(player1, "Arco-Flagellant");
+
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Arco-Flagellant"))
+                .hasSize(2)
+                .allMatch(permanent -> permanent.getCard().isToken());
+    }
+
+    @Test
+    @DisplayName("Endurant saves Arco-Flagellant from a destroy effect")
+    void endurantPreventsDestruction() {
+        Permanent flagellant = harness.addToBattlefieldAndReturn(player1, new ArcoFlagellant());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new GoForTheThroat()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, flagellant.getId());
+
+        harness.assertInGraveyard(player1, "Go for the Throat");
+        harness.assertOnBattlefield(player1, "Arco-Flagellant");
+    }
+
+    @Test
+    @DisplayName("Endurant can be activated with exactly 3 life, and paying it loses the game")
+    void canPayLastThreeLife() {
+        harness.addToBattlefield(player1, new ArcoFlagellant());
+        harness.setLife(player1, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        harness.assertLife(player1, 0);
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
     }
 
     @Test
