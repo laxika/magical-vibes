@@ -204,6 +204,21 @@ class AsinineAnticsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("A creature with damage already marked on it dies once it is 1/1, and its Role goes with it")
+    void damagedCreatureDiesAndItsRoleLeaves() {
+        Permanent damaged = harness.addToBattlefieldAndReturn(player2, new TerritorialWitchstalker());
+        damaged.setMarkedDamage(1);
+        Permanent undamaged = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castNormally();
+
+        harness.assertNotOnBattlefield(player2, "Territorial Witchstalker");
+        harness.assertInGraveyard(player2, "Territorial Witchstalker");
+        assertThat(findPermanents(player1, "Cursed")).singleElement()
+                .extracting(Permanent::getAttachedTo).isEqualTo(undamaged.getId());
+    }
+
     private void castNormally() {
         harness.castFromHand(player1, new AsinineAntics(), "{2}{U}{U}");
         harness.passBothPriorities();
