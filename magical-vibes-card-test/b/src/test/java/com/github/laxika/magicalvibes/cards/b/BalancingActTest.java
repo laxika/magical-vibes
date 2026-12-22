@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BalancingAct.class, DwarvenGrunt.class, Forest.class, Peek.class})
 class BalancingActTest extends BaseCardTest {
@@ -134,6 +135,54 @@ class BalancingActTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Peek");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A player can't choose to keep fewer permanents than the fewest any player controls")
+    void cannotKeepFewerPermanentsThanTheMinimum() {
+        harness.setHand(player2, List.of());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent firstGrunt = harness.addToBattlefieldAndReturn(player1, new DwarvenGrunt());
+        Permanent secondGrunt = harness.addToBattlefieldAndReturn(player1, new DwarvenGrunt());
+        harness.addToBattlefield(player2, new Forest());
+        harness.addToBattlefield(player2, new Forest());
+
+        harness.castFromHand(player1, new BalancingAct(), "{2}{W}{W}");
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .containsExactly(forest, firstGrunt, secondGrunt);
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId(), secondGrunt.getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(forest, secondGrunt);
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Permanents and hands are balanced separately, so one player sacrifices while the other discards")
+    void differentPlayersSacrificeAndDiscard() {
+        harness.setHand(player1, List.of(new BalancingAct(), new Peek()));
+        harness.setHand(player2, List.of(new Peek(), new DwarvenGrunt()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new DwarvenGrunt());
+        Permanent opposingForest = harness.addToBattlefieldAndReturn(player2, new Forest());
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleCardChosen(player2, 1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(forest);
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(opposingForest);
+        harness.assertInGraveyard(player1, "Dwarven Grunt");
+        harness.assertInHand(player1, "Peek");
+        harness.assertInHand(player2, "Peek");
+        harness.assertInGraveyard(player2, "Dwarven Grunt");
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 
     @Test
