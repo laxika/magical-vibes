@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BenalishLancer;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngelicShield.class, BenalishLancer.class, Mountain.class})
+@CardUsed({AngelicShield.class, BenalishLancer.class, Mountain.class, Opalescence.class})
 class AngelicShieldTest extends BaseCardTest {
 
     @Test
@@ -117,6 +118,34 @@ class AngelicShieldTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Angelic Shield");
         harness.assertInHand(player2, "Benalish Lancer");
         assertThat(gqs.getEffectiveToughness(gd, lancer)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A damaged creature that needed the boost dies before the ability can return it")
+    void damagedTargetDiesWhenTheBoostEndsBeforeResolution() {
+        harness.addToBattlefield(player1, new AngelicShield());
+        Permanent lancer = harness.addToBattlefieldAndReturn(player1, new BenalishLancer());
+        lancer.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        harness.assertOnBattlefield(player1, "Benalish Lancer");
+
+        harness.activateAbility(player1, 0, null, lancer.getId());
+
+        harness.assertInGraveyard(player1, "Benalish Lancer");
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Benalish Lancer");
+        harness.assertNotInHand(player1, "Benalish Lancer");
+    }
+
+    @Test
+    @DisplayName("Angelic Shield gives itself +0/+1 while it is a creature")
+    void buffsItselfWhileItIsACreature() {
+        Permanent shield = harness.addToBattlefieldAndReturn(player1, new AngelicShield());
+        harness.addToBattlefield(player1, new Opalescence());
+
+        assertThat(gqs.isCreature(gd, shield)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, shield)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, shield)).isEqualTo(3);
     }
 
     @Test
