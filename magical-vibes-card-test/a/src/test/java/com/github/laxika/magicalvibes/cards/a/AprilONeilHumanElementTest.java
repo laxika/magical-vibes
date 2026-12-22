@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BuzzBots;
 import com.github.laxika.magicalvibes.cards.c.ChromaticStar;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.Negate;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AprilONeilHumanElement.class, ChromaticStar.class, Divination.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AprilONeilHumanElement.class, BuzzBots.class, ChromaticStar.class, Divination.class, GrizzlyBears.class,
+        Negate.class, Shock.class})
 class AprilONeilHumanElementTest extends BaseCardTest {
 
     @Test
@@ -142,6 +145,47 @@ class AprilONeilHumanElementTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Mutagen")).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AprilONeilHumanElement.class, BuzzBots.class})
+    @DisplayName("An artifact creature spell creates exactly one Mutagen, before the spell resolves")
+    void artifactCreatureSpellCreatesOneMutagenBeforeResolving() {
+        harness.addToBattlefield(player1, new AprilONeilHumanElement());
+        harness.castFromHand(player1, new BuzzBots(), "{1}{U}");
+
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Mutagen")).isEqualTo(1);
+        assertThat(countPermanents(player1, "Buzz Bots")).isZero();
+
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Mutagen")).isEqualTo(1);
+        assertThat(countPermanents(player1, "Buzz Bots")).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AprilONeilHumanElement.class, Negate.class, Shock.class})
+    @DisplayName("A countered spell and the opponent's counterspell each create a Mutagen for April's controller")
+    void counteredSpellStillCreatesMutagen() {
+        harness.addToBattlefield(player1, new AprilONeilHumanElement());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Negate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.setLife(player2, 20);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, shock.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Shock");
+        assertThat(countPermanents(player1, "Mutagen")).isEqualTo(2);
+        assertThat(countPermanents(player2, "Mutagen")).isZero();
     }
 
     private Permanent createMutagen() {
