@@ -10607,3 +10607,86 @@ matches no filter for a departed permanent, and that can stay as it is.
 
 Failing test: ArchaeologicalDigTest, "Sacrificing it for mana triggers Eloren Wilds, which adds one more mana of the
 chosen color". It has not been run yet.
+
+---
+
+## 395. A sunburst permanent put onto the battlefield after its spell was countered gets counters for the mana spent on the countered spell
+
+**Found:** 2026-12-22, card review of 5DN 103 (Arcbound Wanderer).
+
+Arcbound Wanderer (5DN 103) has modular—sunburst: it enters with a +1/+1 counter on it for each color of mana spent to
+cast it. Sunburst adds counters only if the object is entering the battlefield from the stack as a resolving spell (CR
+702.44b), and a card that changes zones becomes a new object with no memory of its previous existence (CR 400.7). If
+Arcbound Wanderer is cast with white and blue mana, is countered by Cancel, and is then returned with Beacon of Unrest,
+it must enter with no counters and die.
+
+The engine gives it two counters. SpellCastingService.recordManaSpent stores the number of colors in
+GameData.spellCastConvergeValue under the card's id. StackResolutionService and EffectResolutionService clear that value
+only for the entry that resolved, so countering the spell leaves it in place, and GameData.forgetEarlierCastSnapshots
+drops it only when the same card is cast again. When the card is put onto the battlefield,
+BattlefieldPlacementService.applyEnterWithCountersEffect reads the value by card id without checking that the permanent
+is entering as a resolving spell. The other cards whose EnterWithCountersEffect counts colors spent, such as Engineered
+Explosives and Skyrider Elf, are affected in the same way.
+
+The likely fix is to use the recorded value in applyEnterWithCountersEffect only when the permanent is entering from its
+own resolving cast spell, and 0 otherwise. Forgetting the cast snapshots whenever a spell leaves the stack without
+resolving would also remove the stale value.
+
+The failing test is in ArcboundWandererTest: "Returned from the graveyard after its spell was countered, it enters
+without counters and dies". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 396. Sunburst gained by a spell that already has sunburst adds no counters
+
+**Found:** 2026-12-22, card review of 5DN 103 (Arcbound Wanderer).
+
+Solar Array (EOC 18) says "When you next cast an artifact spell this turn, that spell gains sunburst." If an object has
+multiple instances of sunburst, each one works separately (CR 702.44d), and Solar Array's official ruling says that a
+spell with multiple instances applies each of them. Arcbound Wanderer (5DN 103) already has modular—sunburst, which
+gives it a +1/+1 counter for each color of mana spent (CR 702.44c). Cast with two colors of mana after Solar Array's
+ability, it must enter with four +1/+1 counters.
+
+The engine gives it only two. BattlefieldPlacementService.applySpellGrantedSunburst returns without adding counters when
+the permanent's card has the sunburst keyword itself, so the gained instance is dropped for every card that prints
+sunburst. The same method also adds the counters only once however many times sunburst was gained:
+GrantKeywordsToCastSpellEffectHandler adds the keyword to the stack entry's granted keywords, which
+StackResolutionService.createEnteringPermanent turns into a single GrantKeywordEffect with a set of keywords. The case
+in the ruling, two Solar Arrays and one spell, therefore also gives one counter for each color instead of two.
+
+The likely fix is to remove the check for the printed keyword, since the printed ability places its own counters through
+its EnterWithCountersEffect, and to carry the number of gained sunburst instances to the permanent so that
+applySpellGrantedSunburst multiplies the colors spent by it.
+
+The failing test is in ArcboundWandererTest: "Sunburst gained from Solar Array adds its own counters to those of
+modular—sunburst". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 397. A spell that enters as a copy of a sunburst permanent gets no counters for the colors of mana spent on it
+
+**Found:** 2026-12-22, card review of 5DN 103 (Arcbound Wanderer).
+
+When an object enters the battlefield as a copy, the "enters with" abilities it copies take effect (CR 707.5), and an
+ability of a permanent can reference what mana was spent to cast the spell that became that permanent (CR 400.7d). If a
+player casts Sculpting Steel (MRD 238) with white, blue and colorless mana and copies Arcbound Wanderer (5DN 103), the
+copy has modular—sunburst and enters from the stack as a resolving spell, so it must enter with two +1/+1 counters (CR
+702.44b, 702.44c).
+
+The engine puts no counters on it, and the 0/0 copy dies. SpellCastingService.needsConvergeValue looks only at the card
+being cast. Sculpting Steel has neither sunburst nor an effect counting colors spent, so
+SpellCastingService.recordManaSpent never stores a value in GameData.spellCastConvergeValue. When
+CloneService.completeCloneEntry places the copy, BattlefieldPlacementService.applyEnterWithCountersEffect asks for that
+value and gets 0. Clone, Phyrexian Metamorph and other spells that enter as a copy are affected in the same way, as are
+copies of the other cards whose EnterWithCountersEffect counts colors spent.
+
+Entry 247 describes how CloneService loses other cast information. Its fix alone would not correct this, because the
+number of colors is never recorded for the copying spell and is not read from the permanent or the stack entry.
+
+The likely fix is for applyEnterWithCountersEffect to count the colors spent on the spell that became the permanent.
+SpellCastingService already records them for every permanent spell in GameData.spellCastColorsSpent, under the physical
+card's id. StackResolutionService clears that record at the end of the resolution step, which may be before the copy
+choice is answered, so the colors would have to be carried on the clone operation, the stack entry or the permanent.
+
+The failing test is in ArcboundWandererTest: "Sculpting Steel copying it enters with a counter for each color of mana
+spent on Sculpting Steel". It was not run during the review; the defect was confirmed by reading the code.
