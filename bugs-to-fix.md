@@ -9096,3 +9096,26 @@ all added phases in one ordered queue with the most recently created first, whic
 
 The failing test is AnzragTheQuakeMoleTest, "Anzrag's additional combat still happens when it is blocked in the last
 combat Full Throttle added after a postcombat main phase".
+
+---
+
+## 341. Apathy untaps the creature it is attached to on resolution instead of the creature it enchanted when its upkeep ability triggered
+
+**Found:** 2026-12-22, card review of WTH 33 (Apathy).
+
+Apathy (WTH 33) says "At the beginning of the upkeep of enchanted creature's controller, that player may discard a card
+at random. If the player does, untap that creature." "That creature" is the enchanted creature named by the trigger
+condition. If Apathy is attached to a different creature while the ability is on the stack, the ability must still untap
+the original creature.
+
+The Apathy card class builds the reward as new UntapPermanentsEffect(Subjects.attached()).
+SubjectResolutionService.attachedId reads the source's current host while the Aura is on the battlefield, so after
+Enchantment Alteration moves Apathy in response, the player discards a card, the original creature stays tapped and the
+new host is untapped. If Apathy only leaves the battlefield, its last known host is used and the result is correct.
+
+The likely fix is to use Subjects.attachedAtTrigger() in Apathy, as Paroxysm and Curse Artifact do. Its Javadoc in
+PermanentSubject.AttachedAtTrigger describes this wording, and RulesEventPipeline already records the host on the stack
+entry for step triggers.
+
+The failing test is ApathyTest, "Moving Apathy in response still untaps the creature it enchanted when the ability
+triggered". It was not run when this entry was written.
