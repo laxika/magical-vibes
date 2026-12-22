@@ -1382,3 +1382,32 @@ branch when the draw is prevented.
 
 The failing test is AcademyLoremasterTest, "A player who can't draw another card this turn isn't offered the draw and
 their spells aren't taxed". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 60. An Aura put onto the battlefield from hand attached to a specified creature never triggers enters abilities, neither its own nor those of other permanents.
+
+**Found:** 2026-12-22, card review of 10E 63 (Academy Researchers).
+
+Academy Researchers (10E 63) says "When this creature enters, you may put an Aura card from your hand onto the
+battlefield attached to this creature." CR 603.6a says that each time an event puts one or more permanents onto the
+battlefield, all permanents on the battlefield, including the newcomers, are checked for enters-the-battlefield triggers
+that match the event. If the Aura is Claustrophobia, its "When this Aura enters, tap enchanted creature" must therefore
+trigger and tap Academy Researchers.
+
+The engine puts the Aura onto the battlefield attached to the creature, but no enters ability triggers.
+PutAuraFromHandOntoSelfEffectHandler.resolve begins a TargetedHandCardChoice, and
+CardChoiceHandlerService.resolveTargetedCardChoice answers it by calling only
+BattlefieldEntryService.putPermanentOntoBattlefield. That places the permanent but does not collect enters triggers.
+They are collected in EtbTriggerService.processCreatureETBEffects (putOwnEntryAbilities and collectEntersTriggers),
+which is reached through BattlefieldEntryService.handleCreatureEnteredBattlefield. The untargeted path,
+resolveUntargetedCardChoice, and PendingAuraPlacementContinuation.apply both make that call after placing the permanent.
+The same targeted choice is used by Holy Avenger, Evershrike and the Aura swap and Equipment swap handlers, so they
+share this path.
+
+The likely fix is for resolveTargetedCardChoice to call handleCreatureEnteredBattlefield for the entered card after
+placing it, as the other two paths do. The branch of the same service that places a swapped card with no target needs
+the same call. The as-enters choices made in that processing should be checked on this path as well.
+
+The failing test is AcademyResearchersTest, "An Aura put onto the battlefield triggers its own enters ability (CR
+603.6a)".
