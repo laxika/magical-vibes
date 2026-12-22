@@ -5,9 +5,15 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.cards.a.ArmoredSkaab;
+import com.github.laxika.magicalvibes.cards.h.HeartlessSummoning;
+import com.github.laxika.magicalvibes.cards.m.MikaeusTheLunarch;
+import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.v.VillageIronsmith;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BackFromTheBrink.class, GrizzlyBears.class, LlanowarElves.class, Shock.class,
-        DryadArbor.class, Naturalize.class})
+        DryadArbor.class, Naturalize.class, PullFromEternity.class, MikaeusTheLunarch.class,
+        HeartlessSummoning.class, ArmoredSkaab.class, VillageIronsmith.class})
 class BackFromTheBrinkTest extends BaseCardTest {
 
     @Test
@@ -259,5 +266,96 @@ class BackFromTheBrinkTest extends BaseCardTest {
 
         assertThat(token.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The token is created even if the exiled card leaves exile in response")
+    void createsTokenAfterExiledCardLeavesExile() {
+        harness.addToBattlefield(player1, new BackFromTheBrink());
+        LlanowarElves elves = new LlanowarElves();
+        harness.setGraveyard(player1, List.of(elves));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        harness.setHand(player1, List.of(new PullFromEternity()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, elves.getId());
+        harness.assertInGraveyard(player1, "Llanowar Elves");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(p -> p.getCard().getName().equals("Llanowar Elves") && p.getCard().isToken());
+    }
+
+    @Test
+    @DisplayName("X in the exiled card's mana cost is zero")
+    void xInManaCostIsZero() {
+        harness.addToBattlefield(player1, new BackFromTheBrink());
+        harness.setGraveyard(player1, List.of(new MikaeusTheLunarch()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+        harness.passBothPriorities();
+
+        // The token enters as a 0/0 with no counters and dies.
+        harness.assertNotOnBattlefield(player1, "Mikaeus, the Lunarch");
+    }
+
+    @Test
+    @DisplayName("Cost reductions for creature spells don't reduce the mana cost paid")
+    void creatureSpellReductionDoesNotApply() {
+        harness.addToBattlefield(player1, new BackFromTheBrink());
+        harness.addToBattlefield(player1, new HeartlessSummoning());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        assertThatThrownBy(() -> {
+            harness.activateAbility(player1, 0, null, null);
+            harness.handleGraveyardCardChosen(player1, 0);
+        }).isInstanceOf(IllegalStateException.class).hasMessageContaining("mana");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("The copied creature's enters ability triggers for the token")
+    void tokenEntersAbilityTriggers() {
+        harness.addToBattlefield(player1, new BackFromTheBrink());
+        harness.setGraveyard(player1, List.of(new ArmoredSkaab()));
+        harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock(), new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A double-faced card costs its front face's mana cost and its token can transform")
+    void doubleFacedTokenEntersFrontFaceUpAndTransforms() {
+        harness.addToBattlefield(player1, new BackFromTheBrink());
+        harness.setGraveyard(player1, List.of(new VillageIronsmith()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        Permanent token = findPermanent(player1, "Village Ironsmith");
+        assertThat(token.getCard().isToken()).isTrue();
+        assertThat(token.isTransformed()).isFalse();
+
+        gd.spellsCastLastTurn.clear();
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        // A token copy of a double-faced card has both faces (CR 707.8a).
+        assertThat(token.isTransformed()).isTrue();
+        assertThat(token.getCard().getName()).isEqualTo("Ironfang");
     }
 }
