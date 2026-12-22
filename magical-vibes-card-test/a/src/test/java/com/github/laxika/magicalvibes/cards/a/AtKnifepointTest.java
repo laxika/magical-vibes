@@ -2,8 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DauthiMercenary;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
+import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AtKnifepoint.class, DauthiMercenary.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AtKnifepoint.class, DauthiMercenary.class, FirdochCore.class, GrizzlyBears.class, KolaghansCommand.class,
+        MaskwoodNexus.class, Opalescence.class, Shock.class, Stifle.class})
 class AtKnifepointTest extends BaseCardTest {
 
     @Test
@@ -86,6 +92,83 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At Knifepoint has first strike itself while it is an outlaw creature")
+    void grantsFirstStrikeToItselfWhileOutlaw() {
+        Permanent knifepoint = harness.addToBattlefieldAndReturn(player1, new AtKnifepoint());
+        harness.addToBattlefield(player1, new Opalescence());
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        assertThat(gqs.isCreature(gd, knifepoint)).isTrue();
+
+        assertThat(gqs.hasKeyword(gd, knifepoint, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A noncreature outlaw permanent has first strike during your turn")
+    void grantsFirstStrikeToNoncreatureOutlaw() {
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.addToBattlefield(player1, new AtKnifepoint());
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+
+        assertThat(gqs.hasKeyword(gd, core, Keyword.FIRST_STRIKE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Targeting an opponent's activated ability on the stack is a crime")
+    void targetingOpponentsAbilityIsACrime() {
+        harness.addToBattlefield(player1, new AtKnifepoint());
+        harness.addToBattlefield(player2, new FirdochCore());
+        harness.setHand(player1, List.of(new Stifle()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+        harness.forceActivePlayer(player2);
+        harness.activateAbility(player2, 0, 1, null, null);
+        harness.passPriority(player2);
+
+        harness.castInstant(player1, 0, gd.stack.getLast().getTargetableId());
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Mercenary")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A spell that targets a card in your graveyard and an opponent is a crime")
+    void targetingOwnGraveyardCardAndOpponentIsACrime() {
+        GrizzlyBears creature = new GrizzlyBears();
+        harness.addToBattlefield(player1, new AtKnifepoint());
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new KolaghansCommand()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castModalInstantWithModes(player1, 0, 2, new int[]{0, 3},
+                creature.getId(), List.of(player2.getId()));
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        harness.assertLife(player2, 18);
+        assertThat(countPermanents(player1, "Mercenary")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The crime trigger resolves before the spell that committed the crime")
+    void crimeTriggerResolvesBeforeTheSpell() {
+        harness.addToBattlefield(player1, new AtKnifepoint());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Mercenary")).isEqualTo(1);
+        harness.assertLife(player2, 20);
+        resolveAllTriggers();
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Targeting yourself isn't a crime and doesn't use up the once-each-turn trigger")
     void targetingYourselfDoesNotUseTheCrimeTrigger() {
         harness.addToBattlefield(player1, new AtKnifepoint());
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -100,6 +183,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent committing a crime doesn't trigger your At Knifepoint")
     void opponentsCrimeDoesNotTriggerYourEnchantment() {
         harness.addToBattlefield(player1, new AtKnifepoint());
         harness.setHand(player2, List.of(new Shock()));
@@ -115,6 +199,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each At Knifepoint triggers once and the Mercenary tokens have first strike during your turn")
     void eachCopyTriggersIndependentlyAndTokensGainFirstStrike() {
         harness.addToBattlefield(player1, new AtKnifepoint());
         harness.addToBattlefield(player1, new AtKnifepoint());
@@ -129,6 +214,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The crime trigger can trigger again during the opponent's next turn")
     void crimeTriggerResetsOnOpponentsTurn() {
         harness.addToBattlefield(player1, new AtKnifepoint());
         harness.setLibrary(player2, List.of(new Shock()));
@@ -146,6 +232,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Mercenary token can't use its tap ability while summoning sick")
     void mercenaryCannotActivateWhileSummoningSick() {
         Permanent mercenary = createMercenary();
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(mercenary);
@@ -156,6 +243,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Mercenary token's ability can't be activated outside a main phase")
     void mercenaryCannotActivateOutsideMainPhase() {
         Permanent mercenary = createMercenary();
         mercenary.setSummoningSick(false);
@@ -169,6 +257,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Mercenary token's ability can't target an opponent's creature")
     void mercenaryCannotTargetAnOpponentsCreature() {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent mercenary = createMercenary();
@@ -181,6 +270,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Mercenary token's ability can't be activated while a spell is on the stack")
     void mercenaryCannotActivateInResponseToASpell() {
         Permanent mercenary = createMercenary();
         mercenary.setSummoningSick(false);
@@ -196,6 +286,7 @@ class AtKnifepointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Mercenary token can give itself +1/+0, which wears off at end of turn")
     void mercenaryCanBoostItselfAndBoostExpiresAtEndOfTurn() {
         Permanent mercenary = createMercenary();
         mercenary.setSummoningSick(false);
