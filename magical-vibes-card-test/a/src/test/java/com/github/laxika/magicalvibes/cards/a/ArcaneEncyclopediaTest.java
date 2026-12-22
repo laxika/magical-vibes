@@ -32,6 +32,7 @@ class ArcaneEncyclopediaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana and tap costs are paid on activation, even the turn it enters, and the card is drawn only on resolution")
     void paysCostsImmediatelyAndDrawsOnlyOnResolution() {
         Permanent encyclopedia = addEncyclopedia();
         encyclopedia.setSummoningSick(true);
@@ -55,6 +56,7 @@ class ArcaneEncyclopediaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated with only two mana, and nothing is paid")
     void cannotActivateWithoutThreeMana() {
         Permanent encyclopedia = addEncyclopedia();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -69,6 +71,7 @@ class ArcaneEncyclopediaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while already tapped, and no mana is spent")
     void cannotActivateWhenTapped() {
         Permanent encyclopedia = addEncyclopedia();
         encyclopedia.tap();
@@ -83,6 +86,7 @@ class ArcaneEncyclopediaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The activated ability still draws a card after the artifact leaves the battlefield")
     void abilityResolvesAfterSourceLeavesBattlefield() {
         Permanent encyclopedia = addEncyclopedia();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
