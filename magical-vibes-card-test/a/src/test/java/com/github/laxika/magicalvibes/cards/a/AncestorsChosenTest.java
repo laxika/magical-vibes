@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
+import com.github.laxika.magicalvibes.cards.t.Terror;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-@CardUsed({AncestorsChosen.class, CrawWurm.class, Plains.class, SuntailHawk.class})
+@CardUsed({AncestorsChosen.class, CrawWurm.class, Plains.class, SuntailHawk.class, Terror.class})
 class AncestorsChosenTest extends BaseCardTest {
 
     @Test
@@ -103,6 +105,26 @@ class AncestorsChosenTest extends BaseCardTest {
 
         harness.assertLife(player1, 10);
         harness.assertOnBattlefield(player1, "Ancestor's Chosen");
+    }
+
+    @Test
+    @DisplayName("ETB still resolves and counts Ancestor's Chosen itself when it is destroyed in response")
+    void etbCountsItselfWhenDestroyedInResponse() {
+        harness.setLife(player1, 10);
+        harness.setGraveyard(player1, List.of(new SuntailHawk()));
+
+        harness.castFromHand(player1, new AncestorsChosen(), "{5}{W}{W}");
+        harness.passBothPriorities();
+        harness.setHand(player2, List.of(new Terror()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Ancestor's Chosen"));
+
+        harness.assertInGraveyard(player1, "Ancestor's Chosen");
+        harness.assertLife(player1, 10);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 12);
+        harness.assertLife(player2, 20);
     }
 
     @Test
