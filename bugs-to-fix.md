@@ -15463,3 +15463,31 @@ AmplifyEffect, but its text asks for artifact cards, so its filter must stay.
 
 The failing test is AvenWarhawkTest, "Amplify reveals cards sharing the creature types it has as it enters". It was not
 run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 569. An Aven Wind Guide token doesn't give flying and vigilance to itself
+
+**Found:** 2026-12-23, card review of AKH 195 (Aven Wind Guide).
+
+Aven Wind Guide (AKH 195) reads "Creature tokens you control have flying and vigilance." The wording is not "other
+creature tokens", so the ability also applies to the Wind Guide while it is itself a creature token, most commonly after
+its embalm ability creates a token copy of it. The token's printed flying and vigilance usually hide this. It shows when
+an older effect removes one of them: with Gravity Sphere ("All creatures lose flying") already on the battlefield when
+the embalmed token enters, the token loses its printed flying and then regains flying from its own ability, because
+within a layer an effect with a later timestamp applies after one with an earlier timestamp (CR 613.7), and a static
+ability's effect normally has its object's timestamp (CR 613.7a).
+
+The AvenWindGuide constructor registers the grant as a GrantKeywordEffect with the subject
+Subjects.otherCreaturesYouControl() and a PermanentIsTokenPredicate filter. That subject excludes the source, so
+GrantKeywordSelfEffectHandler.apply finds that the grant doesn't name the source and adds nothing. The embalmed token
+stays without flying.
+
+The likely fix is to use Subjects.creaturesYouControl() with the same token filter. GrantKeywordSelfEffectHandler
+already evaluates the subject and filter against the source, so no engine change should be needed, and a nontoken Wind
+Guide is still left out by the filter. This is the same kind of mistake as the "Vehicles you control have" entry for
+Aeronaut Admiral, but on another card. TheBrokenSky and InsidiousRoots also combine Subjects.otherCreaturesYouControl()
+with the token filter and should be checked against their wording at the same time.
+
+The failing test is AvenWindGuideTest, "Embalmed Wind Guide grants flying to itself after an older effect removed
+flying". It was not run during the review.
