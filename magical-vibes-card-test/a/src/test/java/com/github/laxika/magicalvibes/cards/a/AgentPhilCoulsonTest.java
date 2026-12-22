@@ -14,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AgentPhilCoulson.class, AgentMariaHill.class, GoblinHero.class})
+@CardUsed({AgentPhilCoulson.class, AgentMariaHill.class, AgentOfAtlas.class, GoblinHero.class})
 class AgentPhilCoulsonTest extends BaseCardTest {
 
     @Test
@@ -33,6 +33,38 @@ class AgentPhilCoulsonTest extends BaseCardTest {
         assertThat(ownHero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(ownNonHero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(opponentHero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({AgentPhilCoulson.class, AgentMariaHill.class, AgentOfAtlas.class})
+    @DisplayName("Every other Hero gets one counter, tapped or summoning sick Heroes included")
+    void putsOneCounterOnEveryOtherHero() {
+        addCreatureReady(player1, new AgentPhilCoulson());
+        Permanent tappedHero = addCreatureReady(player1, new AgentMariaHill());
+        tappedHero.tap();
+        Permanent firstAgent = addCreatureReady(player1, new AgentOfAtlas());
+        Permanent summoningSickAgent = harness.addToBattlefieldAndReturn(player1, new AgentOfAtlas());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(List.of(tappedHero, firstAgent, summoningSickAgent))
+                .allSatisfy(hero -> assertThat(hero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("The ability can't be activated again while Coulson is tapped")
+    void cannotActivateWhileTapped() {
+        addCreatureReady(player1, new AgentPhilCoulson());
+        Permanent hero = addCreatureReady(player1, new AgentMariaHill());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(hero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
