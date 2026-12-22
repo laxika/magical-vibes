@@ -11059,3 +11059,58 @@ keyword counter was working as it left must keep the keyword.
 
 The failing test is ArchetypeOfFinalityTest, "An opposing creature with a deathtouch counter that died deals damage
 without deathtouch". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 411. A creature that can't have flying because of Archetype of Imagination still gets bonuses for creatures with flying when a later effect grants it flying
+
+**Found:** 2026-12-22, card review of BNG 32 (Archetype of Imagination).
+
+Archetype of Imagination says "Creatures your opponents control lose flying and can't have or gain flying." While an
+effect says an object can't have an ability, continuous effects from static abilities that would add it don't apply to
+that object (CR 113.11). The restriction is applied in layer 6 (CR 613.1f), before power and toughness changes in layer
+7 (CR 613.1g). So an opponent's Great Hart enchanted with a Stratus Walk that entered after Archetype has no flying, and
+that opponent's Favorable Winds must not give it +1/+1.
+
+The engine gives it the bonus. The Archetype cards apply the restriction through GrantNonAbilityEffectEffect. For that
+static form, LayerSystemService.applyL6Instance only calls CharacteristicState.addNonAbilityEffect and never
+CharacteristicState.blockKeyword. The keyword is blocked there only when a CantHaveOrGainKeywordEffect arrives as a
+granted ability or as a floating effect. RemoveKeywordEffect removes flying at Archetype's timestamp, but the later Aura
+then adds it back to the state. GameQueryService.computeStaticBonus removes the blocked keyword only when it assembles
+the final keyword set, so hasKeyword answers correctly. The filter of a static boost is answered by
+PredicateEvaluationService.matchesPermanentPredicate from CharacteristicState.hasKeyword, which still reports flying.
+The same happens with the other Archetype cards and their keywords.
+
+The likely fix is to call state.blockKeyword in applyL6Instance when a harvested non-ability effect is a
+CantHaveOrGainKeywordEffect. The block must also survive a later loss of all abilities, because loseAllAbilities and
+loseAllNonManaAbilities clear blockedKeywords.
+
+The failing test is ArchetypeOfImaginationTest, "An opposing creature whose later Aura can't give it flying gets no
+bonus for creatures with flying". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 412. An animation or a boost that also grants a keyword creates the grant even though the creature can't gain that keyword, so the keyword appears once the restriction ends
+
+**Found:** 2026-12-22, card review of BNG 32 (Archetype of Imagination).
+
+If a resolving spell or ability creates a continuous effect that would add an ability to an object that can't have it,
+that part of the effect does not apply, while its other parts still do (CR 113.11). The official ruling for Archetype of
+Imagination says that such effects aren't created, so the creature doesn't get the ability even if Archetype leaves the
+battlefield later in the turn. If Hydroform resolves on an opponent's Dryad Arbor, which is already a creature, while
+you control Archetype of Imagination, the Arbor must become a 3/3 Elemental without flying and must stay without flying
+after Archetype leaves.
+
+The engine creates the flying grant anyway. AnimationSupport.addAnimationFloatingEffects adds a floating
+GrantKeywordEffect for all of the animation's granted keywords without asking GameQueryService.cantHaveOrGainKeyword,
+and AnimationSupport.animateWhileSource does the same. BoostEffectHandler.applyBoost has the same gap for a BoostEffect
+with keywords, such as Bestial Fury's trample against Archetype of Aggression. While Archetype is on the battlefield the
+keyword is hidden, but the floating effect is still there and gives the creature the keyword as soon as Archetype
+leaves. GrantKeywordEffectHandler already filters the keywords through its private grantableKeywords method, so a plain
+"gains flying" is handled correctly.
+
+The likely fix is to move that filter into a shared helper and use it in both AnimationSupport methods and in
+BoostEffectHandler.applyBoost, skipping the grant when no keyword is left.
+
+The failing test is ArchetypeOfImaginationTest, "Flying from an animation that resolved under Archetype does not appear
+after Archetype leaves". It was written from reading the code and had not been run when this was reported.
