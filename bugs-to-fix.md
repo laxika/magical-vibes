@@ -15091,3 +15091,65 @@ with a DiscardEffect.
 
 The failing test is in AvatarOfDiscordTest: "Library of Leng doesn't replace the discards, as "unless you discard two
 cards" is a cost". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 556. A colored cost reduction that may reduce generic mana is lost beyond the printed generic mana, so it doesn't cover cost increases or X
+
+**Found:** 2026-12-22, card review of TLA 207 (Avatar Aang // Aang, Master of Elements).
+
+Aang, Master of Elements (the back face of TLA 207) says "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
+reduce generic costs.)" A spell's total cost is its mana cost plus all additional costs and cost increases, minus all
+cost reductions (CR 601.2f). Colored reduction that the cost has no matching colored mana for reduces its generic mana
+instead (CR 118.7b, 118.7c). With Sphere of Resistance on the battlefield, Grizzly Bears costs {2}{G} before reductions,
+so Aang's controller casts it for {0}. Blaze with X = 4 costs {4}{R} before reductions and is also free.
+
+The engine charges {1} for the Bears and {4} for Blaze. CastingCostService.applyColoredManaCostReductions applies the
+reduction through ManaCost.reducedBy to the cost as printed, before any generic increase or X is known.
+ManaCost.reducedBy turns the unmatched colors into a generic reduction but clamps the result with Math.max(0,
+genericCost - genericReduction), and the rest is thrown away. SpellCastingService.computeSpellManaPaymentInternal then
+passes the generic increases from getTotalCostChange and the announced X to ManaCost.canPay and ManaCost.pay, which add
+them to the already reduced cost. CastLegality combines the two the same way, so such a spell isn't offered as castable
+either.
+
+Every colored reduction that may reduce generic mana goes through the same ManaCost.reducedBy call and is affected in
+the same way.
+
+The likely fix is to keep the generic reduction that ManaCost.reducedBy could not use and count it against the generic
+increases and X before the final total is clamped at zero. The cost could carry the leftover to its payment methods, or
+applyColoredManaCostReductions could report it so that the payment and castability checks subtract it from the generic
+change. A minimum total cost such as Trinisphere's must still be applied last.
+
+The failing tests are in AvatarAangTest: "The back face's unused colored reduction covers a generic cost increase" and
+"The back face's unused colored reduction covers the generic mana of X". They were added without being run.
+
+---
+
+## 557. Avatar Aang's bend trigger transforms him although he transformed and transformed back while it was on the stack
+
+**Found:** 2026-12-22, card review of TLA 207 (Avatar Aang // Aang, Master of Elements).
+
+CR 701.27g says that if an activated or triggered ability of a permanent that isn't a delayed triggered ability tries to
+transform it, the permanent does so only if it hasn't transformed or converted since the ability was put onto the stack.
+Avatar Aang (TLA 207) has such an ability: "Whenever you waterbend, earthbend, firebend, or airbend, draw a card. Then
+if you've done all four this turn, transform Avatar Aang." If that trigger is on the stack and Aang transforms and then
+transforms back, for example through two Moonmists with Maskwood Nexus making his back face a Human, the trigger must
+draw the card and leave him on his front face.
+
+The engine transforms him again. The AvatarAang constructor uses TransformToBackFaceEffect, and
+TransformToBackFaceEffectHandler.resolve returns early only when the source is gone or isTransformed() is true at that
+moment. It never compares the permanent's transformation sequence with the one in the stack entry's source snapshot, so
+a permanent that is front face up again passes the check.
+
+Entry 22 describes the delayed abilities that use the same effect. Those must be compared with the moment the delayed
+ability was created, which needs a value recorded at that time. Avatar Aang's ability is an ordinary triggered ability,
+and the value it needs is already in the stack entry's source snapshot, so the fix described there does not cover it.
+
+The likely fix is to make the comparison TransformSelfEffectHandler already makes, between
+StackEntry.getSourcePermanentSnapshot() and the current Permanent.getTransformationSequence(), in
+TransformToBackFaceEffectHandler for abilities that aren't delayed. Using TransformSelfEffect in AvatarAang would also
+work, because that handler ignores the instruction once the source has transformed. That also keeps a second pending
+trigger from turning him back.
+
+The failing test is AvatarAangTest, "A bend trigger doesn't transform Aang if he transformed and transformed back while
+it was on the stack". It was added without being run.
