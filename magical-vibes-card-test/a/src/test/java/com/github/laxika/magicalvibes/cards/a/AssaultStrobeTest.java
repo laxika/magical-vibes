@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -187,6 +188,26 @@ class AssaultStrobeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("A blocked creature given double strike kills an equal blocker first and survives without damaging the player")
+    void doubleStrikerKillsBlockerBeforeItDealsDamage() {
+        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        attacker.setSummoningSick(false);
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new AssaultStrobe()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveSorcery(player1, 0, attacker.getId());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertLife(player2, 20);
     }
 
     @Test
