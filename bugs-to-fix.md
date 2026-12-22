@@ -7172,3 +7172,31 @@ the source, so no engine change should be needed.
 
 The failing test is AmuletOfSafekeepingTest, "A token copy of the Amulet gives itself -1/-0 while it is a creature". It
 was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 271. Changing the text of a spell whose amount is a sum, such as An-Havva Inn, doesn't change which permanents the sum counts
+
+**Found:** 2026-12-22, card review of HML 82 (An-Havva Inn).
+
+An-Havva Inn (HML 82) says "You gain X plus 1 life, where X is the number of green creatures on the battlefield."
+Sleight of Mind (ICE 99) says "Change the text of target spell or permanent by replacing all instances of one color word
+with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a
+color word used as a color word (CR 612.2). If Sleight of Mind changes green to red on An-Havva Inn on the stack, the
+spell must count red creatures and not green ones.
+
+The spell's effect is a GainLifeEffect whose amount is a Sum of Fixed(1) and a PermanentCount filtered by
+PermanentColorInPredicate(GREEN). The private TextChangeTransformer.apply(DynamicAmount, Substitution) goes into Scaled,
+Divided, HalvedRoundedUp, DeterminedOnce and other wrapping amounts, but it has no case for Sum. A Sum reaches the
+default branch and is returned unchanged, so a PermanentCount inside it keeps its old color, land type or creature type.
+This applies to every effect whose amount is a Sum, even one whose amounts are already passed to that method, such as
+BoostEffect.
+
+The likely fix is a Sum case in TextChangeTransformer.apply(DynamicAmount, Substitution) that rewrites each term and
+returns the original Sum when no term changed. The other composite amounts should be checked for the same omission.
+An-Havva Inn also needs a GainLifeEffect case in TextChangeTransformer.apply(CardEffect, Substitution), because that
+effect reaches the default branch before its amount is read. That part is the cause described in the entry about
+Airborne Aid, and fixing it alone would not correct this card.
+
+The failing test is in AnHavvaInnTest: "Changing green to red in the spell's text makes it count red creatures instead
+of green ones". It was not run during the review; the defect was confirmed by reading the code.
