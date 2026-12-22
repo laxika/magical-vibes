@@ -100,6 +100,38 @@ class AvenSquireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exalted still resolves after the Squire leaves the battlefield")
+    void sourceLeavingDoesNotStopTheBoost() {
+        Permanent squire = addCreatureReady(player1, new AvenSquire());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackers(player1, List.of(1));
+        assertThat(gd.stack).hasSize(1);
+        harness.inMutationScope(() ->
+                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, squire));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Aven Squire");
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Exalted does not trigger when one of two declared attackers leaves combat")
+    void remainingAttackerDoesNotReceiveABoost() {
+        Permanent squire = addCreatureReady(player1, new AvenSquire());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackers(player1, List.of(0, 1));
+        harness.inMutationScope(() ->
+                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, squire)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, squire)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Exalted still boosts a creature removed from combat before resolution")
     void boostDoesNotRequireCreatureToRemainAttacking() {
         Permanent attacker = addCreatureReady(player1, new AvenSquire());
