@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -125,6 +126,28 @@ class AlibansTowerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A declared blocker boosted by its controller survives and kills an equal attacker")
+    void boostedBlockerWinsCombat() {
+        Permanent attacker = addCreatureReady(player1, new DeathSpeakers());
+        Permanent blocker = addCreatureReady(player2, new DeathSpeakers());
+        harness.setHand(player2, List.of(new AlibansTower()));
+        declareAttackersAndPrepareBlockers(List.of(0));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, blocker.getId());
+        resolveCombat();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+        harness.assertInGraveyard(player1, "Death Speakers");
+        harness.assertInGraveyard(player2, "Aliban's Tower");
     }
 
     private void setupTower() {
