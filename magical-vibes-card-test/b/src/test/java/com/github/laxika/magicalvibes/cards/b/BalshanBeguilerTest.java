@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.w.WoodlandDruid;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -15,8 +16,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalshanBeguiler.class, Island.class, Forest.class, WoodlandDruid.class})
+@CardUsed({BalshanBeguiler.class, Island.class, Forest.class, WoodlandDruid.class, IvoryMask.class})
 class BalshanBeguilerTest extends BaseCardTest {
 
     @Test
@@ -149,6 +151,47 @@ class BalshanBeguilerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(second);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(top);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed(IvoryMask.class)
+    @DisplayName("The trigger doesn't target, so it still affects a damaged player who has shroud")
+    void affectsDamagedPlayerWithShroud() {
+        Card top = new Forest();
+        Card second = new Island();
+        harness.setLibrary(player2, List.of(top, second));
+        harness.addToBattlefield(player2, new IvoryMask());
+        addAttackingBeguiler();
+
+        resolveCombatAndTrigger();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(top);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(second);
+    }
+
+    @Test
+    @DisplayName("Only Beguiler's controller chooses, and they can't decline to choose a card")
+    void controllerMustChooseACard() {
+        Card top = new Forest();
+        Card second = new Island();
+        harness.setLibrary(player2, List.of(top, second));
+        addAttackingBeguiler();
+
+        resolveCombatAndTrigger();
+
+        assertThatThrownBy(() -> harness.handleCardChosen(player2, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(second);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(top);
     }
 
     private void resolveCombatAndTrigger() {
