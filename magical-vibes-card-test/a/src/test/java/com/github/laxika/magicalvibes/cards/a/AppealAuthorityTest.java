@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -154,6 +156,45 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({Cancel.class})
+    @DisplayName("Authority is exiled when it is countered")
+    void counteredAuthorityIsExiled() {
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        AppealAuthority card = new AppealAuthority();
+        harness.setGraveyard(player1, List.of(card));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castFlashback(player1, 0, List.of(opponent.getId()));
+        UUID spellId = gd.stack.getFirst().getCard().getId();
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, spellId);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(opponent.isTapped()).isFalse();
+        assertThat(gqs.hasKeyword(gd, own, Keyword.VIGILANCE)).isFalse();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
+    }
+
+    @Test
+    @DisplayName("Authority's mana cost can't be paid to cast the card from hand")
+    void authorityCannotBeCastFromHand() {
+        Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AppealAuthority()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, opponent.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(opponent.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Appeal can target an opponent's creature and grants trample even when X is 0")
     void appealCanTargetOpponentCreatureWithNoCreaturesOfYourOwn() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new AppealAuthority()));
@@ -167,6 +208,7 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Appeal counts your creatures as it resolves and X doesn't change afterwards")
     void appealCountsCreaturesOnResolutionAndKeepsThatBoost() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -185,6 +227,7 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Authority with every target gone grants no vigilance and is still exiled")
     void authorityWithAllTargetsGoneDoesNotGrantVigilanceAndStillExiles() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -202,6 +245,7 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Authority with one of two targets gone taps the other and grants vigilance")
     void authorityWithOneRemainingTargetStillResolves() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -218,6 +262,7 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Authority cannot target more than two creatures")
     void authorityCannotTargetMoreThanTwoCreatures() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -231,6 +276,7 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Authority cannot target an opponent's land")
     void authorityCannotTargetAnOpponentLand() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.setGraveyard(player1, List.of(new AppealAuthority()));
@@ -241,6 +287,7 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Authority doesn't grant vigilance to creatures that enter after it resolves")
     void authorityDoesNotGrantVigilanceToCreaturesEnteringLater() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new AppealAuthority()));
@@ -255,6 +302,7 @@ class AppealAuthorityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The same card can be cast as Appeal from hand and then as Authority from the graveyard")
     void appealThenAuthorityUsesBothFacesAndExilesThePhysicalCard() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
