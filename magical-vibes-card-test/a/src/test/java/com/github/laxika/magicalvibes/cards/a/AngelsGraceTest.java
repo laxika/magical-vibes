@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.k.KherKeep;
 import com.github.laxika.magicalvibes.cards.l.LaboratoryManiac;
 import com.github.laxika.magicalvibes.cards.s.SuddenShock;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AngelsGrace.class, UrborgSyphonMage.class, SuddenShock.class, KherKeep.class,
-        LaboratoryManiac.class})
+        LaboratoryManiac.class, ChildOfNight.class})
 class AngelsGraceTest extends BaseCardTest {
 
     @Test
@@ -195,6 +196,49 @@ class AngelsGraceTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A controller at 0 life loses in the cleanup step, once the effect ends")
+    void zeroLifeLosesAtCleanup() {
+        castAngelsGrace();
+        harness.setLife(player1, 0);
+        harness.runStateBasedActions();
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("The controller cannot lose from having ten poison counters")
+    void poisonDoesNotCauseLoss() {
+        castAngelsGrace();
+        gd.playerPoisonCounters.put(player1.getId(), 10);
+
+        harness.runStateBasedActions();
+
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+    }
+
+    @Test
+    @DisplayName("Lifelink counts all the damage dealt even when the life total stays at 1")
+    void lifelinkGainsForFullDamage() {
+        harness.setLife(player1, 1);
+        harness.setLife(player2, 10);
+        castAngelsGrace();
+        addCreatureReady(player2, new ChildOfNight());
+
+        declareAttackers(player2, List.of(0));
+        resolveCombat(player2);
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(1);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(12);
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 
     private void castAngelsGrace() {
