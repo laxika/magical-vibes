@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.ConjurersBauble;
+import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
 import com.github.laxika.magicalvibes.cards.e.EnsouledScimitar;
 import com.github.laxika.magicalvibes.cards.p.ParadiseMantle;
 import com.github.laxika.magicalvibes.cards.s.SparkElemental;
+import com.github.laxika.magicalvibes.cards.s.SparringCollar;
 import com.github.laxika.magicalvibes.cards.w.WayfarersBauble;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,8 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArtificersIntuition.class, ConjurersBauble.class, EnsouledScimitar.class,
-        ParadiseMantle.class, SparkElemental.class, WayfarersBauble.class})
+@CardUsed({ArtificersIntuition.class, ConjurersBauble.class, EngineeredExplosives.class, EnsouledScimitar.class,
+        ParadiseMantle.class, SparkElemental.class, SparringCollar.class, WayfarersBauble.class})
 class ArtificersIntuitionTest extends BaseCardTest {
 
     @Test
@@ -102,6 +104,32 @@ class ArtificersIntuitionTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(zeroManaArtifact);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ArtificersIntuition.class, ConjurersBauble.class, EngineeredExplosives.class,
+            SparringCollar.class})
+    @DisplayName("Finds an artifact with X in its cost, counting X as 0, but not one with mana value 2")
+    void findsArtifactWithXInCostButNotManaValueTwo() {
+        Card xArtifact = new EngineeredExplosives();
+        Card manaValueTwoArtifact = new SparringCollar();
+        harness.addToBattlefield(player1, new ArtificersIntuition());
+        harness.setHand(player1, List.of(new ConjurersBauble()));
+        harness.setLibrary(player1, List.of(manaValueTwoArtifact, xArtifact));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).containsExactly(xArtifact);
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(xArtifact);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(manaValueTwoArtifact);
     }
 
     @Test
