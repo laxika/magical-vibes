@@ -8588,3 +8588,30 @@ also read the creature-only map and should be checked for noncreature sources at
 
 The failing test is in AnnieJoinsUpTest: "Annie Joins Up doubles the dies trigger of a legendary creature destroyed at
 the same time as it". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 323. Annul and other spells that target by a spell's card type ignore types granted to spells, so a creature spell that Encroaching Mycosynth makes an artifact can't be targeted
+
+**Found:** 2026-12-22, card review of MRD 29 (Annul).
+
+Annul (MRD 29) says "Counter target artifact or enchantment spell." Encroaching Mycosynth (ONE 47) makes permanent
+spells its controller controls artifacts in addition to their other types, and Biotransference (40K 30) does the same
+for creature spells. Such an effect applies at any given moment to whatever its text indicates (CR 611.3a), so an Auriok
+Bladewarden spell cast by a player who controls Encroaching Mycosynth is an artifact spell and a legal target for Annul.
+
+The engine rejects the target with "Target must be an artifact or enchantment spell." The StackEntryCardTypeInPredicate
+branch of TargetLegalityService.matchesSeenEntry, reached through matchesStackEntryPredicate, checks a spell with
+stackEntry.getCard()::hasType, which reads only the card's own types. The StackEntryTypeInPredicate branch of the same
+method calls GameQueryService.cardHasType and counts the granted type, which is why Halt Order can counter the same
+spell. PredicateEvaluationService.matchesSeenEntry has the same plain hasType check for StackEntryCardTypeInPredicate.
+Other cards that use this predicate to look for artifact spells, such as Artifact Blast, share the defect.
+
+The likely fix is to call gameQueryService.cardHasType with the entry's card, each type, the game data and the entry's
+controller in both branches when the entry is a spell. The existing handling of an ability's source permanent can stay,
+and a spell cast face down must keep being judged by its face-down characteristics with any granted types added. Entry
+189 mentions the same branch, but for the characteristics of Omen spells, not for granted types; entry 232 is the same
+kind of mistake in the discard code.
+
+The failing test is in AnnulTest: "Counters a creature spell that Encroaching Mycosynth makes an artifact". It was not
+run during the review; the defect was confirmed by reading the code.
