@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.cards.f.FieldOfRuin;
 import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CrawlingBarrens;
+import com.github.laxika.magicalvibes.cards.e.EmeriaShatteredSkyclave;
+import com.github.laxika.magicalvibes.cards.e.EmeriasCall;
 import com.github.laxika.magicalvibes.cards.e.ExpeditionHealer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JwariDisruption;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArchonOfEmeria.class, FieldOfRuin.class, Forest.class, GrizzlyBears.class,
-        CrawlingBarrens.class, ExpeditionHealer.class, Frogify.class})
+        CrawlingBarrens.class, ExpeditionHealer.class, Frogify.class, EmeriasCall.class,
+        EmeriaShatteredSkyclave.class, JwariDisruption.class})
 class ArchonOfEmeriaTest extends BaseCardTest {
 
     @Test
@@ -92,6 +96,49 @@ class ArchonOfEmeriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A countered spell still counts, and an opponent has their own allowance in the same turn")
+    void counteredSpellUsesTheOneSpellAllowance() {
+        harness.addToBattlefield(player1, new ArchonOfEmeria());
+        ExpeditionHealer healer = new ExpeditionHealer();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(healer, new ExpeditionHealer()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.setHand(player2, List.of(new JwariDisruption()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, healer.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Expedition Healer");
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("An opponent's land enters tapped even if they pay the life that would let it enter untapped")
+    void opponentsLandEntersTappedEvenIfItsLifePaymentIsMade() {
+        harness.addToBattlefield(player1, new ArchonOfEmeria());
+        harness.setLife(player2, 20);
+        harness.setHand(player2, List.of(new EmeriasCall()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        gs.playCard(gd, player2, 0, 1, null, null);
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertLife(player2, 17);
+        assertThat(findPermanent(player2, "Emeria, Shattered Skyclave").isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Casting Archon of Emeria uses its controller's one spell for the turn")
     void castingArchonUsesTheOneSpellAllowance() {
         harness.setHand(player1, List.of(new ArchonOfEmeria(), new ExpeditionHealer()));
         harness.addMana(player1, ManaColor.WHITE, 5);
@@ -105,6 +152,7 @@ class ArchonOfEmeriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's nonbasic land put onto the battlefield without being played enters tapped")
     void nonbasicLandPutOntoBattlefieldWithoutBeingPlayedEntersTapped() {
         harness.addToBattlefield(player1, new ArchonOfEmeria());
 
@@ -114,6 +162,7 @@ class ArchonOfEmeriaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Neither restriction applies while Archon of Emeria has lost all abilities")
     void losingAllAbilitiesStopsBothRestrictions() {
         Permanent archon = harness.addToBattlefieldAndReturn(player1, new ArchonOfEmeria());
         harness.setHand(player1, List.of(new Frogify(), new ExpeditionHealer(), new ExpeditionHealer()));
