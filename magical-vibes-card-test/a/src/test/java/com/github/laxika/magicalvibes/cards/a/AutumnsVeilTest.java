@@ -15,7 +15,12 @@ import com.github.laxika.magicalvibes.cards.d.Discombobulate;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.e.Enslave;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.p.PaintersServant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SwirlTheMists;
+import com.github.laxika.magicalvibes.cards.w.WarpingWail;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -38,7 +43,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AutumnsVeil.class, Cancel.class, Discombobulate.class, DoomBlade.class, Enslave.class, GrizzlyBears.class, Shock.class, AlluringSiren.class, Voidslime.class, Unsummon.class})
+@CardUsed({AutumnsVeil.class, Cancel.class, Discombobulate.class, DoomBlade.class, Enslave.class, GrizzlyBears.class, Shock.class, AlluringSiren.class, Voidslime.class, Unsummon.class,
+        SwirlTheMists.class, ArtifactBlast.class, Ornithopter.class, PaintersServant.class, Divination.class, WarpingWail.class})
 class AutumnsVeilTest extends BaseCardTest {
 
     // ===== Casting =====
@@ -511,9 +517,9 @@ class AutumnsVeilTest extends BaseCardTest {
     }
     @Test
     @DisplayName("Under Swirl the Mists naming red, its rules read red spells (CR 612.1)")
-    @CardUsed(com.github.laxika.magicalvibes.cards.s.SwirlTheMists.class)
+    @CardUsed({AutumnsVeil.class, SwirlTheMists.class, GrizzlyBears.class})
     void colorWordChangeRewritesBothRules() {
-        Permanent swirl = harness.addToBattlefieldAndReturn(player2, new com.github.laxika.magicalvibes.cards.s.SwirlTheMists());
+        Permanent swirl = harness.addToBattlefieldAndReturn(player2, new SwirlTheMists());
         swirl.setChosenColor(CardColor.RED);
         harness.setHand(player1, List.of(new AutumnsVeil()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -521,6 +527,60 @@ class AutumnsVeilTest extends BaseCardTest {
 
         assertThat(protectedColors(player1)).containsExactly(CardColor.RED);
         assertThat(colorsOfSpellsThatCantTarget(player1)).containsExactly(CardColor.RED);
+    }
+
+    @Test
+    @DisplayName("A red spell can still counter a spell its controller casts after Autumn's Veil")
+    @CardUsed({AutumnsVeil.class, ArtifactBlast.class, Ornithopter.class})
+    void redSpellCountersSpellAfterVeil() {
+        harness.setHand(player1, List.of(new AutumnsVeil()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        Ornithopter ornithopter = new Ornithopter();
+        harness.setHand(player1, List.of(ornithopter));
+        harness.setHand(player2, List.of(new ArtifactBlast()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, ornithopter.getId());
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Ornithopter");
+        harness.assertNotOnBattlefield(player1, "Ornithopter");
+    }
+
+    @Test
+    @DisplayName("A colorless counterspell that Painter's Servant made blue can't counter a protected spell")
+    @CardUsed({AutumnsVeil.class, PaintersServant.class, Divination.class, WarpingWail.class})
+    void colorlessCounterspellMadeBlueCannotCounter() {
+        harness.addToBattlefieldAndReturn(player2, new PaintersServant()).setChosenColor(CardColor.BLUE);
+        harness.setHand(player1, List.of(new AutumnsVeil()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        Divination divination = new Divination();
+        harness.setHand(player1, List.of(divination));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.setHand(player2, List.of(new WarpingWail()));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.castSorcery(player1, 0, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, 1, divination.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Warping Wail");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(divination);
+        harness.assertNotInGraveyard(player1, "Divination");
     }
 
     private Permanent addCreature(Player player) {
