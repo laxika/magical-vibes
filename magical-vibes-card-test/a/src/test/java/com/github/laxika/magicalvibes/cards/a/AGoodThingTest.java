@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.f.FracturingGust;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
+import com.github.laxika.magicalvibes.cards.s.SelectiveObliteration;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AGoodThing.class, Disenchant.class, FracturingGust.class, AbzanAdvantage.class})
+@CardUsed({AGoodThing.class, Disenchant.class, FracturingGust.class, AbzanAdvantage.class, GroundSeal.class,
+        SelectiveObliteration.class})
 class AGoodThingTest extends BaseCardTest {
 
     @Test
@@ -147,5 +150,48 @@ class AGoodThingTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "A Good Thing");
         assertThat(gameLogContains("sacrifices A Good Thing")).isFalse();
         assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("An opponent's spell can cause its controller to sacrifice A Good Thing")
+    void opponentSpellCanCauseSacrifice() {
+        harness.addToBattlefield(player1, new AGoodThing());
+        harness.setHand(player2, List.of(new AbzanAdvantage()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+
+        harness.assertInGraveyard(player1, "A Good Thing");
+    }
+
+    @Test
+    @DisplayName("The controller's own sacrifice spell takes another enchantment, as A Good Thing can't be chosen")
+    void ownSacrificeSpellMustTakeAnotherEnchantment() {
+        harness.addToBattlefield(player1, new AGoodThing());
+        harness.addToBattlefield(player1, new GroundSeal());
+        harness.setHand(player1, List.of(new AbzanAdvantage()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, player1.getId());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertOnBattlefield(player1, "A Good Thing");
+        harness.assertInGraveyard(player1, "Ground Seal");
+    }
+
+    @Test
+    @DisplayName("The controller's own spell can't exile A Good Thing after players made choices during its resolution")
+    void survivesOwnExileAfterChoiceDuringResolution() {
+        harness.addToBattlefield(player1, new AGoodThing());
+        harness.addToBattlefield(player2, new AGoodThing());
+        harness.setHand(player1, List.of(new SelectiveObliteration()));
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleListChoice(player1, "WHITE");
+        harness.handleListChoice(player2, "WHITE");
+
+        harness.assertNotOnBattlefield(player2, "A Good Thing");
+        harness.assertOnBattlefield(player1, "A Good Thing");
     }
 }
