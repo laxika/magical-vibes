@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.s.StormCrow;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalduvianHorde.class, StormCrow.class, Unsummon.class})
+@CardUsed({BalduvianHorde.class, StormCrow.class, Unsummon.class, RayOfCommand.class, Cloudshift.class})
 class BalduvianHordeTest extends BaseCardTest {
 
     // ===== ETB prompt =====
@@ -136,6 +139,59 @@ class BalduvianHordeTest extends BaseCardTest {
         harness.assertInHand(player1, "Storm Crow");
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed({BalduvianHorde.class, StormCrow.class, RayOfCommand.class})
+    @DisplayName("Declining doesn't sacrifice the Horde while an opponent controls it")
+    void decliningDoesNotSacrificeHordeControlledByOpponent() {
+        harness.castFromHand(player1, new BalduvianHorde(), "{2}{R}{R}");
+        harness.setHand(player1, List.of(new StormCrow()));
+        harness.passBothPriorities();
+
+        Permanent horde = findPermanent(player1, "Balduvian Horde");
+        harness.setHand(player2, List.of(new RayOfCommand()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player2, 0, horde.getId());
+        harness.assertOnBattlefield(player2, "Balduvian Horde");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertOnBattlefield(player2, "Balduvian Horde");
+        harness.assertInHand(player1, "Storm Crow");
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({BalduvianHorde.class, StormCrow.class, Cloudshift.class})
+    @DisplayName("The first trigger doesn't sacrifice a Horde that was exiled and returned as a new object")
+    void originalTriggerDoesNotSacrificeReturnedHorde() {
+        harness.castFromHand(player1, new BalduvianHorde(), "{2}{R}{R}");
+        harness.setHand(player1, List.of(new Cloudshift(), new StormCrow()));
+        harness.passBothPriorities();
+
+        Permanent original = findPermanent(player1, "Balduvian Horde");
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, original.getId());
+        Permanent returned = findPermanent(player1, "Balduvian Horde");
+        assertThat(returned.getId()).isNotEqualTo(original.getId());
+        assertThat(gd.stack).hasSize(2);
+
+        // The returned Horde's own trigger resolves first and takes the only card in hand.
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.assertInGraveyard(player1, "Storm Crow");
+        assertThat(gd.stack).hasSize(1);
+
+        // The original trigger can't be paid for, but its Horde is gone.
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(returned);
+        harness.assertNotInGraveyard(player1, "Balduvian Horde");
     }
 
     private void bounceHordeBeforeTriggerResolves() {
