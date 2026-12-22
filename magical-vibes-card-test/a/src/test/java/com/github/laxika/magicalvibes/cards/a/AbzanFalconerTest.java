@@ -1,20 +1,24 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.h.HeraldOfAnafenza;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbzanFalconer.class, AinokBondKin.class})
+@CardUsed({AbzanFalconer.class, AgathasSoulCauldron.class, AinokBondKin.class, HeraldOfAnafenza.class})
 class AbzanFalconerTest extends BaseCardTest {
 
     @Test
@@ -174,6 +178,58 @@ class AbzanFalconerTest extends BaseCardTest {
         creature.setCounterCount(CounterType.CHARGE, 1);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Outlast cannot be activated during an opponent's main phase")
+    void outlastRequiresOwnTurn() {
+        Permanent falconer = addFalconerReady(player1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("sorcery speed");
+        assertThat(falconer.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A countered creature can't be blocked by a creature without flying or reach")
+    void grantedFlyingPreventsGroundBlock() {
+        addFalconerReady(player1);
+        Permanent attacker = addCreatureReady(player1, new AinokBondKin());
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        addCreatureReady(player2, new AinokBondKin());
+
+        declareAttackersAndPrepareBlockers(List.of(1));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("flying");
+    }
+
+    @Test
+    @CardUsed({AbzanFalconer.class, AgathasSoulCauldron.class, HeraldOfAnafenza.class})
+    @DisplayName("Falconer's outlast ability gained by Herald of Anafenza triggers Herald when activated")
+    void gainedOutlastTriggersHerald() {
+        Permanent cauldron = harness.addToBattlefieldAndReturn(player1, new AgathasSoulCauldron());
+        Permanent herald = addCreatureReady(player1, new HeraldOfAnafenza());
+        herald.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        gd.addToExile(player1.getId(), new AbzanFalconer(), cauldron.getId());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(herald.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(countPermanents(player1, "Warrior")).isEqualTo(1);
     }
 
     private Permanent addFalconerReady(Player player) {
