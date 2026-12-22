@@ -16457,3 +16457,77 @@ granted costs, free grants and printed flashback costs should stay as they are.
 
 The failing test is BackdraftHellkiteTest, "A split card cast with the granted flashback pays only the mana cost of the
 half being cast". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 604. Backdraft adds up the damage of both spells when the same sorcery card was cast twice in one turn
+
+**Found:** 2026-12-23, card review of LEG 132 (Backdraft).
+
+Backdraft (LEG 132) deals damage equal to half the damage dealt by one of the sorcery spells the chosen player cast this
+turn. A card that is cast, goes to the graveyard and is cast again with flashback is a new object each time it changes
+zones (CR 400.7), so the two casts are two different sorcery spells. If a player casts Firebolt for 2 damage and then
+flashes it back for 2 more, Backdraft must use one of those spells and deal 1 damage.
+
+The engine deals 2. ResolvingEntryChoiceContinuation.apply collects the chosen player's sorceries as card ids and calls
+distinct(), so the two casts become a single option and the controller isn't asked to choose.
+AmountEvaluationService.damageDealtByTargetPlayerSorceryThisTurn then sums every damage record whose source id is that
+card id. DamageRecord.Source stores only the card id for a spell, so the damage of both casts is added together before
+it is halved. The same happens when a sorcery card is returned to hand and cast again in the same turn.
+
+The likely fix is to give each cast its own identity, record it on the stack entry, the cast event and the damage
+record's source, and have Backdraft's choice and amount use that identity instead of the card id.
+
+The failing test is BackdraftTest, "Counts only one of the two spells when the same sorcery card was cast again with
+flashback". It has not been run yet; the defect was confirmed by reading the code.
+
+---
+
+## 605. Backdraft counts no damage from a sorcery that was cast as a copy of a card
+
+**Found:** 2026-12-23, card review of LEG 132 (Backdraft).
+
+Backdraft (LEG 132) uses the damage dealt by a sorcery spell the chosen player cast this turn. When an effect tells a
+player to cast a copy of a card, as Mizzix's Mastery does, that copy is really cast and is a spell like any other (CR
+707.12). This differs from a copy of a spell put onto the stack, which isn't cast (CR 707.10). If a player casts a copy
+of Flame Rift through Mizzix's Mastery and it deals 4 damage to each of two players, Backdraft can use that spell and
+must deal 4 damage.
+
+The engine deals 0. The cast copy is recorded in the turn's cast history, so ResolvingEntryChoiceContinuation offers it
+as one of the player's sorceries. SpellCastingService.stampExileCast marks its stack entry as both a copy and a cast
+copy, but the method in DamageRecords that builds a damage record's source fills spellCopy from StackEntry.isCopy()
+alone. AmountEvaluationService.damageDealtByTargetPlayerSorceryThisTurn excludes every record with spellCopy set, so the
+cast copy's damage is left out. Entry 338 describes the same missing distinction in ConditionContext, but this is
+separate code and fixing that entry doesn't correct it.
+
+The likely fix is to exclude only copies that weren't cast, by passing entry.isCopy() && !entry.isCastCopy() as
+spellCopy in DamageRecords after checking the other readers of that field, or by recording the cast copy flag on the
+source and reading it in the amount.
+
+The failing test is BackdraftTest, "Counts the damage dealt by a copy of a sorcery card that the chosen player cast". It
+has not been run yet; the defect was confirmed by reading the code.
+
+---
+
+## 606. The web client can't answer Backdraft's choice of a sorcery that has already left the stack
+
+**Found:** 2026-12-23, card review of LEG 132 (Backdraft).
+
+Backdraft (LEG 132) uses the damage dealt by one of the sorcery spells the chosen player cast this turn. Its controller
+makes that choice while the spell resolves (CR 608.2d), and by then the sorceries have usually resolved and are in a
+graveyard or in exile.
+
+When the chosen player cast more than one sorcery, ResolvingEntryChoiceContinuation.apply calls
+PlayerInputService.beginPermanentChoice with the card ids of those sorceries.
+InteractionPromptProjectionRegistry.projectPermanentChoice sends them as a PERMANENT_PICK prompt that holds only the ids
+and the prompt text, with no card data. In the web client, game-choice.service.ts keeps the ids as choosable permanents,
+but only permanents on the battlefield, stack entries and player badges can be clicked to answer. The graveyard cards in
+side-panel.component.html have no click handler for this choice, and the side prompt shows only its text. The player
+sees "Choose the sorcery whose damage to use", has nothing to click and can't decline, so the game can't go on.
+
+The likely fix is to ask this question with an interaction that carries the cards, or as a list of options naming each
+sorcery and the damage it dealt, instead of a permanent choice. That would also let two casts of the same card be shown
+separately.
+
+There is no failing test, because the harness answers the prompt directly with a card id and so doesn't go through the
+client. The defect was confirmed by reading the engine and client code.
