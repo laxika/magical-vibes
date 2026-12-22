@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AirResponseUnitTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Crewing taps the crew and makes the Vehicle a creature")
     void crewAnimatesVehicleAndTapsCrew() {
         Permanent vehicle = addCreatureReady(player1, new AirResponseUnit());
         Permanent crew = addCreatureReady(player1, new BrightfieldGlider());
@@ -31,6 +33,7 @@ class AirResponseUnitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be crewed without a creature to tap")
     void cannotCrewWithoutEnoughPower() {
         addCreatureReady(player1, new AirResponseUnit());
 
@@ -40,6 +43,7 @@ class AirResponseUnitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The crewed Vehicle stops being a creature at end of turn")
     void crewAnimationResetsAtEndOfTurn() {
         Permanent vehicle = addCreatureReady(player1, new AirResponseUnit());
         addCreatureReady(player1, new BrightfieldGlider());
@@ -56,6 +60,7 @@ class AirResponseUnitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick creature can crew, and it is tapped before the ability resolves")
     void summoningSickCreatureCanCrewAndCostIsPaidBeforeResolution() {
         Permanent vehicle = addCreatureReady(player1, new AirResponseUnit());
         Permanent crew = harness.addToBattlefieldAndReturn(player1, new BrightfieldGlider());
@@ -71,6 +76,7 @@ class AirResponseUnitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped creature or an opponent's creature cannot crew the Vehicle")
     void tappedOrOpposingCreatureCannotCrew() {
         addCreatureReady(player1, new AirResponseUnit());
         Permanent tappedCrew = addCreatureReady(player1, new BrightfieldGlider());
@@ -83,6 +89,35 @@ class AirResponseUnitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Vehicle that is already a creature cannot tap itself to crew itself")
+    void crewedVehicleCannotCrewItself() {
+        Permanent vehicle = addCreatureReady(player1, new AirResponseUnit());
+        addCreatureReady(player1, new BrightfieldGlider());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.isCreature(gd, vehicle)).isTrue();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough creature power to crew");
+        assertThat(vehicle.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The crewed Vehicle has its printed power and toughness")
+    void crewedVehicleHasPrintedPowerAndToughness() {
+        Permanent vehicle = addCreatureReady(player1, new AirResponseUnit());
+        addCreatureReady(player1, new BrightfieldGlider());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, vehicle)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("The crewed Vehicle attacks without tapping and cannot be blocked by a creature without flying")
     void crewedVehicleAttacksWithoutTappingAndFliesOverGroundBlocker() {
         Permanent vehicle = addCreatureReady(player1, new AirResponseUnit());
         addCreatureReady(player1, new BrightfieldGlider());
@@ -99,6 +134,7 @@ class AirResponseUnitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Crewing keeps the base power and toughness set by an earlier effect")
     void crewingDoesNotOverwriteEarlierBasePowerAndToughnessEffect() {
         Permanent vehicle = addCreatureReady(player1, new AirResponseUnit());
         addCreatureReady(player1, new BrightfieldGlider());
