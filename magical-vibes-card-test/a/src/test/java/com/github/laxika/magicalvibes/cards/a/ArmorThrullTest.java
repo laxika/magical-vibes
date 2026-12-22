@@ -94,6 +94,27 @@ class ArmorThrullTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts no counter anywhere when its target is sacrificed in response")
+    void doesNothingWhenTargetIsSacrificedInResponse() {
+        addCreatureReady(player1, new ArmorThrull());
+        Permanent sacrificedTarget = addCreatureReady(player1, new ArmorThrull());
+        Permanent otherCreature = addCreatureReady(player1, new ArmorThrull());
+
+        harness.activateAbility(player1, 0, null, sacrificedTarget.getId());
+        harness.activateAbility(player1, 0, null, otherCreature.getId());
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_TWO)).isEqualTo(1);
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(sacrificedTarget.getCounterCount(CounterType.PLUS_ONE_PLUS_TWO)).isZero();
+        assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_TWO)).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(otherCreature);
+    }
+
+    @Test
     @DisplayName("A summoning-sick Armor Thrull cannot pay the tap cost")
     void cannotActivateWhileSummoningSick() {
         Permanent source = addCreatureReady(player1, new ArmorThrull());
