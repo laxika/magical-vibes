@@ -189,6 +189,27 @@ class AcclaimedContenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The other Knight may be a different one when the trigger resolves")
+    void resolvesWithDifferentOtherKnight() {
+        Card knight = new YouthfulKnight();
+        harness.setLibrary(player1, List.of(knight));
+        var firstKnight = harness.addToBattlefieldAndReturn(player1, new YouthfulKnight());
+
+        harness.castFromHand(player1, new AcclaimedContender(), "{2}{W}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        gd.playerBattlefields.get(player1.getId()).remove(firstKnight);
+        gd.playerGraveyards.get(player1.getId()).add(firstKnight.getCard());
+        harness.addToBattlefield(player1, new YouthfulKnight());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(knight.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(knight);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
     @DisplayName("Trigger still resolves after Contender leaves if another Knight remains")
     void resolvesAfterSourceLeaves() {
         Card knight = new YouthfulKnight();
