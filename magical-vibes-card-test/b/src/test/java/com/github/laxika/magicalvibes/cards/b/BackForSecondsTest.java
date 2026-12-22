@@ -2,22 +2,46 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.FellHorseman;
 import com.github.laxika.magicalvibes.cards.g.Gingerbrute;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.h.HamletGlutton;
 import com.github.laxika.magicalvibes.cards.m.Mintstrosity;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BackForSeconds.class, Gingerbrute.class, Mintstrosity.class, HamletGlutton.class, FellHorseman.class})
+@CardUsed({BackForSeconds.class, Gingerbrute.class, GrafdiggersCage.class, Mintstrosity.class, HamletGlutton.class,
+        FellHorseman.class})
 class BackForSecondsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, a bargained cast returns the creature card to hand")
+    void bargainedCastReturnsCreatureToHandWhenItCannotEnterFromGraveyard() {
+        Card creature = new Mintstrosity();
+        var sacrifice = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new BackForSeconds()));
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.BLACK, 1);
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 2);
+        harness.castKickedSorceryWithSacrificeNoKickerTarget(player1, 0, null, sacrifice.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertInHand(player1, "Mintstrosity");
+        harness.assertNotOnBattlefield(player1, "Mintstrosity");
+        harness.assertNotInGraveyard(player1, "Mintstrosity");
+    }
+
+    @Test
+    @DisplayName("Returns two target creature cards from your graveyard to your hand")
     void returnsUpToTwoCreatureCardsToHand() {
         Card lowManaValueCreature = new Mintstrosity();
         Card highManaValueCreature = new HamletGlutton();
@@ -38,6 +62,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A bargained cast may put a low mana value target onto the battlefield and the other into hand")
     void bargainedCastMayPutOneLowManaValueCreatureOntoBattlefield() {
         Card lowManaValueCreature = new Mintstrosity();
         Card highManaValueCreature = new HamletGlutton();
@@ -66,6 +91,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A bargained cast can return both targets to hand instead of using the battlefield option")
     void bargainedCastCanDeclineBattlefieldReplacement() {
         Card lowManaValueCreature = new Mintstrosity();
         Card highManaValueCreature = new HamletGlutton();
@@ -89,6 +115,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can choose no targets even with creature cards in your graveyard")
     void canChooseZeroTargetsWithCreaturesInGraveyard() {
         Card creature = new Mintstrosity();
         harness.setGraveyard(player1, List.of(creature));
@@ -102,6 +129,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast with an empty graveyard")
     void canCastWithEmptyGraveyard() {
         harness.setGraveyard(player1, List.of());
         harness.castFromHand(player1, new BackForSeconds(), "{2}{B}");
@@ -112,6 +140,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Targets only creature cards in your own graveyard and can return just one")
     void targetsOnlyCreatureCardsInYourGraveyardAndCanReturnJustOne() {
         Card creature = new Mintstrosity();
         Card unchosen = new HamletGlutton();
@@ -133,6 +162,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A bargained cast returns a target with mana value above 4 to hand without a battlefield choice")
     void bargainedCastReturnsHighManaValueTargetToHandWithoutReplacementChoice() {
         Card creature = new HamletGlutton();
         var sacrifice = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
@@ -150,6 +180,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A bargained cast can put a creature card with mana value exactly 4 onto the battlefield")
     void bargainedCastCanPutManaValueFourCreatureOntoBattlefield() {
         Card creature = new FellHorseman();
         var sacrifice = harness.addToBattlefieldAndReturn(player1, new Gingerbrute());
@@ -172,6 +203,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature sacrificed for bargain can't be chosen as a target")
     void creatureSacrificedForBargainIsNotAnAvailableTarget() {
         Card creature = new Mintstrosity();
         Card sacrificedCard = new Gingerbrute();
@@ -189,6 +221,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns the remaining target when the other one has left the graveyard")
     void returnsRemainingLegalTargetWhenOtherTargetLeavesGraveyard() {
         Card remaining = new Mintstrosity();
         Card removed = new HamletGlutton();
@@ -204,6 +237,7 @@ class BackForSecondsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A bargained cast puts only one of two eligible targets onto the battlefield")
     void bargainedCastPutsOnlyOneOfTwoEligibleTargetsOntoBattlefield() {
         Card first = new Mintstrosity();
         Card second = new FellHorseman();
