@@ -6320,3 +6320,34 @@ needed.
 
 The failing test is AltarOfTheGoyfTest, "Altar gives itself trample while it is a creature". It was not run during the
 review; the defect was confirmed by reading the code.
+
+---
+
+## 240. Aluren's flash permission lets a creature spell be cast at instant speed while its mana cost or another alternative cost is paid
+
+**Found:** 2026-12-22, card review of TMP 213 (Aluren).
+
+Aluren says "Any player may cast creature spells with mana value 3 or less without paying their mana costs and as though
+they had flash." This is one permission. Its ruling says a player can't cast a creature as though it had flash via
+Aluren and still pay the mana cost, and another says Aluren can't be used when casting a creature by another alternate
+means such as morph. Casting a spell without paying its mana cost is an alternative cost (CR 118.9), and only one
+alternative cost can be applied to a spell (CR 118.9a). A player who pays the mana cost or a different alternative cost
+is therefore not using Aluren's permission and needs normal timing.
+
+The engine models the permission with two static effects, an AlternativeCostForSpellsEffect and a
+GrantFlashToCardTypeEffect whose alternativeCostOnly flag is true. CastingPermissionService.hasFlashGrantForCard honours
+that flag only when includeAlternativeCostFlash is false, and only canCastFaceDownWithTiming, the morph route, passes
+false. Every other timing check, including CastLegality.check and SpellCastingService.canCastWithTimingFromSource,
+passes true and never looks at the cost the cast pays. With Aluren on the battlefield, a player can name the mana cost
+of Canyon Wildcat during the declare attackers step, pay {1}{R} and cast it. Krakilin can be cast then with X equal to 1
+for {1}{G}{G}: the free cast is taken only when X is 0, so the mana cost is paid but the flash permission still applies.
+A creature cast for its own alternative cost, such as evoke, goes through the same timing check. This was found by
+reading the code; the tests have not been run.
+
+The likely fix is to have the timing checks of an actual cast count an alternativeCostOnly grant only when the cast
+takes that source's free cast: no announced mana cost, no other alternative cost chosen and X equal to 0. The
+availability checks, which run before a cost is announced, can stay permissive as they are now, and the cast's cost
+question should not offer the mana cost when the free cast is the only source of the timing.
+
+The failing tests are in AlurenTest: "Aluren's flash permission can't be used while paying the creature's mana cost" and
+"An X creature can't be cast during combat with a nonzero X paid for with mana".
