@@ -3,9 +3,12 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.t.TerrorOfTheFairgrounds;
 import com.github.laxika.magicalvibes.cards.f.FiligreeFamiliar;
 import com.github.laxika.magicalvibes.cards.s.ServoExhibition;
+import com.github.laxika.magicalvibes.cards.t.TorchGauntlet;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -20,7 +23,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AcrobaticManeuver.class, TerrorOfTheFairgrounds.class, ServoExhibition.class, FiligreeFamiliar.class})
+@CardUsed({AcrobaticManeuver.class, TerrorOfTheFairgrounds.class, ServoExhibition.class, FiligreeFamiliar.class,
+        TorchGauntlet.class})
 class AcrobaticManeuverTest extends BaseCardTest {
 
     @Test
@@ -148,5 +152,47 @@ class AcrobaticManeuverTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         harness.assertNotInGraveyard(player1, "Filigree Familiar");
+    }
+
+    @Test
+    @DisplayName("Returned creature is an untapped new object without its old counters or Equipment")
+    void returnedCreatureLosesCountersAndEquipment() {
+        Permanent original = addCreatureReady(player1, new TerrorOfTheFairgrounds());
+        Permanent gauntlet = harness.addToBattlefieldAndReturn(player1, new TorchGauntlet());
+        gauntlet.setAttachedTo(original.getId());
+        original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        original.tap();
+        harness.setHand(player1, List.of(new AcrobaticManeuver()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.castAndResolveInstant(player1, 0, original.getId());
+
+        Permanent returned = findPermanent(player1, "Terror of the Fairgrounds");
+        assertThat(returned.getId()).isNotEqualTo(original.getId());
+        assertThat(returned.isTapped()).isFalse();
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertOnBattlefield(player1, "Torch Gauntlet");
+        assertThat(findPermanent(player1, "Torch Gauntlet").isAttached()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An attacking creature returns out of combat and deals no combat damage")
+    void attackingCreatureReturnsOutOfCombat() {
+        Permanent attacker = addCreatureReady(player1, new TerrorOfTheFairgrounds());
+        harness.setHand(player1, List.of(new AcrobaticManeuver()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.setLife(player2, 20);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            assertThat(attacker.isAttacking()).isTrue();
+            harness.castAndResolveInstant(player1, 0, attacker.getId());
+        });
+
+        Permanent returned = findPermanent(player1, "Terror of the Fairgrounds");
+        assertThat(returned.getId()).isNotEqualTo(attacker.getId());
+        assertThat(returned.isAttacking()).isFalse();
+        resolveCombat();
+        harness.assertLife(player2, 20);
     }
 }
