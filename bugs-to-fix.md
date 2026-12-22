@@ -5395,3 +5395,32 @@ The likely fix is to work out the lifelink gain each player will receive in the 
 apply the floor only when the current life plus that gain minus the life loss is below it. The gain and the loss still
 have to be recorded as separate events for abilities that trigger on them. The failing test is AliFromCairoTest, "Life
 gained from lifelink in the same combat damage counts before the life total is held at 1".
+
+---
+
+## 206. An effect that has each player gain control of the permanents they own moves them one after another, so a watcher that moves first misses the other control changes
+
+**Found:** 2026-12-22, card review of MSC 48 (Alicia Masters, Skilled Sculptor).
+
+Alicia Masters, Skilled Sculptor (MSC 48) says "At the beginning of your end step, each player gains control of all
+creatures they own." An action taken on multiple objects is in most cases processed simultaneously (CR 608.2f), and
+abilities that trigger when a player's opponent gains control of an object from that player look back in time (CR
+603.10d). If a player controls Zidane, Tantalus Thief and another creature, both owned by an opponent, both go back in
+one event. Zidane's "Whenever an opponent gains control of a permanent from you, you create a Treasure token" must
+therefore trigger twice for the player who loses them.
+
+The engine creates only one Treasure when Zidane comes before the other creature on the battlefield.
+EachPlayerGainsControlOfOwnedPermanentsMatchingEffectHandler.resolve collects the permanents to return, then calls
+CreatureControlService.applyControlEffect for each in turn. Each call recomputes control and moves its permanent at
+once. ControlChangeTriggers.opponentGains reads the watchers from the previous controller's battlefield, so once Zidane
+has moved it no longer sees the next creature change control. With the other creature first, both triggers happen, so
+the result depends on battlefield order. Homeward Path, Brooding Saurian, Trostani Discordant and Herald of Leshrac use
+the same effect and share the defect wherever several permanents return at once.
+
+The likely fix is to build one CreatureControlService.ControlGrant per permanent and make a single call to the
+CreatureControlService.applyControlEffects overload that takes a list of grants. That method stamps every control effect
+first, and recomputeControls then reports all the changes before any permanent moves. The effect has to keep giving
+permanent control to an owner who currently holds the permanent only through a temporary effect.
+
+The failing test is AliciaMastersSkilledSculptorTest, "Creatures return to their owner simultaneously, so a returning
+Zidane sees the other creature leave". It has not been run yet.
