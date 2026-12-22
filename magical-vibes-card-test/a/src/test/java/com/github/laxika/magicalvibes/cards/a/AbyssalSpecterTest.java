@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Fog;
+import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -14,7 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbyssalSpecter.class, Island.class, WindDrake.class})
+@CardUsed({AbyssalSpecter.class, Fog.class, Incinerate.class, Island.class, WindDrake.class})
 class AbyssalSpecterTest extends BaseCardTest {
 
     @Test
@@ -97,6 +100,56 @@ class AbyssalSpecterTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(island);
+    }
+
+    @Test
+    @DisplayName("The damaged player still discards when the Specter dies with its trigger on the stack")
+    void discardStillHappensAfterSpecterDies() {
+        Permanent specter = addPingingSpecter();
+        WindDrake drake = new WindDrake();
+        harness.setHand(player1, List.of(new Incinerate()));
+        harness.setHand(player2, List.of(drake));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(specter),
+                null, player2.getId());
+        harness.passBothPriorities(); // resolve the damage ability, leaving the discard trigger on the stack
+        assertThat(gd.stack).hasSize(1);
+
+        harness.castInstant(player1, 0, specter.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Abyssal Specter");
+        PendingInteraction.DiscardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(drake);
+    }
+
+    @Test
+    @DisplayName("Prevented combat damage does not make the defending player discard")
+    void preventedCombatDamageDoesNotTriggerDiscard() {
+        addCreatureReady(player1, new AbyssalSpecter());
+        Island island = new Island();
+        harness.setHand(player1, List.of(new Fog()));
+        harness.setHand(player2, List.of(island));
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0);
+
+        declareAttackers(List.of(0));
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 20);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player2.getId())).contains(island);
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
 
     private Permanent addPingingSpecter() {
