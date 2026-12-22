@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,10 +16,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalaGedRecovery.class, BalaGedSanctuary.class, HolyDay.class})
+@CardUsed({BalaGedRecovery.class, BalaGedSanctuary.class, Forest.class, HolyDay.class})
 class BalaGedRecoveryTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Recovery returns the target card from your graveyard to your hand")
     void recoveryReturnsTargetCardFromGraveyardToHand() {
         Card target = new HolyDay();
         BalaGedRecovery recovery = new BalaGedRecovery();
@@ -37,6 +40,39 @@ class BalaGedRecoveryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Recovery can return a land card and leaves the other cards in the graveyard")
+    void recoveryReturnsLandCardAndLeavesOtherCards() {
+        Card land = new Forest();
+        Card other = new BalaGedRecovery();
+        Card recovery = new BalaGedRecovery();
+        harness.setGraveyard(player1, List.of(other, land));
+        harness.setHand(player1, List.of(recovery));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castModalSorcery(player1, 0, 0, List.of(land.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
+                .containsExactly(land.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId)
+                .containsExactlyInAnyOrder(other.getId(), recovery.getId());
+    }
+
+    @Test
+    @DisplayName("Recovery cannot target itself as it is cast")
+    void recoveryCannotTargetItself() {
+        Card recovery = new BalaGedRecovery();
+        harness.setGraveyard(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of(recovery));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.castModalSorcery(player1, 0, 0, List.of(recovery.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Sanctuary enters tapped and taps for one green mana once untapped")
     void sanctuaryEntersTappedAndProducesGreenMana() {
         harness.setHand(player1, List.of(new BalaGedRecovery()));
 
@@ -54,6 +90,7 @@ class BalaGedRecoveryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Recovery cannot target a card in an opponent's graveyard")
     void recoveryCannotTargetOpponentsGraveyard() {
         Card target = new BalaGedRecovery();
         harness.setGraveyard(player2, List.of(target));
@@ -67,6 +104,7 @@ class BalaGedRecoveryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Recovery cannot be cast without choosing a target")
     void recoveryRequiresATargetEvenWhenGraveyardContainsACard() {
         harness.setGraveyard(player1, List.of(new BalaGedRecovery()));
         harness.setHand(player1, List.of(new BalaGedRecovery()));
@@ -78,6 +116,7 @@ class BalaGedRecoveryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Recovery returns nothing when its target has left the graveyard")
     void recoveryDoesNotReturnAnotherCardWhenTargetLeavesGraveyard() {
         Card target = new BalaGedRecovery();
         Card other = new BalaGedRecovery();
@@ -98,6 +137,7 @@ class BalaGedRecoveryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing Sanctuary uses the turn's land play and it cannot tap for mana while tapped")
     void sanctuaryUsesALandPlayAndCannotTapWhileTapped() {
         harness.setHand(player1, List.of(new BalaGedRecovery(), new BalaGedRecovery()));
 
