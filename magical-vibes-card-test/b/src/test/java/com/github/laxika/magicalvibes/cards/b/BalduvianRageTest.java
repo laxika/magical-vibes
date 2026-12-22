@@ -136,6 +136,43 @@ class BalduvianRageTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
 
+    @Test
+    @DisplayName("Cast during an opponent's turn, the draw uses the stack at the caster's own upkeep")
+    void castOnOpponentsTurnDrawsAtOwnUpkeep() {
+        harness.forceActivePlayer(player2);
+        Permanent attacker = addCreatureReady(player2, new KjeldoranOutrider());
+        attacker.setAttacking(true);
+        castRage(attacker, 1);
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        advanceToUpkeep(player1);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
+
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+    }
+
+    @Test
+    @DisplayName("Two copies on the same attacker add their boosts and each draws a card")
+    void twoCopiesStackAndEachDraws() {
+        Permanent attacker = addCreatureReady(player2, new KjeldoranOutrider());
+        attacker.setAttacking(true);
+        castRage(attacker, 1);
+        castRage(attacker, 3);
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(2);
+
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+        advanceToUpkeep(player2);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
+    }
+
     private void prepareRage(int xValue) {
         harness.setHand(player1, List.of(new BalduvianRage()));
         harness.addMana(player1, ManaColor.RED, 1);
