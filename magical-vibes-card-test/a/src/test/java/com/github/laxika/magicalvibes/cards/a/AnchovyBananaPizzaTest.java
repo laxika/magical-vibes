@@ -127,6 +127,49 @@ class AnchovyBananaPizzaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enters ability must target your own creature when it is the only creature")
+    void destroysOwnCreatureWhenItIsTheOnlyTarget() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AnchovyBananaPizza()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        UUID targetId = harness.getPermanentId(player1, "Grizzly Bears");
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, targetId);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Anchovy & Banana Pizza");
+    }
+
+    @Test
+    @DisplayName("Sacrificing it in response to its enters ability still destroys the target")
+    void entersAbilityResolvesAfterSourceIsSacrificed() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AnchovyBananaPizza()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, targetId);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.assertInGraveyard(player1, "Anchovy & Banana Pizza");
+
+        harness.passBothPriorities();
+        harness.assertLife(player1, 23);
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
     @DisplayName("The artifact can resolve when there are no creatures to target")
     void resolvesWithoutAnyCreature() {
         harness.setHand(player1, List.of(new AnchovyBananaPizza()));
