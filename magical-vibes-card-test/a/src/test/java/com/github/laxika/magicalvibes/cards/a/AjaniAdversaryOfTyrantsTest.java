@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CentaurCourser;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.h.HungeringHydra;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -20,10 +22,65 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AjaniAdversaryOfTyrants.class, GrizzlyBears.class, HillGiant.class, Incinerate.class})
+@CardUsed({AjaniAdversaryOfTyrants.class, CentaurCourser.class, GrizzlyBears.class, HillGiant.class,
+        HungeringHydra.class, Incinerate.class})
 class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("+1 cannot target a noncreature permanent")
+    void plusOneRejectsNoncreaturePermanent() {
+        Permanent ajani = addReadyAjani(player1, 4);
+
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
+                player1, 0, 0, List.of(ajani.getId())))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("+1 cannot target three creatures")
+    void plusOneRejectsThreeTargets() {
+        Permanent ajani = addReadyAjani(player1, 4);
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        Permanent third = addCreatureReady(player1, new GrizzlyBears());
+
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
+                player1, 0, 0, List.of(first.getId(), second.getId(), third.getId())))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("−2 cannot target a creature card with mana value exactly 3")
+    void minusTwoRejectsManaValueThree() {
+        addReadyAjani(player1, 4);
+        Card courser = new CentaurCourser();
+        harness.setGraveyard(player1, List.of(courser));
+
+        assertThatThrownBy(() -> harness.activateAbility(
+                player1, 0, 1, null, courser.getId(), Zone.GRAVEYARD))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    @DisplayName("−2 can target a creature card with {X} in its cost, counting X as 0; Hungering Hydra then dies as a 0/0")
+    void minusTwoCountsXAsZero() {
+        Permanent ajani = addReadyAjani(player1, 4);
+        Card hydra = new HungeringHydra();
+        harness.setGraveyard(player1, List.of(hydra));
+
+        harness.activateAbility(player1, 0, 1, null, hydra.getId(), Zone.GRAVEYARD);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
+        harness.assertNotOnBattlefield(player1, "Hungering Hydra");
+        harness.assertInGraveyard(player1, "Hungering Hydra");
+    }
+
+    @Test
+    @DisplayName("+1 can be activated with no targets")
     void plusOneAcceptsNoTargets() {
         Permanent ajani = addReadyAjani(player1, 4);
 
@@ -35,6 +92,7 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 still puts a counter on the remaining target when the other has left the battlefield")
     void plusOneStillCountersRemainingTarget() {
         addReadyAjani(player1, 4);
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
@@ -49,6 +107,7 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 cannot target the same creature twice")
     void plusOneRejectsSameCreatureTwice() {
         addReadyAjani(player1, 4);
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -59,6 +118,7 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−2 cannot target a creature card in an opponent's graveyard")
     void minusTwoRejectsOpponentsGraveyard() {
         addReadyAjani(player1, 4);
         Card bears = new GrizzlyBears();
@@ -70,6 +130,7 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−2 cannot target a noncreature card")
     void minusTwoRejectsNoncreatureCard() {
         addReadyAjani(player1, 4);
         Card instant = new Incinerate();
@@ -81,6 +142,7 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("−2 does not return another card when its target has left the graveyard")
     void minusTwoDoesNotReturnAnotherCardWhenTargetLeavesGraveyard() {
         addReadyAjani(player1, 4);
         Card target = new GrizzlyBears();
@@ -96,6 +158,7 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The emblem keeps making Cats at each of its controller's end steps after Ajani is gone")
     void emblemContinuesOnSubsequentEndStepsWithoutAjani() {
         addReadyAjani(player1, 7);
         harness.activateAbility(player1, 0, 2, null, null);
