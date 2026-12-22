@@ -5,11 +5,14 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.b.BelenonWarAnthem;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfBelenon;
 import com.github.laxika.magicalvibes.cards.k.KioraTheCrashingWave;
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
+import com.github.laxika.magicalvibes.cards.r.RangersGuile;
 import com.github.laxika.magicalvibes.cards.s.SatyrFiredancer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -26,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AcolytesReward.class, GrizzlyBears.class, HillGiant.class, SuntailHawk.class,
         Shock.class, SatyrFiredancer.class, KioraTheCrashingWave.class,
-        InvasionOfBelenon.class, BelenonWarAnthem.class})
+        InvasionOfBelenon.class, BelenonWarAnthem.class, RangersGuile.class, ChildOfNight.class})
 class AcolytesRewardTest extends BaseCardTest {
 
     @Test
@@ -275,6 +278,69 @@ class AcolytesRewardTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(recipient.getMarkedDamage()).isEqualTo(2);
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Reward still damages a recipient that gained hexproof after it resolved")
+    void damagesRecipientThatGainedHexproofAfterResolution() {
+        Permanent protectedCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent recipient = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        addWhiteDevotion(2);
+        castReward(protectedCreature, recipient.getId());
+
+        harness.setHand(player2, List.of(new RangersGuile()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player2, 0, recipient.getId());
+        assertThat(gqs.hasKeyword(gd, recipient, Keyword.HEXPROOF)).isTrue();
+        shock(protectedCreature.getId());
+
+        assertThat(protectedCreature.getMarkedDamage()).isZero();
+        assertThat(recipient.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Reward's damage doesn't have the lifelink of the source whose damage was prevented")
+    void originalSourceLifelinkDoesNotApply() {
+        Permanent protectedCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        addWhiteDevotion(2);
+        castReward(protectedCreature, player1.getId());
+
+        Permanent attacker = addAttacker(new ChildOfNight());
+        block(protectedCreature, attacker);
+        runCombatDamage();
+
+        assertThat(protectedCreature.getMarkedDamage()).isZero();
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("White mana symbols of an opponent's permanents don't count toward the prevention amount")
+    void opponentsPermanentsDoNotCount() {
+        Permanent protectedCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        addWhiteDevotion(1);
+        harness.addToBattlefield(player2, new SuntailHawk());
+        castReward(protectedCreature, player2.getId());
+        shock(protectedCreature.getId());
+
+        assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("With the same creature as both targets, the leftover shield also prevents Reward's own damage")
+    void leftoverShieldAppliesToRewardsOwnDamage() {
+        Permanent protectedCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        addWhiteDevotion(3);
+        castReward(protectedCreature, protectedCreature.getId());
+
+        // Shock's 2 is prevented; 1 of Reward's 2 is prevented too, and Reward then deals that 1.
+        shock(protectedCreature.getId());
+        assertThat(protectedCreature.getMarkedDamage()).isEqualTo(2);
+
+        // The shield is used up, so the next damage is dealt normally.
+        shock(protectedCreature.getId());
+        harness.assertInGraveyard(player1, "Hill Giant");
     }
 
     private void shock(UUID targetId) {
