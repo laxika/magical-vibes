@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MothriderSamurai;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.w.WitnessProtection;
+import com.github.laxika.magicalvibes.cards.k.KamisFlare;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AkkiRonin.class, MothriderSamurai.class, ElvishWarrior.class, GrizzlyBears.class, Forest.class,
-        WitnessProtection.class})
+        WitnessProtection.class, KamisFlare.class})
 class AkkiRoninTest extends BaseCardTest {
 
     @Test
@@ -35,6 +37,31 @@ class AkkiRoninTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("The trigger still offers the discard and draw after the attacking Akki Ronin is destroyed in response")
+    void triggerResolvesAfterAttackerIsDestroyed() {
+        Permanent ronin = addCreatureReady(player1, new AkkiRonin());
+        Forest discarded = new Forest();
+        Forest drawn = new Forest();
+        harness.setHand(player1, List.of(discarded));
+        harness.setLibrary(player1, List.of(drawn));
+
+        declareAttackers(player1, List.of(0));
+        assertThat(gd.stack).hasSize(1);
+        harness.setHand(player2, List.of(new KamisFlare()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, ronin.getId());
+        harness.assertInGraveyard(player1, "Akki Ronin");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
     }
 
