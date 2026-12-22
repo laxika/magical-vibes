@@ -16014,3 +16014,32 @@ because no combat follows the cleanup step.
 
 The failing test is in AzorTheLawbringerTest: "The restriction still applies when players get priority in the cleanup
 step of the opponent's next turn". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 588. Azor's Elocutors loses only one filibuster counter when several sources deal damage to its controller at the same time
+
+**Found:** 2026-12-23, card review of RTR 210 (Azor's Elocutors).
+
+Azor's Elocutors (RTR 210) says "Whenever a source deals damage to you, remove a filibuster counter from this creature."
+The official ruling of 2012-10-01 says that the ability removes one filibuster counter per source, and that two
+attacking creatures dealing damage to you at the same time remove two counters. All combat damage is dealt
+simultaneously (CR 510.2), but an ability can trigger repeatedly if one event contains multiple occurrences (CR 603.2c),
+and each source dealing damage is an occurrence here.
+
+The engine triggers the ability once. The card class registers it with Triggers.youAreDealtDamage(), which is the
+trigger for "whenever you're dealt damage". The last part of the combat damage processing in CombatDamageTriggers adds
+up the damage of all sources and calls DamageTriggers.checkControllerDealtDamageTriggers once with the total. That is
+right for cards such as Darien, King of Kjeldor, but not for this wording. Noncombat damage that several sources deal at
+once has the same problem: DamageTriggers.toPlayer collects this trigger only on the DamageDealtEvent.Part.RECIPIENT
+event, which carries the total, and not on each Part.SOURCE event.
+
+The likely fix is to register the ability with TriggerOptions.EACH_SOURCE and to make the engine read that multiplicity
+for this trigger. At the moment DamageTriggers.putPlayerDamageAbilities calls requireNothingToJudge, which throws for
+any multiplicity other than EACH, so changing the card class alone is not enough. Abilities with EACH_SOURCE should be
+collected once for each source, in the per-source loop of the combat damage processing and on the WHOLE and SOURCE parts
+in toPlayer, and be skipped when the total is reported. The Javadoc of checkControllerDealtDamageTriggers and the
+agent-docs entries for this trigger still say it fires once per damage source and should be corrected too.
+
+The failing test is AzorsElocutorsTest, "Two attackers dealing combat damage at the same time remove two counters". It
+was not run during the review; the defect was confirmed by reading the code.
