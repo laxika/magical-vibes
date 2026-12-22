@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnzragsRampage.class, GrizzlyBears.class, Ornithopter.class, Shock.class})
+@CardUsed({AnzragsRampage.class, AnzragTheQuakeMole.class, GrizzlyBears.class, Ornithopter.class, Shock.class,
+        Stifle.class})
 class AnzragsRampageTest extends BaseCardTest {
 
     @Test
@@ -148,6 +150,67 @@ class AnzragsRampageTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("The rest stay in exile when the legend rule applies to the creature put onto the battlefield")
+    void restStayExiledWhenLegendRuleApplies() {
+        Permanent existing = harness.addToBattlefieldAndReturn(player1, new AnzragTheQuakeMole());
+        harness.addToBattlefield(player2, new Ornithopter());
+        harness.addToBattlefield(player2, new Ornithopter());
+        Card legend = new AnzragTheQuakeMole();
+        Card noncreature = new Shock();
+        setLibrary(legend, noncreature);
+        castRampageChoosingFirstCreature();
+
+        harness.handlePermanentChosen(player1, existing.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(existing);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(legend);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(noncreature);
+    }
+
+    @Test
+    @DisplayName("The creature keeps haste on later turns if the return ability is countered (CR 611.2a)")
+    void hasteLastsBeyondTheTurn() {
+        harness.addToBattlefield(player2, new Ornithopter());
+        setLibrary(new GrizzlyBears());
+        castRampageChoosingFirstCreature();
+        Permanent bears = findPermanent(player1, "Grizzly Bears");
+        harness.setHand(player1, List.of(new Stifle()));
+
+        advanceToNextEndStep();
+        assertThat(gd.stack).hasSize(1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getTargetableId());
+        assertThat(gd.stack).isEmpty();
+
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The source of the delayed return ability is Anzrag's Rampage, not the creature (CR 603.7d)")
+    void returnAbilityHasTheSpellAsItsSource() {
+        harness.addToBattlefield(player2, new Ornithopter());
+        setLibrary(new GrizzlyBears());
+        castRampageChoosingFirstCreature();
+
+        advanceToNextEndStep();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getLast().getControllerId()).isEqualTo(player1.getId());
+        assertThat(gd.stack.getLast().getCard()).isInstanceOf(AnzragsRampage.class);
+    }
+
+    private void castRampageChoosingFirstCreature() {
+        harness.setHand(player1, List.of(new AnzragsRampage()));
+        addRampageMana();
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleCardChosen(player1, 0);
     }
 
     private void addRampageMana() {
