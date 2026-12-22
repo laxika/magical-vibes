@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CephalidLooter;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.w.Werebear;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AboshanCephalidEmperor.class, AvenFlock.class, Forest.class, Werebear.class})
+@CardUsed({AboshanCephalidEmperor.class, AboshansDesire.class, AvenFlock.class, CephalidLooter.class,
+        Forest.class, Werebear.class})
 class AboshanCephalidEmperorTest extends BaseCardTest {
 
     @Test
@@ -132,6 +134,43 @@ class AboshanCephalidEmperorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Another summoning-sick Octopus can be chosen to pay the first ability's cost")
+    @CardUsed({AboshanCephalidEmperor.class, CephalidLooter.class, Forest.class})
+    void anotherOctopusCanPayCost() {
+        Permanent aboshan = addCreatureReady(player1, new AboshanCephalidEmperor());
+        Permanent looter = harness.addToBattlefieldAndReturn(player1, new CephalidLooter());
+        looter.setSummoningSick(true);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
+
+        harness.activateAbility(player1, battlefieldIndex(player1, aboshan), null, target.getId());
+        harness.handlePermanentChosen(player1, looter.getId());
+        assertThat(looter.isTapped()).isTrue();
+        assertThat(aboshan.isTapped()).isFalse();
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isTrue();
+        assertThat(aboshan.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The three-blue ability checks flying on resolution, including flying granted by an Aura")
+    @CardUsed({AboshanCephalidEmperor.class, AboshansDesire.class, Werebear.class})
+    void threeBlueAbilityChecksGrantedFlyingOnResolution() {
+        Permanent aboshan = addCreatureReady(player1, new AboshanCephalidEmperor());
+        Permanent enchanted = addCreatureReady(player2, new Werebear());
+        Permanent grounded = addCreatureReady(player2, new Werebear());
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.activateAbility(player1, battlefieldIndex(player1, aboshan), 1, null, null);
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new AboshansDesire());
+        aura.setAttachedTo(enchanted.getId());
+        harness.passBothPriorities();
+
+        assertThat(enchanted.isTapped()).isFalse();
+        assertThat(grounded.isTapped()).isTrue();
     }
 
     private int battlefieldIndex(Player player, Permanent permanent) {
