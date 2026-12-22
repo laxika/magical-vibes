@@ -8279,3 +8279,33 @@ be copied, because the unlocked designations aren't copiable and the copy wasn't
 
 The failing test is AniktheaHandOfErebosTest, "A token copy of a Room enters locked and its controller can unlock its
 doors". It covers the token path; the nontoken path was confirmed by reading the code only.
+
+---
+
+## 312. A copy of a creature spell also gets the additional +1/+1 counter granted by the mana spent on the original
+
+**Found:** 2026-12-22, card review of TLE 128 (Animal Attendant).
+
+Animal Attendant (TLE 128) says "If that mana is spent to cast a non-Human creature spell, that creature enters with an
+additional +1/+1 counter on it." This is an additional effect that affects the spell the mana is spent on (CR 106.6). A
+copy of that spell isn't cast and no mana is spent on it (CR 707.10). A copy takes the copiable values and the choices
+made when casting the spell, but other effects are not copied (CR 707.2). If a player casts Grizzly Bears with Animal
+Attendant's mana and copies the spell with Double Major, the original must enter with one +1/+1 counter and the token
+with none.
+
+The engine gives the counter to both. ManaSpendRules.applySpellRiders records the counter in
+GameData.spellAdditionalEnterCounters, and SpellEvents moves it to StackEntry.additionalEnterCounters as the spell
+becomes cast. CopySupport.createCopyStackEntry then copies that field to the copy unconditionally, and
+StackResolutionService.createEnteringPermanent gives the token the counters. Biophagus and Guildmages' Forum use the
+same mana rider and have the same problem. Counters from a casting permission
+(CastingPermissionService.markTopLibraryCastPermissionUsed) and from a "next creature spell" effect
+(SpellEvents.applyNextSpellRiders) are stored in the same field, so they are copied as well.
+
+The field also holds counters from an additional cost that was paid, as with Chorus of the Conclave
+(SpellCastingService.addCreatureSpellAdditionalCounters). Additional costs are among the decisions a copy keeps, so
+simply no longer copying the field would change that case. The likely fix is to keep the counters that come from paid
+additional costs apart from the counters that mana, permissions and other effects gave the original spell, and to have
+CopySupport.createCopyStackEntry copy only the former.
+
+The failing test is in AnimalAttendantTest: "A copy of the creature spell its mana was spent on doesn't enter with the
+additional counter". It was not run during the review; the defect was confirmed by reading the code.
