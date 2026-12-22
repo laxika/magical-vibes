@@ -17596,3 +17596,55 @@ copied, so that both paths apply it.
 
 The failing test is BarbaraWrightTest, "Doubled precombat main phase lore counters on the entry turn trigger only the
 chapter reached". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 644. Snow landwalk granted by Barbarian Guides survives a later effect that makes the creature lose all abilities
+
+**Found:** 2026-12-23, card review of ICE 174 (Barbarian Guides).
+
+Barbarian Guides (ICE 174) says "Target creature you control gains snow landwalk of the chosen type until end of turn."
+Landwalk is an ability, so the grant and an effect such as Humble's "loses all abilities" both apply in layer 6 (CR
+613.1f), in timestamp order (CR 613.7), and each gets its timestamp when it is created (CR 613.7b). If Humble resolves
+after the Guides' ability, the creature has no snow landwalk and can be blocked.
+
+The engine keeps the creature unblockable. GrantChoiceContinuation.grantSnowLandwalk stores a bare
+CantBeBlockedIfDefenderControlsMatchingPermanentEffect as a floating effect on the creature instead of an ability grant.
+BlockLegalityService, where it builds the attacker's facts, and CombatHelper.isCantBeBlockedDueToDefenderCondition both
+read it through GameData.unblockableIfDefenderControls, which returns every such floating effect without looking for a
+later LosesAllAbilitiesEffect. GrantChoiceContinuation.grantLandwalk stores the same kind of effect when a land type
+without its own landwalk keyword is chosen, so that grant has the same defect.
+
+The likely fix is to grant the ability as a GrantEffectEffect wrapping the landwalk effect, so that the layered pass
+removes it when a later effect removes all abilities and the block checks read it from the granted effects.
+RemoveAllLandwalkAbilitiesEffectHandler ends the bare floating effect by its class and must then end the wrapped grant
+instead. Alternatively, GameData.unblockableIfDefenderControls can skip grants older than a "loses all abilities" effect
+on the same permanent.
+
+The failing test is BarbarianGuidesTest, "A creature that loses all abilities after gaining snow landwalk can be
+blocked". It was not run during the review.
+
+---
+
+## 645. Gaining snow landwalk from Barbarian Guides gives a creature back the printed snow landwalk that Hammerheim removed
+
+**Found:** 2026-12-23, card review of ICE 174 (Barbarian Guides).
+
+Hammerheim (LEG 302) says "Target creature loses all landwalk abilities until end of turn." If Barbarian Guides (ICE
+174) then gives that creature snow swampwalk, the new ability has the later timestamp and works (CR 613.7), but
+Hammerheim's effect still lasts until end of turn (CR 611.2a). Rime Dryad's printed snow forestwalk must therefore stay
+removed, and a player who controls a snow Forest but no snow Swamp can block it.
+
+The engine makes Rime Dryad unblockable again. RemoveAllLandwalkAbilitiesEffectHandler removes the landwalk keywords
+with RemoveKeywordEffect, but a printed snow landwalk is a static CantBeBlockedIfDefenderControlsMatchingPermanentEffect
+and is only switched off by a floating LandwalkIgnoredForBlockingEffect on the creature.
+GrantChoiceContinuation.grantSnowLandwalk expires that LandwalkIgnoredForBlockingEffect so that the new grant can work.
+BlockLegalityService then reads the creature's printed snow landwalk as active again.
+
+The likely fix is to leave Hammerheim's effect in place and compare timestamps: the marker should switch off the
+creature's printed landwalk abilities and the grants older than it, while a newer grant still applies. The marker is
+read in BlockLegalityService and in CombatHelper.isLandwalkIgnoredForBlocking, and both must follow the same rule. The
+global version of the effect used by Staff of the Ages must keep ignoring every landwalk ability.
+
+The failing test is BarbarianGuidesTest, "Gaining snow swampwalk doesn't give back the snow forestwalk that Hammerheim
+removed". It was not run during the review.
