@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.Embercleave;
 import com.github.laxika.magicalvibes.cards.r.RoguesGloves;
+import com.github.laxika.magicalvibes.cards.s.SwordOfFireAndIce;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,10 +15,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArmoryAutomaton.class, AccordersShield.class, RoguesGloves.class})
+@CardUsed({ArmoryAutomaton.class, AccordersShield.class, Embercleave.class, RoguesGloves.class,
+        SwordOfFireAndIce.class})
 class ArmoryAutomatonTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Entering attaches targeted Equipment of either player without changing who controls it")
     void entersAndAttachesAnyTargetedEquipmentWithoutChangingControl() {
         Permanent ownEquipment = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
         Permanent opposingEquipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
@@ -40,6 +44,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking attaches targeted Equipment of either player")
     void attackAttachesAnyTargetedEquipment() {
         Permanent automaton = addCreatureReady(player1, new ArmoryAutomaton());
         Permanent ownEquipment = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
@@ -58,6 +63,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can decline to attach the targeted Equipment as the enters ability resolves")
     void canDeclineAttachmentAtResolutionAfterChoosingEtbTargets() {
         Permanent equipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
         harness.setHand(player1, List.of(new ArmoryAutomaton()));
@@ -75,6 +81,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can decline to attach the targeted Equipment as the attack ability resolves")
     void canDeclineAttachmentAtResolutionAfterChoosingAttackTargets() {
         Permanent automaton = addCreatureReady(player1, new ArmoryAutomaton());
         Permanent equipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
@@ -90,6 +97,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target no Equipment when attacking")
     void canChooseZeroEquipmentOnAttack() {
         Permanent automaton = addCreatureReady(player1, new ArmoryAutomaton());
         Permanent equipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
@@ -103,6 +111,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equipment stays on its previous creature when the Automaton leaves before resolution")
     void equipmentStaysOnItsPreviousCreatureWhenAutomatonLeavesBeforeResolution() {
         Permanent previousHost = harness.addToBattlefieldAndReturn(player2, new ArmoryAutomaton());
         Permanent equipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
@@ -120,6 +129,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target no Equipment when entering")
     void canChooseZeroEquipmentOnEntering() {
         Permanent equipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
         harness.setHand(player1, List.of(new ArmoryAutomaton()));
@@ -135,6 +145,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still moves the remaining targeted Equipment when another target has left")
     void remainingLegalEquipmentMovesFromItsPreviousCreatureWhenAnotherTargetLeaves() {
         Permanent previousHost = harness.addToBattlefieldAndReturn(player2, new ArmoryAutomaton());
         Permanent survivingEquipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
@@ -154,6 +165,7 @@ class ArmoryAutomatonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target and attach more than ninety-nine Equipment")
     void canTargetMoreThanNinetyNineEquipment() {
         Permanent automaton = addCreatureReady(player1, new ArmoryAutomaton());
         // An Equipment without a static ability keeps the 100 attachments from recomputing 100 layered effects.
@@ -191,6 +203,29 @@ class ArmoryAutomatonTest extends BaseCardTest {
 
         assertThat(equipment.getAttachedTo()).isEqualTo(automaton.getId());
         assertThat(equipment.getTimestamp()).isEqualTo(timestamp);
+    }
+
+    @Test
+    @DisplayName("Attaches all targeted Equipment at once, so protection granted by one doesn't keep another on its previous creature")
+    void attachesAllTargetedEquipmentSimultaneously() {
+        Permanent automaton = addCreatureReady(player1, new ArmoryAutomaton());
+        Permanent previousHost = addCreatureReady(player1, new ArmoryAutomaton());
+        Permanent sword = harness.addToBattlefieldAndReturn(player1, new SwordOfFireAndIce());
+        Permanent embercleave = harness.addToBattlefieldAndReturn(player1, new Embercleave());
+        embercleave.setAttachedTo(previousHost.getId());
+
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(automaton)));
+        harness.handleMultiplePermanentsChosen(player1, List.of(sword.getId(), embercleave.getId()));
+        harness.passBothPriorities();
+        harness.withAutoStop(gd.currentStep, () -> {
+            harness.clearPriorityPassed();
+            harness.handleMayAbilityChosen(player1, true);
+        });
+
+        assertThat(sword.getAttachedTo()).isEqualTo(automaton.getId());
+        // Both moved to the Automaton; its protection from red then unattached the red Embercleave (CR 704.5n).
+        assertThat(embercleave.getAttachedTo()).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(embercleave);
     }
 
 }
