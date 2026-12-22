@@ -11529,3 +11529,33 @@ changeling. Its recursive call would then cover the back face too.
 
 The failing test is in ArdynTheUsurperTest: "The token doesn't copy an "is every creature type" ability, so it is only a
 Demon". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 427. An ability of a plane that has been planeswalked away from counts the counters the plane had when the ability triggered instead of the counters it last had
+
+**Found:** 2026-12-22, card review of OPC2 10 (Aretopolis).
+
+Aretopolis says "Whenever chaos ensues, put a scroll counter on Aretopolis, then draw cards equal to the number of
+scroll counters on it." An ability on the stack exists independently of its source and checks information about the
+source as it resolves. If the source is no longer where it is expected to be, its last known information is used (CR
+113.7a, CR 608.2h). A face-up plane card that is turned face down becomes a new object (CR 311.6), so a pending ability
+must use the counters the plane had just before it was turned face down.
+
+The engine uses an older count. PlanechaseService.trigger, StateTriggerService.checkPlanarStateTriggers and the trigger
+pipeline each store a copy of the PlanarObject on the stack entry when the ability triggers.
+AmountEvaluationService.sourcePlanarObject reads the live plane while it is face up, and otherwise falls back to that
+stored copy. PlanechaseService.finishPlaneswalk and PlanechaseService.planeswalkTo clear the face-up planes without
+updating the copies held by entries on the stack. Counters added or removed after the ability triggered are therefore
+lost. With nine scroll counters and two chaos abilities on the stack, the first puts the tenth counter and draws ten
+cards, and the state trigger then planeswalks away. The second ability should draw ten cards but draws nine.
+Aretopolis's life gain ability reads its amount the same way, as does any other plane ability that uses
+CountersOnSource.
+
+The likely fix is to refresh the stored copy as a plane leaves, as PermanentRemovalService already does with the source
+permanent snapshot. Before the face-up list is cleared in finishPlaneswalk and planeswalkTo, each entry from
+GameData.stackEntriesAndTriggerRecords, and the resolving or pending entry, whose source planar object has the departing
+object's id should get a fresh copy of that object.
+
+The failing test is AretopolisTest, "A chaos ability still on the stack after planeswalking away draws for the counters
+Aretopolis last had".
