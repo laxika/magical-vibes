@@ -1295,3 +1295,34 @@ to use it for the count, the emerge reduction and the offering reduction.
 
 The failing test is AbundantMawTest, "Emerge isn't offered for a reduction only a creature that can't be sacrificed
 would give".
+
+---
+
+## 57. No additional cleanup step follows a cleanup step in which abilities triggered, so "until end of turn" effects created during cleanup last into the next turn
+
+**Found:** 2026-12-22, card review of GPT 43 (Abyssal Nocturnus).
+
+CR 514.3a says that if state-based actions would be performed or triggered abilities are waiting during the cleanup
+step, the active player gets priority, and once the stack is empty and all players pass in succession, another cleanup
+step begins. Abyssal Nocturnus (GPT 43) reads "Whenever an opponent discards a card, this creature gets +2/+2 and gains
+fear until end of turn." Its 2006-02-01 ruling covers this case: when an opponent discards down to maximum hand size,
+the ability triggers, a new cleanup step begins after that one, and the effect ends then instead of carrying over into
+the next turn.
+
+The engine performs only one cleanup step. CardChoiceHandlerService.finishDiscardChoice calls
+TurnProgressionService.applyCleanupResets as soon as the cleanup discard is finished, which ends the "until end of turn"
+effects (CR 514.2). The discard trigger resolves only after that, when the players pass priority, so its boost and fear
+begin after the reset. When the stack is empty and both players pass, TurnProgressionService.advanceStep takes
+TurnStep.CLEANUP.next(), which is null, and calls advanceTurn. Nothing records that players received priority during
+this cleanup step, so no other cleanup step begins. The boost and fear stay through the next player's turn until that
+turn's cleanup. Any other "until end of turn" effect, damage or cards drawn during a cleanup step with priority has the
+same problem, because the second hand-size discard and the second reset are both missing.
+
+The likely fix is to record that a cleanup step gave players priority, because an ability was put on the stack or a
+state-based action was performed. While that is set, advanceStep should begin CLEANUP again instead of calling
+advanceTurn, repeating the hand-size discard, the cleanup triggers and the resets until a cleanup step passes without
+giving priority. The cleanup step begun by TurnSupport.skipToCleanupStep and the sequential phases of Runed Terror
+(advanceRunedTerrorPhase) need the same handling.
+
+The failing test is AbyssalNocturnusTest, "The boost and fear from a cleanup step discard end in another cleanup step
+before the next turn". It has not been run yet; the expected failure comes from reading the code.
