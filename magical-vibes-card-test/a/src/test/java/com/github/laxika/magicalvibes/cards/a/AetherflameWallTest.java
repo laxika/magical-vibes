@@ -111,6 +111,29 @@ class AetherflameWallTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Defender prevents Aetherflame Wall from attacking")
+    void cannotAttack() {
+        addCreatureReady(player1, new AetherflameWall());
+
+        assertThatThrownBy(() -> declareAttackers(List.of(0)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Firebreathing boosts only the Aetherflame Wall whose ability was activated")
+    void firebreathingBoostsOnlyItsSource() {
+        Permanent activated = addCreatureReady(player1, new AetherflameWall());
+        Permanent other = addCreatureReady(player1, new AetherflameWall());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, activated)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, other)).isZero();
+    }
+
+    @Test
     @DisplayName("Repeated firebreathing activations work while tapped and summoning sick")
     void firebreathingStacksWithoutTapOrHasteRequirement() {
         Permanent wall = addCreatureReady(player1, new AetherflameWall());
