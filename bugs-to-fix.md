@@ -9511,3 +9511,50 @@ surrounding PermanentAllOfPredicate. No engine change should be needed.
 
 The failing test is in AprilONeilLiveOnTheSceneTest: "Investigates when a noncreature Mutant, Ninja, or Turtle enters
 under your control". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 356. Approach of the Second Sun cast with flashback goes into its owner's library instead of being exiled
+
+**Found:** 2026-12-22, card review of AKH 4 (Approach of the Second Sun).
+
+When Approach of the Second Sun (AKH 4) doesn't win the game, it puts itself into its owner's library seventh from the
+top and its controller gains 7 life. If its flashback cost was paid, for example after Recoup gave it flashback, the
+card must be exiled instead of being put anywhere else any time it would leave the stack (CR 702.34a). The controller
+still gains 7 life.
+
+ApproachOfTheSecondSunEffectHandler.resolve removes the spell from the stack and adds its card to the owner's library
+without checking StackEntry.isCastWithFlashback(). It then sets spellMovedDuringResolution, so
+StackResolutionService.handleSpellDisposition returns before it reaches its own flashback exile. The card ends up in the
+library, where it can be drawn and cast again.
+
+The likely fix is to exile the card in the handler when the spell was cast with flashback, preferably through a
+spell-to-library routine shared with the other effects that already make this check, such as
+PutTargetPermanentIntoLibraryNFromTopEffectHandler.putSpellIntoLibrary. The handler has no check for the engine's
+flashforward replacement either, so that should be handled in the same place.
+
+The failing test is ApproachOfTheSecondSunTest, "Cast with flashback, it is exiled instead of going into the library and
+still gains 7 life". It has not been run yet.
+
+---
+
+## 357. Approach of the Second Sun wins the game when it was cast from another player's hand
+
+**Found:** 2026-12-22, card review of AKH 4 (Approach of the Second Sun).
+
+Approach of the Second Sun (AKH 4) wins only if it "was cast from your hand" and you've cast another spell with that
+name this game. "Your" refers to the spell's controller (CR 109.5), so a spell cast from an opponent's hand, or one an
+opponent cast from their own hand before you gained control of it, doesn't meet the condition. It should go into its
+owner's library and its controller should gain 7 life.
+
+ApproachOfTheSecondSunEffectHandler.resolve tests only that entry.getSourceZone() is Zone.HAND. A player who cast one
+Approach earlier and then casts another from an opponent's hand with Sen Triplets therefore wins the game. So does a
+player who cast two earlier and gains control of an opponent's Approach with Aethersnatch or Commandeer, because the
+handler takes a count of two to mean this spell plus one other.
+
+The likely fix is to use StackEntry.wasCastFrom(Zone.HAND), which already returns false when the spell's owner override
+differs from its controller, and to keep the check that the spell isn't a copy.
+
+The failing tests are ApproachOfTheSecondSunTest, "A second Approach cast from an opponent's hand does not win the game"
+and "Gaining control of an opponent's Approach does not win for a player who cast two others". They have not been run
+yet.
