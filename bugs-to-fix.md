@@ -17376,3 +17376,30 @@ combat by a control change.
 
 The failing test is BansheeOfTheDreadChoirTest, "Gaining control of the attacked planeswalker doesn't make myriad copy
 the Banshee for its former controller". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 636. A face-down creature whose hidden card has exalted doesn't trigger the exalted it is granted
+
+**Found:** 2026-12-23, card review of OHOP 4 (Bant).
+
+Bant (OHOP 4) says "All creatures have exalted." A face-down permanent has no characteristics other than those listed by
+the ability or rules that allowed it to be face down (CR 708.2), so a face-down Akrasan Squire doesn't have its printed
+exalted, but it is a creature and has the one Bant grants. Exalted means "Whenever a creature you control attacks alone,
+that creature gets +1/+1 until end of turn" (CR 702.83a), so a face-down 2/2 Squire attacking alone with no other
+creatures must become 3/3.
+
+The engine gives no bonus. The layered state is right: the CharacteristicState constructor doesn't seed the hidden
+card's keywords for a face-down permanent, and the grant then adds one exalted instance. The loop for granted exalted
+abilities in CombatAttackService (the one that uses GRANTED_EXALTED_ABILITY) then computes printedInstances from
+perm.getCard().getKeywords() without checking whether the permanent is face down. It subtracts one from the single
+granted instance and puts no trigger on the stack. The printed ability isn't used in its place, because
+TriggerIndex.permanentAbilities correctly skips the card's own abilities while the permanent is face down. Other cards
+that grant exalted to creatures, such as Sublime Archangel, go through the same loop.
+
+The likely fix is to count a printed instance only when the permanent is face up. Entry 175 concerns the same
+subtraction for a creature that lost its abilities, but its proposed check for lost printed abilities doesn't cover a
+permanent that is merely face down, so both conditions are needed.
+
+The failing test, added from reading the code and not run, is BantTest, "A face-down creature whose hidden card has
+exalted still has the exalted Bant grants".
