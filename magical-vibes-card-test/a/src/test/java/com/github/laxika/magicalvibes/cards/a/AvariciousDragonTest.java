@@ -82,6 +82,26 @@ class AvariciousDragonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller neither draws in the opponent's draw step nor discards in the opponent's end step")
+    void controllerHandIsUnchangedDuringOpponentsTurn() {
+        ElvishVisionary keptCard = new ElvishVisionary();
+        harness.addToBattlefield(player1, new AvariciousDragon());
+        harness.setHand(player1, List.of(keptCard));
+        harness.setHand(player2, List.of());
+
+        advanceToDraw(player2);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(keptCard);
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(keptCard);
+    }
+
+    @Test
     @DisplayName("Ability removal before the draw step prevents the additional draw")
     void noAdditionalDrawAfterLosingAbilities() {
         Permanent dragon = harness.addToBattlefieldAndReturn(player1, new AvariciousDragon());
