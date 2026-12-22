@@ -1,16 +1,20 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
 import com.github.laxika.magicalvibes.cards.c.ChandraPyromaster;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.cards.m.Megrim;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
+import com.github.laxika.magicalvibes.cards.m.MoggFanatic;
+import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,10 +23,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AvacynGuardianAngel.class, RuneclawBear.class, LightningStrike.class, ChandraPyromaster.class,
-        Megrim.class, MindRot.class})
+        Megrim.class, MindRot.class, CeruleanWisps.class, ProdigalPyromancer.class, MoggFanatic.class})
 class AvacynGuardianAngelTest extends BaseCardTest {
 
     @Test
+    @DisplayName("First ability prevents damage from a source of the chosen color to another creature")
     void firstAbilityPreventsDamageFromChosenColorToAnotherCreature() {
         Permanent avacyn = addAvacyn();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
@@ -42,6 +47,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First ability doesn't prevent damage from a source of another color")
     void firstAbilityDoesNotPreventDamageFromOtherColors() {
         Permanent avacyn = addAvacyn();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
@@ -60,6 +66,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second ability prevents damage from a source of the chosen color to a planeswalker")
     void secondAbilityPreventsDamageToAPlaneswalker() {
         Permanent avacyn = addAvacyn();
         Permanent chandra = harness.addToBattlefieldAndReturn(player1, new ChandraPyromaster());
@@ -79,6 +86,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second ability prevents damage from triggered abilities of a permanent of the chosen color")
     void secondAbilityPreventsDamageFromDiscardTriggersOfChosenColor() {
         Permanent avacyn = addAvacyn();
         harness.addToBattlefield(player1, new Megrim());
@@ -101,6 +109,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second ability prevents every damage event to the targeted opponent but none to the other player")
     void secondAbilityProtectsOpponentFromMultipleDamageEventsButNotOtherPlayer() {
         Permanent avacyn = addAvacyn();
         harness.setLife(player1, 20);
@@ -122,6 +131,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second ability doesn't prevent damage to the player from a source of another color")
     void secondAbilityDoesNotPreventPlayerDamageFromOtherColors() {
         Permanent avacyn = addAvacyn();
         harness.setLife(player1, 20);
@@ -138,6 +148,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First ability can't target Avacyn herself")
     void firstAbilityCannotTargetAvacynItself() {
         Permanent avacyn = addAvacyn();
         addManaForFirstAbility();
@@ -146,6 +157,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("First ability can't target a player")
     void firstAbilityCannotTargetPlayer() {
         Permanent avacyn = addAvacyn();
         addManaForFirstAbility();
@@ -154,6 +166,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Second ability can't target a creature that isn't a planeswalker")
     void secondAbilityCannotTargetOrdinaryCreature() {
         Permanent avacyn = addAvacyn();
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
@@ -163,6 +176,7 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The prevention for a creature ends at end of turn")
     void creatureProtectionExpiresAtEndOfTurn() {
         Permanent avacyn = addAvacyn();
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
@@ -179,6 +193,102 @@ class AvacynGuardianAngelTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0, bear.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bear);
+    }
+
+    @Test
+    @DisplayName("Only the five colors can be chosen as the ability resolves")
+    void onlyTheFiveColorsAreOffered() {
+        Permanent avacyn = addAvacyn();
+        addManaForSecondAbility();
+
+        harness.activateAbility(player1, battlefieldIndex(avacyn), 1, null, player1.getId());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.passBothPriorities();
+
+        PendingInteraction.ColorChoice choice = (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.keys()).containsExactlyInAnyOrder("WHITE", "BLUE", "BLACK", "RED", "GREEN");
+    }
+
+    @Test
+    @DisplayName("Second ability prevents combat damage from creatures of the chosen color only")
+    void secondAbilityPreventsCombatDamageFromChosenColorOnly() {
+        Permanent avacyn = addAvacyn();
+        Permanent bear = addCreatureReady(player1, new RuneclawBear());
+        harness.setLife(player2, 20);
+        addManaForSecondAbility();
+        harness.activateAbility(player1, battlefieldIndex(avacyn), 1, null, player2.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "WHITE");
+
+        declareAttackers(List.of(battlefieldIndex(avacyn), battlefieldIndex(bear)));
+        resolveCombat();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Prevents damage to a player from a permanent that became the chosen color after the ability resolved")
+    void preventsPlayerDamageFromSourceThatBecameChosenColor() {
+        Permanent avacyn = addAvacyn();
+        Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
+        harness.setLife(player1, 20);
+        addManaForSecondAbility();
+        harness.activateAbility(player1, battlefieldIndex(avacyn), 1, null, player1.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLUE");
+        makeBlue(pyromancer);
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(pyromancer.isTapped()).isTrue();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Prevents damage to a creature from a permanent that became the chosen color after the ability resolved")
+    void preventsCreatureDamageFromSourceThatBecameChosenColor() {
+        Permanent avacyn = addAvacyn();
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
+        Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
+        addManaForFirstAbility();
+        harness.activateAbility(player1, battlefieldIndex(avacyn), 0, null, bear.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLUE");
+        makeBlue(pyromancer);
+
+        harness.activateAbility(player2, 0, null, bear.getId());
+        harness.passBothPriorities();
+
+        assertThat(pyromancer.isTapped()).isTrue();
+        assertThat(bear.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Prevents damage to a player from a sacrificed source that was the chosen color as it last existed")
+    void preventsPlayerDamageFromSacrificedSourceThatWasChosenColor() {
+        Permanent avacyn = addAvacyn();
+        Permanent fanatic = addCreatureReady(player2, new MoggFanatic());
+        harness.setLife(player1, 20);
+        addManaForSecondAbility();
+        harness.activateAbility(player1, battlefieldIndex(avacyn), 1, null, player1.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLUE");
+        makeBlue(fanatic);
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Mogg Fanatic");
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+    }
+
+    private void makeBlue(Permanent creature) {
+        harness.setHand(player2, List.of(new CeruleanWisps()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player2, 0, creature.getId());
     }
 
     private Permanent addAvacyn() {
