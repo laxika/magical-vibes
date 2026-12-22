@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,7 +22,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdeptWatershaper.class, GrizzlyBears.class, Assassinate.class, WrathOfGod.class})
+@CardUsed({AdeptWatershaper.class, GrizzlyBears.class, Assassinate.class, WrathOfGod.class,
+        Plains.class})
 class AdeptWatershaperTest extends BaseCardTest {
 
     @Test
@@ -409,6 +412,21 @@ class AdeptWatershaperTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Adept Watershaper");
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({AdeptWatershaper.class, Plains.class})
+    @DisplayName("A tapped land is indestructible only while it is also a creature")
+    void tappedLandProtectedOnlyWhileCreature() {
+        harness.addToBattlefield(player1, new AdeptWatershaper());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+        plains.tap();
+
+        assertThat(gqs.hasKeyword(gd, plains, Keyword.INDESTRUCTIBLE)).isFalse();
+
+        PermanentGrants.cardType(gd, plains, CardType.CREATURE);
+
+        assertThat(gqs.hasKeyword(gd, plains, Keyword.INDESTRUCTIBLE)).isTrue();
     }
 
     @Test
