@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HopefulEidolon;
+import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -19,8 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmamentOfNyx.class, FountainOfYouth.class, GrizzlyBears.class,
-        HopefulEidolon.class, LightningBolt.class, ProdigalPyromancer.class})
+@CardUsed({ArmamentOfNyx.class, EnchantedEvening.class, FountainOfYouth.class, GrizzlyBears.class,
+        HopefulEidolon.class, Humble.class, LightningBolt.class, ProdigalPyromancer.class})
 class ArmamentOfNyxTest extends BaseCardTest {
 
     private Permanent attachArmament(Permanent creature) {
@@ -163,6 +165,45 @@ class ArmamentOfNyxTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(armament);
 
+        assertThat(gqs.hasKeyword(gd, eidolon, Keyword.DOUBLE_STRIKE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The effect changes when the enchanted creature becomes an enchantment and when it stops being one")
+    void effectFollowsEnchantmentTypeChanges() {
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
+        attachArmament(pyromancer);
+        harness.setLife(player2, 20);
+        assertThat(gqs.hasKeyword(gd, pyromancer, Keyword.DOUBLE_STRIKE)).isFalse();
+
+        Permanent evening = harness.addToBattlefieldAndReturn(player2, new EnchantedEvening());
+
+        assertThat(gqs.hasKeyword(gd, pyromancer, Keyword.DOUBLE_STRIKE)).isTrue();
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player2, 19);
+
+        gd.playerBattlefields.get(player2.getId()).remove(evening);
+        pyromancer.untap();
+
+        assertThat(gqs.hasKeyword(gd, pyromancer, Keyword.DOUBLE_STRIKE)).isFalse();
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A later effect that makes the enchanted enchantment creature lose all abilities removes double strike")
+    void laterAbilityLossRemovesDoubleStrike() {
+        Permanent eidolon = harness.addToBattlefieldAndReturn(player1, new HopefulEidolon());
+        attachArmament(eidolon);
+        assertThat(gqs.hasKeyword(gd, eidolon, Keyword.DOUBLE_STRIKE)).isTrue();
+
+        harness.setHand(player1, List.of(new Humble()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, eidolon.getId());
+
+        assertThat(gqs.hasKeyword(gd, eidolon, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, eidolon, Keyword.DOUBLE_STRIKE)).isFalse();
     }
 }
