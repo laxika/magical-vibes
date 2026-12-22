@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GoldenTailDisciple;
 import com.github.laxika.magicalvibes.cards.g.GenerousVisitor;
+import com.github.laxika.magicalvibes.cards.p.PurphorosGodOfTheForge;
 import com.github.laxika.magicalvibes.cards.r.RoaringEarth;
+import com.github.laxika.magicalvibes.cards.s.SpearOfHeliod;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BanishingSlash.class, GoldenTailDisciple.class, GenerousVisitor.class, BronzeCudgels.class,
-        RoaringEarth.class})
+        RoaringEarth.class, SpearOfHeliod.class, PurphorosGodOfTheForge.class})
 class BanishingSlashTest extends BaseCardTest {
 
     @Test
@@ -76,6 +78,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroys a noncreature enchantment")
     void destroysNoncreatureEnchantment() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RoaringEarth());
 
@@ -86,6 +89,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rejects choosing two targets")
     void rejectsChoosingTwoTargets() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new BronzeCudgels());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new GoldenTailDisciple());
@@ -98,6 +102,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroys an untapped creature that is also an enchantment")
     void destroysUntappedEnchantmentCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GoldenTailDisciple());
 
@@ -109,6 +114,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroys an opponent's artifact and creates the token for the caster")
     void destroysOpponentsArtifactAndCreatesTokenForCaster() {
         harness.addToBattlefield(player1, new BronzeCudgels());
         harness.addToBattlefield(player1, new GoldenTailDisciple());
@@ -122,6 +128,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying your only enchantment prevents the token")
     void destroyingLastEnchantmentPreventsToken() {
         harness.addToBattlefield(player1, new BronzeCudgels());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GoldenTailDisciple());
@@ -133,6 +140,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's enchantment doesn't count toward the condition")
     void requiresBothPermanentTypesUnderCastersControl() {
         harness.addToBattlefield(player1, new BronzeCudgels());
         harness.addToBattlefield(player2, new GoldenTailDisciple());
@@ -143,6 +151,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Controlling only an enchantment doesn't create the token")
     void enchantmentAloneDoesNotCreateToken() {
         harness.addToBattlefield(player1, new GoldenTailDisciple());
 
@@ -152,6 +161,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when its target creature becomes untapped before resolution")
     void untappingOnlyTargetPreventsAllEffects() {
         harness.addToBattlefield(player1, new BronzeCudgels());
         harness.addToBattlefield(player1, new GoldenTailDisciple());
@@ -170,6 +180,7 @@ class BanishingSlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Checks the artifact and enchantment condition on resolution, not on casting")
     void conditionIsCheckedAtResolutionRatherThanCasting() {
         harness.setHand(player1, List.of(new BanishingSlash()));
         addMana();
@@ -179,6 +190,31 @@ class BanishingSlashTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GoldenTailDisciple());
         harness.passBothPriorities();
 
+        assertThat(findPermanents(player1, "Samurai")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A single permanent that is both an artifact and an enchantment satisfies the condition")
+    @CardUsed({BanishingSlash.class, SpearOfHeliod.class})
+    void singleArtifactEnchantmentCreatesToken() {
+        harness.addToBattlefield(player1, new SpearOfHeliod());
+
+        cast(List.of());
+
+        assertThat(findPermanents(player1, "Samurai")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Still creates the Samurai when the legal target is indestructible and isn't destroyed")
+    @CardUsed({BanishingSlash.class, BronzeCudgels.class, GoldenTailDisciple.class, PurphorosGodOfTheForge.class})
+    void indestructibleTargetDoesNotPreventToken() {
+        harness.addToBattlefield(player1, new BronzeCudgels());
+        harness.addToBattlefield(player1, new GoldenTailDisciple());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new PurphorosGodOfTheForge());
+
+        cast(List.of(target.getId()));
+
+        harness.assertOnBattlefield(player2, "Purphoros, God of the Forge");
         assertThat(findPermanents(player1, "Samurai")).hasSize(1);
     }
 
