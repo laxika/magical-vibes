@@ -8871,3 +8871,52 @@ method must keep giving the same answers, and abilities worded "another" must st
 
 The failing test is in AntManColonyCommanderTest: "Ant-Man entering with a +1/+1 counter triggers his own Insect
 ability".
+
+---
+
+## 333. Triggered abilities can't target a creature that only can't be the target of spells
+
+**Found:** 2026-12-22, card review of 5ED 72 (Anti-Magic Aura).
+
+Anti-Magic Aura (5ED 72) says "Enchanted creature can't be the target of spells and can't be enchanted by other Auras."
+A triggered ability isn't a spell: a spell is a card on the stack (CR 112.1), while a triggered ability chooses its
+targets as it is put on the stack (CR 115.1d, 603.3d). Man-o'-War's enters ability may therefore target the enchanted
+creature. Dense Foliage's "Creatures can't be the targets of spells" works the same way.
+
+TargetLegalityService.checkTriggeredPermanentTargetableReason calls checkSpellProtection with sourceIsSpell set to
+false, but checkSpellProtection consults that flag only for the color restrictions and protection from colored spells.
+It then calls GameQueryService.cantBeTargetedByAnySpell unconditionally and reports that the creature can't be the
+target of spells. The collectors of triggered ability targets, among them TriggerTargetCollector, ETBTokenTargetService
+and TriggeredAbilityQueueService, leave the creature out of the offered targets. If it is the only possible target, the
+ability is lost. Activated abilities use another check and aren't affected.
+
+The likely fix is to apply the cantBeTargetedByAnySpell check in checkSpellProtection only when sourceIsSpell is true.
+The cantBeTargetedByAuraSpells check at the end of the same method is about Aura spells and needs the same condition,
+because it currently also blocks triggered abilities whose source is an Aura.
+
+The failing test is AntiMagicAuraTest, "A triggered ability can target the enchanted creature". It was not run when this
+was written.
+
+---
+
+## 334. A spell that distributes counters can target a creature that can't be the target of spells
+
+**Found:** 2026-12-22, card review of 5ED 72 (Anti-Magic Aura).
+
+Anti-Magic Aura (5ED 72) says the enchanted creature can't be the target of spells. Spoils of War (ICE 164) says
+"Distribute X +1/+1 counters among any number of target creatures." Its targets are chosen as it is cast and must be
+legal (CR 601.2c), so the enchanted creature can't be among them.
+
+The targets of such a spell are announced through the counter assignments. The branch of SpellCastingService that
+handles a chosen counter distribution validates each of them with
+TargetLegalityService.validatePermanentTargetableBySpell. That method checks untargetableReason, protection from the
+spell's colors and protection from the source, but it never asks GameQueryService.cantBeTargetedByAnySpell, so casting
+the spell with the enchanted creature as a target is accepted. The spell-color restrictions checked by
+cantBeTargetedBySpellColor and hexproof from a color are absent from the method as well. Spells that divide damage use
+checkSpellPermanentTargetableReason and reject the creature correctly.
+
+The likely fix is for the counter distribution branch to use checkSpellPermanentTargetableReason, as the divided damage
+branches do, and to remove validatePermanentTargetableBySpell, which has no other caller.
+
+The failing test is AntiMagicAuraTest, "A spell that distributes counters can't target the enchanted creature". It was
+not run when this was written.
