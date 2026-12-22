@@ -174,6 +174,23 @@ class ArmyAntsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(enemyLand);
         harness.assertNotInGraveyard(player2, "Quicksand");
     }
+
+    @Test
+    @DisplayName("Ability still destroys the target land if Army Ants leaves the battlefield before resolution")
+    void resolvesAfterSourceLeavesBattlefield() {
+        Permanent ants = addReadyAnts(player1);
+        harness.addToBattlefield(player1, new Quicksand());
+        Permanent enemyLand = harness.addToBattlefieldAndReturn(player2, new Quicksand());
+
+        harness.activateAbility(player1, 0, null, enemyLand.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(ants);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Quicksand");
+        harness.assertInGraveyard(player2, "Quicksand");
+    }
+
     private Permanent addReadyAnts(Player player) {
         Permanent perm = addCreatureReady(player, new ArmyAnts());
         prepareMainPhase(player);
