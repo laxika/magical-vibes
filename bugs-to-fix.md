@@ -9706,3 +9706,61 @@ on the stack after state-based actions.
 
 The failing test is AraAHeartOfTheSpiderTest, "An equipped trampling creature that dies as it deals combat damage to a
 player still exiles a card". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 363. A permanent that chooses a card type as it enters makes no choice when it is blinked, put onto the battlefield directly, or copied by a Clone
+
+**Found:** 2026-12-22, card review of SPM 2 (Arachne, Psionic Weaver).
+
+Arachne, Psionic Weaver (SPM 2) says "As Arachne enters, look at an opponent's hand, then choose a card type other than
+creature." That is a replacement effect (CR 614.1c), and its choice is made before the permanent enters (CR 614.12a),
+however the permanent comes to enter. It also applies to an object that enters as a copy of Arachne (CR 707.5).
+
+The engine makes this choice only in StackResolutionService.beginChooseCardTypeOnEnter for a resolving permanent spell,
+in GraveyardReturnSupport.putCardOntoBattlefield for a graveyard return, and in
+BattlefieldEntryBatchSupport.beginCardTypeChoice for cards that enter through the entry batch. Every other entry goes
+through BattlefieldEntryService.place, which calls only beginNativeCardNameChoice and then
+BattlefieldPlacementService.place. Neither of them looks for ChooseCardTypeOnEnterEffect.
+FlickerEffectHandler.returnAfterImmediateExile uses the batch only for Auras and copy-on-enter cards, so Arachne
+returned by Cloudshift enters at once with no hand shown and no type chosen, and its cost increase never applies.
+CloneService places a single copy through the same path. Other cards with this effect, such as Archon of Valor's Reach,
+Serra's Emissary, Umori, the Collector, Stenn, Paranoid Partisan and Cloud Key, are affected too.
+
+The likely fix is to start the card type choice in BattlefieldEntryService.place next to the card name choice, passing
+the prepared permanent, and to skip it when the permanent already has a chosen type or enters face down. The callers
+must not run the enters abilities before the answer, and the existing copies of this logic are best merged into one.
+Entry 200 describes the same symptom for card name choices that show a hand, but its cause is the hand access check in
+beginLandCardNameChoice, so fixing it doesn't fix this.
+
+The failing test is ArachnePsionicWeaverTest, "Arachne returned from exile looks at the hand and chooses a new type
+before entering". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 364. A permanent spell that chooses a card type as it enters loses its cast information, so Containment Priest exiles it although it was cast
+
+**Found:** 2026-12-22, card review of SPM 2 (Arachne, Psionic Weaver).
+
+Arachne, Psionic Weaver (SPM 2) chooses a card type as it enters. That is a replacement effect (CR 614.1c) whose choice
+is made before the permanent enters (CR 614.12a), and it doesn't change that the permanent was cast. Containment Priest
+(M21 13) exiles only a nontoken creature that wasn't cast, so a cast Arachne must enter normally. Abilities of a
+permanent can also reference information about the spell that became it (CR 400.7d).
+
+Instead Containment Priest exiles it. StackResolutionService.resolveCreatureSpell calls beginChooseCardTypeOnEnter and
+returns before it reaches createEnteringPermanent, which copies the cast information from the stack entry to the
+permanent. beginChooseCardTypeOnEnter calls the overload of PlayerInputService.beginCardTypeOnEnterChoice that passes no
+prepared permanent, so EnterChoiceContinuation.enterWithCardType builds the permanent with new Permanent(card) and
+places it. Permanent.isCast() stays false, and BattlefieldPlacementService.exileUncastEnteringCreatureApplies then
+applies the exile replacement. The zone the spell was cast from, the mana spent on it, and the counters, keywords and
+abilities granted to the spell are dropped for the same reason.
+
+The likely fix is to build the permanent with createEnteringPermanent before the type choice begins, pass it as the
+choice's prepared permanent together with the resolving stack entry, and have enterWithCardType place it with the
+spell's cast context. enterWithCardType also always reports the permanent as cast from hand to
+processCreatureETBEffects, even for a graveyard return, and that should be corrected at the same time. Entry 325
+describes the same loss for card name choices. That choice is completed separately in
+CardNameContinuation.enterWithName, so both paths need the change and are best fixed together.
+
+The failing test is ArachnePsionicWeaverTest, "A cast Arachne enters under Containment Priest because it was cast". It
+was not run during the review; the defect was confirmed by reading the code.
