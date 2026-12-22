@@ -77,6 +77,29 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing one exiled card leaves the others playable the same turn")
+    void severalExiledCardsCanBePlayedInOneTurn() {
+        Card land = new Mountain();
+        Card creature = new Ornithopter();
+        Card sorcery = new ActOnImpulse();
+        harness.setLibrary(player1, List.of(land, creature, sorcery));
+        castActOnImpulse(player1);
+
+        harness.castFromExile(player1, land.getId());
+        harness.castFromExile(player1, creature.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castFromExile(player1, sorcery.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Mountain");
+        harness.assertOnBattlefield(player1, "Ornithopter");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(sorcery);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Exiles nothing when the library is empty")
     void emptyLibraryExilesNothing() {
         harness.setLibrary(player1, List.of());
 
@@ -87,6 +110,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled spell can be cast only by paying its mana cost")
     void exiledSpellRequiresItsNormalManaCost() {
         Card exiled = new ActOnImpulse();
         harness.setLibrary(player1, List.of(exiled));
@@ -106,6 +130,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled creature card can be cast during the main phase")
     void exiledCreatureCanBeCastDuringMainPhase() {
         Card exiled = new Ornithopter();
         harness.setLibrary(player1, List.of(exiled));
@@ -119,6 +144,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled creature card can't be cast outside a main phase")
     void exiledCreatureStillRequiresNormalTiming() {
         Card exiled = new Ornithopter();
         harness.setLibrary(player1, List.of(exiled));
@@ -131,6 +157,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing an exiled land uses the turn's land play and doesn't use the stack")
     void exiledLandUsesTheAvailableLandPlay() {
         Card exiled = new Mountain();
         harness.setLibrary(player1, List.of(exiled));
@@ -145,6 +172,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can't be played after the turn's land play is used")
     void exiledLandCannotExceedTheLandPlayLimit() {
         Card exiled = new Mountain();
         harness.setLibrary(player1, List.of(exiled));
@@ -159,6 +187,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can't be played outside a main phase")
     void exiledLandCannotBePlayedOutsideAMainPhase() {
         Card exiled = new Mountain();
         harness.setLibrary(player1, List.of(exiled));
@@ -171,6 +200,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can't be played while the stack isn't empty")
     void exiledLandCannotBePlayedWhileTheStackIsNotEmpty() {
         Card exiled = new Mountain();
         harness.setLibrary(player1, List.of(exiled));
@@ -183,6 +213,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unplayed cards stay exiled and can't be played after the turn ends")
     void unplayedCardsRemainExiledAfterPermissionExpires() {
         Card exiled = new Ornithopter();
         harness.setLibrary(player1, List.of(exiled));
@@ -196,6 +227,7 @@ class ActOnImpulseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent can't play the exiled cards")
     void opponentCannotUseThePlayPermission() {
         Card exiled = new Ornithopter();
         harness.setLibrary(player1, List.of(exiled));
