@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,54 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AetherTheoristTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The enters trigger uses the stack and adds three energy to what its controller already has")
+    void entersTriggerAddsToExistingEnergyOfItsControllerOnly() {
+        gd.playerEnergyCounters.put(player1.getId(), 2);
+        gd.playerEnergyCounters.put(player2.getId(), 1);
+        harness.castFromHand(player1, new AetherTheorist(), "{1}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(5);
+        assertThat(gd.playerEnergyCounters.get(player2.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An opponent's energy can't pay for the scry ability")
+    void cannotPayWithOpponentsEnergy() {
+        Permanent theorist = addCreatureReady(player1, new AetherTheorist());
+        gd.playerEnergyCounters.put(player2.getId(), 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(theorist.isTapped()).isFalse();
+        assertThat(gd.playerEnergyCounters.get(player2.getId())).isEqualTo(3);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The scry ability still resolves after Aether Theorist has left the battlefield")
+    void scryResolvesAfterTheoristLeaves() {
+        addCreatureReady(player1, new AetherTheorist());
+        gd.playerEnergyCounters.put(player1.getId(), 1);
+        Forest top = new Forest();
+        harness.setLibrary(player1, List.of(top, new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards()).containsExactly(top);
+    }
+
+    @Test
+    @DisplayName("Its controller gets three energy counters when it enters")
     void entersWithThreeEnergyCounters() {
         harness.castFromHand(player1, new AetherTheorist(), "{1}{U}");
         resolveAllTriggers();
@@ -26,6 +75,7 @@ class AetherTheoristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping and paying one energy scries 1")
     void paysEnergyAndTapsToScryOne() {
         Permanent theorist = addCreatureReady(player1, new AetherTheorist());
         gd.playerEnergyCounters.put(player1.getId(), 3);
@@ -42,6 +92,7 @@ class AetherTheoristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The scry ability can't be activated without energy")
     void cannotActivateWithoutEnergy() {
         addCreatureReady(player1, new AetherTheorist());
 
@@ -51,6 +102,7 @@ class AetherTheoristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The last energy is paid on activation and the scried card can go to the bottom")
     void energyIsPaidBeforeResolutionAndLastEnergyCanBeSpent() {
         Permanent theorist = addCreatureReady(player1, new AetherTheorist());
         gd.playerEnergyCounters.put(player1.getId(), 1);
@@ -74,6 +126,7 @@ class AetherTheoristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The scried card can stay on top of the library")
     void canKeepTheTopCardWhenScrying() {
         addCreatureReady(player1, new AetherTheorist());
         gd.playerEnergyCounters.put(player1.getId(), 1);
@@ -90,6 +143,7 @@ class AetherTheoristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The scry ability can be activated and resolves with an empty library")
     void canScryWithAnEmptyLibrary() {
         Permanent theorist = addCreatureReady(player1, new AetherTheorist());
         gd.playerEnergyCounters.put(player1.getId(), 1);
@@ -105,6 +159,7 @@ class AetherTheoristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The scry ability can't be activated while Aether Theorist is summoning sick")
     void cannotActivateWhileSummoningSick() {
         harness.addToBattlefield(player1, new AetherTheorist());
         gd.playerEnergyCounters.put(player1.getId(), 1);
@@ -116,6 +171,7 @@ class AetherTheoristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The scry ability can't be activated while Aether Theorist is tapped")
     void cannotActivateWhileTapped() {
         Permanent theorist = addCreatureReady(player1, new AetherTheorist());
         theorist.tap();
