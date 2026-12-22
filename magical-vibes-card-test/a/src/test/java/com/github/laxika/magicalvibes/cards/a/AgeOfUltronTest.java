@@ -4,10 +4,13 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
+import com.github.laxika.magicalvibes.cards.s.SlipperyBogle;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,6 +18,8 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -192,6 +197,55 @@ class AgeOfUltronTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         assertThat(saga.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, saga, Keyword.DEATHTOUCH)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Casting the Saga puts the first lore counter on it and destroys the chosen creature")
+    void castingTriggersChapterI() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.castFromHand(player1, new AgeOfUltron(), "{4}{B}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Age of Ultron").getCounterCount(CounterType.LORE)).isEqualTo(1);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed(SlipperyBogle.class)
+    @DisplayName("Chapter I cannot target an opponent's creature with hexproof")
+    void chapterICannotTargetHexproofCreature() {
+        addSagaWithLore(0);
+        Permanent hexproofCreature = harness.addToBattlefieldAndReturn(player2, new SlipperyBogle());
+
+        advanceToNextChapter();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(hexproofCreature);
+    }
+
+    @Test
+    @CardUsed(RayOfCommand.class)
+    @DisplayName("Chapter I does not destroy a target you gain control of before resolution")
+    void chapterIRechecksControllerOnResolution() {
+        addSagaWithLore(0);
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        advanceToNextChapter();
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.setHand(player1, List.of(new RayOfCommand()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
     }
 
     private Permanent addSagaWithLore(int loreCounters) {
