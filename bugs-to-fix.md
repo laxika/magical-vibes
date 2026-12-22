@@ -9612,3 +9612,36 @@ same time for granted evoke costs that contain mana.
 
 The failing test is AquaticSubtletyTest, "A blue morph creature cast face up for granted Evoke is sacrificed when it
 enters". It has not been run; the defect was found by reading the code.
+
+---
+
+## 360. A creature turned face up while an effect such as Humility removes its abilities still applies its "as this creature is turned face up" ability
+
+**Found:** 2026-12-22, card review of PLC 33 (Aquamorph Entity).
+
+Aquamorph Entity (PLC 33) says "As this creature enters or is turned face up, it becomes your choice of 5/1 or 1/5." The
+face-up half is a replacement effect (CR 614.1e). CR 708.11 applies such an ability while the permanent is being turned
+face up only if the permanent would have that ability after it's turned face up. With Humility on the battlefield the
+Entity has no abilities once it is face up, so an effect such as Break Open must turn it face up without a choice.
+
+The engine asks for the choice anyway. GameService.finishTurningFaceUp turns the permanent face up and calls
+TurnFaceUpCopyService.prepareChoice, which reaches preparePowerToughnessChoice. That method looks for a
+PowerToughnessFormChoiceEffect among the card's printed static effects and begins the choice without checking whether
+the permanent has lost its abilities. EnterChoiceContinuation.powerToughnessForm then writes the chosen size into the
+permanent's card, so it becomes part of the copiable values. While Humility stays, the creature is 1/1, but after
+Humility leaves it is 5/1 or 1/5 instead of having 0 toughness and being put into the graveyard.
+
+By reading the code, the other abilities applied at the same moment share the defect. GameService.finishTurningFaceUp
+and TurnFaceUpCopyService.applyTurnFaceUpReplacements read TurnFaceUpReplacementEffect (Hooded Hydra) from the printed
+static effects without that check, and TurnFaceUpCopyService.prepareChoice does the same for TurnFaceUpCopyEffect
+(Vesuvan Shapeshifter) and TurnFaceUpAttachAuraEffect. Turning a creature face up for its morph cost is not affected,
+because GameService.turnFaceUpInternal already refuses it when the permanent has lost its abilities. Entry 224 describes
+the similar fault for choices made as a creature enters, but that is in the entry code and needs its own fix.
+
+The likely fix is to check GameQueryService.hasLostPrintedAbilities for the permanent right after it is turned face up
+and, when it is true, skip these replacements and choices and go straight to the turned-face-up event. The check should
+be made in both GameService.finishTurningFaceUp and TurnFaceUpCopyService.turnFaceUpWithoutCost, or in one method they
+share.
+
+The failing test is in AquamorphEntityTest: "Turned face up while Humility removes its abilities, it offers no choice of
+size". It was not run during the review; the defect was confirmed by reading the code.
