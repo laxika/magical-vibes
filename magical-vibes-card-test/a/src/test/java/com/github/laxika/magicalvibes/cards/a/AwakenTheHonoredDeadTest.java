@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,43 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AwakenTheHonoredDeadTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Entering from a cast spell triggers chapter I, which destroys the chosen nonland permanent")
+    void castingItTriggersChapterI() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, new AwakenTheHonoredDead(), "{B}{G}{U}");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Awaken the Honored Dead").getCounterCount(CounterType.LORE)).isEqualTo(1);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Awaken the Honored Dead");
+    }
+
+    @Test
+    @DisplayName("Chapter III returns nothing when no creature or land card is in the graveyard after the discard")
+    void chapterIIIDiscardWithoutLegalTargetReturnsNothing() {
+        harness.addToBattlefield(player1, new AwakenTheHonoredDead());
+        Shock discardedCard = new Shock();
+        harness.setHand(player1, List.of(discardedCard));
+        harness.setGraveyard(player1, List.of());
+
+        advanceSagaToNextChapter(2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discardedCard);
+        harness.assertNotOnBattlefield(player1, "Awaken the Honored Dead");
+    }
+
+    @Test
+    @DisplayName("Chapter I can target a nonland permanent but not a land, and destroys the target")
     void chapterITargetsAndDestroysNonlandPermanent() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         FountainOfYouth fountain = new FountainOfYouth();
@@ -42,6 +80,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II mills three cards")
     void chapterIIMillsThreeCards() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         Permanent saga = findPermanent(player1, "Awaken the Honored Dead");
@@ -59,6 +98,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III returns the targeted creature card to hand after a card is discarded")
     void chapterIIIOptionallyDiscardsThenReturnsCreatureOrLand() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         Permanent saga = findPermanent(player1, "Awaken the Honored Dead");
@@ -88,6 +128,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I can target and destroy the Saga itself")
     void chapterICanDestroyTheSagaItself() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new AwakenTheHonoredDead());
 
@@ -100,6 +141,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II mills the whole library when it has fewer than three cards")
     void chapterIIMillsAllRemainingCardsWhenLibraryHasFewerThanThree() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         Forest first = new Forest();
@@ -116,6 +158,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining chapter III's discard returns nothing, and the Saga is sacrificed")
     void chapterIIICanDeclineDiscardWithoutReturningAnything() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         Forest handCard = new Forest();
@@ -135,6 +178,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III's reflexive ability uses the stack and can return the land card just discarded")
     void chapterIIICanTargetAndReturnTheLandJustDiscarded() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         Forest discardedCard = new Forest();
@@ -160,6 +204,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III can target only creature or land cards in its controller's graveyard")
     void chapterIIIOnlyTargetsCreatureOrLandCardsInItsControllersGraveyard() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         GrizzlyBears discardedCard = new GrizzlyBears();
@@ -188,6 +233,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III returns nothing when its controller has no card to discard")
     void chapterIIIDoesNotReturnAnythingWhenHandIsEmpty() {
         harness.addToBattlefield(player1, new AwakenTheHonoredDead());
         Forest graveyardCard = new Forest();
