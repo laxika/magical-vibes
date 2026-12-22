@@ -115,6 +115,56 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
+    @Test
+    @DisplayName("A library with one card mills that card, which can then be returned")
+    void millsOnlyCardInLibraryAndReturnsIt() {
+        Forest land = new Forest();
+        harness.setLibrary(player1, List.of(land));
+
+        castAndResolveToMay();
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("If Acolyte dies with its ability on the stack, the ability still mills and can return Acolyte itself")
+    void returnsItselfAfterDyingInResponse() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new Shock(), new Shock()));
+        harness.setHand(player1, List.of(new AcolyteOfAffliction(), new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.RED, 2);
+        var acolyteId = harness.getPermanentId(player1, "Acolyte of Affliction");
+        harness.castAndResolveInstant(player1, 0, acolyteId);
+        harness.castAndResolveInstant(player1, 0, acolyteId);
+        harness.assertInGraveyard(player1, "Acolyte of Affliction");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+
+        resolveAllTriggers();
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        harness.handleMayAbilityChosen(player1, true);
+        int acolyteIndex = gd.playerGraveyards.get(player1.getId()).stream()
+                .map(card -> card.getName())
+                .toList()
+                .indexOf("Acolyte of Affliction");
+        harness.handleGraveyardCardChosen(player1, acolyteIndex);
+
+        harness.assertInHand(player1, "Acolyte of Affliction");
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
+    }
+
     private void castAndResolveToMay() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
