@@ -16964,3 +16964,32 @@ permanent as the ability resolves. Braid of Fire's added mana is the cost itself
 
 The failing test is BalduvianFallenTest, "Paying cumulative upkeep after Balduvian Fallen lost all abilities doesn't
 trigger the boost". It was not run locally.
+
+---
+
+## 622. "For each creature blocking it" amounts, including rampage, still count the former blockers after the attacker is removed from combat
+
+**Found:** 2026-12-23, card review of ALL 66a (Balduvian War-Makers).
+
+Balduvian War-Makers (ALL 66a) has rampage 1: "Whenever this creature becomes blocked, it gets +1/+1 until end of turn
+for each creature blocking it beyond the first." The bonus is calculated when the triggered ability resolves (CR
+702.23b). A creature that's removed from combat stops being an attacking, blocking, blocked or unblocked creature (CR
+506.4). So if the attacker is removed from combat in response to the trigger, for example by Reconnaissance, no creature
+is blocking it as the ability resolves and it must get no bonus.
+
+The engine still counts the former blockers, so the War-Makers blocked by two creatures get +1/+1.
+CombatRemovalSupport.removeFromCombat clears the removed attacker's attacking flag and attack target but leaves its id
+in the blockingTargetIds of the creatures blocking it. AmountEvaluationService.countCreaturesBlockingSource, which
+evaluates the CreaturesBlockingSource amount used by RampageEffectHandler, checks only that a permanent is blocking and
+that its blockingTargetIds contain the watched creature. It never checks that this creature is still attacking. Other
+cards using the amount, such as Rabid Elephant, Gang of Elk, Elvish Berserker and Johtull Wurm, share the check. Entries
+51, 225 and 379 describe similar gaps in the predicates PermanentInCombatWithSourcePredicate and
+PermanentBlockingSourcePredicate; fixing those checks would not fix this amount.
+
+The likely fix is for countCreaturesBlockingSource to return 0 when the watched creature is on the battlefield and is
+not attacking, keeping the present count for a source that has left the battlefield. Removing the attacker's id from its
+blockers in CombatRemovalSupport.removeFromCombat and the other places that take an attacker out of combat would be an
+alternative that also covers the related entries.
+
+The failing test is in BalduvianWarMakersTest: "Rampage gives no bonus if the attacker is removed from combat before it
+resolves". It has not been run yet.
