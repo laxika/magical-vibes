@@ -110,4 +110,29 @@ class ArcaneSanctumTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
+
+    @Test
+    @DisplayName("Arcane Sanctum enters tapped even when it is put onto the battlefield without being played")
+    void entersTappedWithoutBeingPlayed() {
+        Permanent sanctum = harness.enterBattlefieldAndReturn(player1, new ArcaneSanctum());
+
+        assertThat(sanctum.isTapped()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Arcane Sanctum adds only the chosen color and cannot be tapped for mana a second time")
+    void addsOnlyChosenColorOnce() {
+        addSanctumReady(player1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        for (ManaColor color : ManaColor.values()) {
+            assertThat(gd.playerManaPools.get(player1.getId()).get(color))
+                    .isEqualTo(color == ManaColor.BLACK ? 1 : 0);
+        }
+    }
 }
