@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzledLeotau;
 import com.github.laxika.magicalvibes.cards.s.Snakeform;
+import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvenMimeomancer.class, GrizzledLeotau.class, Snakeform.class})
+@CardUsed({AvenMimeomancer.class, GrizzledLeotau.class, Snakeform.class, VorinclexMonstrousRaider.class})
 class AvenMimeomancerTest extends BaseCardTest {
 
     @Test
@@ -67,6 +68,7 @@ class AvenMimeomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Moving the feather counter ends the effect without affecting the creature that receives it")
     void movingFeatherCounterDoesNotTransferContinuousEffect() {
         Permanent leotau = castAvenWithLeotau();
         Permanent recipient = harness.addToBattlefieldAndReturn(player2, new GrizzledLeotau());
@@ -84,6 +86,7 @@ class AvenMimeomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An effect that ended doesn't restart when the creature gets another feather counter")
     void expiredEffectDoesNotRestartWhenAnotherFeatherCounterIsAdded() {
         Permanent leotau = castAvenWithLeotau();
         placeFeatherCounter(leotau);
@@ -101,6 +104,7 @@ class AvenMimeomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The upkeep effect overrides an earlier Snakeform")
     void upkeepEffectOverridesEarlierSnakeform() {
         Permanent leotau = castAvenWithLeotau();
         castSnakeform(leotau);
@@ -113,6 +117,7 @@ class AvenMimeomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Putting a second feather counter overrides a Snakeform cast after the first")
     void repeatedUpkeepEffectOverridesInterveningSnakeform() {
         Permanent leotau = castAvenWithLeotau();
         placeFeatherCounter(leotau);
@@ -129,6 +134,7 @@ class AvenMimeomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The effect continues while one of several feather counters remains")
     void removingOneOfMultipleFeatherCountersKeepsEffect() {
         Permanent leotau = castAvenWithLeotau();
         placeFeatherCounter(leotau);
@@ -142,6 +148,7 @@ class AvenMimeomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target an opponent's creature, whose +1/+1 counters still apply")
     void canTargetOpponentsCreatureAndPreservesPowerToughnessModifiers() {
         castAvenWithLeotau();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzledLeotau());
@@ -156,6 +163,7 @@ class AvenMimeomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The upkeep ability still resolves if Aven Mimeomancer leaves in response")
     void upkeepEffectResolvesEvenIfMimeomancerLeavesInResponse() {
         Permanent leotau = castAvenWithLeotau();
         advanceToUpkeep(player1);
@@ -171,6 +179,38 @@ class AvenMimeomancerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, leotau)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, leotau)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, leotau, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("When an opponent's Vorinclex reduces the new feather counter to zero, an older feather counter doesn't let the effect apply again")
+    void noNewEffectWhenNoCounterIsPutOnCreatureWithOlderFeatherCounter() {
+        Permanent leotau = castAvenWithLeotau();
+        placeFeatherCounter(leotau);
+        harness.addToBattlefield(player2, new VorinclexMonstrousRaider());
+
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, leotau.getId());
+        castSnakeform(leotau); // in response to the upkeep ability
+        assertThat(gqs.getEffectivePower(gd, leotau)).isEqualTo(1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(leotau.getCounterCount(CounterType.FEATHER)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, leotau)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, leotau)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, leotau, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Doesn't trigger at the beginning of an opponent's upkeep")
+    void doesNotTriggerDuringOpponentsUpkeep() {
+        Permanent leotau = castAvenWithLeotau();
+
+        advanceToUpkeep(player2);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(leotau.getCounterCount(CounterType.FEATHER)).isZero();
     }
 
     private void castSnakeform(Permanent target) {
