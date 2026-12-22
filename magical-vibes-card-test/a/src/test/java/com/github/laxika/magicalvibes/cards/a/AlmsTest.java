@@ -161,4 +161,42 @@ class AlmsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(costCard);
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @DisplayName("Cannot pay the exile cost with a card in an opponent's graveyard")
+    void cannotExileFromOpponentsGraveyard() {
+        addAlmsReady();
+        Plains opponentsCard = new Plains();
+        harness.setGraveyard(player1, List.of());
+        harness.setGraveyard(player2, List.of(opponentsCard));
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentsCard);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The exiled card stays exiled when the target creature dies before the ability resolves")
+    void costStaysPaidWhenTargetDiesInResponse() {
+        addAlmsReady();
+        Forest costCard = new Forest();
+        harness.setGraveyard(player1, List.of(costCard));
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, bears.getId());
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        // The shield doesn't exist yet, so Shock deals its full damage
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.exiledCards).extracting(e -> e.card()).contains(costCard);
+        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+    }
 }
