@@ -3951,3 +3951,29 @@ PlayerInteractionSupport.resolveHandRevealAndChoose should return early for a nu
 
 The failing test is AggressiveNegotiationsTest, "Still puts the counter when the targeted opponent gains hexproof before
 resolution".
+
+---
+
+## 153. Agonasaur Rex's cycling trigger must target a creature or Vehicle and then asks whether to use it, instead of letting its controller choose up to one target
+
+**Found:** 2026-12-22, card review of DFT 151 (Agonasaur Rex).
+
+Agonasaur Rex (DFT 151) reads "When you cycle this card, put two +1/+1 counters on up to one target creature or Vehicle.
+It gains trample and indestructible until end of turn." The number of targets, zero or one, is announced as the
+triggered ability is put on the stack (CR 603.3d, 601.2c), and CR 115.6 allows zero targets to be chosen. The ability
+has no "may", so once a target is chosen and is still legal, the counters and keywords are not optional.
+
+The AgonasaurRex constructor declares no target group. It wraps a SequenceEffect of
+PutCountersEffect.withTargetRestriction and GrantKeywordEffect in a MayEffect. TriggeredAbilityStackService therefore
+asks for one mandatory target whenever a creature or Vehicle is on the battlefield, even if only an opponent controls
+one, and the controller can't refuse it. This also makes that permanent the target of an ability when the controller
+wanted no target. When the ability resolves, MayEffectHandler asks a yes/no question the card doesn't have, so the
+controller can target a permanent and then decide against the effect after seeing responses.
+
+The likely fix is to drop the MayEffect and declare the target with target(filter, 0, 1), using a permanent filter for
+creatures or Vehicles, followed by addTrigger(Triggers.youCycleThisCard(), ...) with the counters and the keyword grant
+as two effects on that target. The tests in AgonasaurRexTest that answer the yes/no prompt with handleMayAbilityChosen,
+including the cycleAgonasaurRex helper, must then drop that answer.
+
+Failing tests: AgonasaurRexTest, "The cycling trigger's controller may choose no target even though a creature is a
+legal target" and "Once a target is chosen, the cycling trigger puts the counters on it without a further choice".
