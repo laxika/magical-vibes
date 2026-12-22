@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbsorbIdentity.class, GrizzlyBears.class, HillGiant.class, Island.class, WoodlandChangeling.class})
+@CardUsed({AbsorbIdentity.class, FirdochCore.class, GrizzlyBears.class, HillGiant.class, Island.class, WoodlandChangeling.class})
 class AbsorbIdentityTest extends BaseCardTest {
 
     @Test
@@ -84,6 +86,78 @@ class AbsorbIdentityTest extends BaseCardTest {
                 harness.getPermanentId(player2, "Island")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
+    }
+
+    @Test
+    @DisplayName("A noncreature Shapeshifter you control also becomes a copy")
+    void noncreatureShapeshifterBecomesCopy() {
+        Permanent target = addCreatureReady(player2, new HillGiant());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        castAbsorbIdentity(target);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(core.getCard().getName()).isEqualTo("Hill Giant");
+        assertThat(gqs.isCreature(gd, core)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Every Shapeshifter you control becomes a copy without the returned creature's counters")
+    void allShapeshiftersCopyOnlyCopiableValues() {
+        Permanent target = addCreatureReady(player2, new HillGiant());
+        target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        Permanent first = addCreatureReady(player1, new WoodlandChangeling());
+        Permanent second = addCreatureReady(player1, new WoodlandChangeling());
+
+        castAbsorbIdentity(target);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(List.of(first, second)).allSatisfy(shapeshifter -> {
+            assertThat(shapeshifter.getCard().getName()).isEqualTo("Hill Giant");
+            assertThat(gqs.getEffectivePower(gd, shapeshifter)).isEqualTo(3);
+            assertThat(gqs.getEffectiveToughness(gd, shapeshifter)).isEqualTo(3);
+        });
+    }
+
+    @Test
+    @DisplayName("Returning a Shapeshifter that is a copy makes the others copies of what it was copying")
+    void copiesWhatReturnedShapeshifterWasCopying() {
+        Permanent giant = addCreatureReady(player2, new HillGiant());
+        Permanent returned = addCreatureReady(player1, new WoodlandChangeling());
+
+        castAbsorbIdentity(giant);
+        harness.handleMayAbilityChosen(player1, true);
+        Permanent remaining = addCreatureReady(player1, new WoodlandChangeling());
+
+        castAbsorbIdentity(returned);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInHand(player1, "Woodland Changeling");
+        assertThat(remaining.getCard().getName()).isEqualTo("Hill Giant");
+    }
+
+    @Test
+    @DisplayName("Does nothing when the target left the battlefield before resolution")
+    void doesNothingWhenTargetIsIllegal() {
+        Permanent target = addCreatureReady(player2, new HillGiant());
+        Permanent shapeshifter = addCreatureReady(player1, new WoodlandChangeling());
+        harness.setHand(player1, List.of(new AbsorbIdentity()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.setHand(player2, List.of(new AbsorbIdentity()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, false);
+        harness.assertInHand(player2, "Hill Giant");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Absorb Identity");
+        assertThat(shapeshifter.getCard().getName()).isEqualTo("Woodland Changeling");
     }
 
     private void castAbsorbIdentity(Permanent target) {
