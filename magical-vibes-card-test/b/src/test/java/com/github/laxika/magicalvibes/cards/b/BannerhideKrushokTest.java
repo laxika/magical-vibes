@@ -20,6 +20,53 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BannerhideKrushokTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The same card can be reinforced and then scavenged for six counters in total")
+    void reinforceThenScavengeSameCard() {
+        BannerhideKrushok krushok = new BannerhideKrushok();
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(krushok));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.activateHandAbility(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateGraveyardAbility(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
+        assertThat(gd.exiledCards).anySatisfy(entry ->
+                assertThat(entry.card().getId()).isEqualTo(krushok.getId()));
+    }
+
+    @Test
+    @DisplayName("Scavenge does nothing if its target is gone, and the card stays exiled")
+    void scavengeWithMissingTargetKeepsSourceExiled() {
+        BannerhideKrushok krushok = new BannerhideKrushok();
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(krushok));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateGraveyardAbility(player1, 0, target.getId());
+
+        gd.playerBattlefields.get(player1.getId()).remove(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertNotInGraveyard(player1, "Bannerhide Krushok");
+        assertThat(gd.exiledCards).anySatisfy(entry ->
+                assertThat(entry.card().getId()).isEqualTo(krushok.getId()));
+    }
+
+    @Test
+    @DisplayName("Reinforce can target an opponent's creature during that opponent's turn")
     void reinforceCanTargetOpponentsCreatureDuringTheirTurn() {
         harness.setHand(player1, List.of(new BannerhideKrushok()));
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -35,6 +82,7 @@ class BannerhideKrushokTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reinforce can't target a land, and the card isn't discarded")
     void reinforceRejectsLandWithoutDiscardingSource() {
         harness.setHand(player1, List.of(new BannerhideKrushok()));
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -48,6 +96,7 @@ class BannerhideKrushokTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Scavenge exiles the card as a cost and can target an opponent's creature")
     void scavengeExilesSourceBeforeResolvingAndCanTargetOpponentsCreature() {
         BannerhideKrushok krushok = new BannerhideKrushok();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -69,6 +118,7 @@ class BannerhideKrushokTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Scavenge can't be activated during your upkeep")
     void scavengeRejectsActivationDuringUpkeep() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new BannerhideKrushok()));
@@ -83,6 +133,7 @@ class BannerhideKrushokTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Scavenge can't be activated while an ability is on the stack")
     void scavengeRejectsActivationWithAnAbilityOnTheStack() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new BannerhideKrushok()));
