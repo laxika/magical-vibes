@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
-import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +13,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcaneEpiphany.class, AetherAdept.class, RuneclawBear.class})
+@CardUsed({ArcaneEpiphany.class, AetherAdept.class, FirdochCore.class, RuneclawBear.class})
 class ArcaneEpiphanyTest extends BaseCardTest {
 
     @Test
@@ -40,16 +41,25 @@ class ArcaneEpiphanyTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot cast for four mana without a Wizard")
     void cannotCastForFourManaWithoutWizard() {
-        harness.setHand(player1, List.of(new ArcaneEpiphany()));
-        harness.addMana(player1, ManaColor.BLUE, 2);
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
-
-        assertThatThrownBy(() -> harness.castInstant(player1, 0))
+        assertThatThrownBy(() -> harness.castFromHand(player1, new ArcaneEpiphany(), "{2}{U}{U}"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
     }
 
     @Test
+    @DisplayName("A noncreature Wizard you control reduces the cost")
+    void noncreatureWizardReducesCost() {
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+
+        harness.castFromHand(player1, new ArcaneEpiphany(), "{2}{U}{U}");
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A Wizard an opponent controls does not reduce the cost")
     void opposingWizardDoesNotReduceCost() {
         harness.addToBattlefield(player2, new AetherAdept());
 
@@ -59,6 +69,7 @@ class ArcaneEpiphanyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that isn't a Wizard does not reduce the cost")
     void nonWizardCreatureDoesNotReduceCost() {
         harness.addToBattlefield(player1, new RuneclawBear());
 
@@ -68,6 +79,7 @@ class ArcaneEpiphanyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Controlling several Wizards reduces the cost only once")
     void multipleWizardsOnlyReduceCostOnce() {
         harness.addToBattlefield(player1, new AetherAdept());
         harness.addToBattlefield(player1, new AetherAdept());
@@ -79,6 +91,7 @@ class ArcaneEpiphanyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reduction does not lower the blue mana requirement")
     void reductionDoesNotReplaceRequiredBlueMana() {
         harness.addToBattlefield(player1, new AetherAdept());
 
