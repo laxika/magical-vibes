@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.FrilledSandwalla;
+import com.github.laxika.magicalvibes.cards.l.LimitsOfSolidarity;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +19,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngelOfCondemnation.class, FrilledSandwalla.class, Unsummon.class})
+@CardUsed({AngelOfCondemnation.class, FrilledSandwalla.class, LimitsOfSolidarity.class, Plains.class,
+        SoulWarden.class, Unsummon.class})
 class AngelOfCondemnationTest extends BaseCardTest {
 
     @Test
@@ -240,5 +244,113 @@ class AngelOfCondemnationTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.assertOnBattlefield(player2, "Frilled Sandwalla");
+    }
+
+    @Test
+    @DisplayName("Creature blinked during an end step stays exiled until the next turn's end step")
+    void blinkDuringEndStepReturnsAtFollowingEndStep() {
+        addCreatureReady(player1, new AngelOfCondemnation());
+        Permanent target = addCreatureReady(player2, new FrilledSandwalla());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player2, "Frilled Sandwalla");
+
+        harness.passUntil(player2, TurnStep.END_STEP);
+        harness.assertNotOnBattlefield(player2, "Frilled Sandwalla");
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Frilled Sandwalla");
+    }
+
+    @Test
+    @CardUsed(LimitsOfSolidarity.class)
+    @DisplayName("Blinking a creature you temporarily control returns it to its owner")
+    void blinkReturnsStolenCreatureToOwner() {
+        addCreatureReady(player1, new AngelOfCondemnation());
+        Permanent target = addCreatureReady(player2, new FrilledSandwalla());
+        harness.setHand(player1, List.of(new LimitsOfSolidarity()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castAndResolveSorcery(player1, 0, target.getId());
+        harness.assertOnBattlefield(player1, "Frilled Sandwalla");
+
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Frilled Sandwalla");
+
+        harness.passUntil(TurnStep.END_STEP);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Frilled Sandwalla");
+        harness.assertNotOnBattlefield(player1, "Frilled Sandwalla");
+    }
+
+    @Test
+    @CardUsed(Plains.class)
+    @DisplayName("Neither ability can target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        addCreatureReady(player1, new AngelOfCondemnation());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Plains());
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, land.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, land.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Exert ability can target a different Angel of Condemnation")
+    void exertCanTargetAnotherAngel() {
+        addCreatureReady(player1, new AngelOfCondemnation());
+        Permanent otherAngel = addCreatureReady(player2, new AngelOfCondemnation());
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.activateAbility(player1, 0, 1, null, otherAngel.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Angel of Condemnation");
+        harness.assertOnBattlefield(player1, "Angel of Condemnation");
+    }
+
+    @Test
+    @CardUsed(SoulWarden.class)
+    @DisplayName("Two creatures exiled by the same Angel return together and see each other enter")
+    void creaturesExiledBySameAngelReturnTogether() {
+        Permanent angel = addCreatureReady(player1, new AngelOfCondemnation());
+        Permanent firstWarden = addCreatureReady(player2, new SoulWarden());
+        Permanent secondWarden = addCreatureReady(player2, new SoulWarden());
+
+        for (Permanent warden : List.of(firstWarden, secondWarden)) {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.addMana(player1, ManaColor.WHITE, 3);
+            harness.activateAbility(player1, 0, 1, null, warden.getId());
+            harness.passBothPriorities();
+            // The first untap step is skipped by exert, the second untaps the Angel.
+            harness.performUntapStep(player1);
+            harness.performUntapStep(player1);
+        }
+        assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, angel.getId());
+        for (int i = 0; i < 5 && !gd.stack.isEmpty(); i++) {
+            harness.passBothPriorities();
+        }
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
+        harness.assertLife(player2, lifeBefore + 2);
     }
 }
