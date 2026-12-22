@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BlessingOfLeeches;
 import com.github.laxika.magicalvibes.cards.c.ClashOfRealities;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
+import com.github.laxika.magicalvibes.cards.k.KitsuneRiftwalker;
 import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AuraBarbs.class, BileUrchin.class, BlessingOfLeeches.class,
-        ClashOfRealities.class, GnarledMass.class, WildGrowth.class, Forest.class})
+        ClashOfRealities.class, GnarledMass.class, KitsuneRiftwalker.class, WildGrowth.class, Forest.class})
 class AuraBarbsTest extends BaseCardTest {
 
     private void castAuraBarbs() {
@@ -152,6 +153,19 @@ class AuraBarbsTest extends BaseCardTest {
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
         assertThat(creature.getMarkedDamageBySource()).containsEntry(aura.getId(), 2);
         harness.assertOnBattlefield(player2, "Gnarled Mass");
+    }
+
+    @Test
+    @DisplayName("Protection from Arcane doesn't prevent the damage, because the Aura deals it")
+    void protectionFromArcaneDoesNotStopAuraDamage() {
+        Permanent riftwalker = harness.addToBattlefieldAndReturn(player2, new KitsuneRiftwalker()); // 2/1
+        attachBlessingOfLeeches(player2, riftwalker);
+
+        castAuraBarbs();
+
+        harness.assertLife(player2, 18);
+        harness.assertNotOnBattlefield(player2, "Kitsune Riftwalker");
+        harness.assertInGraveyard(player2, "Kitsune Riftwalker");
     }
 
     @Test
