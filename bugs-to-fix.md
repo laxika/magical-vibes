@@ -8536,3 +8536,27 @@ because Gorger's rulings say the card then no longer has madness. The fix should
 
 The failing test is AnjeFalkenrathTest, "Discarding a Vampire card given madness by Falkenrath Gorger untaps Anje
 Falkenrath". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 321. Annie Flash, the Veteran returns a card from your graveyard when an opponent cast it and it enters under your control
+
+**Found:** 2026-12-22, card review of OTJ 190 (Annie Flash, the Veteran).
+
+Annie Flash, the Veteran (OTJ 190) says "When Annie Flash enters, if you cast it, return target permanent card with mana
+value 3 or less from your graveyard to the battlefield tapped." The intervening "if" (CR 603.4) requires that the
+ability's controller cast the spell. If an opponent casts Annie Flash and it enters under your control because of Gather
+Specimens, you didn't cast it, so the ability must not trigger.
+
+The engine triggers it anyway. The AnnieFlashTheVeteran constructor uses new WasCast(), whose byController component is
+false. For that form, ConditionEvaluationService only checks Permanent.isCast() and never compares the caster with the
+ability's controller. StackResolutionService.createEnteringPermanent does record the caster with setCastControllerId,
+but only the byController form of the condition reads it.
+
+The likely fix is to use new WasCast(true) in AnnieFlashTheVeteran, as Zacama, Primal Calamity, Iridescent Tiger and
+Sigardian Savior do. Other cards also construct WasCast without the argument, and those whose Oracle text says "if you
+cast it" should be checked at the same time; they were not reviewed here. Entry 198 describes a similar result for Alex
+Wilder, Runaway, but that comes from a permanent filter on that card, and fixing it would not change this condition.
+
+The failing test is AnnieFlashTheVeteranTest, "Doesn't return a card when an opponent cast Annie and it enters under
+your control". It was not run during the review; the defect was confirmed by reading the code.
