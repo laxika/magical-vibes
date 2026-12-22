@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DayOfJudgment;
 import com.github.laxika.magicalvibes.cards.e.EyelessWatcher;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KozileksPredator;
 import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
@@ -13,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,10 +23,12 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AzlaskTheSwellingScourge.class, EyelessWatcher.class, KozileksPredator.class,
-        GrizzlyBears.class, Ornithopter.class, PaintersServant.class, MaskwoodNexus.class})
+        GrizzlyBears.class, Ornithopter.class, PaintersServant.class, MaskwoodNexus.class,
+        FirdochCore.class, DayOfJudgment.class})
 class AzlaskTheSwellingScourgeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Only a colorless creature you control dying gives an experience counter")
     void gainsExperienceWhenAControlledColorlessCreatureDies() {
         addCreatureReady(player1, new AzlaskTheSwellingScourge());
         Permanent coloredCreature = addCreatureReady(player1, new GrizzlyBears());
@@ -41,6 +46,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Azlask's own death gives an experience counter")
     void gainsExperienceWhenAzlaskDies() {
         Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
 
@@ -50,6 +56,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The activation boosts all your creatures and gives Scions and Spawns indestructible and annihilator 1")
     void boostsAllCreaturesAndGrantsTheAbilitiesToScionsAndSpawns() {
         Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
         harness.enterBattlefieldAndReturn(player1, new EyelessWatcher());
@@ -94,6 +101,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature made blue gives no experience counter when it dies, but Azlask itself still does")
     void doesNotGainExperienceForACreatureMadeColoredByPaintersServant() {
         Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
         Permanent thopter = addCreatureReady(player1, new Ornithopter());
@@ -112,6 +120,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X is fixed as the ability resolves and creatures arriving later aren't boosted")
     void determinesExperienceAtResolutionAndDoesNotBoostLaterArrivals() {
         Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
         Permanent thopter = addCreatureReady(player1, new Ornithopter());
@@ -133,6 +142,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spawns gain the abilities even with no experience counters, and lose them at end of turn")
     void grantsSpawnAbilitiesWithNoExperienceAndTheyExpireAtEndOfTurn() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -164,6 +174,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each activation gives a Spawn another annihilator 1, and each instance triggers separately")
     void repeatedActivationsGrantSeparateAnnihilatorTriggers() {
         Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
         harness.enterBattlefieldAndReturn(player1, new KozileksPredator());
@@ -201,6 +212,56 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature Scion and Spawn gains indestructible and annihilator 1, which it keeps when it becomes a creature")
+    void grantsAbilitiesToNoncreatureScionAndSpawn() {
+        Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
+        Permanent core = addCreatureReady(player1, new FirdochCore());
+        activateAzlask(azlask);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(core), 1,
+                null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, core)).isTrue();
+        assertThat(gqs.hasKeyword(gd, core, Keyword.INDESTRUCTIBLE)).isTrue();
+        Permanent defender = addCreatureReady(player2, new GrizzlyBears());
+        declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(core)));
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(defender);
+    }
+
+    @Test
+    @DisplayName("Azlask and the colorless creatures you control dying at once each give an experience counter")
+    void gainsExperienceForEachSimultaneousDeath() {
+        addCreatureReady(player1, new AzlaskTheSwellingScourge());
+        addCreatureReady(player1, new Ornithopter());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new Ornithopter());
+        harness.castFromHand(player1, new DayOfJudgment(), "{2}{W}{W}");
+
+        resolveAllTriggers();
+
+        assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 2);
+    }
+
+    @Test
+    @DisplayName("The ability still resolves after Azlask dies in response, counting that death, and skips opposing creatures")
+    void abilityResolvesAfterAzlaskDies() {
+        Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingBears = addCreatureReady(player2, new GrizzlyBears());
+        activateAzlask(azlask);
+
+        putIntoGraveyard(azlask);
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, opposingBears)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Azlask gains the abilities itself while it is a Scion and Spawn")
     void grantsIndestructibleToAzlaskWhenItIsAScionAndSpawn() {
         Permanent azlask = addCreatureReady(player1, new AzlaskTheSwellingScourge());
         harness.addToBattlefield(player1, new MaskwoodNexus());
