@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.StinkweedImp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,11 +14,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AprilReporterOfTheWeird.class, Forest.class, GrizzlyBears.class})
+@CardUsed({AprilReporterOfTheWeird.class, Forest.class, GrizzlyBears.class, Shock.class, StinkweedImp.class})
 class AprilReporterOfTheWeirdTest extends BaseCardTest {
 
     @Test
@@ -121,6 +125,59 @@ class AprilReporterOfTheWeirdTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(secondDraw);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(firstDraw);
+    }
+
+    @Test
+    @DisplayName("Still draws that many cards and discards when April dies before the trigger resolves")
+    void resolvesAfterAprilDies() {
+        Card firstDraw = new Forest();
+        Card secondDraw = new Forest();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.setLibrary(player1, List.of(firstDraw, secondDraw, new Forest()));
+        Permanent april = addAttackingApril();
+
+        resolveCombat();
+        assertThat(gd.stack).hasSize(1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, april.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(april);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondDraw);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(firstDraw);
+    }
+
+    @Test
+    @DisplayName("Dredging the first draw still makes the second draw before the discard")
+    void dredgeReplacesOnlyOneDraw() {
+        Card imp = new StinkweedImp();
+        Card drawn = new Forest();
+        List<Card> milled = List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest());
+        List<Card> library = new ArrayList<>(milled);
+        library.add(drawn);
+        library.add(new Forest());
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, library);
+        addAttackingApril();
+
+        resolveCombatAndTrigger();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp, drawn);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(imp);
     }
 
     private Permanent addAttackingApril() {
