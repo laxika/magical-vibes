@@ -11001,3 +11001,61 @@ stay unaffected.
 
 The failing test is ArchetypeOfEnduranceTest, "An opposing creature can be targeted despite its controller's
 Asceticism". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 409. A boost that also grants a keyword, such as Hedron Blade's deathtouch, is still created on a creature that can't gain that keyword, and appears when the restriction ends
+
+**Found:** 2026-12-22, card review of BNG 58 (Archetype of Finality).
+
+Archetype of Finality (BNG 58) says creatures your opponents control lose deathtouch and can't have or gain deathtouch.
+If a resolving spell or ability creates a continuous effect that would add the ability to such an object, that part of
+the effect does not apply (CR 113.11). The official ruling adds that the creature doesn't get the ability even if the
+Archetype leaves the battlefield later in the turn. So if a creature equipped with Hedron Blade (BFZ 224) becomes
+blocked by a colorless creature while an opponent controls Archetype of Finality, it must not have deathtouch after the
+Archetype leaves.
+
+The engine gives it deathtouch at that point. HedronBlade uses BoostEffect.of(Subjects.triggering(), 0, 0,
+Keyword.DEATHTOUCH). BoostEffectHandler.applyBoost adds a floating GrantKeywordEffect with all of the boost's keywords
+through GameData.addEffectOnPermanent and never asks GameQueryService.cantHaveOrGainKeyword. The restriction only hides
+the grant while the Archetype is on the battlefield. GrantKeywordEffectHandler does filter its keywords with that
+method, so ordinary keyword grants are correct. Other cards that put the keyword inside the boost are affected in the
+same way by the matching restriction, for example Reckless Velocitaur, Bestial Fury and Spiked Ripsaw with trample and
+Ring of Evos Isle with hexproof.
+
+The likely fix is to filter boost.keywords() with cantHaveOrGainKeyword in BoostEffectHandler.applyBoost before creating
+the grant, and to create none when no keyword is left. The power and toughness part must still apply. The log text
+should name only the keywords that were granted.
+
+The failing test is ArchetypeOfFinalityTest, "Hedron Blade's prevented deathtouch does not appear after the restriction
+leaves". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 410. A source that has left the battlefield deals damage with the keyword of its keyword counter even though it couldn't have that keyword when it left
+
+**Found:** 2026-12-22, card review of BNG 58 (Archetype of Finality).
+
+Archetype of Finality (BNG 58) says creatures your opponents control can't have or gain deathtouch. While an effect says
+that, a keyword counter can't add the ability to the creature either (CR 113.11). An effect that needs information about
+an object that is no longer in the zone it was expected to be in uses its last known information (CR 608.2h). So if an
+opponent's Perilous Myr (SOM 192) with a deathtouch counter dies while the Archetype is on the battlefield, its ability
+deals 2 damage without deathtouch, and the undamaged 2/3 Archetype survives it.
+
+The engine destroys the Archetype. DamageSupport asks GameQueryService.sourceHasKeyword whether the source has
+deathtouch. For a source that has left, that method returns true when source.hasKeyword(keyword) is true on the source
+snapshot. Permanent.hasKeyword returns true whenever the matching keyword counter is on the snapshot, and the Permanent
+copy constructor copies the counters. The snapshot's card does hold the correct effective keywords, because
+PermanentRemovalService.snapshotEffectivePermanentCard stores them, but the counter check overrides them.
+GameQueryService.hasKeyword has the same problem when no static bonus is computed for the snapshot, because it then
+falls back to Permanent.hasKeyword. Lifelink counters use the same path, so an effect that makes a creature lose
+lifelink, or stops it from having it, is probably ignored in the same way.
+
+The likely fix is to record the complete set of damage keywords the permanent really had as it left, including an empty
+set, and to let sourceHasKeyword and hasKeyword answer from that record for a departed permanent instead of reading the
+counters again. PermanentRemovalService already collects these keywords for setLastKnownKeywords, but it skips the call
+when the set is empty, and the readers only add those keywords and never use them to rule one out. A creature whose
+keyword counter was working as it left must keep the keyword.
+
+The failing test is ArchetypeOfFinalityTest, "An opposing creature with a deathtouch counter that died deals damage
+without deathtouch". It was written from reading the code and had not been run when this was reported.
