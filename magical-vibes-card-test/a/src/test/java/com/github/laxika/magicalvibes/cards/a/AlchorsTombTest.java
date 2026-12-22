@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AlchorsTombTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The target becomes only the chosen color and stays that color after the turn ends")
     void targetBecomesOneChosenColorIndefinitely() {
         Permanent tomb = harness.addToBattlefieldAndReturn(player1, new AlchorsTomb());
         Permanent apes = harness.addToBattlefieldAndReturn(player1, new BarbaryApes());
@@ -37,6 +39,7 @@ class AlchorsTombTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a permanent an opponent controls")
     void canTargetOnlyAPermanentYouControl() {
         harness.addToBattlefield(player1, new AlchorsTomb());
         Permanent opponentApes = harness.addToBattlefieldAndReturn(player2, new BarbaryApes());
@@ -47,6 +50,7 @@ class AlchorsTombTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target itself, a colorless noncreature permanent")
     void canTargetANoncreaturePermanentYouControl() {
         Permanent tomb = harness.addToBattlefieldAndReturn(player1, new AlchorsTomb());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -59,6 +63,7 @@ class AlchorsTombTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A later activation replaces the color chosen for an earlier one")
     void laterActivationReplacesThePreviouslyChosenColor() {
         harness.addToBattlefield(player1, new AlchorsTomb());
         harness.addToBattlefield(player1, new AlchorsTomb());
@@ -80,6 +85,7 @@ class AlchorsTombTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a permanent spell on the stack")
     void cannotTargetAPermanentSpellOnTheStack() {
         harness.addToBattlefield(player1, new AlchorsTomb());
         BarbaryApes apes = new BarbaryApes();
@@ -91,6 +97,7 @@ class AlchorsTombTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target that changes controllers before resolution is illegal and keeps its color")
     void targetThatChangesControllersBeforeResolutionIsNotRecolored() {
         harness.addToBattlefield(player1, new AlchorsTomb());
         Permanent apes = harness.addToBattlefieldAndReturn(player1, new BarbaryApes());
@@ -103,6 +110,52 @@ class AlchorsTombTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.GREEN);
+    }
+
+    @Test
+    @DisplayName("The target keeps the chosen color after Alchor's Tomb leaves the battlefield")
+    void chosenColorOutlastsTheSource() {
+        Permanent tomb = harness.addToBattlefieldAndReturn(player1, new AlchorsTomb());
+        Permanent apes = harness.addToBattlefieldAndReturn(player1, new BarbaryApes());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, apes.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLACK");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tomb));
+
+        harness.assertInGraveyard(player1, "Alchor's Tomb");
+        assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.BLACK);
+    }
+
+    @Test
+    @DisplayName("The ability still resolves when Alchor's Tomb leaves the battlefield in response")
+    void resolvesAfterTheSourceLeft() {
+        Permanent tomb = harness.addToBattlefieldAndReturn(player1, new AlchorsTomb());
+        Permanent apes = harness.addToBattlefieldAndReturn(player1, new BarbaryApes());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, apes.getId());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, tomb));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.BLUE);
+    }
+
+    @Test
+    @DisplayName("Colorless is not a color that can be chosen")
+    void colorlessCannotBeChosen() {
+        harness.addToBattlefield(player1, new AlchorsTomb());
+        Permanent apes = harness.addToBattlefieldAndReturn(player1, new BarbaryApes());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, apes.getId());
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "COLORLESS"))
+                .isInstanceOf(RuntimeException.class);
         assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.GREEN);
     }
 }
