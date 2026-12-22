@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GlintHornBuccaneer;
 import com.github.laxika.magicalvibes.cards.k.KeenBuccaneer;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -11,15 +12,19 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmonkhetRaceway.class, Forest.class, KeenBuccaneer.class})
+@CardUsed({AmonkhetRaceway.class, Forest.class, GlintHornBuccaneer.class, KeenBuccaneer.class})
 class AmonkhetRacewayTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Starts its controller's engines at speed 1 and speed increases only once in a turn")
     void startsEnginesAndIncreasesSpeedOnlyOncePerTurn() {
         addRaceway(player1);
         forceSorcerySpeed(player1);
@@ -43,6 +48,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Taps for one colorless mana without max speed")
     void tapsForColorlessMana() {
         addRaceway(player1);
         forceSorcerySpeed(player1);
@@ -53,6 +59,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At max speed, grants haste that wears off at end of turn")
     void maxSpeedAbilityGrantsHasteUntilEndOfTurn() {
         addRaceway(player1);
         Permanent target = addCreatureReady(player1, new KeenBuccaneer());
@@ -71,6 +78,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The haste ability needs max speed and a creature target")
     void maxSpeedAbilityRequiresMaxSpeedAndCreatureTarget() {
         Permanent raceway = addRaceway(player1);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -89,6 +97,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The haste ability is unavailable until the increase to speed 4 resolves")
     void cannotGrantHasteBeforeSpeedIncreaseResolves() {
         addRaceway(player1);
         Permanent target = addCreatureReady(player1, new KeenBuccaneer());
@@ -110,6 +119,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Life loss on the opponent's turn does not increase speed")
     void lifeLossOnOpponentsTurnDoesNotIncreaseSpeed() {
         addRaceway(player1);
         harness.runStateBasedActions();
@@ -125,6 +135,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Controlling more Raceways does not reset existing speed")
     void existingSpeedIsNotResetByAnotherRaceway() {
         gd.playerSpeeds.put(player1.getId(), 3);
         addRaceway(player1);
@@ -136,6 +147,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Speed stays and can still increase after Raceway leaves the battlefield")
     void speedPersistsAfterRacewayLeavesBattlefield() {
         Permanent raceway = addRaceway(player1);
         forceSorcerySpeed(player1);
@@ -152,6 +164,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller's own life loss does not increase speed, and speed stops at 4")
     void ownLifeLossDoesNotIncreaseSpeedAndMaxSpeedCannotIncreaseFurther() {
         addRaceway(player1);
         forceSorcerySpeed(player1);
@@ -170,6 +183,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can give an opponent's creature haste on their turn, even if max speed is lost before resolution")
     void canGrantHasteToOpponentsCreatureAtInstantSpeedAndAfterLosingMaxSpeed() {
         Permanent raceway = addRaceway(player1);
         Permanent target = addCreatureReady(player2, new KeenBuccaneer());
@@ -184,6 +198,98 @@ class AmonkhetRacewayTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Playing Raceway starts only its controller's engines")
+    void playingRacewayStartsOnlyItsControllersEngines() {
+        harness.setHand(player1, List.of(new AmonkhetRaceway()));
+        forceSorcerySpeed(player1);
+
+        harness.playLand(player1, 0);
+
+        assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.playerSpeeds).doesNotContainKey(player2.getId());
+    }
+
+    @Test
+    @DisplayName("A creature that came under its controller's control this turn can attack after gaining haste")
+    void summoningSickCreatureCanAttackWithGrantedHaste() {
+        addRaceway(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new KeenBuccaneer());
+        target.setSummoningSick(true);
+        gd.playerSpeeds.put(player1.getId(), 4);
+        forceSorcerySpeed(player1);
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passBothPriorities();
+        declareAttackers(List.of(1));
+
+        assertThat(target.isAttackedThisTurn()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The haste ability can't be activated after Raceway was tapped for mana")
+    void cannotGrantHasteAfterTappingForMana() {
+        addRaceway(player1);
+        Permanent target = addCreatureReady(player1, new KeenBuccaneer());
+        gd.playerSpeeds.put(player1.getId(), 4);
+        forceSorcerySpeed(player1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, target.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("tapped");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Speed can increase again on its controller's next turn")
+    void speedIncreasesAgainOnNextTurn() {
+        addRaceway(player1);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new Forest(), new Forest()));
+        forceSorcerySpeed(player1);
+        harness.runStateBasedActions();
+        harness.inMutationScope(() -> harness.getLifeSupport()
+                .applyLifeLoss(gd, player2.getId(), 1, "Life loss"));
+        harness.passBothPriorities();
+        assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(2);
+
+        harness.passUntil(player1, TurnStep.UPKEEP);
+        harness.inMutationScope(() -> harness.getLifeSupport()
+                .applyLifeLoss(gd, player2.getId(), 1, "Life loss"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({AmonkhetRaceway.class, Forest.class, GlintHornBuccaneer.class})
+    @DisplayName("Speed that already increased this turn does not increase again when an opponent loses life in the cleanup step")
+    void speedDoesNotIncreaseAgainDuringCleanupStep() {
+        addRaceway(player1);
+        addCreatureReady(player1, new GlintHornBuccaneer());
+        harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(),
+                new Forest(), new Forest(), new Forest(), new Forest()));
+        harness.setLife(player2, 20);
+        forceSorcerySpeed(player1);
+        harness.runStateBasedActions();
+        harness.inMutationScope(() -> harness.getLifeSupport()
+                .applyLifeLoss(gd, player2.getId(), 1, "Life loss"));
+        harness.passBothPriorities();
+        assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(2);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        gs.advanceStep(gd);
+        harness.handleCardChosen(player1, 0);
+        harness.passUntil(player2, TurnStep.UPKEEP);
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(2);
     }
 
     private Permanent addRaceway(Player player) {
