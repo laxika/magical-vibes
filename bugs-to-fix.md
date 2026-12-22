@@ -7200,3 +7200,33 @@ Airborne Aid, and fixing it alone would not correct this card.
 
 The failing test is in AnHavvaInnTest: "Changing green to red in the spell's text makes it count red creatures instead
 of green ones". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 272. Changing the text of a creature whose power or toughness is defined by a count, such as An-Havva Constable, doesn't change what it counts
+
+**Found:** 2026-12-22, card review of 5ED 277 (An-Havva Constable).
+
+An-Havva Constable (5ED 277) says "An-Havva Constable's toughness is equal to 1 plus the number of green creatures on
+the battlefield." Sleight of Mind says "Change the text of target spell or permanent by replacing all instances of one
+color word with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it
+changes a color word used as a color word (CR 612.2). If green becomes black on the Constable, its toughness must be 1
+plus the number of black creatures on the battlefield.
+
+The engine keeps counting green creatures. When GameQueryService assembles a permanent's static bonuses, it passes each
+of the permanent's own static effects through TextChangeTransformer.transform with the permanent's text replacements and
+any global color-word change. The private TextChangeTransformer.apply(CardEffect, Substitution) has no case for
+SetPowerToughnessToAmountEffect, so the effect reaches the default branch and is returned unchanged. A case for that
+effect alone would not be enough for this card, because its toughness is a Sum of 1 and a PermanentCount, and the
+private apply(DynamicAmount, Substitution) has no case for Sum and returns it unchanged as well. Other creatures that
+pass SetPowerToughnessToAmountEffect a count naming a color, a basic land type or a creature type have the same defect,
+for example Nightmare after Magical Hack.
+
+The likely fix is a SetPowerToughnessToAmountEffect case in TextChangeTransformer.apply that rewrites both power and
+toughness with the existing apply(DynamicAmount, Substitution), together with a Sum case in that method that rewrites
+each of its parts. Both should return the same instance when nothing changes. This is related to the entries about
+Aether Shockwave, Airborne Aid and Allosaurus Shepherd, but each of those concerns a different effect that the
+transformer doesn't handle.
+
+The failing test is in AnHavvaConstableTest: "Changing green to black in its text makes it count black creatures instead
+of green ones". It was not run during the review; the defect was confirmed by reading the code.
