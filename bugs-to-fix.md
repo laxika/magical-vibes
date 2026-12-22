@@ -1824,3 +1824,32 @@ and GameQueryService with CardSubtype.creatureTypes() and isCreatureType().
 
 The failing tests are in AdaptiveAutomatonTest: "Artifact types and outlaw groupings are not offered as creature types"
 and "Toy is offered as a creature type". They have not been run yet.
+
+---
+
+## 76. Adaptive Armorer's "When an Equipment enters this way" ability still triggers while Doorkeeper Thrull stops entering artifacts from causing triggers
+
+**Found:** 2026-12-22, card review of YECL 1 (Adaptive Armorer).
+
+Adaptive Armorer drafts a card onto the battlefield, then says "When an Equipment enters this way, attach it to target
+creature you control." That is a reflexive triggered ability whose trigger event is the Equipment entering (CR 603.12).
+Doorkeeper Thrull says artifacts and creatures entering don't cause abilities to trigger, and its rulings say the
+trigger event doesn't have to specify artifacts or creatures. If an opponent flashes in Doorkeeper Thrull in response to
+the Armorer's enters trigger, the draft still puts the Equipment onto the battlefield, but the attach ability must not
+trigger. The same applies to Torpor Orb and similar effects when the drafted Equipment enters as a creature, such as
+Lion Sash or Cloudsteel Kirin.
+
+The engine makes the attach ability anyway. SpellbookDraftChoiceInteractionHandler.handleAnswer queues the draft's
+follow-up whenever the drafted permanent is on the battlefield, and AdaptiveArmorer's follow-up is
+QueueReflexiveAbilityEffect.aboutPickedPermanent. QueueReflexiveAbilityEffectHandler.resolve checks for trigger
+suppression (entryCausesTriggers) only when the effect's whenEnters subject is set, as Jailbreak does. The
+aboutPickedPermanent branch never makes that check, and the QueueReflexiveAbilityEffect constructor rejects combining
+whenEnters with aboutPickedPermanent.
+
+The likely fix is to let an ability about a picked permanent be declared as an enters trigger, judge the picked
+permanent with areArtifactOrCreatureETBTriggersSuppressed before the ability is made, and use that form in
+AdaptiveArmorer. The other users of aboutPickedPermanent, Vivien's Invocation and Masterpiece Vault, should be checked
+against their wording at the same time.
+
+Failing test: AdaptiveArmorerTest, "Doorkeeper Thrull flashed in response to the draft trigger stops the attachment
+ability from triggering".
