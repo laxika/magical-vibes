@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.s.SphinxOfTheSecondSun;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,7 +14,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlabornVeteran.class, AlabornGrenadier.class})
+@CardUsed({AlabornVeteran.class, AlabornGrenadier.class, SphinxOfTheSecondSun.class})
 class AlabornVeteranTest extends BaseCardTest {
 
     @Test
@@ -195,6 +196,26 @@ class AlabornVeteranTest extends BaseCardTest {
         setupVeteranOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
         gd.combatPhasesThisTurn = 2;
         UUID targetId = harness.getPermanentId(player1, "Alaborn Grenadier");
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, targetId))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("before attackers are declared");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AlabornVeteran.class, AlabornGrenadier.class, SphinxOfTheSecondSun.class})
+    @DisplayName("Cannot activate during an additional upkeep after combat")
+    void cannotActivateInAdditionalUpkeepAfterCombat() {
+        setupVeteranOnMyTurn(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player1, new SphinxOfTheSecondSun());
+        gd.turnNumber = 2;
+        UUID targetId = harness.getPermanentId(player1, "Alaborn Grenadier");
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(player1, TurnStep.UPKEEP);
+        assertThat(gd.turnNumber).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class)
