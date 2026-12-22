@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.FeralKrushok;
+import com.github.laxika.magicalvibes.cards.r.ReachOfShadows;
 import com.github.laxika.magicalvibes.cards.s.ScrollOfTheMasters;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,7 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchfiendOfDepravity.class, FeralKrushok.class, ScrollOfTheMasters.class})
+@CardUsed({ArchfiendOfDepravity.class, AlexiosDeimosOfKosmos.class, FeralKrushok.class, ReachOfShadows.class,
+        ScrollOfTheMasters.class})
 class ArchfiendOfDepravityTest extends BaseCardTest {
 
     @Test
@@ -129,6 +132,45 @@ class ArchfiendOfDepravityTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(archfiend, first, second, third);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The ability still resolves when Archfiend of Depravity is destroyed in response")
+    void resolvesAfterSourceIsDestroyed() {
+        Permanent archfiend = harness.addToBattlefieldAndReturn(player1, new ArchfiendOfDepravity());
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
+        Permanent third = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
+        harness.setHand(player2, List.of(new ReachOfShadows()));
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(player2, TurnStep.END_STEP);
+        harness.addMana(player2, ManaColor.BLACK, 5);
+        harness.castAndResolveInstant(player2, 0, archfiend.getId());
+        harness.assertInGraveyard(player1, "Archfiend of Depravity");
+
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId(), third.getId()));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first, third);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(second.getCard());
+    }
+
+    @Test
+    @DisplayName("A creature that can't be sacrificed stays even when the opponent doesn't choose it")
+    void unchosenCreatureThatCantBeSacrificedStays() {
+        harness.addToBattlefield(player1, new ArchfiendOfDepravity());
+        Permanent alexios = harness.addToBattlefieldAndReturn(player2, new AlexiosDeimosOfKosmos());
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
+        Permanent third = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
+
+        advanceToEndStep(player2);
+        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId(), second.getId()));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(alexios, first, second);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(third.getCard());
     }
 
     private void advanceToEndStep(Player activePlayer) {
