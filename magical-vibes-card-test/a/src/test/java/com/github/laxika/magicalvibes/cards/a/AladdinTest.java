@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
 import com.github.laxika.magicalvibes.cards.p.Persuasion;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Aladdin.class, GrizzlyBears.class, LeoninScimitar.class, Unsummon.class, Persuasion.class})
+@CardUsed({Aladdin.class, GrizzlyBears.class, LeoninScimitar.class, LiquimetalCoating.class, Unsummon.class,
+        Persuasion.class})
 class AladdinTest extends BaseCardTest {
 
     @Test
@@ -159,6 +161,50 @@ class AladdinTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact);
+    }
+
+    @Test
+    @DisplayName("Control lasts after the permanent stops being an artifact")
+    void controlPersistsWhenPermanentStopsBeingArtifact() {
+        Permanent aladdin = addReadyAladdin(player1);
+        Permanent coating = harness.addToBattlefieldAndReturn(player1, new LiquimetalCoating());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        harness.activateAbility(player1, battlefieldIndex(player1, coating), null, creature.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.activateAbility(player1, battlefieldIndex(player1, aladdin), null, creature.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isArtifact(gd, creature)).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
+    }
+
+    @Test
+    @DisplayName("Repeated activations hold several artifacts, and all return when Aladdin leaves")
+    void holdsSeveralArtifactsUntilAladdinLeaves() {
+        Permanent aladdin = addReadyAladdin(player1);
+        Permanent first = addArtifact(player2);
+        Permanent second = addArtifact(player2);
+        for (Permanent artifact : List.of(first, second)) {
+            harness.performUntapStep(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.addMana(player1, ManaColor.RED, 3);
+            harness.activateAbility(player1, battlefieldIndex(player1, aladdin), null, artifact.getId());
+            harness.passBothPriorities();
+        }
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(first, second);
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, aladdin.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(first, second);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(first, second);
     }
 
     private Permanent addReadyAladdin(Player player) {
