@@ -2739,3 +2739,32 @@ choice.
 
 Failing test: AetherBurstTest, "Cast from a graveyard by another spell with X equal to one, it may be cast with no
 targets".
+
+---
+
+## 110. A spell that returns several target permanents to hand judges each one after the earlier ones have left, so a creature returned with an ability-removing Aura still triggers its leaves-the-battlefield ability
+
+**Found:** 2026-12-22, card review of E02 7 (Aether Gale).
+
+Aether Gale (E02 7) says "Return six target nonland permanents to their owners' hands." An action taken on multiple
+objects is in most cases processed simultaneously (CR 608.2f), and leaves-the-battlefield abilities look back in time,
+using the existence of those abilities and the appearance of objects immediately prior to the event (CR 603.10,
+603.10a). If Darksteel Mutation enchants Thragtusk and Aether Gale returns both, Thragtusk had no abilities immediately
+before the event, so its "When this creature leaves the battlefield" ability must not trigger.
+
+The engine creates a Beast when the Aura was chosen as a target before the creature.
+ReturnToHandEffectHandler.resolveTarget loops over the targets and calls bounceTarget for each, which calls
+PermanentRemovalService.removePermanentToHand without first taking a snapshot of all the departing permanents. The event
+batch that EffectResolutionService opens around the handler only delays trigger matching.
+PermanentRemovalService.hadPrintedAbilitiesBeforeRemoval finds no entry in GameData.simultaneousDyingPermanents and
+reads the live battlefield, where the Aura is already gone, so the departure is recorded as having had its printed
+abilities. Other characteristics recorded at departure, such as power, toughness and card types, are read from the live
+battlefield in the same way. The handler's subjects that return a whole set, such as the one Hubris uses, don't have
+this problem because BounceSupport.applyReturnPermanentsToHand wraps its loop in performSimultaneousRemovals.
+
+A likely fix is to collect the target permanents that will be returned in resolveTarget and run the loop of returns
+inside PermanentRemovalService.removeTogether, which takes the snapshots and opens the leave batch. The life loss and
+card draw riders and the return of target spells should keep working as they do now.
+
+The failing test is AetherGaleTest, "Returning an ability-removing Aura with its creature does not restore the
+creature's leave trigger".
