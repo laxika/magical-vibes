@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GalvanicBombardment;
+import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.l.LupinePrototype;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TakeInventory;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BackwoodsSurvivalists.class, Divination.class, Forest.class, GrizzlyBears.class,
-        Shock.class, GalvanicBombardment.class, LupinePrototype.class, TakeInventory.class})
+        Shock.class, GalvanicBombardment.class, GristTheHungerTide.class,LupinePrototype.class, TakeInventory.class})
 class BackwoodsSurvivalistsTest extends BaseCardTest {
 
     @Test
@@ -104,6 +105,17 @@ class BackwoodsSurvivalistsTest extends BaseCardTest {
 
         harness.setGraveyard(player1, List.of(
                 new LupinePrototype(), new GalvanicBombardment(), new TakeInventory()));
+
+        assertThat(gqs.getEffectivePower(gd, survivalists)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, survivalists)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, survivalists, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Grist in the graveyard counts as both a planeswalker and a creature card for delirium")
+    void gristCountsAsCreatureAndPlaneswalker() {
+        Permanent survivalists = addSurvivalists(List.of(
+                new GristTheHungerTide(), new GalvanicBombardment(), new TakeInventory()));
 
         assertThat(gqs.getEffectivePower(gd, survivalists)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, survivalists)).isEqualTo(4);
