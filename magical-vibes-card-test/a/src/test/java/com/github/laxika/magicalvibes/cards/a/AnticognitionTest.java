@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CragplateBaloth;
 import com.github.laxika.magicalvibes.cards.j.JaceMirrorMage;
 import com.github.laxika.magicalvibes.cards.r.RelicAmulet;
 import com.github.laxika.magicalvibes.cards.t.TazeemRoilmage;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Anticognition.class, TazeemRoilmage.class, RelicAmulet.class, JaceMirrorMage.class})
+@CardUsed({Anticognition.class, CragplateBaloth.class,TazeemRoilmage.class, RelicAmulet.class, JaceMirrorMage.class})
 class AnticognitionTest extends BaseCardTest {
 
     @Test
@@ -174,6 +175,48 @@ class AnticognitionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, creature.getName());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The threshold branch still scries when the target spell can't be countered")
+    void thresholdScriesWhenTargetCannotBeCountered() {
+        harness.setGraveyard(player1, graveyardOfSize(8));
+        harness.setLibrary(player2, List.of(new RelicAmulet(), new RelicAmulet()));
+        CragplateBaloth baloth = new CragplateBaloth();
+        harness.setHand(player1, List.of(baloth));
+        harness.addMana(player1, ManaColor.GREEN, 7);
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        castAndResolveAnticognition(baloth);
+
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.cards()).hasSize(2);
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
+
+        harness.assertNotInGraveyard(player1, baloth.getName());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, baloth.getName());
+    }
+
+    @Test
+    @DisplayName("Does not scry when the target spell has already left the stack")
+    void doesNotScryWhenTargetLeftStack() {
+        harness.setGraveyard(player1, graveyardOfSize(8));
+        harness.setLibrary(player2, List.of(new RelicAmulet(), new RelicAmulet()));
+        TazeemRoilmage creature = castCreatureSpell(2);
+        castAnticognition(creature);
+        castAndResolveAnticognition(creature);
+
+        harness.assertInGraveyard(player1, creature.getName());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
