@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.FleshToDust;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvariceAmulet.class, RuneclawBear.class, FleshToDust.class})
+@CardUsed({AvariceAmulet.class, RuneclawBear.class, FleshToDust.class, Naturalize.class})
 class AvariceAmuletTest extends BaseCardTest {
 
     @Test
@@ -210,6 +211,46 @@ class AvariceAmuletTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Avarice Amulet");
         assertThat(amulet.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("The death trigger does nothing if the Equipment is destroyed in response")
+    void deathTriggerDoesNothingWhenEquipmentIsGone() {
+        Permanent creature = addCreatureReady(player1, new RuneclawBear());
+        Permanent amulet = addCreatureReady(player1, new AvariceAmulet());
+        amulet.setAttachedTo(creature.getId());
+        harness.setHand(player1, List.of(new FleshToDust(), new Naturalize()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.castInstant(player1, 0, creature.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castInstant(player1, 0, amulet.getId());
+        harness.passBothPriorities(); // Naturalize
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities(); // death trigger
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Avarice Amulet");
+        harness.assertNotOnBattlefield(player1, "Avarice Amulet");
+        harness.assertNotOnBattlefield(player2, "Avarice Amulet");
+    }
+
+    @Test
+    @DisplayName("Two Amulets on one creature each boost it and each grant an upkeep draw")
+    void twoAmuletsStack() {
+        Permanent creature = addCreatureReady(player1, new RuneclawBear());
+        addCreatureReady(player1, new AvariceAmulet()).setAttachedTo(creature.getId());
+        addCreatureReady(player1, new AvariceAmulet()).setAttachedTo(creature.getId());
+        harness.setLibrary(player1, List.of(new RuneclawBear(), new RuneclawBear(), new RuneclawBear()));
+        int before = gd.playerHands.get(player1.getId()).size();
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
+        advanceToUpkeep(player1);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(before + 2);
     }
 
     @Test
