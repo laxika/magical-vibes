@@ -13195,3 +13195,56 @@ that subject, including the source, and judges whether it is a creature from the
 
 The failing test is AshayaSoulOfTheWildTest, "Ashaya doesn't become a Forest while it isn't a creature". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 487. "You may mill four cards. If you do, ..." is still offered to a player with fewer cards in their library, such as with Ashcoat of the Shadow Swarm
+
+**Found:** 2026-12-22, card review of PZA 6 (Ashcoat of the Shadow Swarm).
+
+Ashcoat of the Shadow Swarm (PZA 6) says "At the beginning of your end step, you may mill four cards. If you do, return
+up to two Rat creature cards from your graveyard to your hand." CR 701.17b says that a player can't mill a number of
+cards greater than the number of cards in their library, and that if given the choice to do so, they can't choose to
+take that action. With three or fewer cards in the library, the player can't choose to mill, so nothing is milled and no
+Rat is returned.
+
+The engine offers the choice anyway. The card is a MayEffect around SequenceEffect.of(MillEffect,
+ReturnCardsFromControllerGraveyardToHandEffect). MayEffectHandler.resolve has a check for CR 701.17b, but it tests
+whether e.wrapped() itself is a MillEffect, so it only covers a mill that is the whole optional action. A mill that is
+the first step of a SequenceEffect isn't checked. If the player accepts, MillEffectHandler mills the cards that are left
+and the next step returns up to two Rats. Barrowgoyf builds its optional mill the same way and has the same defect.
+
+The likely fix is to test the leadingEffect that MayEffectHandler.resolve already computes from the sequence's first
+step instead of e.wrapped(), and to call insertElseEffect when the choice is withheld, so that an "if you don't" branch
+is still followed.
+
+The failing test is in AshcoatOfTheShadowSwarmTest: "With fewer than four cards in the library, milling can't be chosen
+and no Rat is returned (CR 701.17b)". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 488. Changing the creature type in an ability that returns cards from your graveyard to your hand, such as Ashcoat of the Shadow Swarm's, doesn't change which cards can be returned
+
+**Found:** 2026-12-22, card review of PZA 6 (Ashcoat of the Shadow Swarm).
+
+Ashcoat of the Shadow Swarm (PZA 6) says "return up to two Rat creature cards from your graveyard to your hand."
+Artificial Evolution (ONS 67) says "Change the text of target spell or permanent by replacing all instances of one
+creature type with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it
+changes a creature type word used as a creature type (CR 612.2). After Rat is changed to Elf on Ashcoat, its end-step
+ability must return Elf creature cards, and Rat creature cards that aren't Elves must no longer qualify.
+
+The engine still offers the Rat cards. EventAbilitySupport reads the triggered ability through
+TextChangeTransformer.transformTriggeredAbility, and the MayEffect and SequenceEffect cases there go into the steps. The
+private TextChangeTransformer.apply(CardEffect, Substitution) has no case for
+ReturnCardsFromControllerGraveyardToHandEffect, so that step reaches the default branch and is returned unchanged with
+its CardSubtypePredicate(RAT). Other cards that name a creature type through this effect, such as Grim Captain's Call,
+should be checked for the same defect.
+
+The likely fix is a ReturnCardsFromControllerGraveyardToHandEffect case in TextChangeTransformer.apply(CardEffect,
+Substitution) that rewrites its filter with the existing apply(CardPredicate, Substitution) and its maxCount with the
+existing apply(DynamicAmount, Substitution), and returns the same instance when nothing changes. This is related to the
+entry about Armored Kincaller, which concerns the missing ChooseCardEffect case, a different effect.
+
+The failing test is in AshcoatOfTheShadowSwarmTest: "Changing Rat to Elf in Ashcoat's text makes the end-step ability
+return Elf creature cards instead of Rats". It was not run during the review; the defect was confirmed by reading the
+code.
