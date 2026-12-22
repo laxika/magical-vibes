@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Blastoderm;
 import com.github.laxika.magicalvibes.cards.f.FlowstoneCrusher;
+import com.github.laxika.magicalvibes.cards.k.KorHaven;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcMage.class, FlowstoneCrusher.class})
+@CardUsed({ArcMage.class, Blastoderm.class, FlowstoneCrusher.class, KorHaven.class})
 class ArcMageTest extends BaseCardTest {
 
     @Test
@@ -180,6 +182,57 @@ class ArcMageTest extends BaseCardTest {
         harness.assertLife(player2, lifeBefore - 2);
         harness.assertInGraveyard(player1, "Arc Mage");
         harness.assertInGraveyard(player1, "Flowstone Crusher");
+    }
+
+    @Test
+    @DisplayName("A division naming a creature with shroud is rejected before any cost is paid")
+    void cannotTargetCreatureWithShroud() {
+        Permanent mage = addReadyArcMage();
+        Permanent shrouded = harness.addToBattlefieldAndReturn(player2, new Blastoderm());
+        harness.setHand(player1, List.of(new FlowstoneCrusher()));
+        addAbilityMana();
+
+        assertThatThrownBy(() -> harness.activateAbilityWithDamageAssignments(
+                player1, 0, 0, null, Map.of(shrouded.getId(), 1, player2.getId(), 1)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(mage.isTapped()).isFalse();
+        harness.assertInHand(player1, "Flowstone Crusher");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cannot target a land that isn't a creature")
+    void cannotTargetLand() {
+        addReadyArcMage();
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new KorHaven());
+        harness.setHand(player1, List.of(new FlowstoneCrusher()));
+        addAbilityMana();
+
+        assertThatThrownBy(() -> harness.activateAbilityWithDamageAssignments(
+                player1, 0, 0, null, Map.of(land.getId(), 2)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Only the chosen card is discarded, and any card type can be discarded")
+    void discardsOnlyTheChosenCard() {
+        addReadyArcMage();
+        harness.setHand(player1, List.of(new FlowstoneCrusher(), new KorHaven()));
+        addAbilityMana();
+        int lifeBefore = gd.getLife(player2.getId());
+
+        harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of(player2.getId(), 2));
+        harness.handleCardChosen(player1, 1);
+
+        harness.assertInGraveyard(player1, "Kor Haven");
+        harness.assertInHand(player1, "Flowstone Crusher");
+        harness.assertLife(player2, lifeBefore);
+
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, lifeBefore - 2);
+        harness.assertInHand(player1, "Flowstone Crusher");
     }
 
     private Permanent addReadyArcMage() {
