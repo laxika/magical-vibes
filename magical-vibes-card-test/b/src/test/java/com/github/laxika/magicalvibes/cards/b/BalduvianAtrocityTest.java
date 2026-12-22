@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CutDown;
 import com.github.laxika.magicalvibes.cards.i.InThrallToThePit;
 import com.github.laxika.magicalvibes.cards.m.MossbeardAncient;
 import com.github.laxika.magicalvibes.cards.t.TimelyInterference;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BalduvianAtrocity.class, BogBadger.class, MossbeardAncient.class,
-        TimelyInterference.class, InThrallToThePit.class})
+        TimelyInterference.class, InThrallToThePit.class, CutDown.class})
 class BalduvianAtrocityTest extends BaseCardTest {
 
     @Test
@@ -169,6 +171,59 @@ class BalduvianAtrocityTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.values().stream().flatMap(List::stream))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(creature.getId()));
         harness.assertNotInGraveyard(player1, "Bog Badger");
+    }
+
+    @Test
+    @DisplayName("The kicked ability still returns its target after Balduvian Atrocity is destroyed in response")
+    void returnsTargetAfterSourceDiesInResponse() {
+        Card creature = new BogBadger();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new BalduvianAtrocity(), new CutDown()));
+        addKickedMana();
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Balduvian Atrocity"));
+        harness.assertInGraveyard(player1, "Balduvian Atrocity");
+        harness.assertNotOnBattlefield(player1, "Bog Badger");
+
+        harness.passBothPriorities();
+
+        Permanent returned = findPermanent(player1, "Bog Badger");
+        assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isTrue();
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Bog Badger");
+    }
+
+    @Test
+    @DisplayName("A Balduvian Atrocity returned from the graveyard isn't kicked and is the only one sacrificed")
+    void returnedAtrocityIsNotKicked() {
+        Card returnedAtrocity = new BalduvianAtrocity();
+        Card castAtrocity = new BalduvianAtrocity();
+        harness.setGraveyard(player1, List.of(returnedAtrocity, new BogBadger()));
+        harness.setHand(player1, List.of(castAtrocity));
+        addKickedMana();
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(returnedAtrocity.getId()));
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Balduvian Atrocity")).isEqualTo(2);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Bog Badger");
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Balduvian Atrocity"))
+                .extracting(permanent -> permanent.getCard().getId())
+                .containsExactly(castAtrocity.getId());
+        harness.assertInGraveyard(player1, "Balduvian Atrocity");
     }
 
     private void addBaseMana() {
