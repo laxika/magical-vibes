@@ -1,11 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BanishingLight;
 import com.github.laxika.magicalvibes.cards.b.BlindSpotGiant;
 import com.github.laxika.magicalvibes.cards.b.BoggartForager;
 import com.github.laxika.magicalvibes.cards.b.BoggartShenanigans;
 import com.github.laxika.magicalvibes.cards.h.HillcomberGiant;
+import com.github.laxika.magicalvibes.cards.m.MyrEnforcer;
 import com.github.laxika.magicalvibes.cards.s.SpringleafDrum;
+import com.github.laxika.magicalvibes.cards.w.WeldingJar;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AustereCommand.class, SpringleafDrum.class, BoggartShenanigans.class,
-        BoggartForager.class, BlindSpotGiant.class, HillcomberGiant.class})
+        BoggartForager.class, BlindSpotGiant.class, HillcomberGiant.class, BanishingLight.class,
+        MyrEnforcer.class, WeldingJar.class})
 class AustereCommandTest extends BaseCardTest {
 
     @Nested
@@ -136,6 +142,69 @@ class AustereCommandTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Boggart Shenanigans");
         harness.assertOnBattlefield(player2, "Blind-Spot Giant");
         harness.assertNotOnBattlefield(player2, "Hillcomber Giant");
+    }
+
+    @Test
+    @CardUsed({AustereCommand.class, BanishingLight.class, BoggartForager.class})
+    @DisplayName("A creature returned by the enchantments mode is destroyed by the later creature mode")
+    void destroysCreatureReturnedDuringResolution() {
+        Permanent forager = harness.addToBattlefieldAndReturn(player2, new BoggartForager());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new BanishingLight()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castEnchantment(player1, 0, forager.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
+                .extracting(card -> card.getName()).containsExactly("Boggart Forager");
+
+        harness.setHand(player1, List.of(new AustereCommand()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 1, 2));
+
+        harness.assertInGraveyard(player1, "Banishing Light");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Boggart Forager");
+        harness.assertInGraveyard(player2, "Boggart Forager");
+    }
+
+    @Test
+    @CardUsed({AustereCommand.class, MyrEnforcer.class, WeldingJar.class})
+    @DisplayName("An artifact creature covered by both modes dies with only one regeneration shield")
+    void oneRegenerationShieldDoesNotSurviveBothModes() {
+        Permanent enforcer = harness.addToBattlefieldAndReturn(player2, new MyrEnforcer());
+        regenerateWithWeldingJar(enforcer);
+        harness.setHand(player1, List.of(new AustereCommand()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 3));
+
+        harness.assertNotOnBattlefield(player2, "Myr Enforcer");
+        harness.assertInGraveyard(player2, "Myr Enforcer");
+    }
+
+    @Test
+    @CardUsed({AustereCommand.class, MyrEnforcer.class, WeldingJar.class})
+    @DisplayName("An artifact creature covered by both modes survives by using two regeneration shields")
+    void twoRegenerationShieldsSurviveBothModes() {
+        Permanent enforcer = harness.addToBattlefieldAndReturn(player2, new MyrEnforcer());
+        regenerateWithWeldingJar(enforcer);
+        regenerateWithWeldingJar(enforcer);
+        harness.setHand(player1, List.of(new AustereCommand()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, ChooseOneEffect.encodeModeSelection(2, 0, 3));
+
+        harness.assertOnBattlefield(player2, "Myr Enforcer");
+        assertThat(enforcer.isTapped()).isTrue();
+        assertThat(gd.regenerationShieldCount(enforcer.getId())).isZero();
+    }
+
+    private void regenerateWithWeldingJar(Permanent target) {
+        harness.addToBattlefield(player1, new WeldingJar());
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
     }
 
     @Test
