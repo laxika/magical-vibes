@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.ChangelingOutcast;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.i.IsamaruHoundOfKonda;
 import com.github.laxika.magicalvibes.cards.r.RendFlesh;
 import com.github.laxika.magicalvibes.cards.r.RendSpirit;
+import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AshenSkinZubera.class, ChangelingOutcast.class, IsamaruHoundOfKonda.class, RendFlesh.class, RendSpirit.class})
+@CardUsed({AshenSkinZubera.class, ChangelingOutcast.class, FirdochCore.class, IsamaruHoundOfKonda.class,
+        RendFlesh.class, RendSpirit.class, Shatter.class})
 class AshenSkinZuberaTest extends BaseCardTest {
 
     // "When this creature dies, target opponent discards a card for each Zubera that died this turn."
@@ -196,6 +199,28 @@ class AshenSkinZuberaTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A noncreature Zubera that died this turn counts")
+    void countsNoncreatureZuberaDeaths() {
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        Permanent zubera = harness.addToBattlefieldAndReturn(player1, new AshenSkinZubera());
+        harness.setHand(player2, List.of(
+                new IsamaruHoundOfKonda(), new IsamaruHoundOfKonda(), new IsamaruHoundOfKonda()));
+        startMainPhase(new Shatter(), new RendSpirit());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, core.getId());
+        harness.assertInGraveyard(player1, "Firdoch Core");
+        harness.castAndResolveInstant(player1, 0, zubera.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleCardChosen(player2, 0);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 }
