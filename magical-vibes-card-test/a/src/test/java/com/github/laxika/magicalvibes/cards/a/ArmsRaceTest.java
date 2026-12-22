@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.p.PlanarDisruption;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -144,6 +146,53 @@ class ArmsRaceTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("An artifact that left the battlefield and came back is not sacrificed")
+    void artifactThatLeftAndReturnedIsNotSacrificed() {
+        putOrnithopterWithArmsRace();
+        Permanent ornithopter = findPermanent(player1, "Ornithopter");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, ornithopter));
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Ornithopter");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        if (!gd.stack.isEmpty()) {
+            harness.passBothPriorities();
+        }
+
+        harness.assertOnBattlefield(player1, "Ornithopter");
+        harness.assertNotInGraveyard(player1, "Ornithopter");
+    }
+
+    @Test
+    @CardUsed({EncroachingMycosynth.class, PlanarDisruption.class})
+    @DisplayName("An Aura that is an artifact card gains haste and is sacrificed at the next end step")
+    void artifactAuraGainsHasteAndIsSacrificed() {
+        addReadyArmsRace();
+        Permanent mycosynth = harness.addToBattlefieldAndReturn(player1, new EncroachingMycosynth());
+        harness.setHand(player1, List.of(new PlanarDisruption()));
+        addAbilityMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, mycosynth.getId());
+
+        Permanent aura = findPermanent(player1, "Planar Disruption");
+        assertThat(aura.getAttachedTo()).isEqualTo(mycosynth.getId());
+        assertThat(gqs.hasKeyword(gd, aura, Keyword.HASTE)).isTrue();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Planar Disruption");
+        harness.assertInGraveyard(player1, "Planar Disruption");
     }
 
     private void putOrnithopterWithArmsRace() {
