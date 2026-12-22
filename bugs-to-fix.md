@@ -11210,3 +11210,33 @@ the snapshot taken in the DEALT stage.
 
 The failing test is ArchivistOfGondorTest, "Your commander's combat damage still makes you the monarch if Archivist dies
 in the same damage step". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 416. A card granted flashback several times by effects can only be cast for one of its flashback costs, with {0} always chosen
+
+**Found:** 2026-12-22, card review of OTJ 39 (Archmage's Newt).
+
+Archmage's Newt (OTJ 39) gives an instant or sorcery card in its controller's graveyard flashback at its mana cost, or
+flashback {0} if the Newt is saddled. A ruling on the card (2024-04-12) says that if a card has multiple instances of
+flashback, you may choose any of its flashback costs to pay. Each instance of an ability functions independently (CR
+113.2c), and the player announces which alternative cost they pay as they cast the spell (CR 601.2b, 118.9a). This
+matters for a card such as Blaze ({X}{R}): with flashback {0} X must be 0, but with the flashback at its mana cost the
+player can choose and pay for X = 3. A card can get both in one turn when an unsaddled and a saddled Newt deal combat
+damage, when one Newt connects in two combats, or when another effect such as Snapcaster Mage's also targets the card.
+
+The engine doesn't offer that choice. Each grant is stored as its own floating GrantedCardAbilityEffect, but
+CastingPermissionService.graveyardCastPermissions adds only one entry of the kind GRANTED_FLASHBACK. Its cost comes from
+grantedFlashbackManaCost, which returns {0} as soon as any grant is without paying the mana cost, then the newest fixed
+cost, and the card's mana cost only when neither exists. SpellCastingService.graveyardFlashbackManaCost reads the same
+method, so the cast pays {0}, and choosing X = 3 is refused with "X must be 0 when paying an alternative cost without
+X". A fixed cost, such as the one The Fugitive Doctor grants, hides a grant at the card's mana cost in the same way.
+
+The likely fix is to list one granted flashback permission for each distinct granted cost, with something that
+identifies the grant or cost as part of the permission's id, and to have the cast pay the cost of the named permission.
+The graveyard view and the client would then show the costs separately. Entry 381 describes the same kind of missing
+choice for filtered graveyard permissions, but that comes from a different lookup.
+
+The failing test is ArchmagesNewtTest, "A card granted flashback at its mana cost and then flashback {0} can still be
+cast for its mana cost with X = 3". If the fix makes the player name the permission when several apply, the test's cast
+must name the one at the mana cost. It has not been run yet; the defect was found by reading the code.
