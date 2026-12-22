@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,14 +26,14 @@ class AviationPioneerTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve creature spell
         harness.passBothPriorities(); // resolve ETB trigger
 
-        Permanent thopter = findPermanent(player1, "Thopter");
+        assertThat(thopterTokens(player1)).hasSize(1);
+        Permanent thopter = thopterTokens(player1).getFirst();
 
-        assertThat(thopter).isNotNull();
-        assertThat(thopter.getCard().getName()).isEqualTo("Thopter");
         assertThat(thopter.getCard().getPower()).isEqualTo(1);
         assertThat(thopter.getCard().getToughness()).isEqualTo(1);
         assertThat(thopter.getCard().getColors()).isEmpty();
-        assertThat(thopter.getCard().getKeywords()).contains(Keyword.FLYING);
+        assertThat(thopter.getCard().getSubtypes()).containsExactly(CardSubtype.THOPTER);
+        assertThat(thopter.getCard().getKeywords()).containsExactly(Keyword.FLYING);
         assertThat(thopter.getCard().hasType(CardType.ARTIFACT)).isTrue();
         assertThat(thopter.getCard().hasType(CardType.CREATURE)).isTrue();
     }
@@ -41,20 +42,18 @@ class AviationPioneerTest extends BaseCardTest {
     @DisplayName("The token is created only when the enter trigger resolves")
     void tokenCreationUsesTheStack() {
         harness.castFromHand(player1, new AviationPioneer(), "{2}{U}");
-        assertThat(countPermanents(player1, "Thopter")).isZero();
+        assertThat(thopterTokens(player1)).isEmpty();
 
         harness.passBothPriorities();
         assertThat(countPermanents(player1, "Aviation Pioneer")).isEqualTo(1);
-        assertThat(countPermanents(player1, "Thopter")).isZero();
+        assertThat(thopterTokens(player1)).isEmpty();
 
         harness.passBothPriorities();
-        assertThat(countPermanents(player1, "Thopter")).isEqualTo(1);
-        Permanent thopter = findPermanent(player1, "Thopter");
-        assertThat(thopter.getCard().isToken()).isTrue();
-        assertThat(thopter.getCard().getSubtypes()).contains(CardSubtype.THOPTER);
+        assertThat(thopterTokens(player1)).hasSize(1);
+        Permanent thopter = thopterTokens(player1).getFirst();
         assertThat(thopter.isTapped()).isFalse();
         assertThat(thopter.isSummoningSick()).isTrue();
-        assertThat(countPermanents(player2, "Thopter")).isZero();
+        assertThat(thopterTokens(player2)).isEmpty();
     }
 
     @Test
@@ -71,10 +70,10 @@ class AviationPioneerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Aviation Pioneer")).isZero();
-        assertThat(countPermanents(player1, "Thopter")).isZero();
+        assertThat(thopterTokens(player1)).isEmpty();
         harness.passBothPriorities();
-        assertThat(countPermanents(player1, "Thopter")).isEqualTo(1);
-        assertThat(countPermanents(player2, "Thopter")).isZero();
+        assertThat(thopterTokens(player1)).hasSize(1);
+        assertThat(thopterTokens(player2)).isEmpty();
     }
 
     @Test
@@ -83,7 +82,14 @@ class AviationPioneerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new AviationPioneer());
         resolveAllTriggers();
 
-        assertThat(countPermanents(player2, "Thopter")).isEqualTo(1);
-        assertThat(countPermanents(player1, "Thopter")).isZero();
+        assertThat(thopterTokens(player2)).hasSize(1);
+        assertThat(thopterTokens(player1)).isEmpty();
+    }
+
+    private List<Permanent> thopterTokens(Player player) {
+        return gd.playerBattlefields.get(player.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken()
+                        && permanent.getCard().getSubtypes().contains(CardSubtype.THOPTER))
+                .toList();
     }
 }
