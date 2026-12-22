@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.m.MindControl;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.s.StampedingRhino;
+import com.github.laxika.magicalvibes.cards.t.TrueheartTwins;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArbalestElite.class, RuneclawBear.class, MindControl.class, StampedingRhino.class})
+@CardUsed({ArbalestElite.class, RuneclawBear.class, MindControl.class, StampedingRhino.class, TrueheartTwins.class})
 class ArbalestEliteTest extends BaseCardTest {
 
     @Test
@@ -66,6 +67,47 @@ class ArbalestEliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability doesn't exert the Elite, so it doesn't trigger \"whenever you exert a creature\"")
+    void abilityIsNotAnExert() {
+        addReadyElite(player1);
+        Permanent twins = addCreatureReady(player1, new TrueheartTwins());
+        addMana(player1);
+        Permanent rhino = harness.addToBattlefieldAndReturn(player2, new StampedingRhino());
+        rhino.setAttacking(true);
+
+        harness.activateAbility(player1, 0, null, rhino.getId());
+        resolveAllTriggers();
+
+        assertThat(rhino.getMarkedDamage()).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, twins)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The untap restriction expires in your next untap step even if another player controls the Elite then")
+    void restrictionExpiresWhileAnotherPlayerControlsTheElite() {
+        Permanent elite = addReadyElite(player1);
+        addMana(player1);
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
+        bear.setAttacking(true);
+        harness.activateAbility(player1, 0, null, bear.getId());
+        harness.passBothPriorities();
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new MindControl()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castEnchantment(player2, 0, elite.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(elite);
+
+        harness.performUntapStep(player1);
+
+        assertThat(gd.nextUntapStepsSkipped(elite.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Stays tapped through only your next untap step, then untaps normally")
     void skipsOnlyTheNextUntapStep() {
         Permanent elite = addReadyElite(player1);
         addMana(player1);
@@ -84,6 +126,7 @@ class ArbalestEliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("If the target leaves combat, the ability does nothing and the Elite untaps normally")
     void illegalTargetPreventsDamageAndUntapRestriction() {
         Permanent elite = addReadyElite(player1);
         addMana(player1);
@@ -101,6 +144,7 @@ class ArbalestEliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target and kill a blocking creature you control")
     void canKillAnOwnBlockingCreature() {
         addReadyElite(player1);
         addMana(player1);
@@ -115,6 +159,7 @@ class ArbalestEliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent who gains control of the Elite untaps it during their own untap step")
     void changingControllerDoesNotRestrictTheNewControllersUntapStep() {
         Permanent elite = addReadyElite(player1);
         addMana(player1);
@@ -137,6 +182,7 @@ class ArbalestEliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Marks exactly 3 damage on an attacker with 4 toughness, which survives")
     void threeDamageDoesNotKillAFourToughnessAttacker() {
         addReadyElite(player1);
         addMana(player1);
@@ -151,6 +197,7 @@ class ArbalestEliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't activate the ability while the Elite has summoning sickness")
     void cannotActivateWhileSummoningSick() {
         harness.addToBattlefield(player1, new ArbalestElite());
         addMana(player1);
