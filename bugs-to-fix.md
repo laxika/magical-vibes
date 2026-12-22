@@ -11326,3 +11326,39 @@ describes that duplication as a refactoring.
 
 The failing test is in ArchonOfCoronationTest: "Combat damage redirected to its monarch controller doesn't cause that
 player to lose life". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 420. A bargained spell counts as kicked, so Ertai's Trickery counters it and it uses up Vine Gecko's first kicked spell
+
+**Found:** 2026-12-22, card review of WOE 2 (Archon's Glory).
+
+Archon's Glory (WOE 2) has bargain, an optional additional cost of sacrificing an artifact, enchantment, or token (CR
+702.166a). A spell whose controller declares the intention to pay that cost has been bargained (CR 702.166b). A spell
+has been kicked only if its controller declares the intention to pay one of its kicker costs (CR 702.33d). A bargained
+spell without kicker is therefore not kicked, and Ertai's Trickery ("Counter target spell if it was kicked") must not
+counter it.
+
+The ArchonsGlory constructor declares bargain as a KickerEffect with the sacrifice-only constructor, which sets
+countsAsKicker to true. StackEntry.wasKicked looks only at the paid flag and countsAsKicker, so it returns true for a
+bargained spell. PredicateEvaluationService and TargetLegalityService answer StackEntryKickedPredicate with that method,
+so Ertai's Trickery counters the spell. SpellEvents.asCast also writes the value into the turn history.
+GameData.getKickedSpellsCastThisTurn then lists the bargained spell, and
+ReduceCastCostForFirstMatchingSpellEachTurnEffectHandler takes it for the first kicked spell of the turn, which costs
+Vine Gecko's controller the reduction on a later spell that really is kicked. SpellTriggers.kickedCount and the mana
+spending checks in SpellCastingService exclude Keyword.BARGAIN themselves, so cast triggers such as Roost of Drakes are
+not affected.
+
+The other bargain cards declare the cost with the same KickerEffect, among them Torch the Tower, Candy Grapple, Ice Out,
+Johann's Stopgap, Stonesplitter Bolt, Back for Seconds, Beseech the Mirror and Hamlet Glutton, so they are affected too.
+
+The likely fix is to declare bargain with countsAsKicker set to false, ideally through one shared KickerEffect factory
+for bargain that all these cards use, or to make StackEntry.wasKicked exclude spells with bargain as
+SpellTriggers.kickedCount does. Several places use wasKicked to ask whether the optional cost was paid and must read the
+plain kicked flag instead: ReturnTargetCardsFromGraveyardToHandEffectHandler (Back for Seconds),
+SearchLibraryForCardToExileFaceDownAndMayCastOrPutIntoHandEffectHandler (Beseech the Mirror), and the target group size
+in StackEntry. The other callers, TargetRedirectionSupport and the spell trigger entry in SpellTriggers, should be
+checked as well.
+
+The failing test is ArchonsGloryTest, "A bargained spell isn't kicked, so Ertai's Trickery doesn't counter it". It was
+added without being run.
