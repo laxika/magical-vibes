@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RealityShift;
+import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AinokGuide.class, Forest.class, Plains.class, RealityShift.class})
+@CardUsed({AinokGuide.class, Forest.class, Panharmonicon.class, Plains.class, RealityShift.class, TorporOrb.class})
 class AinokGuideTest extends BaseCardTest {
 
     @Test
@@ -96,12 +98,42 @@ class AinokGuideTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @CardUsed(Panharmonicon.class)
+    @DisplayName("With Panharmonicon, a mode is chosen separately for each of the two triggers")
+    void choosesModeForEachTrigger() {
+        harness.addToBattlefield(player1, new Panharmonicon());
+        Forest forest = new Forest();
+        castGuide(List.of(forest));
+
+        harness.handleListChoice(player1, "Put a +1/+1 counter on this creature");
+        harness.handleListChoice(player1,
+                "Search your library for a basic land card, reveal it, then shuffle and put that card on top");
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+        assertThat(findPermanent(player1, "Ainok Guide").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(TorporOrb.class)
+    @DisplayName("With Torpor Orb the ability doesn't trigger, so no mode is chosen")
+    void noModeChoiceWhenAbilityDoesNotTrigger() {
+        harness.addToBattlefield(player2, new TorporOrb());
+        castGuide(List.of(new Forest()));
+
+        harness.assertOnBattlefield(player1, "Ainok Guide");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
     private void castGuide(List<Card> library) {
-        harness.setHand(player1, List.of(new AinokGuide()));
         harness.setLibrary(player1, library);
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AinokGuide(), "{1}{G}");
         harness.passBothPriorities();
     }
 }
