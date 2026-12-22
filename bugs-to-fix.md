@@ -8643,3 +8643,67 @@ open until the queue runs out.
 
 The failing test is in AnotherChanceTest: "Two returned cards leave the graveyard as one event, so a "one or more cards"
 ability triggers once (CR 603.2c)". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 325. A permanent spell that chooses a card name as it enters loses its cast information, so Containment Priest exiles it although it was cast
+
+**Found:** 2026-12-22, card review of DMU 2 (Anointed Peacekeeper).
+
+Anointed Peacekeeper (DMU 2) says "As this creature enters, look at an opponent's hand, then choose any card name." That
+is a replacement effect (CR 614.1c) whose choice is made before the permanent enters (CR 614.12a), and it doesn't change
+that the permanent was cast. Containment Priest (M21 13) exiles only a nontoken creature that wasn't cast, so a cast
+Peacekeeper must enter normally. Abilities of a permanent can also reference information about the spell that became it
+(CR 400.7d).
+
+Instead Containment Priest exiles it. StackResolutionService.resolveCreatureSpell calls beginChooseCardNameOnEnter and
+returns before it reaches createEnteringPermanent, the only place that copies the cast information from the stack entry
+to the permanent. No prepared permanent is passed to PlayerInputService.beginCardNameChoice, so when the name is chosen
+CardNameContinuation.enterWithName builds the permanent with new Permanent(card) and places it. Permanent.isCast() stays
+false, and BattlefieldPlacementService.exileUncastEnteringCreatureApplies then applies the exile replacement.
+
+The caster, the zone the spell was cast from, the mana spent on it, and the counters, keywords and abilities granted to
+the spell are dropped for the same reason. A copy of such a spell also skips becomeTokenFromCopiedSpell. The artifact,
+enchantment, Aura and planeswalker paths of StackResolutionService that call beginChooseCardNameOnEnter return early in
+the same way, so other cards with ChooseCardNameOnEnterEffect, such as Meddling Mage and Phyrexian Revoker, share the
+defect. Entry 247 describes the same loss for spells that enter as a copy, but that happens in CloneService and needs
+its own fix.
+
+The likely fix is to build the permanent with createEnteringPermanent before the name choice begins and pass it as the
+choice's prepared permanent, together with the resolving stack entry, so that enterWithName places that permanent with
+the spell's cast context. enterWithName also uses the absence of a prepared permanent to decide whether the permanent
+was cast from hand, so that check must be changed at the same time.
+
+The failing test is in AnointedPeacekeeperTest: "A cast Peacekeeper enters under Containment Priest because it was
+cast". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 326. A copy of a permanent that taxes activated abilities of sources with the chosen name doesn't tax the abilities of permanents with that name
+
+**Found:** 2026-12-22, card review of DMU 2 (Anointed Peacekeeper).
+
+Anointed Peacekeeper (DMU 2) says "Activated abilities of sources with the chosen name cost {2} more to activate unless
+they're mana abilities." A Clone that is a copy of it has that ability (CR 707.2), and the copied choice and the copied
+tax are linked to one another on the Clone (CR 707.7). The Clone must therefore add {2} to the total cost of abilities
+of sources with the name chosen for the Clone (CR 601.2f, 602.2b).
+
+The engine adds nothing when the source of the ability is a permanent. CastingCostService.activationTax builds the
+filter context with only withSourceCardId(perm.getOriginalCard().getId()) and the source's controller. For
+PermanentHasSourceChosenNamePredicate, PredicateEvaluationService then has no source permanent id and falls back to
+findPermanentByCurrentCardId, which compares that id with p.getCard().getId(). PermanentCopierService.applyCloneCopy
+gives a copy a new Card with its own id, so for a copy the current card's id differs from the original card's id. No
+source is found, the chosen name is read as missing and the predicate is false. The spell tax and the tax on cards
+outside the battlefield pass the source permanent's id and aren't affected.
+
+CastingCostService.getActivatedAbilityTaxByController builds its context the same way. Skyseer's Chariot has the same
+kind of tax, so a copy of it, for example by Sculpting Steel, is affected too. For Peacekeeper the defect is currently
+hidden by entry 200, because a Clone of it isn't asked for a name, but it remains once that entry is fixed.
+
+The likely fix is to add the taxing permanent's id to the filter context with withSourcePermanentId(perm.getId()) in
+activationTax and getActivatedAbilityTaxByController, and in the other cost methods of CastingCostService that identify
+their source only by its original card's id.
+
+The failing test is in AnointedPeacekeeperTest: "A Clone copying Peacekeeper taxes abilities of sources with the name
+chosen for the Clone". It sets the Clone's chosen name directly so that it doesn't depend on entry 200. It was not run
+during the review; the defect was confirmed by reading the code.
