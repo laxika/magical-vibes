@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.m.MaraudingMaulhorn;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.s.ScavengingOoze;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdvocateOfTheBeast.class, MaraudingMaulhorn.class, ScavengingOoze.class, DoomBlade.class})
+@CardUsed({AdvocateOfTheBeast.class, MaraudingMaulhorn.class, ScavengingOoze.class, DoomBlade.class,
+        RayOfCommand.class})
 class AdvocateOfTheBeastTest extends BaseCardTest {
 
     @Test
@@ -112,6 +114,43 @@ class AdvocateOfTheBeastTest extends BaseCardTest {
         assertThat(otherBeast.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Does not put a counter on the target when an opponent gains control of it in response")
+    void targetControlledByOpponentAtResolutionGetsNoCounter() {
+        harness.addToBattlefield(player1, new AdvocateOfTheBeast());
+        Permanent beast = harness.addToBattlefieldAndReturn(player1, new MaraudingMaulhorn());
+        harness.setHand(player2, List.of(new RayOfCommand()));
+
+        advanceToEndStep(player1);
+        harness.handlePermanentChosen(player1, beast.getId());
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.castInstant(player2, 0, beast.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(beast);
+        harness.passBothPriorities();
+
+        assertThat(beast.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Still puts the counter on your Beast when an opponent gains control of Advocate in response")
+    void abilityKeepsItsControllerWhenSourceChangesControl() {
+        Permanent advocate = harness.addToBattlefieldAndReturn(player1, new AdvocateOfTheBeast());
+        Permanent beast = harness.addToBattlefieldAndReturn(player1, new MaraudingMaulhorn());
+        harness.setHand(player2, List.of(new RayOfCommand()));
+
+        advanceToEndStep(player1);
+        harness.handlePermanentChosen(player1, beast.getId());
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.castInstant(player2, 0, advocate.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(advocate);
+        harness.passBothPriorities();
+
+        assertThat(beast.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private void advanceToEndStep(Player player) {
