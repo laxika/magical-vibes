@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CogworkAssembler;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.g.GoblinInstigator;
 import com.github.laxika.magicalvibes.cards.i.Immersturm;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.v.ViashinoPyromancer;
 import com.github.laxika.magicalvibes.cards.z.ZuranSpellcaster;
 import com.github.laxika.magicalvibes.model.Card;
@@ -99,6 +101,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The spell is countered when the opponent declines to pay despite having mana")
     void opponentMayDeclinePaymentWithManaAvailable() {
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
         harness.setHand(player2, List.of(new Shock()));
@@ -114,6 +117,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when an opponent's spell targets its controller's creature")
     void doesNotProtectControllersCreatures() {
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
         harness.addToBattlefield(player1, new GoblinInstigator());
@@ -129,6 +133,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when an opponent targets themselves")
     void doesNotProtectOpponent() {
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
         harness.setHand(player2, List.of(new Shock()));
@@ -141,6 +146,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Amulet requires its own payment of {1}")
     void eachAmuletRequiresItsOwnPayment() {
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
@@ -158,6 +164,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters an opponent's triggered ability that targets its controller")
     void countersOpponentTriggeredAbility() {
         harness.forceActivePlayer(player2);
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
@@ -176,6 +183,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent may pay {1} to keep an activated ability")
     @CardUsed({ZuranSpellcaster.class})
     void opponentMayPayToKeepActivatedAbility() {
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
@@ -194,6 +202,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Amulets reduce a new 1/1 token to -1/1")
     void multipleAmuletsReduceNewTokensBelowZeroPowerWithoutReducingToughness() {
         harness.forceActivePlayer(player2);
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
@@ -214,6 +223,7 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters an opponent's plane ability that targets its controller")
     @CardUsed({Immersturm.class, ZuranSpellcaster.class})
     void countersOpponentPlanarAbilityTargetingController() {
         harness.addToBattlefield(player1, new AmuletOfSafekeeping());
@@ -230,6 +240,31 @@ class AmuletOfSafekeepingTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player2, "Zuran Spellcaster");
+    }
+
+    @Test
+    @DisplayName("A token copy of the Amulet gives itself -1/-0 while it is a creature")
+    @CardUsed({CogworkAssembler.class, MarchOfTheMachines.class})
+    void debuffsItselfWhileCreatureToken() {
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new AmuletOfSafekeeping());
+        Permanent assembler = addCreatureReady(player1, new CogworkAssembler());
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+
+        harness.activateAbility(player1,
+                gd.playerBattlefields.get(player1.getId()).indexOf(assembler), null, original.getId());
+        harness.passBothPriorities();
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
+        // The token is a 2/2 that gets -1/-0 from the original and -1/-0 from its own ability.
+        assertThat(gqs.isCreature(gd, token)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(0);
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, original)).isEqualTo(2);
     }
 
     private Card createCreature(String name, int power, int toughness, boolean token) {
