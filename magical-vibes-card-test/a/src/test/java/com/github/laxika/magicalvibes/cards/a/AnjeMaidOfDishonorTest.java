@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BloodPetalCelebrant;
 import com.github.laxika.magicalvibes.cards.d.DoomedDissenter;
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
+import com.github.laxika.magicalvibes.cards.r.RiseOfTheDarkRealms;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnjeMaidOfDishonor.class, BloodPetalCelebrant.class, DoomedDissenter.class, Conspiracy.class})
+@CardUsed({AnjeMaidOfDishonor.class, BloodPetalCelebrant.class, DoomedDissenter.class, Conspiracy.class,
+        RiseOfTheDarkRealms.class})
 class AnjeMaidOfDishonorTest extends BaseCardTest {
 
     @Test
@@ -135,6 +138,50 @@ class AnjeMaidOfDishonorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Anje and other Vampires entering at the same time create only one Blood token")
+    void simultaneousEntryCreatesOneBloodToken() {
+        harness.setGraveyard(player1, List.of(
+                new BloodPetalCelebrant(), new AnjeMaidOfDishonor(), new BloodPetalCelebrant()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromHand(player1, new RiseOfTheDarkRealms(), "{7}{B}{B}");
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Anje, Maid of Dishonor");
+        assertThat(countPermanents(player1, "Blood-Petal Celebrant")).isEqualTo(2);
+        assertThat(countPermanents(player1, "Blood")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The sacrifice choice offers your other creature and Blood token, but not Anje or an opponent's creature")
+    void sacrificeChoiceOffersOnlyLegalPermanents() {
+        harness.setHand(player1, List.of(new AnjeMaidOfDishonor()));
+        addAnjeMana();
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        Permanent blood = findPermanent(player1, "Blood");
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new DoomedDissenter());
+        harness.addToBattlefield(player2, new DoomedDissenter());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(blood.getId(), creature.getId());
+
+        harness.handlePermanentChosen(player1, blood.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Blood");
+        harness.assertOnBattlefield(player1, "Doomed Dissenter");
+        assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+    }
+
+    @Test
+    @DisplayName("A Vampire entering under an opponent's control does not trigger Anje")
     void opponentVampireDoesNotTriggerAnje() {
         addReadyAnje();
         harness.enterBattlefieldAndReturn(player2, new BloodPetalCelebrant());
@@ -144,6 +191,7 @@ class AnjeMaidOfDishonorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A non-Vampire entering does not use up Anje's trigger for the turn")
     void nonVampireDoesNotConsumeOncePerTurnTrigger() {
         addReadyAnje();
         harness.enterBattlefieldAndReturn(player1, new DoomedDissenter());
@@ -155,6 +203,7 @@ class AnjeMaidOfDishonorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Anje can trigger again on the opponent's turn")
     void triggerResetsOnOpponentsTurn() {
         addReadyAnje();
         harness.enterBattlefieldAndReturn(player1, new BloodPetalCelebrant());
@@ -169,6 +218,7 @@ class AnjeMaidOfDishonorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A second Vampire entering while Anje's trigger is on the stack does not trigger it again")
     void secondEntryBeforeTriggerResolvesDoesNotTriggerAgain() {
         addReadyAnje();
         harness.enterBattlefieldAndReturn(player1, new BloodPetalCelebrant());
