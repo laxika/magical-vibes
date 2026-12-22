@@ -6503,3 +6503,60 @@ and carried over in the same places, so a color set on a countered spell should 
 
 The failing test is in AlterRealityTest: "A creature spell countered after its text was changed returns from the
 graveyard with its printed text". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 247. A creature spell that enters as a copy loses its cast information, so copied "if you cast it" enters abilities don't trigger
+
+**Found:** 2026-12-22, card review of INR 228 (Altered Ego).
+
+Altered Ego (INR 228) and other Clone-like creatures enter as a copy of another creature, and the copied enters
+abilities can trigger (CR 707.5). An ability of a permanent can reference information about the spell that became that
+permanent as it resolved (CR 400.7d). When a player casts Altered Ego and copies Iridescent Tiger (TDM 109), "When this
+creature enters, if you cast it, add {W}{U}{B}{R}{G}" must trigger, because that player cast the spell that became the
+permanent.
+
+Instead the ability never triggers. StackResolutionService.resolveCreatureSpell calls
+CloneService.prepareCloneReplacementEffect and returns before it reaches createEnteringPermanent, the only place that
+copies the cast information from the stack entry to the permanent. When the choice is answered,
+CloneService.completeCloneEntry creates the permanent with new Permanent(physicalCard) and places it with only the X
+value. Permanent.isCast() stays false and the cast controller stays null, so ConditionEvaluationService evaluates
+WasCast as false and the intervening if fails. The zone the spell was cast from, the mana spent on it and the entry
+counters, keywords and abilities granted to the spell are dropped for the same reason. This also happens when the player
+declines to copy.
+
+The likely fix is to build the entering permanent with createEnteringPermanent before the copy choice is offered and
+hand it to the clone operation as its prepared permanent, together with the resolving stack entry, so that
+completeCloneEntry places that permanent with the spell's cast context. The other permanent spell paths in
+StackResolutionService that call prepareCloneReplacementEffect should be checked at the same time. X in the copied
+abilities must keep its current handling.
+
+The failing test is in AlteredEgoTest: "A copied enters ability that asks whether you cast it triggers, because you cast
+Altered Ego". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 248. A creature spell with an enter-as-a-copy ability is still offered the copy when an effect such as Humility has removed its abilities
+
+**Found:** 2026-12-22, card review of INR 228 (Altered Ego).
+
+Altered Ego (INR 228) says "You may have this creature enter as a copy of any creature on the battlefield, except it
+enters with X additional +1/+1 counters on it." This is a replacement effect (CR 614.1c). CR 614.12 says to determine
+which such effects apply by checking the characteristics of the permanent as it would exist on the battlefield,
+including continuous effects that already exist and would apply to it. With Humility on the battlefield Altered Ego
+would have no abilities there, so it must enter as itself, a 1/1 without counters, and no choice is offered. The same
+applies to Clone and similar creatures.
+
+The engine offers the copy anyway when the creature is cast. StackResolutionService.resolveCreatureSpell calls
+CloneService.prepareCloneReplacementEffect, which looks for a CopyPermanentOnEnterEffect among the card's static effects
+and never checks whether the entering permanent has lost its printed abilities. If the player accepts, the creature
+becomes a copy and gets the X counters. CloneService.beginEntryCopyChoice, used for permanents put onto the battlefield
+by an effect, does check GameQueryService.hasLostPrintedAbilitiesAsEntering and is correct.
+
+The likely fix is to make the same hasLostPrintedAbilitiesAsEntering check in the cast path before the choice is
+prepared, using the player the creature will enter under. The other direct callers of prepareCloneReplacementEffect, and
+the repeated call in completeCloneEntry for a copy that gained another copy ability, need the same check. The spell must
+then continue through normal resolution and enter as itself.
+
+The failing test is in AlteredEgoTest: "Cast while Humility removes its abilities, it enters as itself without a copy
+choice or counters". It was not run during the review; the defect was confirmed by reading the code.
