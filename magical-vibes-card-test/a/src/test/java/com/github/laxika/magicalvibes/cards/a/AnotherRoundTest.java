@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
+import com.github.laxika.magicalvibes.cards.e.EmperorCrocodile;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RailwayBrawler;
 import com.github.laxika.magicalvibes.cards.w.WantedGriffin;
@@ -16,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnotherRound.class, GrizzlyBears.class, ArmoredArmadillo.class, WantedGriffin.class, RailwayBrawler.class})
+@CardUsed({AnotherRound.class, GrizzlyBears.class, ArmoredArmadillo.class, WantedGriffin.class, RailwayBrawler.class,
+        Clone.class, DourPortMage.class, EmperorCrocodile.class})
 class AnotherRoundTest extends BaseCardTest {
 
     @Test
@@ -60,6 +64,7 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can choose no creatures the first time and still exile one when the process repeats")
     void canChooseNothingBeforeFlickeringOnALaterIteration() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArmoredArmadillo());
         castAnotherRound(1);
@@ -74,6 +79,7 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A returned creature can be exiled again each time the process repeats")
     void canFlickerTheReturnedCreatureOnEveryIteration() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArmoredArmadillo());
         castAnotherRound(2);
@@ -90,14 +96,10 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A controlled creature owned by an opponent returns under that opponent's control")
     void returnsStolenCreatureToItsOwnerAndLeavesOpposingCreaturesAlone() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new ArmoredArmadillo());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
-        gd.addFloatingEffect(new com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect(
-                java.util.UUID.randomUUID(), "Control effect", null, player1.getId(),
-                new com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect(
-                        com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT),
-                stolen.getId(), null, null, com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, 0));
+        setOwnerAndController(stolen, player2, player1);
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new ArmoredArmadillo());
         castAnotherRound(1);
 
@@ -110,6 +112,7 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A returned creature is a new object without its counters, damage or tapped state")
     void returningCreatureLosesCountersDamageAndTappedState() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArmoredArmadillo());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -127,6 +130,7 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled creature token does not return")
     void exiledCreatureTokenDoesNotReturn() {
         Permanent griffin = harness.addToBattlefieldAndReturn(player1, new WantedGriffin());
         griffin.setMarkedDamage(2);
@@ -144,6 +148,7 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures returning together see each other enter")
     void creaturesReturningTogetherSeeEachOthersEntry() {
         Permanent griffin = harness.addToBattlefieldAndReturn(player1, new WantedGriffin());
         Permanent brawler = harness.addToBattlefieldAndReturn(player1, new RailwayBrawler());
@@ -157,6 +162,7 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters abilities wait until every repetition is finished")
     void entryTriggersWaitUntilAllIterationsFinish() {
         harness.addToBattlefield(player1, new RailwayBrawler());
         Permanent griffin = harness.addToBattlefieldAndReturn(player1, new WantedGriffin());
@@ -173,6 +179,59 @@ class AnotherRoundTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures exiled together leave simultaneously, so a departing Dour Port-Mage sees the other leave")
+    void creaturesExiledTogetherSeeEachOtherLeave() {
+        Permanent mage = harness.addToBattlefieldAndReturn(player1, new DourPortMage());
+        Permanent armadillo = harness.addToBattlefieldAndReturn(player1, new ArmoredArmadillo());
+        ArmoredArmadillo drawn = new ArmoredArmadillo();
+        harness.setLibrary(player1, List.of(drawn));
+        castAnotherRound(0);
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(mage.getId(), armadillo.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("Emperor Crocodile's state trigger triggers while the only other creature is exiled")
+    void stateTriggerTriggersWhileCreatureIsExiled() {
+        harness.addToBattlefield(player1, new EmperorCrocodile());
+        Permanent armadillo = harness.addToBattlefieldAndReturn(player1, new ArmoredArmadillo());
+        castAnotherRound(0);
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(armadillo.getId()));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Emperor Crocodile");
+        harness.assertOnBattlefield(player1, "Armored Armadillo");
+    }
+
+    @Test
+    @DisplayName("Clone finishes returning before the next repetition and can be exiled again")
+    void cloneReturnsBeforeNextRepetition() {
+        Permanent clone = harness.addToBattlefieldAndReturn(player1, new Clone());
+        clone.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        Permanent armadillo = harness.addToBattlefieldAndReturn(player2, new ArmoredArmadillo());
+        castAnotherRound(1);
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(clone.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, armadillo.getId());
+
+        Permanent returned = findPermanent(player1, "Armored Armadillo");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(returned.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, armadillo.getId());
+
+        assertThat(findPermanent(player1, "Armored Armadillo").getId()).isNotEqualTo(returned.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Resolves without a choice when its controller has no creatures")
     void resolvesWithoutCreaturesEvenWhenXIsPositive() {
         castAnotherRound(2);
 
