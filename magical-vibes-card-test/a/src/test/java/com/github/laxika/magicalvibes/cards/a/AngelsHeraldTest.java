@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.e.EmpyrialArchangel;
 import com.github.laxika.magicalvibes.cards.c.CatharticAdept;
 import com.github.laxika.magicalvibes.cards.d.DruidOfTheAnima;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
+import com.github.laxika.magicalvibes.cards.r.RhoxWarMonk;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AngelsHerald.class, DruidOfTheAnima.class, AkrasanSquire.class, CatharticAdept.class,
-        EmpyrialArchangel.class})
+        EmpyrialArchangel.class, GrafdiggersCage.class, RhoxWarMonk.class})
 class AngelsHeraldTest extends BaseCardTest {
 
     private Permanent setUpHerald() {
@@ -242,6 +244,53 @@ class AngelsHeraldTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unrelatedCard);
         harness.assertNotOnBattlefield(player1, "Akrasan Squire");
         harness.assertNotOnBattlefield(player1, "Empyrial Archangel");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Three green-white-blue creatures can each pay a different sacrifice slot")
+    void canSacrificeThreeMulticoloredCreatures() {
+        Permanent herald = setUpHerald();
+        UUID firstId = harness.addToBattlefieldAndReturn(player1, new RhoxWarMonk()).getId();
+        UUID secondId = harness.addToBattlefieldAndReturn(player1, new RhoxWarMonk()).getId();
+        UUID thirdId = harness.addToBattlefieldAndReturn(player1, new RhoxWarMonk()).getId();
+        harness.setLibrary(player1, List.of(new EmpyrialArchangel()));
+
+        harness.activateAbility(player1, 0, null, null);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(firstId, secondId, thirdId);
+        harness.handlePermanentChosen(player1, firstId);
+        harness.handlePermanentChosen(player1, secondId);
+
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .filteredOn(c -> c.getName().equals("Rhox War Monk")).hasSize(3);
+        harness.assertNotOnBattlefield(player1, "Rhox War Monk");
+        harness.assertOnBattlefield(player1, "Angel's Herald");
+        assertThat(herald.isTapped()).isTrue();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.assertOnBattlefield(player1, "Empyrial Archangel");
+    }
+
+    @Test
+    @DisplayName("Grafdigger's Cage keeps Empyrial Archangel in the library when the ability resolves")
+    void grafdiggersCageStopsArchangelFromEntering() {
+        Permanent herald = setUpHerald();
+        UUID greenId = harness.addToBattlefieldAndReturn(player1, new DruidOfTheAnima()).getId();
+        harness.addToBattlefield(player1, new CatharticAdept());
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        EmpyrialArchangel angel = new EmpyrialArchangel();
+        harness.setLibrary(player1, List.of(angel));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, greenId);
+        harness.handlePermanentChosen(player1, herald.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Empyrial Archangel");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(angel);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.stack).isEmpty();
     }
