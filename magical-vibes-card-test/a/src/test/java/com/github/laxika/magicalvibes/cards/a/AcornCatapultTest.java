@@ -22,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AcornCatapult.class, WallOfOmens.class, SakuraTribeElder.class, GarrukWildspeaker.class})
+@CardUsed({AcornCatapult.class, ActOfTreason.class,WallOfOmens.class, SakuraTribeElder.class, GarrukWildspeaker.class})
 class AcornCatapultTest extends BaseCardTest {
 
     @Test
@@ -95,6 +95,25 @@ class AcornCatapultTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Sakura-Tribe Elder");
         assertThat(findSquirrels(player2)).hasSize(1);
         assertThat(findSquirrels(player1)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A stolen creature's controller, not its owner, creates the Squirrel")
+    void stolenCreaturesControllerCreatesSquirrel() {
+        addReadyCatapult(player1);
+        Permanent elder = harness.addToBattlefieldAndReturn(player2, new SakuraTribeElder());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, elder.getId());
+        harness.passBothPriorities();
+        addMana(player1);
+
+        harness.activateAbility(player1, 0, null, elder.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Sakura-Tribe Elder");
+        assertThat(findSquirrels(player1)).hasSize(1);
+        assertThat(findSquirrels(player2)).isEmpty();
     }
 
     @Test
