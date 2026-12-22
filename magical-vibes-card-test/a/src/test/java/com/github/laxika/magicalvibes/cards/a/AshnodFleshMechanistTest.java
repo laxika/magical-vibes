@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GoForTheThroat;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AshnodFleshMechanist.class, ArgothianSprite.class, Swamp.class})
+@CardUsed({AshnodFleshMechanist.class, ArgothianSprite.class, GoForTheThroat.class, Swamp.class})
 class AshnodFleshMechanistTest extends BaseCardTest {
 
     @Test
@@ -134,6 +135,44 @@ class AshnodFleshMechanistTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Powerstone")).hasSize(1);
         assertThat(findPermanents(player2, "Powerstone")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Attacking without another creature sacrifices nothing and creates no Powerstone")
+    void attackingAloneCreatesNoPowerstone() {
+        Permanent ashnod = addCreatureReady(player1, new AshnodFleshMechanist());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.passBothPriorities();
+        });
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(ashnod);
+    }
+
+    @Test
+    @DisplayName("The attack trigger still allows the sacrifice after Ashnod is destroyed in response")
+    void triggerResolvesAfterAshnodDies() {
+        Permanent ashnod = addCreatureReady(player1, new AshnodFleshMechanist());
+        Permanent sprite = addCreatureReady(player1, new ArgothianSprite());
+        harness.setHand(player1, List.of(new GoForTheThroat()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+            harness.castAndResolveInstant(player1, 0, ashnod.getId());
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(ashnod.getCard());
+            assertThat(findPermanents(player1, "Powerstone")).isEmpty();
+
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+        });
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(sprite.getCard());
+        assertThat(findPermanents(player1, "Powerstone")).hasSize(1);
+        assertThat(findPermanent(player1, "Powerstone").isTapped()).isTrue();
     }
 
     @Test
