@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AngelsTrumpet.class, Crawlspace.class, DevoutHarpist.class, IvoryMask.class})
@@ -176,6 +178,42 @@ class AngelsTrumpetTest extends BaseCardTest {
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @DisplayName("A creature declared as an attacker stays untapped through combat and the end step")
+    void declaredAttackerStaysUntapped() {
+        harness.addToBattlefield(player1, new AngelsTrumpet());
+        Permanent attacker = addCreatureReady(player1, new DevoutHarpist());
+        Permanent nonAttacker = addCreatureReady(player1, new DevoutHarpist());
+        harness.setLife(player1, 20);
+
+        declareAttackers(List.of(1));
+        assertThat(attacker.isTapped()).isFalse();
+        resolveCombat();
+        advanceToEndStep(player1);
+
+        assertThat(attacker.isTapped()).isFalse();
+        assertThat(nonAttacker.isTapped()).isTrue();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @DisplayName("A second Angel's Trumpet deals no damage for creatures the first one already tapped")
+    void secondTrumpetCountsOnlyCreaturesItTaps() {
+        harness.addToBattlefield(player1, new AngelsTrumpet());
+        harness.addToBattlefield(player2, new AngelsTrumpet());
+        Permanent first = addCreatureReady(player1, new DevoutHarpist());
+        Permanent second = addCreatureReady(player1, new DevoutHarpist());
+        harness.setLife(player1, 20);
+
+        beginEndStep(player1);
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+
+        assertThat(first.isTapped()).isTrue();
+        assertThat(second.isTapped()).isTrue();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
     }
 
     private void advanceToEndStep(Player activePlayer) {
