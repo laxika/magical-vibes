@@ -52,6 +52,43 @@ class AcademyJourneymageTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Bounce still resolves when Academy Journeymage has left the battlefield")
+        void bounceResolvesAfterSourceLeaves() {
+            harness.addToBattlefield(player2, new PrimordialWurm());
+            castJourneymage(player2, "Primordial Wurm");
+            harness.passBothPriorities();
+            harness.setHand(player2, List.of(new BlinkOfAnEye()));
+            harness.addMana(player2, ManaColor.BLUE, 2);
+
+            harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Academy Journeymage"));
+            harness.assertInHand(player1, "Academy Journeymage");
+            harness.assertOnBattlefield(player2, "Primordial Wurm");
+            harness.passBothPriorities();
+
+            harness.assertNotOnBattlefield(player2, "Primordial Wurm");
+            harness.assertInHand(player2, "Primordial Wurm");
+        }
+
+        @Test
+        @DisplayName("Bounce does nothing when its controller has gained control of the target")
+        @CardUsed({AcademyJourneymage.class, PrimordialWurm.class})
+        void targetNoLongerControlledByOpponent() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new PrimordialWurm());
+            castJourneymage(player2, "Primordial Wurm");
+            harness.passBothPriorities();
+            harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CreatureControlService.class)
+                    .applyControlEffect(gd, player1.getId(), target,
+                            new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT,
+                            null, "Test setup"));
+
+            harness.passBothPriorities();
+
+            harness.assertOnBattlefield(player1, "Primordial Wurm");
+            harness.assertNotInHand(player2, "Primordial Wurm");
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
         @DisplayName("Can cast and enter when no opponent controls a creature")
         void entersWithoutLegalBounceTarget() {
             harness.addToBattlefield(player1, new PrimordialWurm());
