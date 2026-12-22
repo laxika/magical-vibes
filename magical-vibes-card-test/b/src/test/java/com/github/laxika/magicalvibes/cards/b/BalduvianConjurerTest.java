@@ -101,6 +101,57 @@ class BalduvianConjurerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land stays a creature if it stops being snow after the ability resolves")
+    void animationPersistsWhenLandStopsBeingSnow() {
+        addCreatureReady(player1, new BalduvianConjurer());
+        Permanent snowLand = harness.addToBattlefieldAndReturn(player1, new SnowCoveredPlains());
+
+        harness.activateAbility(player1, 0, null, snowLand.getId());
+        harness.passBothPriorities();
+        TestCards.mutableCard(snowLand).setSupertypes(EnumSet.of(CardSupertype.BASIC));
+
+        assertThat(gqs.isCreature(gd, snowLand)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, snowLand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, snowLand)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The ability still resolves if the Conjurer is exiled in response")
+    void resolvesAfterConjurerIsExiledInResponse() {
+        Permanent conjurer = addCreatureReady(player1, new BalduvianConjurer());
+        Permanent snowLand = harness.addToBattlefieldAndReturn(player1, new SnowCoveredPlains());
+        harness.setHand(player1, List.of(new SwordsToPlowshares()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, null, snowLand.getId());
+        harness.castAndResolveInstant(player1, 0, conjurer.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(conjurer);
+        assertThat(gqs.isCreature(gd, snowLand)).isFalse();
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, snowLand)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, snowLand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, snowLand)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An animated land that came under its controller's control this turn can't be tapped for mana")
+    void newlyControlledAnimatedLandCannotTapForMana() {
+        addCreatureReady(player1, new BalduvianConjurer());
+        Permanent snowLand = harness.addToBattlefieldAndReturn(player1, new SnowCoveredPlains());
+        snowLand.setSummoningSick(true);
+
+        harness.activateAbility(player1, 0, null, snowLand.getId());
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(snowLand.isTapped()).isFalse();
+    }
+
+    @Test
     @DisplayName("Cannot target a nonsnow land")
     void cannotTargetNonsnowLand() {
         addCreatureReady(player1, new BalduvianConjurer());
