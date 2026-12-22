@@ -6162,3 +6162,80 @@ library, that is when discardToLibraryDecision is true.
 
 The failing test is in AlpharaelDreamingAcolyteTest: "An artifact card put unrevealed on the library by Library of Leng
 doesn't end the discard". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 234. A "choose a nonbasic land card name" prompt refuses the name of a land that is the back face of a double-faced card
+
+**Found:** 2026-12-22, card review of M19 128 (Alpine Moon).
+
+Alpine Moon (M19 128) says "As this enchantment enters, choose a nonbasic land card name." CR 201.4d lets a player
+choose the name of the back face of a double-faced card, and says that only the back face's characteristics determine
+whether a name with certain characteristics can be chosen. Azcanta, the Sunken Ruin, the back face of Search for Azcanta
+(XLN 74), is a nonbasic land, so its name is a legal choice.
+
+The engine neither offers nor accepts it. PlayerInputService.nonbasicLandCardNamesOfferedTo combines the names of cards
+the chooser can know with CatalogNames.nonbasicLands. CatalogNames.cards builds one entry per printing from the front
+face's names and types only, and collectCardNamesKnownTo also reads only the front face of a card that isn't showing its
+back. CardNameContinuation.isCardNameAllowed then treats a nonbasic land prompt as limited to the offered names, so
+typing the name is rejected as an invalid nonbasic land card name. The name is offered only while a permanent already
+shows that back face. LibraryRevealSupport.isCatalogCardNameAllowed does check back faces, but it is not consulted for
+this prompt. Prompts with a required card type build their lists from the same catalog entries and are also limited to
+the offered names, so they have the same gap.
+
+The likely fix is to add a separate CatalogCard entry for each card's back face in CatalogNames.cards, with the back
+face's own names, types and supertypes, and to test the back face as its own candidate in collectCardNamesKnownTo.
+
+The failing test, added from reading the code and not run, is AlpineMoonTest, "The land name of a double-faced card's
+back face can be chosen".
+
+---
+
+## 235. A land that loses its abilities to a static effect such as Alpine Moon's still asks its controller to pay life or enter tapped
+
+**Found:** 2026-12-22, card review of M19 128 (Alpine Moon).
+
+Steam Vents (GRN 257) says "As this land enters, you may pay 2 life. If you don't, it enters tapped." CR 614.12 says to
+determine which replacement effects apply to an entering permanent by checking its characteristics as it would exist on
+the battlefield, including continuous effects that already exist and would apply to it. An official ruling for Alpine
+Moon (M19 128) says that an affected land loses an ability that makes it enter tapped, or that applies as it enters,
+before that ability applies. A Steam Vents named by an opponent's Alpine Moon must therefore enter untapped with no
+payment offered.
+
+BattlefieldPlacementService.applyMayPayLifeOrEntersTapped checks only GameData.losesAllAbilitiesByEffect, which covers
+floating effects created by a resolution and not the static abilities of other permanents. The controller is therefore
+asked to pay 2 life, and the land becomes tapped if they decline or can't pay. The sibling methods applySelfEnterTapped
+and applyConditionalEnterTapped use GameQueryService.hasLostPrintedAbilitiesAsEntering and are correct. The reveal lands
+have the same incomplete check in findActiveConditionalRevealEffect, findDirectRevealSubtypeOrEntersTappedEffect and
+applyRevealSubtypeOrEntersTapped.
+
+The likely fix is to skip these replacements when hasLostPrintedAbilitiesAsEntering is true before the land is placed,
+or when GameQueryService.hasLostPrintedAbilities is true in the methods that run after it is on the battlefield.
+
+The failing test, added from reading the code and not run, is AlpineMoonTest, "A matching Steam Vents enters untapped
+without asking its controller to pay life".
+
+---
+
+## 236. A land that loses its abilities as it enters still makes its "as this land enters, choose" choice
+
+**Found:** 2026-12-22, card review of M19 128 (Alpine Moon).
+
+Unclaimed Territory (XLN 258) says "As this land enters, choose a creature type." This is a replacement effect (CR
+614.1c), and CR 614.12 says to determine which such effects apply by checking the permanent as it would exist on the
+battlefield, including continuous effects that already exist and would apply to it. An official ruling for Alpine Moon
+(M19 128) says that an affected land loses abilities that apply "as" it enters before they apply. An Unclaimed Territory
+named by an opponent's Alpine Moon must therefore enter with no choice made.
+
+EtbTriggerService.processLandETBEffects looks for mode, color, creature type, basic land type and spellbook draft
+choices in the card's getStaticEffects() and never checks whether the land has lost its printed abilities. The
+controller is asked for a creature type and the answer is stored on the permanent, where it would become usable if
+Alpine Moon left the battlefield. Entry 224 describes the similar missing check for creatures in StackResolutionService
+and AsEntersInteractionService, but this land method is separate code and that fix would not cover it.
+
+The likely fix is to skip all of these choices in processLandETBEffects when GameQueryService.hasLostPrintedAbilities is
+true for the entering permanent, and go straight on to its enters triggers. EtbTriggerService.processCreatureETBEffects
+already does this for its creature type choice.
+
+The failing test, added from reading the code and not run, is AlpineMoonTest, "A matching Unclaimed Territory enters
+without a creature type choice".
