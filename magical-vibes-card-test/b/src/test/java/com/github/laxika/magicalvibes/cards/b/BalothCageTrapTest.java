@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.s.StrikeItRich;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalothCageTrap.class, Ornithopter.class, GrizzlyBears.class})
+@CardUsed({BalothCageTrap.class, Ornithopter.class, GrizzlyBears.class, StrikeItRich.class})
 class BalothCageTrapTest extends BaseCardTest {
 
     @Test
@@ -115,5 +117,40 @@ class BalothCageTrapTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Beast")).isEqualTo(1);
         assertThat(countPermanents(player2, "Beast")).isZero();
+    }
+
+    @Test
+    @DisplayName("An artifact token an opponent created this turn enables the alternate cost")
+    void opponentArtifactTokenEnablesAlternateCost() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new StrikeItRich()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castAndResolveSorcery(player2, 0, 0);
+        assertThat(countPermanents(player2, "Treasure")).isEqualTo(1);
+        harness.setHand(player1, List.of(new BalothCageTrap()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Beast")).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("An artifact that entered under an opponent's control last turn does not enable the alternate cost")
+    void artifactFromPreviousTurnDoesNotEnableAlternateCost() {
+        harness.enterBattlefieldAndReturn(player2, new Ornithopter());
+        harness.beginTurnOf(player1);
+        harness.assertOnBattlefield(player2, "Ornithopter");
+        harness.setHand(player1, List.of(new BalothCageTrap()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }
