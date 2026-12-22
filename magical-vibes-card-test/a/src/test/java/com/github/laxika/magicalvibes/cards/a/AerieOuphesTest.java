@@ -2,17 +2,23 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MurkfiendLiege;
+import com.github.laxika.magicalvibes.cards.o.OneWithTheStars;
+import com.github.laxika.magicalvibes.cards.s.Snakeform;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AerieOuphes.class, AirElemental.class, AngelOfMercy.class, LlanowarElves.class, MurkfiendLiege.class})
+@CardUsed({AerieOuphes.class, AirElemental.class, AngelOfMercy.class, LlanowarElves.class, MurkfiendLiege.class,
+        OneWithTheStars.class, Snakeform.class})
 class AerieOuphesTest extends BaseCardTest {
 
     @Test
@@ -113,5 +119,84 @@ class AerieOuphesTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Air Elemental");
         harness.assertInGraveyard(player2, "Air Elemental");
+    }
+
+    @Test
+    @DisplayName("Persist resolves before the damage, which still uses the sacrificed creature's power")
+    void persistResolvesBeforeDamage() {
+        harness.addToBattlefield(player1, new AerieOuphes());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+
+        harness.activateAbility(player1, 0, 0, null, elemental.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Aerie Ouphes");
+        assertThat(elemental.getMarkedDamage()).isZero();
+
+        harness.passBothPriorities();
+
+        assertThat(elemental.getMarkedDamage()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Deals no damage if the target has lost flying before resolution")
+    void noDamageWhenTargetLosesFlying() {
+        harness.addToBattlefield(player1, new AerieOuphes());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.activateAbility(player1, 0, 0, null, elemental.getId());
+
+        harness.setHand(player1, List.of(new Snakeform()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castInstant(player1, 0, elemental.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player2, "Air Elemental");
+        assertThat(elemental.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Persist returns a stolen Aerie Ouphes under its owner's control")
+    void persistReturnsUnderOwnersControl() {
+        Permanent ouphes = harness.addToBattlefieldAndReturn(player2, new AerieOuphes());
+        setOwnerAndController(ouphes, player2, player1);
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+
+        harness.activateAbility(player1, 0, 0, null, elemental.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Aerie Ouphes");
+        Permanent returned = findPermanent(player2, "Aerie Ouphes");
+        assertThat(returned.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+        assertThat(elemental.getMarkedDamage()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Persist still returns Aerie Ouphes if it wasn't a creature when it was sacrificed")
+    void persistWorksWhileNotACreature() {
+        Permanent ouphes = harness.addToBattlefieldAndReturn(player1, new AerieOuphes());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new OneWithTheStars());
+        aura.setAttachedTo(ouphes.getId());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+
+        harness.activateAbility(player1, 0, 0, null, elemental.getId());
+        resolveAllTriggers();
+
+        Permanent returned = findPermanent(player1, "Aerie Ouphes");
+        assertThat(returned.getId()).isNotEqualTo(ouphes.getId());
+        assertThat(returned.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deals no damage if Aerie Ouphes wasn't a creature when it was sacrificed")
+    void noDamageWhenSacrificedWhileNotACreature() {
+        Permanent ouphes = harness.addToBattlefieldAndReturn(player1, new AerieOuphes());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new OneWithTheStars());
+        aura.setAttachedTo(ouphes.getId());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+
+        harness.activateAbility(player1, 0, 0, null, elemental.getId());
+        resolveAllTriggers();
+
+        assertThat(elemental.getMarkedDamage()).isZero();
     }
 }
