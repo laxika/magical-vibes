@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ARealmRebornTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Another land you control can tap for a color it doesn't normally produce")
     void otherControlledLandCanTapForAnyColor() {
         harness.addToBattlefield(player1, new ARealmReborn());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -31,6 +33,7 @@ class ARealmRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonland permanent you control can tap for one mana of any color")
     void otherControlledNonlandPermanentCanTapForAnyColor() {
         harness.addToBattlefield(player1, new ARealmReborn());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -44,6 +47,7 @@ class ARealmRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Realm Reborn doesn't give itself the mana ability")
     void sourceDoesNotGainItsOwnAbility() {
         harness.addToBattlefield(player1, new ARealmReborn());
 
@@ -53,6 +57,7 @@ class ARealmRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Permanents an opponent controls don't gain the mana ability")
     void opponentPermanentsDoNotGainTheAbility() {
         harness.addToBattlefield(player1, new ARealmReborn());
         harness.addToBattlefield(player2, new Forest());
@@ -64,6 +69,7 @@ class ARealmRebornTest extends BaseCardTest {
 
     @ParameterizedTest
     @EnumSource(value = ManaColor.class, names = {"WHITE", "BLUE", "BLACK", "RED", "GREEN"})
+    @DisplayName("Two copies give each other the mana ability, which can produce each color without using the stack")
     void twoCopiesGrantEachOtherManaAbilities(ManaColor color) {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ARealmReborn());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new ARealmReborn());
@@ -80,6 +86,7 @@ class ARealmRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick creature can't activate the granted tap ability")
     void summoningSickCreatureCannotActivateGrantedTapAbility() {
         harness.addToBattlefield(player1, new ARealmReborn());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -93,6 +100,7 @@ class ARealmRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A permanent tapped for the granted mana ability can't activate it again while tapped")
     void grantedManaAbilityCannotBeActivatedAgainWithoutUntapping() {
         harness.addToBattlefield(player1, new ARealmReborn());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -107,5 +115,37 @@ class ARealmRebornTest extends BaseCardTest {
         assertThat(bears.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Permanents already on the battlefield gain the mana ability once A Realm Reborn resolves")
+    void existingPermanentGainsAbilityWhenSpellResolves() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.castFromHand(player1, new ARealmReborn(), "{4}{G}{G}");
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no activated ability");
+
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThat(bears.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Permanents lose the mana ability when A Realm Reborn leaves the battlefield")
+    void abilityIsLostWhenSourceLeaves() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent realm = harness.addToBattlefieldAndReturn(player1, new ARealmReborn());
+
+        gd.playerBattlefields.get(player1.getId()).remove(realm);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no activated ability");
+        assertThat(bears.isTapped()).isFalse();
     }
 }
