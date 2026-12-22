@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +31,7 @@ class ArmadaWurmTest extends BaseCardTest {
         harness.passBothPriorities(); // Resolve the creature spell
         harness.passBothPriorities(); // Resolve the ETB trigger
 
-        List<Permanent> tokens = findPermanents(player1, "Wurm");
+        List<Permanent> tokens = wurmTokens(player1);
         assertThat(tokens).hasSize(1);
 
         Permanent wurm = tokens.getFirst();
@@ -55,8 +56,8 @@ class ArmadaWurmTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(findPermanents(player2, "Wurm")).hasSize(1);
-        assertThat(findPermanents(player1, "Wurm")).isEmpty();
+        assertThat(wurmTokens(player2)).hasSize(1);
+        assertThat(wurmTokens(player1)).isEmpty();
     }
 
     @Test
@@ -67,13 +68,13 @@ class ArmadaWurmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castCreature(player1, 0);
-        assertThat(findPermanents(player1, "Wurm")).isEmpty();
+        assertThat(wurmTokens(player1)).isEmpty();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Armada Wurm");
-        assertThat(findPermanents(player1, "Wurm")).isEmpty();
+        assertThat(wurmTokens(player1)).isEmpty();
 
         harness.passBothPriorities();
-        assertThat(findPermanents(player1, "Wurm")).hasSize(1);
+        assertThat(wurmTokens(player1)).hasSize(1);
     }
 
     @Test
@@ -91,10 +92,31 @@ class ArmadaWurmTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Armada Wurm"));
         harness.assertNotOnBattlefield(player1, "Armada Wurm");
         harness.assertInHand(player1, "Armada Wurm");
-        assertThat(findPermanents(player1, "Wurm")).isEmpty();
+        assertThat(wurmTokens(player1)).isEmpty();
 
         harness.passBothPriorities();
-        assertThat(findPermanents(player1, "Wurm")).hasSize(1);
-        assertThat(findPermanents(player2, "Wurm")).isEmpty();
+        assertThat(wurmTokens(player1)).hasSize(1);
+        assertThat(wurmTokens(player2)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Entering without being cast creates one token, which doesn't create another")
+    void enteringWithoutBeingCastCreatesOneToken() {
+        harness.enterBattlefieldAndReturn(player1, new ArmadaWurm());
+        assertThat(wurmTokens(player1)).isEmpty();
+
+        resolveAllTriggers();
+
+        assertThat(wurmTokens(player1)).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    /** Finds the tokens by type rather than by name, which Armada Wurm doesn't specify. */
+    private List<Permanent> wurmTokens(Player player) {
+        return gd.playerBattlefields.get(player.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.WURM))
+                .toList();
     }
 }
