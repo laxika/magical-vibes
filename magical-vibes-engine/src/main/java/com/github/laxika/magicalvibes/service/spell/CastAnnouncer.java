@@ -910,7 +910,8 @@ public class CastAnnouncer {
             } else if (needsTarget(prepared, effects)) {
                 List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects,
                         playerId, xValue);
-                if (candidates.isEmpty() && choosesUpToZeroTargets(prepared, xValue)) {
+                if (candidates.isEmpty() && (choosesUpToZeroTargets(prepared, xValue)
+                        || returnsUpToZeroGraveyardCards(effects))) {
                     // "Up to N targets" with nothing to target is cast with none, unasked (CR 601.2c).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
@@ -2655,6 +2656,15 @@ public class CastAnnouncer {
     private static boolean choosesUpToZeroTargets(Card card, int xValue) {
         return !card.isAura() && card.getTargetGroups().size() == 1
                 && !card.hasDynamicTargetCount() && card.getEffectiveMinTargets(xValue) == 0;
+    }
+
+    /**
+     * Whether {@code effects} return "up to N target cards" from a graveyard to the battlefield, a number not set by
+     * X, so the spell may be cast choosing none (Ever After).
+     */
+    private static boolean returnsUpToZeroGraveyardCards(List<CardEffect> effects) {
+        return effects.stream().anyMatch(effect -> effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect
+                returnEffect && returnEffect.minTargets() == 0 && !returnEffect.xScaled());
     }
 
     private static boolean needsTarget(Card card, List<CardEffect> effects) {

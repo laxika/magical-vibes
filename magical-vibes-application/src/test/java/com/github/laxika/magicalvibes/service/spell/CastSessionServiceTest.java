@@ -131,7 +131,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * activate mana abilities before paying (CR 601.2g), and what the effect does after the cast, made or not.
  */
 @CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
-        com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
+        com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class, com.github.laxika.magicalvibes.cards.e.EverAfter.class,
         BurstLightning.class, Counterspell.class, EntrancingMelody.class, Mutiny.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Forest.class, Shock.class, WearTear.class,
         ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class, ArcLightning.class,
@@ -687,6 +687,23 @@ class CastSessionServiceTest extends BaseCardTest {
                 assertThat(entry.getTargetIds()).isEmpty();
             });
             assertThat(gd.findExiledCard(grasp.getId())).isNull();
+        }
+
+        @Test
+        @DisplayName("A spell returning up to two graveyard cards, with none to return, is cast from hand with none (CR 601.2c)")
+        void upToGraveyardTargetsWithNothingToTargetIsCastWithNone() {
+            Card everAfter = new com.github.laxika.magicalvibes.cards.e.EverAfter();
+            harness.setHand(player1, List.of(everAfter));
+            harness.setGraveyard(player1, List.of());
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), everAfter.getId(),
+                    FOR_MANA_COST.forGeneric(0), false));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(everAfter);
+                assertThat(entry.getTargetIds()).isEmpty();
+            });
+            assertThat(gd.playerHands.get(player1.getId())).doesNotContain(everAfter);
         }
     }
 
