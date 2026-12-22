@@ -63,6 +63,46 @@ class AcidicDaggerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A non-Wall creature the Dagger's ability would destroy can be regenerated")
+    void damagedCreatureCanRegenerate() {
+        Permanent panther = addCreatureReady(player1, new UrborgPanther());
+        Permanent dagger = addCreatureReady(player1, new AcidicDagger());
+        Permanent mantis = addCreatureReady(player2, new GiantMantis());
+        gd.addRegenerationShields(mantis.getId(), 1);
+
+        panther.setAttacking(true);
+        enterDeclareAttackers();
+        activateDagger(dagger, panther);
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player2, "Giant Mantis");
+        assertThat(mantis.isTapped()).isTrue(); // the nonlethal damage alone wouldn't have used the shield
+    }
+
+    @Test
+    @DisplayName("An attacker damaged by a targeted blocking creature an opponent controls is destroyed")
+    void destroysAttackerDamagedByTargetedBlocker() {
+        Permanent mantis = addCreatureReady(player1, new GiantMantis());
+        Permanent dagger = addCreatureReady(player1, new AcidicDagger());
+        Permanent panther = addCreatureReady(player2, new UrborgPanther());
+
+        mantis.setAttacking(true);
+        enterDeclareAttackers();
+        activateDagger(dagger, panther);
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Giant Mantis");
+    }
+
+    @Test
     @DisplayName("A Wall damaged in combat by the targeted creature is not destroyed")
     void doesNotDestroyDamagedWall() {
         harness.setLife(player1, 20);
