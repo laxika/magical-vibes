@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BranchsnapLorian;
+import com.github.laxika.magicalvibes.cards.c.CarnageTyrant;
 import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Hurricane;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AccessDenied.class, GrizzlyBears.class, SerraAngel.class, EsixFractalBloom.class,
-        Hurricane.class, Ornithopter.class})
+        Hurricane.class, Ornithopter.class, CarnageTyrant.class, BranchsnapLorian.class})
 class AccessDeniedTest extends BaseCardTest {
 
     @Test
@@ -171,6 +173,42 @@ class AccessDeniedTest extends BaseCardTest {
         assertThat(thopters(player2)).hasSize(4);
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Creates Thopters for the targeted spell's mana value even when it can't be countered")
+    void createsThoptersWhenTargetCannotBeCountered() {
+        CarnageTyrant tyrant = new CarnageTyrant();
+        harness.setHand(player1, List.of(tyrant));
+        harness.addMana(player1, ManaColor.GREEN, 6);
+        harness.setHand(player2, List.of(new AccessDenied()));
+        harness.addMana(player2, ManaColor.BLUE, 5);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, tyrant.getId());
+
+        assertThat(thopters(player2)).hasSize(6);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Carnage Tyrant");
+    }
+
+    @Test
+    @DisplayName("A face-down spell has mana value 0, so countering it creates no Thopters")
+    void faceDownSpellCreatesNoTokens() {
+        BranchsnapLorian lorian = new BranchsnapLorian();
+        harness.setHand(player1, List.of(lorian));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.setHand(player2, List.of(new AccessDenied()));
+        harness.addMana(player2, ManaColor.BLUE, 5);
+
+        harness.castCreatureWithMorph(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, lorian.getId());
+
+        harness.assertInGraveyard(player1, "Branchsnap Lorian");
+        assertThat(thopters(player2)).isEmpty();
     }
 
     private List<Permanent> thopters(com.github.laxika.magicalvibes.model.Player player) {
