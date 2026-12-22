@@ -81,6 +81,26 @@ class ArcaneSubtractionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding a card to learn draws a card and does not also offer a Lesson")
+    void discardingDoesNotAlsoOfferLesson() {
+        Card lesson = new EnvironmentalSciences();
+        Card discarded = new ScurridColony();
+        Card drawn = new QuandrixCampus();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson)));
+        harness.setLibrary(player1, List.of(drawn));
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new ScurridColony());
+
+        castArcaneSubtraction(creature.getId(), discarded);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
+        assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(lesson);
+    }
+
+    @Test
     @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNoncreature() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new QuandrixCampus());
