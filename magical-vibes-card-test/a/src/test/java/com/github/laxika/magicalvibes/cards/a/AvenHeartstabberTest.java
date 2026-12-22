@@ -91,6 +91,41 @@ class AvenHeartstabberTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Survives its controller's Shock when that Shock becomes the fifth mana value in the graveyard")
+    void survivesDamageFromSpellThatEnablesBonus() {
+        harness.setGraveyard(player1, List.of(
+                new Forest(), new GrizzlyBears(), new Murder(), new HillGiant()));
+        Permanent aven = harness.addToBattlefieldAndReturn(player1, new AvenHeartstabber());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, aven.getId());
+
+        harness.assertInGraveyard(player1, "Shock");
+        harness.assertOnBattlefield(player1, "Aven Heartstabber");
+        assertThat(aven.getMarkedDamage()).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, aven)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Dies from damage already marked on it when it loses the graveyard bonus")
+    void diesFromMarkedDamageWhenBonusIsLost() {
+        harness.setGraveyard(player1, List.of(
+                new Forest(), new Shock(), new GrizzlyBears(), new Murder(), new HillGiant()));
+        Permanent aven = harness.addToBattlefieldAndReturn(player1, new AvenHeartstabber());
+        aven.setMarkedDamage(2);
+
+        harness.runStateBasedActions();
+        harness.assertOnBattlefield(player1, "Aven Heartstabber");
+
+        harness.setGraveyard(player1, List.of(new Forest(), new Shock(), new GrizzlyBears()));
+        harness.runStateBasedActions();
+
+        harness.assertNotOnBattlefield(player1, "Aven Heartstabber");
+        harness.assertInGraveyard(player1, "Aven Heartstabber");
+    }
+
+    @Test
     @DisplayName("Opponent's graveyard does not contribute to the bonus")
     void ignoresOpponentsGraveyard() {
         harness.setGraveyard(player1, List.of(new Forest(), new Shock(), new GrizzlyBears(), new Murder()));
