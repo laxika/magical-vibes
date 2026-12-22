@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
+import com.github.laxika.magicalvibes.cards.e.ElspethKnightErrant;
+import com.github.laxika.magicalvibes.cards.r.ResoundingThunder;
 import com.github.laxika.magicalvibes.cards.s.Skullcrack;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -16,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Angelsong.class, CylianElf.class, Skullcrack.class})
+@CardUsed({Angelsong.class, CylianElf.class, ElspethKnightErrant.class, ResoundingThunder.class, Skullcrack.class})
 class AngelsongTest extends BaseCardTest {
 
     @Test
@@ -32,13 +35,40 @@ class AngelsongTest extends BaseCardTest {
 
         addUnblockedAttacker(player1); // Cylian Elf 2/2
         harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
 
-        // Advance through combat damage — attacker is unblocked but all damage is prevented.
-        harness.getGameService().passPriority(gd, player1);
+        harness.resolveCombatDamage();
 
-        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Prevents combat damage to an attacked planeswalker")
+    void preventsCombatDamageToPlaneswalker() {
+        Permanent elspeth = harness.addToBattlefieldAndReturn(player2, new ElspethKnightErrant());
+        elspeth.setCounterCount(CounterType.LOYALTY, 4);
+        harness.setHand(player1, List.of(new Angelsong()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0);
+        addUnblockedAttacker(player1).setAttackTarget(elspeth.getId());
+        harness.forceActivePlayer(player1);
+
+        harness.resolveCombatDamage();
+
+        assertThat(elspeth.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Does not prevent noncombat damage")
+    void doesNotPreventNoncombatDamage() {
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new Angelsong(), new ResoundingThunder()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0);
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        harness.assertLife(player2, 17);
     }
 
     @Test
@@ -57,6 +87,7 @@ class AngelsongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Prevents combat damage to both the attacker and its blocker")
     void preventsDamageToAttackerAndBlocker() {
         harness.setHand(player1, List.of(new Angelsong()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -76,6 +107,7 @@ class AngelsongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cycling discards the card as a cost and does not prevent combat damage")
     void cyclingPaysDiscardBeforeDrawingAndDoesNotPreventCombatDamage() {
         harness.setHand(player1, List.of(new Angelsong()));
         harness.setLibrary(player1, List.of(new CylianElf()));
@@ -96,6 +128,7 @@ class AngelsongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be cycled with only one mana")
     void cannotCycleWithoutTwoMana() {
         harness.setHand(player1, List.of(new Angelsong()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -109,6 +142,7 @@ class AngelsongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage is dealt normally on the next turn")
     void preventionExpiresAtEndOfTurn() {
         harness.setHand(player1, List.of(new Angelsong()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -126,6 +160,7 @@ class AngelsongTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not prevent combat damage once Skullcrack says damage can't be prevented")
     void cannotPreventCombatDamageAfterSkullcrack() {
         harness.setHand(player1, List.of(new Angelsong(), new Skullcrack()));
         harness.addMana(player1, ManaColor.WHITE, 2);
