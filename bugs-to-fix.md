@@ -14339,3 +14339,29 @@ still triggers nothing.
 
 The failing test is AttentiveSunscribeTest, "Sunscribe scries when Aurelia's Fury damages and taps it". The Dread Wight
 case was found by reading the code and has no test yet.
+
+---
+
+## 528. Attentive Skywarden and other cards that target an Incubator token look for the name Incubator instead of the artifact subtype, so a token that lost that subtype can still be targeted
+
+**Found:** 2026-12-22, card review of MOM 7 (Attentive Skywarden).
+
+Attentive Skywarden (MOM 7) says "transform up to one target Incubator token you control." Incubator is an artifact type
+(CR 205.3g), and a description that uses a subtype means a permanent of that subtype (CR 109.2). A token's name and its
+subtypes are independent once it is on the battlefield (CR 111.4). When an effect removes the artifact card type, the
+artifact types go with it (CR 205.1a). An Incubator token that Oko, Thief of Crowns turned into a green Elk creature is
+therefore no longer an Incubator token and isn't a legal target.
+
+The engine still offers it and transforms it. The AttentiveSkywarden constructor builds its target filter with
+PermanentNamedPredicate("Incubator"), and PredicateEvaluationService compares only the permanent's effective name for
+that predicate. LayerSystemService.removeSubtypesOfLostCardTypes correctly removes the Incubator subtype for Oko's
+effect, but the filter never reads it. SeedpodCaretaker, TheArgentEtchings, ElvishVatkeeper, ProgenitorExarch and
+GlissaHeraldOfPredation use the same name predicate for Incubator tokens and are affected in the same way.
+
+The likely fix is to replace the name predicate in these cards with PermanentHasSubtypePredicate(CardSubtype.INCUBATOR),
+as SunderTheGateway already does. TokenCardFactory.create gives every Incubator token that subtype. Hand-built Incubator
+tokens in the tests of the other cards may need it added. The change is also needed before the token's name can be
+corrected to Incubator Token, because the name predicate would then match nothing.
+
+The failing test is in AttentiveSkywardenTest, with the display name "An Incubator token that lost its artifact types to
+Oko is not a legal target". It was not run during the review; the defect was confirmed by reading the code.
