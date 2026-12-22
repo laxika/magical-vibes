@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LastingFayth;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.t.TheGitrogMonster;
 import com.github.laxika.magicalvibes.cards.t.ThrillOfPossibility;
+import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -195,5 +199,69 @@ class AbstractPerformanceTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(reap.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsAll(faceDown);
         assertThat(gameLogContains("Altar's Reap")).isFalse();
+    }
+
+    @Test
+    @CardUsed({Forest.class})
+    @DisplayName("A pile of only lands goes to hand without a free cast choice")
+    void pileOfOnlyLandsGoesToHand() {
+        List<Card> faceDown = List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
+        List<Card> faceUp = List.of(new Forest(), new Forest(), new Forest(), new Forest());
+        harness.setHand(player1, List.of());
+        cast(faceDown, faceUp);
+
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrderElementsOf(faceUp);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsAll(faceDown);
+    }
+
+    @Test
+    @CardUsed({ZanarkandAncientMetropolis.class, LastingFayth.class, Forest.class})
+    @DisplayName("A land card with an Adventure in the other pile may be cast as its Adventure (CR 716.3a)")
+    void landWithAdventureMayBeCastAsItsAdventure() {
+        Card zanarkand = new ZanarkandAncientMetropolis();
+        List<Card> faceDown = List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
+        List<Card> faceUp = List.of(zanarkand, new Forest(), new Forest(), new Forest());
+        harness.setHand(player1, List.of());
+        cast(faceDown, faceUp);
+
+        harness.handleMayAbilityChosen(player2, true);
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search).isNotNull();
+        assertThat(search.params().cards()).containsExactly(zanarkand);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .singleElement()
+                .satisfies(hero -> assertThat(hero.getCard().isToken()).isTrue());
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(zanarkand);
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactlyInAnyOrderElementsOf(faceUp.subList(1, 4));
+    }
+
+    @Test
+    @CardUsed({TheGitrogMonster.class, Forest.class})
+    @DisplayName("The chosen pile is put into the graveyard as one event, triggering a \"one or more\" ability once (CR 603.2c)")
+    void chosenPileEntersGraveyardAsOneEvent() {
+        harness.addToBattlefield(player1, new TheGitrogMonster());
+        List<Card> faceDown = List.of(new Forest(), new Forest(), new Forest(), new Forest());
+        List<Card> faceUpThenLibrary = List.of(
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new LlanowarElves(), new LlanowarElves(), new LlanowarElves(), new LlanowarElves(), new LlanowarElves());
+        harness.setHand(player1, List.of());
+        cast(faceDown, faceUpThenLibrary);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(5);
+
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player1, -1);
+        resolveAllTriggers();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsAll(faceDown);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
     }
 }
