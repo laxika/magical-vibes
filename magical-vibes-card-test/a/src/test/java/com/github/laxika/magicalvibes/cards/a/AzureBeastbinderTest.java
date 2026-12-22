@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.j.JayemdaeTome;
+import com.github.laxika.magicalvibes.cards.o.Overprotect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AzureBeastbinder.class, AirElemental.class, FugitiveWizard.class, GrizzlyBears.class,
-        HillGiant.class, GideonBlackblade.class, JayemdaeTome.class})
+        HillGiant.class, GideonBlackblade.class, JayemdaeTome.class, Forest.class, Overprotect.class})
 class AzureBeastbinderTest extends BaseCardTest {
 
     @Test
@@ -82,6 +84,7 @@ class AzureBeastbinderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May choose no target, leaving the opposing creature unchanged")
     void mayChooseNoTargetWithoutChangingOpposingCreature() {
         Permanent beastbinder = addCreatureReady(player1, new AzureBeastbinder());
         Permanent elemental = addCreatureReady(player2, new AirElemental());
@@ -97,6 +100,7 @@ class AzureBeastbinderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature artifact loses its activated ability and doesn't become a creature")
     void attackTriggerRemovesNoncreatureArtifactActivatedAbility() {
         addCreatureReady(player1, new AzureBeastbinder());
         Permanent tome = harness.addToBattlefieldAndReturn(player2, new JayemdaeTome());
@@ -115,6 +119,7 @@ class AzureBeastbinderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A planeswalker that wasn't a creature at resolution isn't 2/2 when it becomes one")
     void noncreaturePlaneswalkerDoesNotBecomeTwoTwoOnItsControllersTurn() {
         addCreatureReady(player1, new AzureBeastbinder());
         Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonBlackblade());
@@ -134,6 +139,7 @@ class AzureBeastbinderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters apply on top of base 2/2 and the effect survives Azure Beastbinder leaving")
     void countersApplyAboveBaseStatsAndEffectSurvivesSourceLeaving() {
         Permanent beastbinder = addCreatureReady(player1, new AzureBeastbinder());
         Permanent elemental = addCreatureReady(player2, new AirElemental());
@@ -147,5 +153,64 @@ class AzureBeastbinderTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
         assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, elemental)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Can target only artifacts, creatures and planeswalkers an opponent controls")
+    void targetsOnlyOpposingArtifactsCreaturesAndPlaneswalkers() {
+        Permanent beastbinder = addCreatureReady(player1, new AzureBeastbinder());
+        Permanent ownTome = harness.addToBattlefieldAndReturn(player1, new JayemdaeTome());
+        Permanent tome = harness.addToBattlefieldAndReturn(player2, new JayemdaeTome());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonBlackblade());
+        gideon.setCounterCount(CounterType.LOYALTY, 4);
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+
+        declareAttackers(List.of(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(tome.getId(), bears.getId(), gideon.getId())
+                .doesNotContain(beastbinder.getId(), ownTome.getId(), forest.getId());
+    }
+
+    @Test
+    @DisplayName("A planeswalker can't activate its loyalty abilities after losing all abilities")
+    void planeswalkerLosesLoyaltyAbilities() {
+        addCreatureReady(player1, new AzureBeastbinder());
+        Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonBlackblade());
+        gideon.setCounterCount(CounterType.LOYALTY, 4);
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, gideon.getId());
+        resolveAllTriggers();
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A creature that lost all abilities can gain abilities and be boosted afterward")
+    void affectedCreatureCanGainAbilitiesAndBoostAfterward() {
+        addCreatureReady(player1, new AzureBeastbinder());
+        Permanent elemental = addCreatureReady(player2, new AirElemental());
+
+        declareAttackers(List.of(0));
+        harness.handlePermanentChosen(player1, elemental.getId());
+        resolveAllTriggers();
+
+        harness.setHand(player2, List.of(new Overprotect()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player2, 0, elemental.getId());
+
+        assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, elemental, Keyword.TRAMPLE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, elemental, Keyword.INDESTRUCTIBLE)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, elemental)).isEqualTo(5);
     }
 }
