@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.c.CurseOfThePiercedHeart;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Hurricane;
+import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.r.Replenish;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
@@ -21,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AbsoluteVirtue.class, Cancel.class, Shock.class, GrizzlyBears.class,
-        Hurricane.class, Unsummon.class, CurseOfThePiercedHeart.class, Replenish.class})
+        Hurricane.class, Unsummon.class, CurseOfThePiercedHeart.class, Replenish.class,
+        ProdigalPyromancer.class})
 class AbsoluteVirtueTest extends BaseCardTest {
 
     @Test
@@ -172,6 +174,40 @@ class AbsoluteVirtueTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Curse of the Pierced Heart");
         harness.assertInGraveyard(player2, "Curse of the Pierced Heart");
+    }
+
+    @Test
+    @DisplayName("An opponent's activated ability can't target the controller")
+    void opponentAbilityCannotTargetController() {
+        harness.addToBattlefield(player1, new AbsoluteVirtue());
+        Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, player1.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection");
+
+        assertThat(pyromancer.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The controller can still enchant themself with their own Aura")
+    void ownAuraCanEnchantController() {
+        harness.addToBattlefield(player1, new AbsoluteVirtue());
+        harness.setHand(player1, List.of(new CurseOfThePiercedHeart()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castEnchantment(player1, 0, player1.getId());
+        harness.passBothPriorities();
+        harness.runStateBasedActions();
+
+        assertThat(findPermanent(player1, "Curse of the Pierced Heart").getAttachedTo())
+                .isEqualTo(player1.getId());
     }
 
     @Test
