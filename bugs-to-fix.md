@@ -6692,3 +6692,30 @@ filter for the others. collectCandidates should gather candidates of both kinds 
 
 The failing test is AmazingAcrobaticsTest, "A copy with both modes can keep its spell target and choose a different
 creature to tap". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 254. A permanent that left the battlefield endures for the ability's controller instead of the player who last controlled it
+
+**Found:** 2026-12-22, card review of YTDM 15 (Amber-Plate Ainok).
+
+Amber-Plate Ainok (YTDM 15) has "At the beginning of your second main phase, if this creature is tapped, it endures 1."
+CR 701.63a says that the enduring permanent's controller creates the Spirit token unless they put the counters on that
+permanent. If the permanent is no longer on the battlefield, its last known information is used (CR 608.2h), which
+includes who controlled it. So if an opponent gains control of the Ainok while the trigger is on the stack and it then
+dies while tapped, that opponent creates the 1/1 Spirit.
+
+EndureEffectHandler.resolve looks for the enduring permanent on the battlefield. When it is gone, the handler inserts a
+plain CreateTokenEffect after the current effect, and that effect creates the token for the controller of the stack
+entry. That is the wrong player whenever control changed before the permanent left. The branch for a permanent still on
+the battlefield correctly uses its current controller. Every card using EndureEffect shares the fallback, for its source
+as well as for a triggering permanent. Entries 16 and 250 describe the equivalent defects for connive and explore, which
+are in different handlers and need their own changes.
+
+The likely fix is to find the departed permanent's last controller and create the token with spirit.forController for
+that player, falling back to the ability's controller only when no departure was recorded. PermanentRemovalService
+already stores that player in GameData.departedPermanentControllerIds, and SubjectResolutionService already reads it for
+a permanent that left before the entry resolved.
+
+The failing test is AmberPlateAinokTest, "The player who last controlled Amber-Plate Ainok creates the Spirit when it
+was stolen and died before the trigger resolves".
