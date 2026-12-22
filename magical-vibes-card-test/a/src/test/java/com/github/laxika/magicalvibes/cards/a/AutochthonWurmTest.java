@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -116,6 +117,40 @@ class AutochthonWurmTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
+    }
+
+    @Test
+    @DisplayName("Fifteen summoning-sick green and white creatures can convoke the entire cost")
+    void convokesEntireCost() {
+        List<Permanent> creatures = IntStream.range(0, 15)
+                .mapToObj(i -> harness.addToBattlefieldAndReturn(player1, new AutochthonWurm()))
+                .toList();
+        creatures.forEach(creature -> creature.setSummoningSick(true));
+        harness.setHand(player1, List.of(new AutochthonWurm()));
+
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
+
+        assertThat(creatures).allMatch(Permanent::isTapped);
+        harness.passBothPriorities();
+        assertThat(countPermanents(player1, "Autochthon Wurm")).isEqualTo(16);
+    }
+
+    @Test
+    @DisplayName("An opponent's creature cannot be tapped for convoke")
+    void cannotConvokeWithOpponentsCreature() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new ElvesOfDeepShadow());
+        harness.setHand(player1, List.of(new AutochthonWurm()));
+        harness.addMana(player1, ManaColor.COLORLESS, 10);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(creature.isTapped()).isFalse();
+        harness.assertInHand(player1, "Autochthon Wurm");
     }
 
     @Test
