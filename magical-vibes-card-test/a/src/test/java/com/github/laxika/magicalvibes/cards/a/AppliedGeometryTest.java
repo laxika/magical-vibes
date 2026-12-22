@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
+import com.github.laxika.magicalvibes.cards.e.EagerGlyphmage;
+import com.github.laxika.magicalvibes.cards.e.ElementalBond;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -23,7 +25,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AppliedGeometry.class, GrizzlyBears.class, Soliton.class, Pacifism.class, Forest.class})
+@CardUsed({AppliedGeometry.class, GrizzlyBears.class, Soliton.class, Pacifism.class, Forest.class,
+        ElementalBond.class, EagerGlyphmage.class})
 class AppliedGeometryTest extends BaseCardTest {
 
     @Test
@@ -147,6 +150,62 @@ class AppliedGeometryTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(6);
         assertThat(original.getPlusOnePlusOneCounters()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The token enters as a 0/0 and gets its counters afterwards, so Elemental Bond doesn't trigger")
+    void tokenEntersBeforeReceivingCounters() {
+        harness.addToBattlefield(player1, new ElementalBond());
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        castAppliedGeometry(original);
+
+        List<Permanent> bears = findPermanents(player1, "Grizzly Bears");
+        assertThat(bears).hasSize(2);
+        assertThat(bears.getLast().getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The copied creature's enters ability triggers for the token")
+    void copiedEntersAbilityTriggers() {
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new EagerGlyphmage());
+        castAppliedGeometry(original);
+
+        assertThat(findPermanents(player1, "Eager Glyphmage")).hasSize(2);
+        assertThat(findPermanents(player1, "Inkling")).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Inkling")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Copying a token made by Applied Geometry keeps its 0/0 Fractal values but not its counters")
+    void copiesTokenMadeByAppliedGeometry() {
+        Permanent original = harness.addToBattlefieldAndReturn(player1, new Forest());
+        castAppliedGeometry(original);
+        Permanent firstToken = findPermanents(player1, "Forest").getLast();
+        assertThat(firstToken.getCard().isToken()).isTrue();
+
+        castAppliedGeometry(firstToken);
+
+        List<Permanent> forests = findPermanents(player1, "Forest");
+        assertThat(forests).hasSize(3);
+        Permanent secondToken = forests.getLast();
+        assertThat(secondToken.getCard().getSubtypes())
+                .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.FRACTAL);
+        assertThat(secondToken.getPlusOnePlusOneCounters()).isEqualTo(6);
+        assertThat(gqs.getEffectivePower(gd, secondToken)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, secondToken)).isEqualTo(6);
+        assertThat(firstToken.getPlusOnePlusOneCounters()).isEqualTo(6);
+    }
+
+    private void castAppliedGeometry(Permanent target) {
+        harness.setHand(player1, List.of(new AppliedGeometry()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, target.getId());
     }
 
     @Test
