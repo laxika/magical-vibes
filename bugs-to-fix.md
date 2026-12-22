@@ -9889,3 +9889,31 @@ nontoken predicates as the filter. No engine change should be needed.
 
 The failing test is in ArahboTheFirstFangTest: "A noncreature nontoken Cat entering under your control creates a Cat
 token". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 370. Arahbo, Roar of the World's eminence ability can't target a noncreature Cat its controller controls
+
+**Found:** 2026-12-22, card review of SLD 25 (Arahbo, Roar of the World).
+
+Arahbo, Roar of the World (SLD 25, C17 35) says "At the beginning of combat on your turn, if Arahbo is in the command
+zone or on the battlefield, another target Cat you control gets +3/+3 until end of turn." It doesn't say "Cat creature".
+CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype on the
+battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with
+changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a creature. CR
+208.3a says that an effect modifying the power and toughness of a noncreature permanent is still created and applies
+once that permanent becomes a creature, so a Firdoch Core that is boosted and then animated in the same turn must be
+7/7.
+
+The ArahboRoarOfTheWorld constructor declares the target with a PermanentAllOfPredicate that includes
+PermanentIsCreaturePredicate beside the Cat subtype, the controller and the "not the source" checks. A Cat that isn't a
+creature fails that predicate, so it is never offered as a target, and the ability has no legal target when it is the
+only other Cat. This is the same kind of mistake as entries 107 and 355, but in a target filter of a different card
+class that needs its own correction.
+
+The likely fix is to remove PermanentIsCreaturePredicate from the target filter in the ArahboRoarOfTheWorld constructor.
+BoostEffectHandler already applies a boost with a target subject without checking that the target is a creature, so no
+engine change should be needed.
+
+The failing test is ArahboRoarOfTheWorldTest, "Eminence can target a noncreature Cat, which has the bonus once it
+becomes a creature". It was not run during the review; the defect was confirmed by reading the code.
