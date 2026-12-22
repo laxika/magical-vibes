@@ -15491,3 +15491,29 @@ with the token filter and should be checked against their wording at the same ti
 
 The failing test is AvenWindGuideTest, "Embalmed Wind Guide grants flying to itself after an older effect removed
 flying". It was not run during the review.
+
+---
+
+## 570. Avengers Assemble! doesn't draw a card when the only Hero that entered this turn is the enchantment itself
+
+**Found:** 2026-12-23, card review of MSH 6 (Avengers Assemble!).
+
+Avengers Assemble! (MSH 6) says "At the beginning of each end step, if you attacked with a Hero this turn or a Hero
+entered the battlefield under your control this turn, draw a card." The wording is "a Hero", not "another Hero". CR
+109.2 says that a description using a subtype without the word "card" means a permanent of that subtype on the
+battlefield, so the enchantment itself counts if it entered as a Hero. With Opalescence and Maskwood Nexus on the
+battlefield, Avengers Assemble! enters as a creature of every creature type, including Hero, so its controller must draw
+a card at that turn's end step.
+
+The AvengersAssemble constructor builds the second half of the intervening "if" with AnotherPermanentEnteredThisTurn.
+ConditionEvaluationService.anotherPermanentEnteredThisTurn filters out the entry whose card id is the source card's id,
+so the enchantment's own entry is never considered. If no other Hero entered or attacked, the condition is false and the
+ability doesn't trigger. The turn history itself is right: BattlefieldPlacementService records the entering permanent
+with its effective subtypes, Hero included.
+
+The likely fix is to use new PermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.HERO), 1) in the
+AvengersAssemble constructor. That condition reads the same entry history for the controller without excluding the
+source, so no engine change should be needed.
+
+The failing test is AvengersAssembleTest, "Draws when the enchantment itself entered as a Hero this turn". It was not
+run during the review; the defect was confirmed by reading the code.
