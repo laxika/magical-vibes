@@ -1591,3 +1591,36 @@ Subjects.allCreatures() should be checked against their Oracle text, because som
 creatures".
 
 The failing test is in AcidicSliverTest: "A noncreature Sliver permanent also has the damage ability".
+
+---
+
+## 68. Renown's +1/+1 counters don't trigger several "whenever counters are put on a creature" abilities, such as Stalwart Successor's
+
+**Found:** 2026-12-22, card review of ORI 128 (Acolyte of the Inferno).
+
+Renown N means "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1 counters on it and
+it becomes renowned" (CR 702.112a). Those are counters put on a creature on the battlefield, so they are what "counters
+being put on an object" refers to (CR 122.6), and an ability whose trigger event is such a placement triggers
+automatically (CR 603.2). With Stalwart Successor on the battlefield ("Whenever one or more counters are put on a
+creature you control, if it's the first time counters have been put on that creature this turn, put a +1/+1 counter on
+that creature"), Acolyte of the Inferno becoming renowned must end with two +1/+1 counters.
+
+The engine leaves it with one. RenownEffectHandler.resolve doesn't use the common placement path
+PermanentCounterSupport.placeCounterOnPermanent. It writes the counters with Permanent.setCounterCount and then calls a
+hand-picked few of the notification methods: firePlusOnePlusOneCountersPutOnSelfTriggers,
+recordPlusOnePlusOneCounterPlacedOnCreature, recordPlusOnePlusOneCounterPlacedOnControlledPermanent and
+firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers. The events that PermanentCounterSupport.emitCountersPut
+emits for every other placement are missing: ON_CONTROLLED_CREATURE (Stalwart Successor, Hollowmurk Siege),
+PLUS_ONE_PLACED with its Human watcher (Cloaked Cadet), PLUS_ONE_ON_ANOTHER_CREATURE and PLUS_ONE_ON_OTHER_HERO, and the
+general placement events of notifyCountersPlaced and notifySelfCountersPlaced (All Will Be One's "whenever you put one
+or more counters on a permanent or player", Rikku, Resourceful Guardian). Every card with RenownEffect is affected.
+
+The likely fix is to have RenownEffectHandler place the counters with
+PermanentCounterSupport.placeCounterOnPermanent(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, amount), which
+also applies the replacements and prohibitions, and to drop the handler's own replacement call and notifications so that
+nothing triggers twice. The creature must still become renowned when no counter could be placed.
+MonstrosityEffectHandler and ExploreEffectHandler also write +1/+1 counters directly and should be checked for the same
+omission.
+
+The failing test is in AcolyteOfTheInfernoTest: "The renown counter triggers an ability watching for counters put on a
+creature you control".
