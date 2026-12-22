@@ -5579,3 +5579,32 @@ outside the game may gain an additional mode. The unwrapping and validation that
 
 The failing tests are in AliveWellTest: "Casting one half is not casting a modal spell" and "Casting both halves fused
 is not casting a modal spell". They have not been run yet.
+
+---
+
+## 213. An amount that counts differently named permanents counts a face-down land by its hidden card's name.
+
+**Found:** 2026-12-22, card review of EOE 234 (All-Fates Scroll).
+
+All-Fates Scroll says "Draw X cards, where X is the number of differently named lands you control." A face-down
+permanent has only the characteristics listed by the effect that turned it face down (CR 708.2), so a creature card that
+Yedora, Grave Gardener returns face down as a Forest land has no name. Objects have different names only if each of them
+has at least one name (CR 201.2b), so that land must not add to X.
+
+AmountEvaluationService.countDistinctPermanentNames adds permanent.getCard().getName() for every matching permanent
+without checking whether it is face down. With a Forest and a Grizzly Bears that Yedora returned face down, X is 2
+instead of 1, and the extra card also reveals that the hidden card's name is different. For the same reason the method
+ignores a name set by a continuous effect (SetNameEffect), which should replace the printed name. The matching
+condition, ConditionEvaluationService.countControlledMatchingPermanentNames, already uses
+GameQueryService.getEffectiveName and drops null names, so Field of the Dead counts correctly.
+
+The defect is in the shared DistinctPermanentNamesCount amount, which is also used by Survey Mechan, Awakened Amalgam,
+Audience with Trostani and Fungal Colossus.
+
+The likely fix is to skip face-down permanents and permanents without a name, and to read the name through
+GameQueryService.getEffectiveName. Awakened Amalgam uses the amount in a static ability, so while static effects are
+being evaluated the method must not compute the static bonus again. It can check isFaceDown and use the card's name
+there, as GameQueryService.permanentHasName does.
+
+The failing test is AllFatesScrollTest, "A face-down Forest has no name, so it isn't counted as a differently named
+land".
