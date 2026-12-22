@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.CopyEnchantment;
 import com.github.laxika.magicalvibes.cards.k.KavuLair;
+import com.github.laxika.magicalvibes.cards.s.SaprolingInfestation;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AuraMutation.class, KavuLair.class, AncientKavu.class})
+@CardUsed({AuraMutation.class, KavuLair.class, AncientKavu.class, SaprolingInfestation.class, CopyEnchantment.class,
+        ArmadilloCloak.class})
 class AuraMutationTest extends BaseCardTest {
 
     @Test
@@ -116,6 +119,43 @@ class AuraMutationTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Saproling")).isEmpty();
         assertThat(findPermanents(player2, "Saproling")).hasSize(3);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Uses the copied mana value of a destroyed enchantment that was a copy")
+    void usesCopiedManaValue() {
+        Permanent infestation = harness.addToBattlefieldAndReturn(player2, new SaprolingInfestation());
+        harness.castFromHand(player1, new CopyEnchantment(), "{2}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, infestation.getId());
+        Permanent copy = findPermanent(player1, "Saproling Infestation");
+        harness.setHand(player1, List.of(new AuraMutation()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, copy.getId());
+
+        harness.assertInGraveyard(player1, "Copy Enchantment");
+        harness.assertOnBattlefield(player2, "Saproling Infestation");
+        assertThat(findPermanents(player1, "Saproling")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Destroys an attached Aura without destroying the enchanted creature")
+    void destroysAttachedAura() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new AncientKavu());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new ArmadilloCloak());
+        aura.setAttachedTo(creature.getId());
+        harness.setHand(player1, List.of(new AuraMutation()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, aura.getId());
+
+        harness.assertInGraveyard(player2, "Armadillo Cloak");
+        harness.assertOnBattlefield(player2, "Ancient Kavu");
+        assertThat(findPermanents(player1, "Saproling")).hasSize(3);
     }
 
     @Test
