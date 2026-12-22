@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.k.KrovikanHorror;
+import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AwesomePresence.class, KrovikanHorror.class})
+@CardUsed({AwesomePresence.class, KrovikanHorror.class, Lure.class})
 class AwesomePresenceTest extends BaseCardTest {
 
     private Permanent attacking(Player player, Card card) {
@@ -185,6 +186,23 @@ class AwesomePresenceTest extends BaseCardTest {
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A Lure on the enchanted creature doesn't force the defending player to pay {3} to block it")
+    void blockRequirementDoesNotForcePayment() {
+        Permanent enchanted = attacking(player1, new KrovikanHorror());
+        enchant(enchanted, player1);
+        Permanent lure = harness.addToBattlefieldAndReturn(player1, new Lure());
+        lure.setAttachedTo(enchanted.getId());
+        Permanent blocker = addCreatureReady(player2, new KrovikanHorror());
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        prepareDeclareBlockers();
+
+        // CR 509.1c: a player is never required to pay a cost to obey a blocking requirement
+        assertThatCode(() -> gs.declareBlockers(gd, player2, List.of())).doesNotThrowAnyException();
+
+        assertThat(blocker.isBlocking()).isFalse();
     }
 
     @Test
