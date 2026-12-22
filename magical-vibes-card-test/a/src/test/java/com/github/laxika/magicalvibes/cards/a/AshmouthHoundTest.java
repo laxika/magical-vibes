@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CurtainOfLight;
 import com.github.laxika.magicalvibes.cards.d.DarkthicketWolf;
+import com.github.laxika.magicalvibes.cards.f.FlashFoliage;
 import com.github.laxika.magicalvibes.cards.h.HighGround;
 import com.github.laxika.magicalvibes.cards.l.Lumberknot;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -220,6 +224,55 @@ class AshmouthHoundTest extends BaseCardTest {
         assertThat(findPermanents(player2, "Darkthicket Wolf")).containsExactly(otherCreature);
         assertThat(otherCreature.getMarkedDamage()).isZero();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({FlashFoliage.class})
+    @DisplayName("A creature entering blocking an already blocked Hound takes damage without damaging the first blocker again")
+    void creatureEnteringBlockingTakesDamage() {
+        Permanent hound = addCreatureReady(player1, new AshmouthHound());
+        Permanent blocker = addCreatureReady(player2, new DarkthicketWolf());
+        harness.setLibrary(player2, List.of(new DarkthicketWolf()));
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveAllTriggers();
+        assertThat(blocker.getMarkedDamage()).isEqualTo(1);
+
+        harness.setHand(player2, List.of(new FlashFoliage()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.castAndResolveInstant(player2, 0, hound.getId());
+
+        Permanent saproling = findPermanent(player2, "Saproling");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(saproling.getId());
+
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player2, "Saproling");
+        assertThat(blocker.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({CurtainOfLight.class})
+    @DisplayName("Becoming blocked by a spell rather than a creature does not trigger")
+    void becomingBlockedWithoutBlockerDoesNotTrigger() {
+        Permanent hound = addCreatureReady(player1, new AshmouthHound());
+        Permanent bystander = addCreatureReady(player2, new DarkthicketWolf());
+        harness.setLibrary(player2, List.of(new DarkthicketWolf()));
+        declareAttackersAndPrepareBlockers(List.of(0));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of()));
+
+        harness.setHand(player2, List.of(new CurtainOfLight()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player2, 0, hound.getId());
+
+        assertThat(hound.isBlockedWithoutBlockers()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        assertThat(hound.getMarkedDamage()).isZero();
+        assertThat(bystander.getMarkedDamage()).isZero();
     }
 
 }
