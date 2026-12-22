@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BraidedNet;
+import com.github.laxika.magicalvibes.cards.b.BraidedQuipu;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
 import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
+import com.github.laxika.magicalvibes.cards.p.PlunderingPirate;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +22,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbueloAncestralEcho.class, GrizzlyBears.class, LiquimetalCoating.class, IslandSanctuary.class, ControlMagic.class})
+@CardUsed({AbueloAncestralEcho.class, AcrobaticLeap.class, BraidedNet.class, BraidedQuipu.class, ControlMagic.class,
+        GrizzlyBears.class, IslandSanctuary.class, LiquimetalCoating.class, PlunderingPirate.class})
 class AbueloAncestralEchoTest extends BaseCardTest {
 
     @Test
@@ -224,6 +230,83 @@ class AbueloAncestralEchoTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("An exiled token ceases to exist and doesn't return")
+    void exiledTokenDoesNotReturn() {
+        harness.addToBattlefield(player1, new AbueloAncestralEcho());
+        harness.castFromHand(player1, new PlunderingPirate(), "{2}{R}");
+        resolveAllTriggers();
+        UUID treasureId = harness.getPermanentId(player1, "Treasure");
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, null, treasureId);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Treasure");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        advanceToEndStep();
+
+        harness.assertNotOnBattlefield(player1, "Treasure");
+        harness.assertOnBattlefield(player1, "Plundering Pirate");
+    }
+
+    @Test
+    @DisplayName("A transformed double-faced artifact returns with its front face up")
+    void transformedArtifactReturnsFrontFaceUp() {
+        harness.addToBattlefield(player1, new AbueloAncestralEcho());
+        Permanent quipu = harness.addToBattlefieldAndReturn(player1, new BraidedNet());
+        quipu.setCard(quipu.getOriginalCard().getBackFaceCard());
+        quipu.setTransformed(true);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, null, quipu.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Braided Quipu");
+        advanceToEndStep();
+
+        harness.assertNotOnBattlefield(player1, "Braided Quipu");
+        Permanent net = findPermanent(player1, "Braided Net");
+        assertThat(net.isTransformed()).isFalse();
+        assertThat(net.getCounterCount(CounterType.NET)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Ward counters an opponent's spell when they decline to pay")
+    void wardCountersSpellWhenPaymentDeclined() {
+        var source = harness.addToBattlefieldAndReturn(player1, new AbueloAncestralEcho());
+        harness.setHand(player2, List.of(new AcrobaticLeap()));
+        harness.addMana(player2, ManaColor.WHITE, 3);
+
+        harness.castInstant(player2, 0, source.getId());
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, false);
+        resolveAllTriggers();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player2, "Acrobatic Leap");
+        assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, source)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Ward doesn't trigger for its controller's own spell")
+    void wardIgnoresOwnSpell() {
+        var source = harness.addToBattlefieldAndReturn(player1, new AbueloAncestralEcho());
+        harness.setHand(player1, List.of(new AcrobaticLeap()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player1, 0, source.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, source)).isEqualTo(5);
     }
 
     private void advanceToEndStep() {
