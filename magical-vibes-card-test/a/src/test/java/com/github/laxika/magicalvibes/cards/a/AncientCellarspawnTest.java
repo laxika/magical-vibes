@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.c.ChordOfCalling;
 import com.github.laxika.magicalvibes.cards.c.ChromeshellCrab;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.b.Brainstorm;
@@ -9,8 +10,10 @@ import com.github.laxika.magicalvibes.cards.d.DreamEater;
 import com.github.laxika.magicalvibes.cards.f.FormlessGenesis;
 import com.github.laxika.magicalvibes.cards.n.NetherHorror;
 import com.github.laxika.magicalvibes.cards.o.OneWithTheMultiverse;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AncientCellarspawn.class, NetherHorror.class, GrizzlyBears.class,
         ChromeshellCrab.class, Counterspell.class, Brainstorm.class, DemonicCovenant.class,
-        DreamEater.class, FormlessGenesis.class, OneWithTheMultiverse.class})
+        DreamEater.class, FormlessGenesis.class, OneWithTheMultiverse.class, ChordOfCalling.class})
 class AncientCellarspawnTest extends BaseCardTest {
 
     @Test
@@ -226,6 +229,40 @@ class AncientCellarspawnTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(ChordOfCalling.class)
+    @DisplayName("A spell with X whose full cost is paid with mana does not trigger the life loss")
+    void fullyPaidXSpellDoesNotTrigger() {
+        harness.addToBattlefield(player1, new AncientCellarspawn());
+        harness.setHand(player1, List.of(new ChordOfCalling()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        harness.castInstant(player1, 0, 2, null);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed(ChordOfCalling.class)
+    @DisplayName("Creatures tapped for convoke are not mana spent, and the chosen X counts toward the mana value")
+    void convokedXSpellLosesDifference() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AncientCellarspawn());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ChordOfCalling()));
+        // X=2 makes the mana value 5; the two creatures pay for {2} and only {G}{G}{G} is spent.
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .convokeCreatureIds(List.of(first.getId(), bears.getId())).build());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
         assertThat(gd.stack).hasSize(1);
     }
 
