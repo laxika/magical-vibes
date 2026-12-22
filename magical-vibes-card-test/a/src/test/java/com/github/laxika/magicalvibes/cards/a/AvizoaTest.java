@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Stasis;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Avizoa.class})
+@CardUsed({Avizoa.class, Shock.class, Stasis.class})
 class AvizoaTest extends BaseCardTest {
 
     @Test
@@ -182,6 +185,55 @@ class AvizoaTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.UPKEEP);
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The skip waits for an untap step that Stasis isn't already skipping")
+    void skipWaitsWhileStasisSkipsTheUntapStep() {
+        Permanent avizoa = addCreatureReady(player1, new Avizoa());
+
+        harness.activateAbility(player1, battlefieldIndex(avizoa), null, null);
+        harness.passBothPriorities();
+        avizoa.tap();
+
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        Permanent stasis = addCreatureReady(player2, new Stasis());
+
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        assertThat(avizoa.isTapped()).isTrue();
+        gd.playerBattlefields.get(player2.getId()).remove(stasis);
+
+        advanceTurn();
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        assertThat(avizoa.isTapped()).isTrue();
+
+        advanceTurn();
+        advanceTurn();
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        assertThat(avizoa.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The controller still skips their untap step if Avizoa dies before the ability resolves")
+    void skipsUntapStepEvenIfAvizoaDiesInResponse() {
+        Permanent avizoa = addCreatureReady(player1, new Avizoa());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, battlefieldIndex(avizoa), null, null);
+        harness.castInstant(player1, 0, avizoa.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Avizoa");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.skipNextCount(player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
     }
 
     private int battlefieldIndex(Permanent permanent) {
