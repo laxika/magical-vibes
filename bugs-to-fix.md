@@ -17731,3 +17731,29 @@ different rule and a different service method, so fixing one doesn't fix the oth
 
 The failing test is BarbedWireTest, "Two activations prevent two of the damage animated Barbed Wire deals at once". It
 was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 649. When an enters ability creates several tokens and attaches its Equipment to one of them, the ability's controller chooses the token even if another player controls the Equipment
+
+**Found:** 2026-12-23, card review of MH2 5 (Barbed Spike).
+
+Barbed Spike says "When this Equipment enters, create a 1/1 colorless Thopter artifact creature token with flying, then
+attach this Equipment to it." With a token doubler such as Parallel Lives the ability creates two Thopters. CR 301.5c
+says that if a spell or ability would cause an Equipment to equip more than one creature, the Equipment's controller
+chooses which creature it equips. If an opponent gains control of Barbed Spike with Word of Seizing while the trigger is
+on the stack, that opponent must therefore choose between the two Thopters, even though the Thopters are created under
+the control of the trigger's controller.
+
+The engine asks the trigger's controller instead. LivingWeaponEffectHandler.resolve inserts
+AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source()), which builds a
+ChoosePermanentsEffect.exactly choice without naming a chooser. ChoosePermanentsEffectHandler.chooserId then returns
+entry.getControllerId() because the effect's chooser is null. The same path is used by every living weapon, For
+Mirrodin! and job select style card that uses LivingWeaponEffect.
+
+The likely fix is to have toCreatedPermanent name the controller of the attached Equipment as the chooser, through
+chosenBy with a player subject that reads the current controller of the attachment as the effect resolves. Forms that
+attach several Equipment at once need the choice made by the controller of those Equipment too.
+
+The failing test is in BarbedSpikeTest, with the display name "The player who stole Barbed Spike chooses which doubled
+Thopter it equips". It was not run during the review; the defect was confirmed by reading the code.
