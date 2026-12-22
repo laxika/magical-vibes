@@ -2207,3 +2207,31 @@ fail in this case, but it would be more accurate as an event condition as well.
 
 The failing test is AdvancedFloralInvocationsTest, "Level two boost still resolves if the Class became a copy of another
 creature after it triggered".
+
+---
+
+## 90. An activated ability of a permanent whose cost is replaced with {0} can be activated with any X for free
+
+**Found:** 2026-12-22, card review of MSC 712 (Advancing the Spirit).
+
+Advancing the Spirit says "You may pay {0} rather than pay the power-up cost of the first power-up ability you activate
+during each of your turns." That is an optional alternative cost, announced as the ability is activated (CR 601.2b,
+applied to abilities by CR 602.2b). If the player pays {0}, no cost including X is paid, so the only legal choice for X
+is 0. CR 107.3b states this for spells, and activating an ability follows the same process. A player who wants a larger
+X has to decline the {0} and pay the printed cost.
+
+The engine applies the {0} whenever it is available and never looks at X.
+AbilityActivationService.activateAbilityInternalImpl and validateActivationLegality set the ability's mana cost to null
+when CastingCostService.paysZeroRatherThanAbilityCost returns true, getActivatedAbilityAdditionalGenericCost returns
+early in the same case, and the announced X is still passed on to the resolving ability. With Stature, Size Shifter
+("Power-up — {X}{U}{U}: Put X +1/+1 counters on Stature"), the player can announce X = 3, or any other number, with no
+mana and get that many counters. If they do have the mana, it isn't spent. The path for abilities of cards in other
+zones already guards against this for cycling: AbilityActivationPipeline.paysZeroRatherThanCost refuses a nonzero X.
+
+The likely fix is to use the {0} for a permanent's ability only when the announced X is 0 or the cost has no X, and
+otherwise charge the printed cost with its usual reductions. This has to be decided the same way in the three
+AbilityActivationService methods. An announced nonzero X then counts as declining the {0}, which also gives the player
+the choice that "may" requires. The client should ask for X or for the choice of cost in this case.
+
+Failing tests: AdvancingTheSpiritTest, "X can't be more than 0 for a power-up ability activated without mana for {0}"
+and "Can pay the full power-up cost instead of {0} to choose a nonzero X".
