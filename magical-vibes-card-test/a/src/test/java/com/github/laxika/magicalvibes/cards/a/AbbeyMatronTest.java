@@ -46,6 +46,23 @@ class AbbeyMatronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Boosts from two activations in the same turn add up")
+    void boostsFromTwoActivationsAddUp() {
+        Permanent matron = addCreatureReady(player1, new AbbeyMatron());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        matron.untap();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, matron)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, matron)).isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("Ability can't be activated without white mana")
     void abilityRequiresWhiteMana() {
         Permanent matron = addCreatureReady(player1, new AbbeyMatron());
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -58,6 +75,7 @@ class AbbeyMatronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability can't be activated while the matron is summoning sick")
     void abilityRequiresAReadyCreature() {
         Permanent matron = harness.addToBattlefieldAndReturn(player1, new AbbeyMatron());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -70,6 +88,7 @@ class AbbeyMatronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Matron taps on activation but is boosted only when the ability resolves")
     void boostAppliesOnlyWhenAbilityResolves() {
         Permanent matron = addCreatureReady(player1, new AbbeyMatron());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -86,6 +105,7 @@ class AbbeyMatronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability can't be activated while the matron is tapped")
     void abilityCannotBeActivatedWhileTapped() {
         Permanent matron = addCreatureReady(player1, new AbbeyMatron());
         matron.tap();
@@ -99,6 +119,7 @@ class AbbeyMatronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ability boosts only the matron it was activated from")
     void abilityBoostsOnlyItsSource() {
         Permanent matron = addCreatureReady(player1, new AbbeyMatron());
         Permanent otherMatron = addCreatureReady(player1, new AbbeyMatron());
