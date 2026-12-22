@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.f.FinalFlourish;
 import com.github.laxika.magicalvibes.cards.p.PortentTracker;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -18,7 +19,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AncientImperiosaur.class, PortentTracker.class, FinalFlourish.class})
+@CardUsed({AncientImperiosaur.class, PortentTracker.class, FinalFlourish.class, DoubleMajor.class})
 class AncientImperiosaurTest extends BaseCardTest {
 
     @Test
@@ -55,6 +56,7 @@ class AncientImperiosaurTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Seven summoning-sick creatures can convoke its entire cost")
     void canConvokeEntireCostWithSummoningSickCreatures() {
         List<Permanent> creatures = IntStream.range(0, 7)
                 .mapToObj(i -> harness.addToBattlefieldAndReturn(player1, new PortentTracker()))
@@ -72,6 +74,7 @@ class AncientImperiosaurTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts a creature that convoked it even if that creature died before it resolved")
     void countsConvokeCreatureThatDiesBeforeResolution() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new PortentTracker());
         harness.setHand(player1, List.of(new AncientImperiosaur()));
@@ -93,6 +96,7 @@ class AncientImperiosaurTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward counters an opponent's spell when they can't pay {2}")
     void wardCountersOpponentSpellWhenTheyCannotPay() {
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player1, new AncientImperiosaur());
         harness.setHand(player2, List.of(new FinalFlourish()));
@@ -107,6 +111,80 @@ class AncientImperiosaurTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's spell resolves when they pay {2} for ward")
+    void payingWardLetsOpponentSpellResolve() {
+        Permanent imperiosaur = harness.addToBattlefieldAndReturn(player1, new AncientImperiosaur());
+        harness.setHand(player2, List.of(new FinalFlourish()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castInstant(player2, 0, imperiosaur.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, imperiosaur)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, imperiosaur)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Ward doesn't trigger for its controller's own spell")
+    void wardIgnoresControllersSpell() {
+        Permanent imperiosaur = harness.addToBattlefieldAndReturn(player1, new AncientImperiosaur());
+        harness.setHand(player1, List.of(new FinalFlourish()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castInstant(player1, 0, imperiosaur.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectiveToughness(gd, imperiosaur)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A copy of the convoked spell also enters with counters for the creatures that convoked the original")
+    void copyOfConvokedSpellEntersWithCounters() {
+        Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new PortentTracker());
+        Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new PortentTracker());
+        AncientImperiosaur spell = new AncientImperiosaur();
+        harness.setHand(player1, List.of(spell, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, spell.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        List<Permanent> imperiosaurs = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getName().equals("Ancient Imperiosaur"))
+                .toList();
+        assertThat(imperiosaurs).hasSize(2);
+        assertThat(imperiosaurs).filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+        assertThat(imperiosaurs)
+                .allMatch(permanent -> permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 4);
+    }
+
+    @Test
+    @DisplayName("A tapped creature can't convoke it")
+    void cannotConvokeTappedCreature() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new PortentTracker());
+        creature.tap();
+        harness.setHand(player1, List.of(new AncientImperiosaur()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The same creature can't be tapped twice to convoke it")
     void cannotConvokeSameCreatureTwice() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new PortentTracker());
         harness.setHand(player1, List.of(new AncientImperiosaur()));
@@ -118,6 +196,7 @@ class AncientImperiosaurTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be convoked by more creatures than its total cost needs")
     void cannotConvokeMoreCreaturesThanTotalManaCost() {
         List<UUID> creatures = IntStream.range(0, 8)
                 .mapToObj(i -> harness.addToBattlefieldAndReturn(player1, new PortentTracker()).getId())
