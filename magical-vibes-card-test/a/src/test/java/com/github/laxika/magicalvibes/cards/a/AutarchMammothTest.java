@@ -78,6 +78,70 @@ class AutarchMammothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player chooses which creature saddles Autarch Mammoth and the others stay untapped")
+    void playerChoosesWhichCreatureSaddles() {
+        Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
+        Permanent helper = addCreatureReady(player1, new AutarchMammoth());
+        Permanent giant = addCreatureReady(player1, new HillGiant());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, helper.getId());
+        // Saddle may tap more creatures than needed; choosing yourself finishes paying the cost.
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(mammoth.isSaddled()).isTrue();
+        assertThat(helper.isTapped()).isTrue();
+        assertThat(helper.isSaddled()).isFalse();
+        assertThat(giant.isTapped()).isFalse();
+        assertThat(bears.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Tapped creatures and creatures an opponent controls cannot saddle Autarch Mammoth")
+    void saddleRejectsTappedAndOpposingCreatures() {
+        Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
+        addCreatureReady(player1, new AutarchMammoth()).tap();
+        Permanent opposing = addCreatureReady(player2, new AutarchMammoth());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(opposing.isTapped()).isFalse();
+        assertThat(mammoth.isSaddled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Becoming saddled after attackers are declared does not create an Elephant token")
+    void saddledAfterAttackingDoesNotCreateElephant() {
+        Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        mammoth.setSaddled(true);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Elephant")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Autarch Mammoth stops being saddled at end of turn")
+    void saddledWearsOffAtEndOfTurn() {
+        Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
+        addCreatureReady(player1, new AutarchMammoth());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(mammoth.isSaddled()).isTrue();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(mammoth.isSaddled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Autarch Mammoth cannot tap itself to pay its own saddle cost")
     void saddleCannotUseTheMountItself() {
         Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
 
@@ -89,6 +153,7 @@ class AutarchMammothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Saddle cannot be activated when the other creatures have total power less than 5")
     void saddleRejectsInsufficientOtherPower() {
         Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
         Permanent giant = addCreatureReady(player1, new HillGiant());
@@ -101,6 +166,7 @@ class AutarchMammothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick creature can saddle Autarch Mammoth, which can then attack and create an Elephant")
     void summoningSickCreatureCanSaddleAndMountCanAttack() {
         Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
         Permanent helper = harness.addToBattlefieldAndReturn(player1, new AutarchMammoth());
@@ -120,6 +186,7 @@ class AutarchMammothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Saddle cannot be activated during combat")
     void saddleCannotBeActivatedDuringCombat() {
         addCreatureReady(player1, new AutarchMammoth());
         Permanent helper = addCreatureReady(player1, new AutarchMammoth());
@@ -132,6 +199,7 @@ class AutarchMammothTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger still creates an Elephant after Autarch Mammoth leaves the battlefield")
     void saddledAttackTriggerResolvesAfterMountLeavesBattlefield() {
         Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
         mammoth.setSaddled(true);
