@@ -1351,3 +1351,34 @@ through one shared outlast factory that sets the flag, the cost, the timing and 
 
 The failing test is AbzanFalconerTest, "Falconer's outlast ability gained by Herald of Anafenza triggers Herald when
 activated".
+
+---
+
+## 59. "That player may draw a card" is still offered to a player who can't draw, so Academy Loremaster taxes them without a draw
+
+**Found:** 2026-12-22, card review of DMU 40 (Academy Loremaster).
+
+Academy Loremaster says "At the beginning of each player's draw step, that player may draw an additional card. If they
+do, spells they cast this turn cost {2} more to cast." CR 121.3 says that if an effect says a player can't draw cards
+and another effect offers that player the choice to draw a card, the player can't choose to do so, and CR 608.2d says a
+player can't choose an impossible option. With Spirit of the Labyrinth on the battlefield, the draw-step player has
+already drawn their one card for the turn, so the additional draw can't be chosen and their spells must not be taxed.
+
+The card is a MayEffect around SequenceEffect.of(DrawCardEffect for Subjects.triggeringPlayer(),
+GrantStaticEffectToPlayerEffect). MayEffectHandler.resolve asks DrawService.isDrawPrevented before offering an optional
+draw, but both of its checks require the draw's player to be PlayerSubject.You and only look at the entry's controller.
+A draw by the triggering player, a target player, the defending player or the controller of the triggering permanent is
+never checked, even when that player is the ability's own controller. The choice is therefore offered, the draw does
+nothing, and the tax is still floated on the player.
+
+This is a different cause from the documented "you may draw a card. If you do, discard a card" defect, where the draw is
+by "you" and the check is skipped because a discard follows. Other cards whose optional draw names another player,
+including Ludevic, Necro-Alchemist, Minamo, Fecundity, Synapse Sliver and Questing Phelddagrif, are also offered an
+impossible draw, though with no further consequence on those cards.
+
+The likely fix is to resolve the DrawCardEffect's player through SubjectResolutionService in MayEffectHandler and call
+isDrawPrevented for that player, at least when the player making the choice is the one who would draw, going to the else
+branch when the draw is prevented.
+
+The failing test is AcademyLoremasterTest, "A player who can't draw another card this turn isn't offered the draw and
+their spells aren't taxed". It was not run during the review; the defect was confirmed by reading the code.
