@@ -2,11 +2,16 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.Ghostfire;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
+import com.github.laxika.magicalvibes.cards.p.PaintersServant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -19,7 +24,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AncientStirrings.class, Memnite.class, LlanowarElves.class, Shock.class, Divination.class, Disenchant.class, Forest.class})
+@CardUsed({AncientStirrings.class, Memnite.class, LlanowarElves.class, Shock.class, Divination.class, Disenchant.class, Forest.class,
+        Ghostfire.class, PaintersServant.class, MycosynthLattice.class})
 class AncientStirringsTest extends BaseCardTest {
 
     @Test
@@ -149,6 +155,58 @@ class AncientStirringsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Ancient Stirrings");
+    }
+
+    @Test
+    @DisplayName("A card that says it is colorless can be chosen despite the colored mana in its cost")
+    void offersColorlessCardWithColoredManaCost() {
+        Ghostfire ghostfire = new Ghostfire();
+        setupTopFive(List.of(new Shock(), ghostfire, new LlanowarElves()));
+        cast();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(ghostfire);
+    }
+
+    @Test
+    @DisplayName("No card can be chosen while Painter's Servant gives every card a color")
+    void paintersServantLeavesNoColorlessCard() {
+        harness.addToBattlefieldAndReturn(player2, new PaintersServant()).setChosenColor(CardColor.BLUE);
+        Forest forest = new Forest();
+        Memnite memnite = new Memnite();
+        setupTopFive(List.of(forest, memnite));
+        cast();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards())
+                .containsExactly(forest, memnite);
+    }
+
+    @Test
+    @DisplayName("Every card can be chosen while Mycosynth Lattice makes all cards colorless")
+    void mycosynthLatticeMakesEveryCardEligible() {
+        harness.addToBattlefield(player2, new MycosynthLattice());
+        Shock shock = new Shock();
+        LlanowarElves elves = new LlanowarElves();
+        setupTopFive(List.of(shock, elves));
+        cast();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(shock, elves);
+    }
+
+    @Test
+    @DisplayName("Only the chosen card is revealed; the other looked-at cards stay hidden")
+    void revealsOnlyChosenCard() {
+        setupTopFive(List.of(new Memnite(), new Forest(), new Shock()));
+        cast();
+
+        harness.handleCardChosen(player1, 0);
+        harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardOrder(List.of(1, 0)));
+
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(log -> log.contains("reveals Memnite"))
+                .noneMatch(log -> log.contains("Forest") || log.contains("Shock"));
     }
 
     private void cast() {
