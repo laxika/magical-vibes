@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BribersPurse;
+import com.github.laxika.magicalvibes.cards.f.Flight;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvalancheTusker.class, AlpineGrizzly.class, BribersPurse.class})
+@CardUsed({AvalancheTusker.class, AlpineGrizzly.class, BribersPurse.class, Flight.class})
 class AvalancheTuskerTest extends BaseCardTest {
 
     @Test
@@ -91,6 +92,61 @@ class AvalancheTuskerTest extends BaseCardTest {
                 .hasMessageContaining("must block");
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         assertThat(defender.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The target can't block another attacker instead of Avalanche Tusker")
+    void targetCannotBlockAnotherAttackerInstead() {
+        addCreatureReady(player1, new AvalancheTusker());
+        addCreatureReady(player1, new AlpineGrizzly());
+        Permanent defender = addCreatureReady(player2, new AlpineGrizzly());
+
+        declareAttackers(player1, List.of(0, 1));
+        harness.handlePermanentChosen(player1, defender.getId());
+        harness.passBothPriorities();
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must block");
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        assertThat(defender.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A target that can't block a flying Avalanche Tusker may block another attacker")
+    void targetUnableToBlockTuskerMayBlockAnotherAttacker() {
+        Permanent tusker = addCreatureReady(player1, new AvalancheTusker());
+        Permanent otherAttacker = addCreatureReady(player1, new AlpineGrizzly());
+        Permanent flight = harness.addToBattlefieldAndReturn(player1, new Flight());
+        flight.setAttachedTo(tusker.getId());
+        Permanent defender = addCreatureReady(player2, new AlpineGrizzly());
+
+        declareAttackers(player1, List.of(0, 1));
+        harness.handlePermanentChosen(player1, defender.getId());
+        harness.passBothPriorities();
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
+        assertThat(defender.getBlockingTargetIds()).containsExactly(otherAttacker.getId());
+    }
+
+    @Test
+    @DisplayName("A target that can't block a flying Avalanche Tusker may block no creatures at all")
+    void targetUnableToBlockTuskerMayBlockNothing() {
+        Permanent tusker = addCreatureReady(player1, new AvalancheTusker());
+        addCreatureReady(player1, new AlpineGrizzly());
+        Permanent flight = harness.addToBattlefieldAndReturn(player1, new Flight());
+        flight.setAttachedTo(tusker.getId());
+        Permanent defender = addCreatureReady(player2, new AlpineGrizzly());
+
+        declareAttackers(player1, List.of(0, 1));
+        harness.handlePermanentChosen(player1, defender.getId());
+        harness.passBothPriorities();
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of());
+        assertThat(defender.isBlocking()).isFalse();
     }
 
     @Test
