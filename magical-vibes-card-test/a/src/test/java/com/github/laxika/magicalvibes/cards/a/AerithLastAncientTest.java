@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AerithLastAncient.class, GrizzlyBears.class, Shock.class})
 class AerithLastAncientTest extends BaseCardTest {
@@ -215,6 +216,30 @@ class AerithLastAncientTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Aerith, Last Ancient");
+    }
+
+    @Test
+    @DisplayName("Must target exactly one creature card and returns only that card")
+    void requiresExactlyOneTargetAndReturnsOnlyIt() {
+        GrizzlyBears target = new GrizzlyBears();
+        GrizzlyBears other = new GrizzlyBears();
+        Shock shock = new Shock();
+        harness.addToBattlefield(player1, new AerithLastAncient());
+        harness.setGraveyard(player1, List.of(target, other, shock));
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
+
+        advanceToEndStep(player1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactlyInAnyOrder(target.getId(), other.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(target.getId(), other.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        chooseTarget(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(target).doesNotContain(other);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(other, shock);
     }
 
     private void advanceToEndStep(Player player) {
