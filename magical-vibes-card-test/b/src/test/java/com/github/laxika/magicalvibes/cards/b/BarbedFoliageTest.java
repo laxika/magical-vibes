@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.j.Jump;
 import com.github.laxika.magicalvibes.cards.m.MtendaGriffin;
 import com.github.laxika.magicalvibes.cards.t.TelimTor;
 import com.github.laxika.magicalvibes.cards.w.WildElephant;
+import com.github.laxika.magicalvibes.cards.z.ZhalfirinKnight;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +22,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarbedFoliage.class, MtendaGriffin.class, TelimTor.class, WildElephant.class})
+@CardUsed({BarbedFoliage.class, JaceBeleren.class, Jump.class, MtendaGriffin.class, TelimTor.class,
+        WildElephant.class, ZhalfirinKnight.class})
 class BarbedFoliageTest extends BaseCardTest {
 
     /** Puts Barbed Foliage on player1's battlefield and the given attacker on player2's. */
@@ -142,6 +147,63 @@ class BarbedFoliageTest extends BaseCardTest {
 
         assertThat(attacker.getMarkedDamage()).isZero();
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.FLANKING)).isTrue();
+    }
+
+    @Test
+    @CardUsed({ZhalfirinKnight.class})
+    @DisplayName("Flanking doesn't trigger when the attacker that lost it is blocked")
+    void blockerOfAttackerThatLostFlankingIsNotShrunk() {
+        setUpAttack(new ZhalfirinKnight());
+        Permanent blocker = addCreatureReady(player1, new WildElephant());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player2, List.of(0));
+            resolveAllTriggers();
+        });
+        prepareDeclareBlockers(player2);
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(1, 0)));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(3);
+            assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(3);
+        });
+    }
+
+    @Test
+    @DisplayName("The attacker loses flanking before the active player's Telim'Tor trigger resolves")
+    void flankingIsLostBeforeTelimTorTriggerResolves() {
+        Permanent attacker = setUpAttack(new TelimTor());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player2, List.of(0));
+            assertThat(gd.stack).hasSize(3);
+            resolveAllTriggers();
+        });
+
+        assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(2);
+        assertThat(attacker.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({Jump.class})
+    @DisplayName("An attacker that gains flying in response still takes 1 damage")
+    void attackerGainingFlyingInResponseStillTakesDamage() {
+        Permanent attacker = setUpAttack(new WildElephant());
+        harness.setHand(player2, List.of(new Jump()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player2, List.of(0));
+            harness.addMana(player2, ManaColor.BLUE, 1);
+            harness.castAndResolveInstant(player2, 0, attacker.getId());
+
+            assertThat(gqs.hasKeyword(gd, attacker, Keyword.FLYING)).isTrue();
+            assertThat(attacker.getMarkedDamage()).isZero();
+            resolveAllTriggers();
+        });
+
+        assertThat(attacker.getMarkedDamage()).isEqualTo(1);
     }
 
     private void declareAttackingPlaneswalker(Permanent planeswalker) {
