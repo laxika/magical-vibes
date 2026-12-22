@@ -6862,3 +6862,51 @@ discarded one after another as each question is answered.
 
 The failing test is AmnesiaTest, "A player putting several discarded cards on top with Library of Leng chooses their
 order". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 260. A Room card given miracle by Aminatou, Veil Piercer can have either door cast for the first door's mana cost reduced by {4}
+
+**Found:** 2026-12-22, card review of DSC 1 (Aminatou, Veil Piercer).
+
+Aminatou, Veil Piercer (DSC 1) says each enchantment card in your hand has miracle, with a miracle cost equal to its
+mana cost reduced by {4}. A Room is an enchantment card, and in every zone except the stack the mana cost of a split
+card is the combined mana costs of its two halves (CR 709.4b). A generic reduction affects only the generic part of a
+cost (CR 118.7a). Roaring Furnace // Steaming Sauna has the combined mana cost {4}{R}{U}{U}, so its miracle cost in hand
+is {R}{U}{U}. No official ruling covers Aminatou with Rooms, but even if only the door being cast were considered,
+Steaming Sauna would cost {U}{U}.
+
+The engine charges {R} for either door. FaceOracleMapper.toOracleData strips everything after the first half from the
+mana cost, and toSplitCardOracleData keeps that value for the whole card.
+GrantMiracleReducedByManaCostEffect.miracleCostFor then reads it through GameData.baseManaCostOf and reduces only
+{1}{R}. MayCastHandlerService.castMiracleThroughSession passes the result as one fixed price for the cast, whichever
+door is chosen, so Steaming Sauna is cast without blue mana. Every Room is affected.
+
+The likely fix is for GrantMiracleReducedByManaCostEffect to compute both the cost and the X reduction of a split card
+from the combined mana costs of its splitHalves, instead of from the stored front-half cost.
+
+The failing test is in AminatouVeilPiercerTest: "A Room's second door can't be cast for the first door's mana cost
+reduced by four".
+
+---
+
+## 261. A drawn card granted miracle by two different permanents gets only the first permanent's miracle ability
+
+**Found:** 2026-12-22, card review of DSC 1 (Aminatou, Veil Piercer).
+
+Aminatou, Veil Piercer (DSC 1) gives each enchantment card in your hand miracle for its mana cost reduced by {4}, and
+Molecule Man (MSC 9) gives nonland cards in your hand miracle {0}. An enchantment card drawn while you control both has
+two miracle abilities with different costs. Each instance of an ability functions independently (CR 113.2c), and each
+lets the player reveal the card and cast it for that ability's cost (CR 702.94a), so the player may use the {0} one.
+
+The engine offers only one of them. GameQueryService.findGrantedMiracleCost walks the drawing player's battlefield and
+returns the cost of the first MiracleGrantingEffect whose filter matches the card. DrawService.checkMiracleReveal offers
+that single granted cost beside the card's native miracle. If Aminatou entered first, Form of the Dragon is offered only
+for {R}{R}{R} and Molecule Man's {0} is never offered. findGrantedMiracleXReduction has the same first-match limit.
+
+The likely fix is for the query to return every matching grant, each with its own cost and X reduction, and for
+checkMiracleReveal to offer a separate reveal for each distinct one, as it already does for a native and a granted
+miracle.
+
+The failing test is in AminatouVeilPiercerTest: "An enchantment also granted miracle {0} by Molecule Man can be cast for
+{0}".
