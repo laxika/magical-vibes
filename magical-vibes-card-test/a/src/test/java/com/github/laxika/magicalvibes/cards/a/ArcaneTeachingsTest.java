@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.n.NantukoMonastery;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -331,5 +332,56 @@ class ArcaneTeachingsTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         assertThat(bearsPerm.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The Aura itself has no activated ability for its controller to use")
+    void auraItselfHasNoActivatedAbility() {
+        Permanent creature = addCreatureReady(player2, new BattlewiseAven());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new ArcaneTeachings());
+        aura.setAttachedTo(creature.getId());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no activated ability");
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two Arcane Teachings on one creature give +4/+4")
+    void twoAurasStackTheirBoosts() {
+        Permanent creature = addCreatureReady(player1, new BattlewiseAven());
+        harness.addToBattlefieldAndReturn(player1, new ArcaneTeachings()).setAttachedTo(creature.getId());
+        harness.addToBattlefieldAndReturn(player1, new ArcaneTeachings()).setAttachedTo(creature.getId());
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Aura on an animated land goes to the graveyard when the land stops being a creature")
+    void auraFallsOffWhenLandStopsBeingACreature() {
+        Permanent land = addCreatureReady(player1, new NantukoMonastery());
+        harness.setGraveyard(player1, List.of(
+                new BattlewiseAven(), new BattlewiseAven(), new BattlewiseAven(), new BattlewiseAven(),
+                new BattlewiseAven(), new BattlewiseAven(), new BattlewiseAven()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new ArcaneTeachings());
+        aura.setAttachedTo(land.getId());
+        assertThat(gqs.getEffectivePower(gd, land)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, land)).isEqualTo(6);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, land)).isFalse();
+        harness.assertNotOnBattlefield(player1, "Arcane Teachings");
+        harness.assertInGraveyard(player1, "Arcane Teachings");
     }
 }
