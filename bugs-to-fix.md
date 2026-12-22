@@ -6560,3 +6560,61 @@ then continue through normal resolution and enter as itself.
 
 The failing test is in AlteredEgoTest: "Cast while Humility removes its abilities, it enters as itself without a copy
 choice or counters". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 249. Explore's +1/+1 counter doesn't trigger several "whenever counters are put on a creature" abilities, such as Stalwart Successor's
+
+**Found:** 2026-12-22, card review of LCI 221 (Amalia Benavides Aguirre).
+
+When a permanent explores and no land card is revealed, its controller puts a +1/+1 counter on it (CR 701.44a). That
+counter is put on an object on the battlefield, which is what "counters being put on an object" refers to (CR 122.6),
+and an ability whose trigger event matches the placement triggers automatically (CR 603.2). With Stalwart Successor on
+the battlefield ("Whenever one or more counters are put on a creature you control, if it's the first time counters have
+been put on that creature this turn, put a +1/+1 counter on that creature"), an Amalia Benavides Aguirre that explores a
+nonland card must end with two +1/+1 counters.
+
+The engine leaves her with one. ExploreEffectHandler.putExploreCounter doesn't use the common placement path
+PermanentCounterSupport.placeCounterOnPermanent. It writes the counter with Permanent.setCounterCount and then calls
+only notifyCountersPlaced, recordPlusOnePlusOneCounterPlacedOnCreature,
+recordPlusOnePlusOneCounterPlacedOnControlledPermanent and
+firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers. The other events that
+PermanentCounterSupport.emitCountersPut raises for an ordinary placement are missing: ON_CONTROLLED_CREATURE (Stalwart
+Successor), PLUS_ONE_PLACED, PLUS_ONE_ON_ANOTHER_CREATURE, PLUS_ONE_ON_OTHER_HERO and the permanent's own SELF_PLACED
+event. Every card with ExploreEffect is affected. Entry 68 describes the same omission in RenownEffectHandler and asks
+for this handler to be checked, and entry 229 confirms it for monstrosity. This is the confirmation for explore, which
+needs its own change.
+
+The likely fix is to have putExploreCounter place the counter with
+PermanentCounterSupport.placeCounterOnPermanentForPlayer, naming the exploring permanent's controller as the player who
+puts it. That path also applies the replacements and prohibitions, so the handler's own replacement call and
+notifications must be dropped to keep anything from being replaced or triggered twice. The permanent must still count as
+having explored when no counter could be placed.
+
+The failing test is in AmaliaBenavidesAguirreTest: "The explore counter triggers an ability watching for counters put on
+a creature you control".
+
+---
+
+## 250. A permanent that left the battlefield explores for the ability's controller instead of the player who last controlled it
+
+**Found:** 2026-12-22, card review of LCI 221 (Amalia Benavides Aguirre).
+
+CR 701.44c says that if a permanent is no longer on the battlefield as an effect instructs it to explore, its last known
+information is used to determine which object explored and who controlled it. So if an opponent gains control of Amalia
+Benavides Aguirre while her life-gain trigger is on the stack and she then dies, that opponent reveals the top card of
+their library, and puts it into their hand if it is a land.
+
+ExploreEffectHandler.resolve looks up the exploring permanent on the battlefield and, when it is gone, uses
+entry.getControllerId(), the controller of the ability. That is the wrong player whenever control changed before the
+permanent left. The same player is used for the library that is revealed, for the choice to put a nonland card into the
+graveyard and for ActionEvents.explored, so abilities that trigger on exploring also see the wrong controller. Cards
+that use ExploreEffect on their own source share the fallback. Entry 16 describes the equivalent defect for connive,
+which is in a different handler and needs its own change.
+
+The likely fix is to read the last controller of the departed permanent before falling back to the ability's controller.
+PermanentRemovalService records removed controllers for target and triggering permanents, but not for the source of an
+ability, so the record that entry 16 asks for would serve both handlers.
+
+The failing test is in AmaliaBenavidesAguirreTest: "The player who last controlled Amalia explores when she was stolen
+and died before the trigger resolves".
