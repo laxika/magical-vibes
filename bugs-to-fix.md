@@ -531,3 +531,29 @@ checked against their Oracle text for the same mistake.
 
 The failing test is in AatchikEmeraldRadianTest: "A noncreature Insect you control being put into the graveyard triggers
 Aatchik".
+
+---
+
+## 28. A permanent with "enters tapped unless" that is put onto the battlefield face down still applies that ability and enters tapped.
+
+**Found:** 2026-12-22, card review of TLA 263 (Abandoned Air Temple).
+
+CR 708.3 says objects put onto the battlefield face down are turned face down before they enter, so the permanent's own
+static enters-the-battlefield abilities have no effect. A manifested Abandoned Air Temple is a 2/2 creature with no text
+(CR 701.40a), so it must enter untapped whether or not its controller has a basic land.
+
+BattlefieldPlacementService.applyConditionalEnterTapped does not check whether the entering permanent is face down. It
+only calls GameQueryService.hasLostPrintedAbilitiesAsEntering, which reports abilities removed by effects and is not
+true for a face-down permanent. It then reads the static effects of the hidden card, finds the
+ConditionalReplacementEffect wrapping EntersTappedEffect, and taps the permanent when the condition is met.
+ManifestService.putManifestedCard sets the permanent face down before placing it, so the information is available. The
+unconditional sibling, applySelfEnterTapped, already returns early for a face-down permanent. The defect affects every
+card whose conditional enters-tapped ability uses this wrapper, and every effect that puts such a card onto the
+battlefield face down through this service.
+
+The likely fix is the same early return for enteringPermanent.isFaceDown() at the start of applyConditionalEnterTapped.
+That also covers its use in the entry preview of the same service. The direct lookup of
+RevealSubtypeOrEntersTappedEffect in the same placement method should be checked for the same omission.
+
+The failing test is in AbandonedAirTempleTest: "A manifested temple enters untapped even when you control no basic
+land".
