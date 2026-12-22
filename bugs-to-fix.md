@@ -1624,3 +1624,32 @@ omission.
 
 The failing test is in AcolyteOfTheInfernoTest: "The renown counter triggers an ability watching for counters put on a
 creature you control".
+
+---
+
+## 69. A noncreature permanent put onto the battlefield from an opponent's library by Acquire never triggers enters abilities, neither its own nor those of other permanents
+
+**Found:** 2026-12-22, card review of 5DN 21 (Acquire).
+
+Acquire (5DN 21) says "Search target opponent's library for an artifact card and put that card onto the battlefield
+under your control. Then that player shuffles." CR 603.6a says that each time an event puts one or more permanents onto
+the battlefield, all permanents on the battlefield, including the newcomers, are checked for enters-the-battlefield
+triggers that match the event. If the card found is Ichor Wellspring, its "When this artifact enters" ability must
+therefore trigger under the control of Acquire's caster, and Battered Golem or Grinding Station must see the artifact
+enter.
+
+The engine puts the artifact onto the battlefield, but no enters ability triggers. In
+LibraryChoiceHandlerService.handleLibraryCardChosen, the BATTLEFIELD_UNDER_SEARCHER branch calls
+BattlefieldEntryService.putPermanentOntoBattlefield, which does not collect enters triggers, and then calls
+BattlefieldEntryService.handleCreatureEnteredBattlefield only when the chosen card has the creature type. Despite its
+name, that second call is what reaches EtbTriggerService.processCreatureETBEffects, where the enters triggers of every
+kind of permanent are collected. Eternal Dominion and Mimeofacture use the same destination and can also find
+noncreature permanents. The ordinary search path, placeCardsOnBattlefieldSimultaneously, makes the call for every card
+it places.
+
+The likely fix is to remove the creature check in that branch and call handleCreatureEnteredBattlefield for every card
+placed. The branch of the same method that puts a card chosen from a set of source cards onto the battlefield has the
+same creature check and should be corrected with it.
+
+The failing test is AcquireTest, "A noncreature artifact's enters ability triggers under your control (CR 603.6a)". It
+has not been run.
