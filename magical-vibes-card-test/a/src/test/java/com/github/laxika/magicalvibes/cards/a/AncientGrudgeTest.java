@@ -2,12 +2,15 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
+import com.github.laxika.magicalvibes.cards.b.BrassGnat;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.m.ManorGargoyle;
 import com.github.laxika.magicalvibes.cards.p.PrismaticLens;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,8 +22,40 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AncientGrudge.class, PrismaticLens.class, AshcoatBear.class, Cancel.class})
+@CardUsed({AncientGrudge.class, PrismaticLens.class, AshcoatBear.class, Cancel.class, BrassGnat.class,
+        ManorGargoyle.class})
 class AncientGrudgeTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Flashback can destroy an artifact creature during an opponent's upkeep")
+    void flashbackDestroysArtifactCreatureOnOpponentsTurn() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new BrassGnat()).getId();
+        harness.setGraveyard(player1, List.of(new AncientGrudge()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castAndResolveFlashback(player1, 0, targetId);
+
+        harness.assertNotOnBattlefield(player2, "Brass Gnat");
+        harness.assertInGraveyard(player2, "Brass Gnat");
+        harness.assertNotInGraveyard(player1, "Ancient Grudge");
+    }
+
+    @Test
+    @DisplayName("An indestructible artifact can be targeted but survives, and Ancient Grudge still goes to the graveyard")
+    void indestructibleArtifactSurvives() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new ManorGargoyle()).getId();
+        harness.setHand(player1, List.of(new AncientGrudge()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, targetId);
+
+        harness.assertOnBattlefield(player2, "Manor Gargoyle");
+        harness.assertInGraveyard(player1, "Ancient Grudge");
+        assertThat(harness.getGameData().stack).isEmpty();
+    }
 
     @Test
     @DisplayName("A countered flashback Ancient Grudge is exiled and leaves its target intact")
