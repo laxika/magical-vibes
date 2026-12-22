@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MinimusContainment;
+import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArcaneLaboratory.class, GrizzlyBears.class, MinimusContainment.class,
-        Counterspell.class, Disenchant.class, Unsummon.class})
+        Counterspell.class, Disenchant.class, Unsummon.class, Island.class, ProdigalSorcerer.class})
 class ArcaneLaboratoryTest extends BaseCardTest {
 
     @Test
@@ -241,6 +243,47 @@ class ArcaneLaboratoryTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, laboratory.getId());
 
         harness.assertInGraveyard(player1, "Arcane Laboratory");
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
+    }
+
+    @Test
+    @DisplayName("A player who has cast a spell can still play a land and activate an ability")
+    void landsAndActivatedAbilitiesAreNotLimited() {
+        Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
+        harness.addToBattlefield(player1, new ArcaneLaboratory());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Island()));
+        harness.playLand(player1, 0);
+        harness.assertOnBattlefield(player1, "Island");
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(sorcerer.isTapped()).isTrue();
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Playing a land and activating an ability don't use the spell allowance")
+    void landsAndActivatedAbilitiesDoNotCountAsSpells() {
+        addCreatureReady(player1, new ProdigalSorcerer());
+        harness.addToBattlefield(player1, new ArcaneLaboratory());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.setHand(player1, List.of(new Island()));
+        harness.playLand(player1, 0);
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
 
         assertThat(gd.stack).hasSize(1);
