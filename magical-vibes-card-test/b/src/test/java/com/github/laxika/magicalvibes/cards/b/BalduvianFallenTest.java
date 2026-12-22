@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -12,15 +13,43 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalduvianFallen.class})
+@CardUsed({BalduvianFallen.class, Humble.class})
 class BalduvianFallenTest extends BaseCardTest {
 
     @BeforeEach
     void giveBothPlayersAManaSource() {
         giveManaSource(player1);
         giveManaSource(player2);
+    }
+
+    @Test
+    @DisplayName("Paying cumulative upkeep after Balduvian Fallen lost all abilities doesn't trigger the boost")
+    void losingAbilitiesInResponseStopsBoostTrigger() {
+        Permanent fallen = harness.addToBattlefieldAndReturn(player1, new BalduvianFallen());
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.setHand(player1, List.of(new Humble()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, fallen.getId());
+
+        // The cumulative upkeep ability is already on the stack, so it still resolves.
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(fallen.getCounterCount(CounterType.AGE)).isEqualTo(1);
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.withAutoStop(TurnStep.UPKEEP,
+                () -> harness.handleMayAbilityChosen(player1, true));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(fallen);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+        assertThat(gd.stack).isEmpty();
+        assertThat(PermanentGrants.powerBoostOf(gd, fallen)).isZero();
     }
 
     @Test
