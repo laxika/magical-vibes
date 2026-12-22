@@ -1,17 +1,21 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AttendedKnight.class})
+@CardUsed({AttendedKnight.class, Murder.class})
 class AttendedKnightTest extends BaseCardTest {
 
     @Test
@@ -69,5 +73,24 @@ class AttendedKnightTest extends BaseCardTest {
 
         assertThat(findPermanents(player2, "Soldier")).hasSize(1);
         assertThat(findPermanents(player1, "Soldier")).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AttendedKnight.class, Murder.class})
+    @DisplayName("Soldier is still created when Attended Knight is destroyed in response to its trigger")
+    void createsTokenAfterSourceIsDestroyedInResponse() {
+        harness.setHand(player2, List.of(new Murder()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        Permanent knight = harness.enterBattlefieldAndReturn(player1, new AttendedKnight());
+
+        harness.castAndResolveInstant(player2, 0, knight.getId());
+
+        harness.assertInGraveyard(player1, "Attended Knight");
+        assertThat(findPermanents(player1, "Soldier")).isEmpty();
+
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Soldier")).hasSize(1);
+        assertThat(findPermanents(player2, "Soldier")).isEmpty();
     }
 }
