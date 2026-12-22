@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.IrrigatedFarmland;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -13,7 +15,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchaeomancersMap.class, Forest.class, GrizzlyBears.class, Plains.class})
+@CardUsed({ArchaeomancersMap.class, Forest.class, GrizzlyBears.class, IrrigatedFarmland.class,
+        Plains.class})
 class ArchaeomancersMapTest extends BaseCardTest {
 
     @Test
@@ -144,6 +147,76 @@ class ArchaeomancersMapTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
+
+    @Test
+    @DisplayName("Search does not offer a nonbasic land with the Plains type")
+    void searchExcludesNonbasicPlains() {
+        Plains basic = new Plains();
+        IrrigatedFarmland nonbasic = new IrrigatedFarmland();
+        harness.setLibrary(player1, List.of(nonbasic, basic));
+        harness.enterBattlefieldAndReturn(player1, new ArchaeomancersMap());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(basic);
+    }
+
+    @Test
+    @DisplayName("Still resolves when the entering land has left but its controller still has more lands")
+    void enteringLandLeavesButOpponentStillAhead() {
+        harness.addToBattlefield(player1, new ArchaeomancersMap());
+        harness.addToBattlefield(player2, new Forest());
+        Plains land = new Plains();
+        harness.setHand(player1, List.of(land));
+        Permanent entering = harness.enterBattlefieldAndReturn(player2, new Forest());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.sacrifice(entering);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == land);
+    }
+
+    @Test
+    @DisplayName("Does nothing when the entering land leaving removes its controller's land advantage")
+    void enteringLandLeavesAndOpponentIsNoLongerAhead() {
+        harness.addToBattlefield(player1, new ArchaeomancersMap());
+        Plains land = new Plains();
+        harness.setHand(player1, List.of(land));
+        Permanent entering = harness.enterBattlefieldAndReturn(player2, new Forest());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.sacrifice(entering);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
+    }
+
+    @Test
+    @DisplayName("The land trigger resolves even if the Map has left the battlefield")
+    void landTriggerIsIndependentOfItsSource() {
+        Permanent map = harness.addToBattlefieldAndReturn(player1, new ArchaeomancersMap());
+        IrrigatedFarmland land = new IrrigatedFarmland();
+        harness.setHand(player1, List.of(land));
+        harness.enterBattlefieldAndReturn(player2, new Forest());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.sacrifice(map);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .singleElement()
+                .satisfies(permanent -> assertThat(permanent.getCard()).isSameAs(land));
     }
 
     @Test
