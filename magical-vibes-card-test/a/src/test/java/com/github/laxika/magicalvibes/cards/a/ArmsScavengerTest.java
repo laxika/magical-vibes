@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.cards.s.SpareDagger;
 import com.github.laxika.magicalvibes.cards.t.TormentorsHelm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -40,7 +41,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         ColossusHammer.class, DuelingRapier.class, SpareDagger.class, TormentorsHelm.class,
         GoldveinPick.class, JoustingLance.class, MaskOfImmolation.class, MirrorShield.class,
         RelicAxe.class, RoguesGloves.class, ScavengedBlade.class, ShieldOfTheRealm.class,
-        CeremonialKnife.class, GrizzlyBears.class, LeoninScimitar.class})
+        CeremonialKnife.class, GrizzlyBears.class, LeoninScimitar.class,
+        LizardBlades.class})
 class ArmsScavengerTest extends BaseCardTest {
 
     @Test
@@ -164,6 +166,25 @@ class ArmsScavengerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(scimitar.getAttachedTo()).isEqualTo(creature.getId());
+    }
+
+    @Test
+    @DisplayName("Reconfigure is not an equip ability, so it does not cost one less")
+    void doesNotReduceReconfigureCost() {
+        Permanent creature = addCreatureReady(player1, new ArmsScavenger());
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        int bladesIndex = gd.playerBattlefields.get(player1.getId()).indexOf(blades);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, bladesIndex, 0, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, bladesIndex, 0, null, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(blades.getAttachedTo()).isEqualTo(creature.getId());
     }
 
     @Test
