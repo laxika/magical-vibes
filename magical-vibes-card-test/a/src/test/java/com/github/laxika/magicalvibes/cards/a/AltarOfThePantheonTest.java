@@ -7,9 +7,11 @@ import com.github.laxika.magicalvibes.cards.k.KarametraGodOfHarvests;
 import com.github.laxika.magicalvibes.cards.n.NyleaGodOfTheHunt;
 import com.github.laxika.magicalvibes.cards.n.NyleasDisciple;
 import com.github.laxika.magicalvibes.cards.o.OmenOfTheSun;
+import com.github.laxika.magicalvibes.cards.t.TitaniasSong;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +24,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AltarOfThePantheonTest extends BaseCardTest {
 
     @Test
+    @CardUsed(TitaniasSong.class)
+    @DisplayName("Devotion is still increased while Altar has lost all its abilities")
+    void devotionBonusSurvivesLosingAbilities() {
+        var anax = harness.addToBattlefieldAndReturn(player1, new AnaxHardenedInTheForge());
+        var altar = harness.addToBattlefieldAndReturn(player1, new AltarOfThePantheon());
+        harness.addToBattlefield(player1, new TitaniasSong());
+
+        assertThat(gqs.isCreature(gd, altar)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, anax)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Devotion is no longer increased after Altar leaves the battlefield")
+    void devotionBonusEndsWhenAltarLeaves() {
+        var anax = harness.addToBattlefieldAndReturn(player1, new AnaxHardenedInTheForge());
+        var altar = harness.addToBattlefieldAndReturn(player1, new AltarOfThePantheon());
+        assertThat(gqs.getEffectivePower(gd, anax)).isEqualTo(3);
+
+        harness.inMutationScope(() ->
+                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, altar));
+
+        assertThat(gqs.getEffectivePower(gd, anax)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Increases the devotion to green counted by an enters ability")
     void increasesGreenDevotionUsedByAnEtbAbility() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         harness.setHand(player1, List.of(new NyleasDisciple()));
@@ -36,6 +64,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Increases devotion to a combination of two colors")
     void increasesDevotionToAColorCombination() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         var karametra = harness.addToBattlefieldAndReturn(player1, new KarametraGodOfHarvests());
@@ -48,6 +77,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana ability gains 1 life while you control a God")
     void manaAbilityGainsLifeWhenAGodIsControlled() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         harness.addToBattlefield(player1, new NyleaGodOfTheHunt());
@@ -61,6 +91,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana ability only adds mana without a qualifying permanent")
     void manaAbilityDoesNotGainLifeWithoutAQualifyingPermanent() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         int lifeBefore = gd.getLife(player1.getId());
@@ -73,6 +104,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Multiple Altars add up and only increase their controller's devotion")
     void multipleAltarsIncreaseDemigodPowerOnlyForTheirController() {
         var anax = harness.addToBattlefieldAndReturn(player1, new AnaxHardenedInTheForge());
         var opposingAnax = harness.addToBattlefieldAndReturn(player2, new AnaxHardenedInTheForge());
@@ -87,6 +119,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Devotion to two colors is increased by one, not two")
     void colorCombinationGetsOnlyOneExtraDevotion() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         var karametra = harness.addToBattlefieldAndReturn(player1, new KarametraGodOfHarvests());
@@ -98,6 +131,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana ability gains 1 life while you control a Demigod, without using the stack")
     void manaAbilityGainsLifeWhenADemigodIsControlled() {
         var altar = harness.addToBattlefieldAndReturn(player1, new AltarOfThePantheon());
         harness.addToBattlefield(player1, new AnaxHardenedInTheForge());
@@ -113,6 +147,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana ability gains 1 life while you control a noncreature legendary enchantment")
     void manaAbilityGainsLifeForANoncreatureLegendaryEnchantment() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         harness.addToBattlefield(player1, new BowOfNylea());
@@ -126,6 +161,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana ability gains only 1 life with several qualifying permanents")
     void multipleQualifyingPermanentsStillGainOnlyOneLife() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         harness.addToBattlefield(player1, new AnaxHardenedInTheForge());
@@ -140,6 +176,7 @@ class AltarOfThePantheonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonlegendary enchantment and an opponent's Demigod don't gain life")
     void ordinaryEnchantmentAndOpponentsDemigodDoNotQualify() {
         harness.addToBattlefield(player1, new AltarOfThePantheon());
         harness.addToBattlefield(player1, new OmenOfTheSun());
