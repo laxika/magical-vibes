@@ -17087,3 +17087,27 @@ to be remembered from when the permanent left.
 The failing tests are in BalduvianWarlordTest: "The removed creature can block a creature attacking a battle its
 controller protects" and "The removed creature can block an attacker whose attacked planeswalker has left the
 battlefield". They have not been run yet; the defect was found by reading the code.
+
+---
+
+## 626. Balin, Loremaster doesn't trigger when another noncreature Dwarf its controller controls enters
+
+**Found:** 2026-12-23, card review of HOB 87 (Balin, Loremaster).
+
+Balin, Loremaster (HOB 87) says "Whenever Balin or another Dwarf you control enters, you may discard your hand. Draw X
+cards, where X is the number of cards discarded this way." It doesn't say "Dwarf creature". CR 109.2 says that a
+description using a subtype without the word "card" means a permanent of that subtype on the battlefield, and CR 308.2
+gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes
+it every creature type (CR 702.73a), so Balin should trigger when it enters even though it isn't a creature.
+
+The BalinLoremaster constructor builds the second trigger condition with Triggers.enters,
+ObjectRelation.ANOTHER_YOU_CONTROL and a PermanentAllOfPredicate of Triggers.CREATURE and
+PermanentHasSubtypePredicate(CardSubtype.DWARF). A Dwarf that isn't a creature as it enters fails the first predicate,
+so no ability triggers and the player can't discard, draw or deal the enduring story damage. This is the same kind of
+mistake as the Bala Ged Thief entry (619), but in a different card class that needs its own correction.
+
+The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.DWARF) as the filter and remove
+Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
+
+The failing test is in BalinLoremasterTest: "A noncreature Dwarf entering under your control triggers the ability". It
+was not run during the review; the defect was confirmed by reading the code.
