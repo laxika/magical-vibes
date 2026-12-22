@@ -14627,3 +14627,28 @@ should be checked too.
 
 The failing test is AuriokSurvivorsTest, "An Equipment that returns as a creature can't be attached, so no attach choice
 is offered (CR 608.2d)". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 538. Auriok Windwalker and Brass Squire can't choose an Equipment that is also a creature for both of their targets
+
+**Found:** 2026-12-22, card review of 5DN 5 (Auriok Windwalker).
+
+Auriok Windwalker (5DN 5) says "{T}: Attach target Equipment you control to target creature you control." The ability
+uses the word "target" in two places, so the same object can be chosen once for each of them as long as it fits both (CR
+115.3, and CR 601.2c applied to activated abilities by CR 602.2b). An Ensouled Scimitar that its own ability has made a
+creature is both an Equipment and a creature its controller controls, so it is a legal choice for both targets. The
+ability then resolves without moving it, because an Equipment can't equip itself (CR 301.5c, 701.3b), but the activation
+is legal: Auriok Windwalker becomes tapped and the Scimitar becomes the target of an ability.
+
+The engine refuses the activation. TargetLegalityService.validateMultiTargetAbility passes
+ActivatedAbility.isAllowSharedTargets() to validateMultiTargetCount, which requires every target to be different unless
+that flag is set, and throws "All targets must be different". The AuriokWindwalker class never sets the flag.
+BrassSquire builds the identical ability and has the same defect.
+
+The likely fix is to call withAllowSharedTargets() on the activated ability in both card classes, as other cards with
+overlapping target restrictions do. The attachment itself needs no change, because EquipSupport.canAttach already
+refuses to attach a permanent to itself.
+
+The failing test is AuriokWindwalkerTest, "An animated Equipment can be chosen for both targets and does not become
+attached to itself". It has not been run yet; the defect was confirmed by reading the code.
