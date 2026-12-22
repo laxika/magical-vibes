@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.c.CreditVoucher;
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
+import com.github.laxika.magicalvibes.cards.g.GoForTheThroat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +21,8 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Aberrant.class, AstralSlide.class, CreditVoucher.class, GrizzlyBears.class})
+@CardUsed({Aberrant.class, AstralSlide.class, Clone.class, CreditVoucher.class, DoubleMajor.class,
+        GoForTheThroat.class, GrizzlyBears.class, HardenedScales.class})
 class AberrantTest extends BaseCardTest {
 
     @Test
@@ -185,6 +190,84 @@ class AberrantTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Aberrant");
         assertThat(findPermanent(player1, "Aberrant").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Ravenous reads the X chosen for the spell, not the larger number of counters it entered with")
+    void ravenousReadsChosenXNotCounters() {
+        harness.addToBattlefield(player1, new HardenedScales());
+
+        castAberrant(4);
+
+        assertThat(findPermanent(player1, "Aberrant").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(5);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Ravenous still draws when Aberrant is destroyed in response to the draw ability")
+    void ravenousDrawsAfterAberrantLeaves() {
+        GrizzlyBears drawn = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setHand(player1, List.of(new Aberrant(), new GoForTheThroat()));
+        harness.addMana(player1, ManaColor.GREEN, 7);
+
+        harness.castCreature(player1, 0, 5);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Aberrant").getId());
+        harness.assertInGraveyard(player1, "Aberrant");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("A token copy of the Aberrant spell keeps X for its counters and its draw")
+    void spellCopyKeepsX() {
+        Aberrant aberrant = new Aberrant();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setHand(player1, List.of(aberrant, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.GREEN, 7);
+        harness.castCreature(player1, 0, 5);
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, aberrant.getId());
+        harness.passBothPriorities();
+
+        Permanent token = findPermanent(player1, "Aberrant");
+        assertThat(token.getCard().isToken()).isTrue();
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
+
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A permanent entering as a copy of Aberrant gets no ravenous counters and draws nothing")
+    void permanentCopyHasNoX() {
+        Permanent original = harness.addToBattlefieldAndReturn(player2, new Aberrant());
+        original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 5);
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+
+        harness.assertInGraveyard(player1, "Clone");
+        harness.assertNotOnBattlefield(player1, "Aberrant");
+        harness.assertOnBattlefield(player2, "Aberrant");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
