@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.EntrancingMelody;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArchOfOrazca.class, Forest.class, GrizzlyBears.class, EntrancingMelody.class})
+@CardUsed({ArchOfOrazca.class, BloodMoon.class, Forest.class, GrizzlyBears.class, EntrancingMelody.class})
 class ArchOfOrazcaTest extends BaseCardTest {
 
     @Test
@@ -126,6 +127,34 @@ class ArchOfOrazcaTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An opponent's city's blessing doesn't allow the draw ability to be activated")
+    void opponentsBlessingDoesNotEnableDraw() {
+        gd.playersWithCityBlessing.add(player2.getId());
+        harness.addToBattlefield(player1, new ArchOfOrazca());
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("city's blessing");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Arch of Orazca entering as the tenth permanent under Blood Moon has no ascend and grants no blessing")
+    void bloodMoonRemovesAscend() {
+        harness.addToBattlefield(player1, new BloodMoon());
+        for (int i = 0; i < 8; i++) {
+            harness.addToBattlefield(player1, new Forest());
+        }
+
+        harness.enterBattlefieldAndReturn(player1, new ArchOfOrazca());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(10);
+        assertThat(gd.playersWithCityBlessing).doesNotContain(player1.getId());
     }
 
     @Test
