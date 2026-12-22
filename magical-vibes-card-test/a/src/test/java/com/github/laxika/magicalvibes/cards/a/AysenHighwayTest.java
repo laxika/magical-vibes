@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CrimsonWisps;
+import com.github.laxika.magicalvibes.cards.m.MindBend;
+import com.github.laxika.magicalvibes.cards.n.NiveousWisps;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.r.Roterothopter;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AysenHighway.class, AysenCrusader.class, AnHavvaTownship.class, Roterothopter.class,
-        Plains.class, Opalescence.class})
+        Plains.class, Opalescence.class, NiveousWisps.class, CrimsonWisps.class, MindBend.class})
 class AysenHighwayTest extends BaseCardTest {
 
     @Test
@@ -108,6 +112,74 @@ class AysenHighwayTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(blockAssignment(blocker)));
 
         assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("White creature can be blocked when only its own controller controls a Plains")
+    void attackersOwnPlainsDoesNotMatter() {
+        harness.addToBattlefield(player1, new AysenHighway());
+        harness.addToBattlefield(player1, new Plains());
+
+        Permanent blocker = declareCombat();
+
+        gs.declareBlockers(gd, player2, List.of(blockAssignment(blocker)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Aysen Highway's controller can't block an opponent's white creature while controlling a Plains")
+    void plainswalkAppliesAgainstHighwaysController() {
+        harness.addToBattlefield(player2, new AysenHighway());
+        harness.addToBattlefield(player2, new Plains());
+
+        Permanent blocker = declareCombat();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(blockAssignment(blocker))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked");
+    }
+
+    @Test
+    @DisplayName("A nonwhite creature has plainswalk while an effect makes it white")
+    void grantsPlainswalkToCreatureThatBecomesWhite() {
+        harness.addToBattlefield(player1, new AysenHighway());
+        Permanent roterothopter = harness.addToBattlefieldAndReturn(player1, new Roterothopter());
+        harness.setHand(player1, List.of(new NiveousWisps()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, roterothopter.getId());
+
+        assertThat(gqs.hasKeyword(gd, roterothopter, Keyword.PLAINSWALK)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A white creature loses plainswalk while an effect makes it another color")
+    void whiteCreatureThatBecomesRedLosesPlainswalk() {
+        harness.addToBattlefield(player1, new AysenHighway());
+        Permanent crusader = harness.addToBattlefieldAndReturn(player1, new AysenCrusader());
+        harness.setHand(player1, List.of(new CrimsonWisps()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, crusader.getId());
+
+        assertThat(gqs.hasKeyword(gd, crusader, Keyword.PLAINSWALK)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Changing Plains to Island in Aysen Highway's text makes it grant islandwalk instead")
+    void textChangeReplacesGrantedLandwalk() {
+        Permanent highway = harness.addToBattlefieldAndReturn(player1, new AysenHighway());
+        Permanent crusader = harness.addToBattlefieldAndReturn(player1, new AysenCrusader());
+        harness.setHand(player1, List.of(new MindBend()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, highway.getId());
+        harness.handleListChoice(player1, "PLAINS");
+        harness.handleListChoice(player1, "ISLAND");
+
+        assertThat(gqs.hasKeyword(gd, crusader, Keyword.PLAINSWALK)).isFalse();
+        assertThat(gqs.hasKeyword(gd, crusader, Keyword.ISLANDWALK)).isTrue();
     }
 
     private Permanent declareCombat() {
