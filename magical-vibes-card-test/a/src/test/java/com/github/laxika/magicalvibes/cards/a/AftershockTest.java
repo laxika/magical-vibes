@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.f.FightingDrake;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Aftershock.class, FightingDrake.class, Humility.class, Island.class, LotusPetal.class})
+@CardUsed({Aftershock.class, DarksteelRelic.class, FightingDrake.class, Humility.class, Island.class, LotusPetal.class})
 class AftershockTest extends BaseCardTest {
 
     @Test
@@ -77,6 +78,19 @@ class AftershockTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Fighting Drake");
         assertThat(gd.regenerationShieldCount(target.getId())).isZero();
         harness.assertLife(player1, 17);
+    }
+
+    @Test
+    @CardUsed({Aftershock.class, DarksteelRelic.class})
+    @DisplayName("Still deals 3 damage to its controller when the target is indestructible")
+    void dealsDamageWhenTargetIsIndestructible() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new DarksteelRelic());
+
+        castAftershock(target);
+
+        harness.assertOnBattlefield(player2, "Darksteel Relic");
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 20);
     }
 
     @Test
