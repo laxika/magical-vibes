@@ -6641,3 +6641,54 @@ already evaluates the subject against the source, so no engine change should be 
 
 The failing test is AmazingAllianceTest, "Amazing Alliance gives itself +1/+1 while it is a creature". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 252. A copy of a modal spell whose only chosen mode targets a spell can't be given a new target
+
+**Found:** 2026-12-22, card review of SPM 25 (Amazing Acrobatics).
+
+Amazing Acrobatics (SPM 25) says "Choose one or both — Counter target spell; Tap one or two target creatures." When
+Twincast (SOK 60) copies it with only the counter mode chosen, the copy's controller may choose new targets for the
+copy, and any other spell on the stack is a legal new target (CR 707.10c).
+
+The engine asks whether to choose a new target, but on a yes it reports that no valid targets are available and the copy
+keeps its original target. MayCopyHandlerService.handleCopySpellRetargetChoice decides whether the copy targets a spell
+with EffectResolution.needsSpellTarget(copiedCard), which reads the card's own spell effects. For a modal spell these
+still hold the unresolved ChooseOneEffect, whose target spec is NONE, so the check is false. The next branch reads the
+stack entry's unwrapped effects, but EffectResolution.needsTarget doesn't count spell targets, so the list of valid
+targets stays empty. Every modal spell cast with a single target, a spell on the stack, takes this path.
+
+The likely fix is to call needsSpellTarget with copyEntry.getEffectsToResolve(), as the branch for other targets already
+does, and to use the chosen mode's stack target filter. MayCopyHandlerService.handleRedirectRetargetChoice makes the
+same check on the card in its path for effects that must change all targets or choose them anew, and should be corrected
+with it.
+
+The failing test is AmazingAcrobaticsTest, "A copy with only the counter mode can choose a different spell to counter".
+It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 253. Choosing new targets for a spell that targets both a spell and a permanent offers only spells for the permanent target
+
+**Found:** 2026-12-22, card review of SPM 25 (Amazing Acrobatics).
+
+Amazing Acrobatics (SPM 25) cast with both modes targets a spell and one or two creatures. When Twincast (SOK 60) copies
+it, the copy's controller may leave the spell target unchanged and choose another creature to tap. A new target must be
+legal for the target it replaces (CR 707.10c, 115.7d), so only creatures may be offered for the creature targets.
+
+The engine offers spells on the stack for the creature target and refuses creatures. SpellCastingService builds the
+stack entry of such a spell with the spell as targetId, the permanents in targetIds and the target zone STACK for the
+whole entry. PsychicBattleSupport.collectCandidates reads that one zone and gathers only stack objects for every target
+position. PsychicBattleSupport.usesTargetGroups is false because targetId is set, so isLegalReplacement judges each
+position by the STACK zone too, with the card's first target filter, which is null for the counter mode. A spell
+therefore passes as a new target for the creature position. If it is chosen, that part of the copy does nothing. The
+same code handles new targets for the original spell, and other spells that target both a spell and a permanent, such as
+Lost in the Mist, are stored the same way.
+
+The likely fix is to judge each position by its own target group when the primary target is stored separately: stack
+objects for the group bound to the spell-targeting effect, and permanents or players checked against the group's own
+filter for the others. collectCandidates should gather candidates of both kinds for such an entry.
+
+The failing test is AmazingAcrobaticsTest, "A copy with both modes can keep its spell target and choose a different
+creature to tap". It has not been run yet; the defect was found by reading the code.
