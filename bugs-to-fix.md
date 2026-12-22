@@ -3470,3 +3470,35 @@ sourceObjectCard then already returns nothing once that stay has ended.
 
 The failing test is in AfterburnerExpertTest: "Doesn't return Afterburner Expert if it was exiled from the graveyard
 before the trigger resolved". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 136. A spell that returns "up to" some target cards from graveyards to the battlefield can't be cast with no targets while cards in graveyards can't be targeted
+
+**Found:** 2026-12-22, card review of TDC 25 (Afterlife from the Loam).
+
+Afterlife from the Loam (TDC 25) says "For each player, choose up to one target creature card in that player's
+graveyard." The player announces how many targets they choose as they cast the spell (CR 601.2c), and zero is a legal
+number here. With Ground Seal or Silent Gravestone on the battlefield no card in a graveyard can be targeted, but the
+spell can still be cast with no targets.
+
+The engine silently drops the cast when a graveyard has a matching card. In
+SpellCastingService.handCastGraveyardTargets, the branch for a ReturnTargetCardsFromGraveyardToBattlefieldEffect that
+isn't X-scaled counts the matching cards without asking GameQueryService.canGraveyardCardsBeTargeted. The count is above
+zero, so it calls GraveyardTargetingService.handleUpToNGraveyardSpellTargeting and returns CHOICE_BEGUN. That method
+reads the graveyards through targetableGraveyard, which returns null under the restriction, finds no candidates and
+returns without opening a choice because the minimum is zero. SpellCastingService.checkTargetLegality then throws
+CastStoppedForGraveyardTargets, the card goes back to hand, and the replay stored in
+graveyardTargetOperation.stoppedCast waits for an answer that nobody was asked for. The sibling branches for returning
+cards to hand, putting them on top of the library and shuffling them into the library do check the restriction.
+
+The same unchecked count is in the SpellCastingService method that begins a graveyard target choice from a list of
+effects, in its returnToBattlefield part. It also reports that a choice has begun when none was opened. Other spells
+with an "up to" count that use this effect, such as Ever After, go through the same code.
+
+The likely fix is to count only targetable cards in both places, treating the count as zero when
+canGraveyardCardsBeTargeted is false and leaving out cards that isLandCardTargetRestricted excludes, as
+targetableGraveyard does. The existing path for a count of zero then puts the spell on the stack with no targets.
+
+The failing test is in AfterlifeFromTheLoamTest: "Can be cast with no targets while cards in graveyards can't be
+targeted". It has not been run yet.
