@@ -12936,3 +12936,66 @@ targets are chosen, as it does for RemoveXCountersFromSourceCost.
 No failing test was added. The defect is in the exchange between the client and the server, and the card tests pass X to
 the engine directly, where it works. The fix needs a frontend spec, or a server test for the new view data or prompt.
 The defect was confirmed by reading the code.
+
+---
+
+## 478. A player with several once-each-turn free casts such as two As Foretolds can't choose which one a spell uses
+
+**Found:** 2026-12-22, card review of AKH 42 (As Foretold).
+
+As Foretold (AKH 42) says that once each turn its controller may pay {0} rather than pay the mana cost for a spell with
+mana value X or less, where X is the number of time counters on it. A ruling (2017-04-18) says that a player who
+controls multiple As Foretolds may cast one spell for each of them paying {0}. Each is a separate alternative cost, only
+one alternative cost can be applied to a spell, and the player announces which one they pay as they cast it (CR 118.9a,
+601.2b). With one As Foretold at two time counters and another at one, a player can cast Opt through the smaller one and
+then Haze of Pollen through the larger one.
+
+The engine doesn't offer that choice. CastingCostService.findFreeCastSource goes through the permanents in battlefield
+order and keeps the first once-each-turn source that qualifies as oncePerTurnFallback, and
+consumeFreeCastFromBattlefield marks that permanent in GameData.freeCastPermanentUsedThisTurn. If the As Foretold with
+two counters entered first, casting Opt uses it up, and Haze of Pollen, which the other one doesn't allow, can no longer
+be cast for {0} that turn. The cost question asked for casts made while an effect resolves,
+CastAnnouncer.alternativeCostQuestion, also offers only one free cast, under the single id
+HandAlternativeCost.FREE_CAST_ID. Other once-each-turn {0} costs built with AlternativeCostForSpellsEffect are affected
+in the same way.
+
+The likely fix is to list one free cast for each source that offers it, with the source permanent's id as part of the
+cost's identity, to let the cast name one, and to have findFreeCastSource use the named one. The hand view and the
+client would then show the sources separately. When the cast names none, using the qualifying source with the lowest
+mana value limit would be a better default. Entry 381 describes the same kind of missing choice for filtered graveyard
+permissions, but that comes from a different lookup.
+
+The failing test is AsForetoldTest, "A cheap spell can use the As Foretold with fewer counters, leaving the other for a
+costlier spell". If the fix makes the player name the source when several apply, the test's first cast must name the
+smaller one. It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 479. As Foretold compares the combined mana value of a split card with its time counters instead of the mana value of the half being cast
+
+**Found:** 2026-12-22, card review of AKH 42 (As Foretold).
+
+As Foretold (AKH 42) lets its controller pay {0} for a spell with mana value less than or equal to its number of time
+counters. A ruling (2017-04-18) says that for a split card only the mana value of the half being cast is compared to the
+number of time counters. Only the chosen half is evaluated to see if it can be cast (CR 709.3a), and a split spell's
+mana value is that of the chosen half (CR 202.3d). With two time counters, Cut from Cut // Ribbons and either half of
+Fire // Ice may therefore be cast for {0}.
+
+FaceOracleMapper stores the combined mana value on the whole split card, and GameData.manaValueOf returns it, which is 4
+for both cards. CastingCostService.manaValueCapSatisfied compares that number with the counters. An ordinary split card
+is narrowed to its chosen half during the cast by SpellCastingService.applyModeManaCost, but the first half of an
+aftermath card isn't a mode, so SpellCastingService.prepares and pays for the whole card and the free cast of Cut is
+refused for lack of mana. The half of an aftermath spell is only derived afterwards, in StackEntry.aftermathHalf.
+
+The availability check has the same problem for every split card. CastLegality.affordable passes the whole card to
+hasAlternativeZeroCostFromBattlefield, so Fire // Ice isn't listed as playable with two counters and no mana, and
+GameViewProjectionFactory.offersFreeCast doesn't mark a free cast for it. Other mana value limits on
+AlternativeCostForSpellsEffect are read by the same method and are affected too.
+
+The likely fix is to cast the first half of an aftermath card from a runtime copy with Card.applySplitHalf applied, as
+is done for the chosen half of an ordinary split card, and to have the availability check and the hand view judge the
+free cast for each castable half, with an aftermath card's second half left out outside the graveyard.
+
+The failing tests are in AsForetoldTest: "The first half of an aftermath card is cast for {0} by that half's mana value
+alone" and "A split card is hinted playable when only one half's mana value qualifies for the free cast". They have not
+been run yet; the defect was found by reading the code.
