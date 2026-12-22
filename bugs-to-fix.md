@@ -17261,3 +17261,31 @@ beginTurnFaceUpXChoice should record it, including the one that asks again becau
 
 The failing test is BaneOfTheLivingTest, "A manifested Bane can be turned face up for its morph cost with X when its
 mana cost is payable too". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 632. A miracle trigger can still cast its card after the card left the hand and was drawn again
+
+**Found:** 2026-12-23, card review of AVR 7 (Banishing Stroke).
+
+Banishing Stroke (AVR 7) has miracle {W}: you may reveal the card as you draw it if it's the first card you've drawn
+this turn, and when you reveal it this way you may cast it for its miracle cost (CR 702.94a). Its 2018-07-13 ruling says
+that if the card leaves your hand before the triggered ability resolves, you won't be able to cast it using its miracle
+ability. An object that moves from one zone to another becomes a new object with no relation to its previous existence
+(CR 400.7). So if the revealed card is shuffled into the library in response, for example with the activated ability of
+Whirlpool Warrior (APC 36), and is drawn again as the second card of the turn, the first trigger must not offer to cast
+it.
+
+The engine still offers the cast. MiracleRevealHandler.handle puts the trigger on the stack without recording which stay
+in the hand the card was revealed in. MiracleMayCastEffectHandler.resolve then only checks that a card with the same id
+is in the controller's hand, so it finds the redrawn card and asks to cast it for the miracle cost.
+MayCastHandlerService.handleMayCastForMiracleCost makes the same check by id. The handlers are shared, so every card
+with native or granted miracle is affected.
+
+GameData.handEntryVersions already counts each time a card enters a hand, and StackEntry has a sourceHandEntryVersion
+field that is set for abilities activated from hand. The likely fix is to record the card's current hand entry version
+on the miracle trigger as it is put on the stack, and to have MiracleMayCastEffectHandler.resolve do nothing when the
+current version differs.
+
+The failing test is BanishingStrokeTest, "Miracle can't cast the card if it left the hand and was drawn again in
+response".
