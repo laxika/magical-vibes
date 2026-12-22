@@ -10101,3 +10101,36 @@ token owner it also derives from puttingPlayerId should keep its present meaning
 The failing tests are ArboriaTest, "A player who returned an opponent's creature to the battlefield under its owner's
 control can be attacked" and "A player whose creature an opponent returned to the battlefield during their last turn
 can't be attacked". They were added in the card review and have not been run there.
+
+---
+
+## 377. Choosing new targets for a divided-damage spell can pick a target it already has, and part of the damage is lost
+
+**Found:** 2026-12-22, card review of KTK 97 (Arc Lightning).
+
+Arc Lightning deals 3 damage divided as you choose among one, two, or three targets. When Howl of the Horde copies it,
+the copy's controller may choose new targets for the copy. The same target can't be chosen multiple times for one
+instance of the word "target", also when choosing new targets (CR 115.3). Only the final set of targets is evaluated, so
+two targets may be swapped (CR 115.7e), and the original division can't be changed (CR 115.7f).
+
+The engine offers a player or permanent that is already another target of the spell, even when no legal final set of
+targets contains that change. PsychicBattleSupport.usesTargetGroups returns false for a divided-damage spell, so
+collectLegalAlternatives judges each candidate with isLegalReplacement instead of GroupRetarget. The divided-damage
+branch of isLegalReplacement only checks that the candidate is a legal target on its own and never compares it with the
+spell's other targets. mustChangeTarget also returns false for such a spell, so nothing makes the player change the
+second target afterwards.
+
+The damage is then wrong too. PsychicBattleSupport.replaceTarget moves the old target's share with a put into the
+division map, which is keyed by target, so it overwrites the share the new target already had. With 2 damage divided to
+a creature and 1 to the opponent, changing the creature to the opponent leaves the opponent targeted twice with a single
+share of 2, and the third point of damage is lost. A legal swap of the two targets loses a share the same way, because
+the first step overwrites the second target's amount before it is moved.
+
+The likely fix is to judge new targets of a divided-damage spell on the whole list, as GroupRetarget does for
+target-group spells, requiring distinct targets in the final set and forcing the second half of a swap. The division
+should be kept by target position while the sequence runs, and the map rebuilt from the final targets. The same code
+serves other effects that choose new targets one at a time and every spell with damage divided as its controller
+chooses, such as Forked Bolt and Pyrotechnics.
+
+The failing test is in ArcLightningTest: "A copy can't be given a player it already targets as the new target for
+another part of its damage". It was added without being run.
