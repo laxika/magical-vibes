@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BorderlandRanger;
+import com.github.laxika.magicalvibes.cards.b.Bribery;
 import com.github.laxika.magicalvibes.cards.d.DiabolicTutor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -21,7 +23,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AshiokDreamRender.class, DiabolicTutor.class, Forest.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AshiokDreamRender.class, AssassinsTrophy.class, BorderlandRanger.class, Bribery.class, DiabolicTutor.class,
+        Forest.class, GrizzlyBears.class, Shock.class})
 class AshiokDreamRenderTest extends BaseCardTest {
 
     @Test
@@ -40,6 +43,76 @@ class AshiokDreamRenderTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(entry -> entry.contains("prevented by Ashiok, Dream Render"));
+    }
+
+    @Test
+    @DisplayName("An opponent can't choose an optional search, so their library isn't shuffled")
+    void opponentIsNotOfferedOptionalSearch() {
+        addReadyAshiok(player1, 5);
+        harness.setHand(player2, List.of(new BorderlandRanger()));
+        harness.addMana(player2, ManaColor.GREEN, 3);
+        List<Card> library = List.of(new Forest(), new GrizzlyBears(), new Shock(), new Forest(),
+                new GrizzlyBears(), new Shock(), new Forest(), new GrizzlyBears());
+        harness.setLibrary(player2, library);
+        startMainPhase(player2);
+
+        harness.castCreature(player2, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Borderland Ranger");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(library);
+    }
+
+    @Test
+    @DisplayName("A spell Ashiok's controller casts can have an opponent search their library")
+    void controllersSpellLetsOpponentSearch() {
+        addReadyAshiok(player1, 5);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card land = new Forest();
+        harness.setLibrary(player2, List.of(land, new Shock()));
+
+        castTrophy(player1, target);
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Forest");
+        assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(land);
+    }
+
+    @Test
+    @DisplayName("An opponent's spell can have Ashiok's controller search their library")
+    void opponentsSpellLetsControllerSearch() {
+        addReadyAshiok(player1, 5);
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card land = new Forest();
+        harness.setLibrary(player1, List.of(land, new Shock()));
+        startMainPhase(player2);
+
+        castTrophy(player2, target);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Forest");
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(land);
+    }
+
+    @Test
+    @DisplayName("An opponent can search a library that isn't their own")
+    void opponentCanSearchControllersLibrary() {
+        addReadyAshiok(player1, 5);
+        harness.setHand(player2, List.of(new Bribery()));
+        harness.addMana(player2, ManaColor.BLUE, 5);
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
+        startMainPhase(player2);
+
+        harness.castAndResolveSorcery(player2, 0, player1.getId());
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
     @Test
@@ -136,6 +209,19 @@ class AshiokDreamRenderTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ashiok.getCard());
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentCard);
+    }
+
+    private void startMainPhase(Player player) {
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+    }
+
+    private void castTrophy(Player caster, Permanent target) {
+        harness.setHand(caster, List.of(new AssassinsTrophy()));
+        harness.addMana(caster, ManaColor.BLACK, 1);
+        harness.addMana(caster, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(caster, 0, target.getId());
     }
 
     private Permanent addReadyAshiok(Player player, int loyalty) {
