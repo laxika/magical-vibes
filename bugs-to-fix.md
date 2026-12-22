@@ -2768,3 +2768,52 @@ card draw riders and the return of target spells should keep working as they do 
 
 The failing test is AetherGaleTest, "Returning an ability-removing Aura with its creature does not restore the
 creature's leave trigger".
+
+---
+
+## 111. Aether Gust puts a spell cast with flashback on the bottom of its owner's library instead of exiling it
+
+**Found:** 2026-12-22, card review of M20 42 (Aether Gust).
+
+Aether Gust (M20 42) has the owner of a red or green spell or permanent put it on their choice of the top or bottom of
+their library. A card cast with flashback is exiled instead of being put anywhere else any time it would leave the stack
+(CR 702.34a), so such a spell must be exiled whichever end its owner chooses.
+
+The top choice delegates to PutTargetPermanentIntoLibraryNFromTopEffectHandler.putSpellIntoLibrary, which checks
+StackEntry.isCastWithFlashback() and exiles the card. The bottom choice runs
+PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler.putOnBottom, which removes the spell from the stack and
+adds its card to the owner's library without that check. Clash of Elements, Sudden Setback and Plan for All Outcomes use
+the same effect, so they share the defect wherever they can target such a spell. The sibling
+PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffectHandler already has the check in its own bottom
+branch.
+
+The likely fix is to exile the card in putOnBottom when the spell was cast with flashback, preferably by sharing one
+spell-to-library routine between the top and bottom placements.
+
+The failing test is AetherGustTest, "A red spell cast with flashback is exiled when its owner chooses the bottom". It
+has not been run yet.
+
+---
+
+## 112. Aether Gust puts only the Adventure face of an Adventure spell on the bottom of its owner's library
+
+**Found:** 2026-12-22, card review of M20 42 (Aether Gust).
+
+When Aether Gust (M20 42) puts a red or green Adventure spell, such as Stomp, into its owner's library, the whole
+adventurer card must go there. In every zone except the stack, an adventurer card has only its normal characteristics
+(CR 716.4), so the library should contain Bonecrusher Giant.
+
+For the bottom choice, PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler.putOnBottom adds
+StackEntry.getCard() to the library. For an Adventure spell that is the Adventure face, so a standalone Stomp ends up in
+the library and the Giant is lost. The top choice is correct because
+PutTargetPermanentIntoLibraryNFromTopEffectHandler.putSpellIntoLibrary uses StackEntry.getPhysicalCard(), which is
+documented as the card that moves when the object leaves the stack. A split card cast as one half has the same problem
+at the bottom, because its physical card is the whole card (CR 709.4).
+PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffectHandler.putSpellOrPermanentOnBottom also uses
+getCard() and needs the same correction.
+
+The likely fix is to use getPhysicalCard() for the card and its owner in both bottom branches, preferably through one
+routine shared with the top placement.
+
+The failing test is AetherGustTest, "A red Adventure spell put on the bottom is the whole adventurer card in the
+library". It has not been run yet.
