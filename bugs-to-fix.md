@@ -8251,3 +8251,31 @@ which is the physical card here, so the two ids must agree.
 
 The failing test is AnheloThePainterTest, "The casualty of the first instant or sorcery can be paid when it is cast as
 an Omen". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 311. A token or permanent that is a copy of a Room can't have its doors unlocked, because the copy loses the Room's door costs
+
+**Found:** 2026-12-22, card review of CMM 705 (Anikthea, Hand of Erebos).
+
+Anikthea, Hand of Erebos (CMM 705) exiles up to one target non-Aura enchantment card from its controller's graveyard and
+creates a token that's a copy of it, except it's a 3/3 black Zombie creature in addition to its other types. A Room is a
+legal target. CR 709.5b says the existence of each half of an object with a shared type line is part of its copiable
+values, and CR 709.5d says a Room that enters without either half having been cast has neither unlocked designation. The
+token copy should therefore enter with both doors locked, and CR 709.5e lets its controller pay the mana cost of a
+locked half to unlock it.
+
+The engine creates the token with both doors locked, but they can never be unlocked. TokenCopySupport.buildTokenCopyCard
+builds a new Card and copies its characteristics and abilities one by one, but never copies roomDoorManaCosts, which
+stays empty. GameService.unlockRoomDoorFor requires exactly two door costs and otherwise throws "Permanent is not a
+Room". UnlockControlledRoomDoorEffectHandler makes the same check, so effects that unlock a door of a Room its
+controller controls ignore the copy as well. PermanentCopierService.applyCloneCopy has the same omission, so a nontoken
+permanent that becomes or enters as a copy of a Room is affected too. CopySupport already copies the door costs for
+copies of spells on the stack.
+
+The likely fix is for both TokenCopySupport.buildTokenCopyCard and PermanentCopierService.applyCloneCopy to call
+setRoomDoorManaCosts with the source card's door costs when it has two, as CopySupport does. The selected door must not
+be copied, because the unlocked designations aren't copiable and the copy wasn't cast.
+
+The failing test is AniktheaHandOfErebosTest, "A token copy of a Room enters locked and its controller can unlock its
+doors". It covers the token path; the nontoken path was confirmed by reading the code only.
