@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +24,43 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArtfulDodge.class, DawntreaderElk.class, EvolvingWilds.class})
 class ArtfulDodgeTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The defending player can't declare a block on the target creature")
+    void targetCannotBeBlockedInCombat() {
+        Permanent target = addCreatureReady(player1, new DawntreaderElk());
+        addCreatureReady(player1, new DawntreaderElk());
+        addCreatureReady(player2, new DawntreaderElk());
+        castDodge(target);
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be blocked");
+    }
+
+    @Test
+    @DisplayName("Another attacking creature can still be blocked")
+    void otherAttackerCanBeBlocked() {
+        Permanent target = addCreatureReady(player1, new DawntreaderElk());
+        Permanent other = addCreatureReady(player1, new DawntreaderElk());
+        Permanent blocker = addCreatureReady(player2, new DawntreaderElk());
+        castDodge(target);
+
+        declareAttackersAndPrepareBlockers(List.of(0, 1));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1))));
+
+        assertThat(gqs.hasCantBeBlocked(gd, other)).isFalse();
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    private void castDodge(Permanent target) {
+        harness.setHand(player1, List.of(new ArtfulDodge()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveSorcery(player1, 0, target.getId());
+    }
 
     @Test
     @DisplayName("Casting Artful Dodge targeting a creature puts it on the stack")
