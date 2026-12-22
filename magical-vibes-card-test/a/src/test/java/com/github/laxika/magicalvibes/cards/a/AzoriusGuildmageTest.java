@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EnemyOfTheGuildpact;
+import com.github.laxika.magicalvibes.cards.g.GuardianOfTheGuildpact;
+import com.github.laxika.magicalvibes.cards.s.SealOfFire;
 import com.github.laxika.magicalvibes.cards.s.SimicRagworm;
 import com.github.laxika.magicalvibes.cards.t.TidespoutTyrant;
 import com.github.laxika.magicalvibes.cards.v.VisionSkeins;
@@ -14,7 +17,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AzoriusGuildmage.class, AzoriusSignet.class, SimicRagworm.class, TidespoutTyrant.class, VisionSkeins.class})
+@CardUsed({AzoriusGuildmage.class, AzoriusSignet.class, EnemyOfTheGuildpact.class, GuardianOfTheGuildpact.class,
+        SealOfFire.class, SimicRagworm.class, TidespoutTyrant.class, VisionSkeins.class})
 class AzoriusGuildmageTest extends BaseCardTest {
 
     @Test
@@ -153,6 +157,53 @@ class AzoriusGuildmageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, trigger.getTargetableId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Second ability counters an ability whose source was sacrificed as a cost without returning the source")
+    void countersAbilityOfSacrificedSource() {
+        addGuildmage(player1);
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player2, new SealOfFire());
+        addManaForBlueAbility(player1);
+
+        harness.forceActivePlayer(player2);
+        harness.activateAbility(player2, 0, null, player1.getId());
+        var sealActivation = gd.stack.getLast();
+        harness.passPriority(player2);
+        harness.activateAbility(player1, 0, 1, null, sealActivation.getTargetableId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertNotOnBattlefield(player2, "Seal of Fire");
+        harness.assertInGraveyard(player2, "Seal of Fire");
+    }
+
+    @Test
+    @DisplayName("First ability can tap a creature with protection from monocolored because the guildmage is multicolored")
+    void tapsCreatureWithProtectionFromMonocolored() {
+        addGuildmage(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GuardianOfTheGuildpact());
+        addManaForWhiteAbility(player1);
+
+        harness.activateAbility(player1, 0, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("First ability cannot target a creature with protection from multicolored")
+    void cannotTargetCreatureWithProtectionFromMulticolored() {
+        addGuildmage(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new EnemyOfTheGuildpact());
+        addManaForWhiteAbility(player1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(target.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
     }
 
     private void addGuildmage(Player player) {
