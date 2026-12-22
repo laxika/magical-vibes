@@ -9350,3 +9350,31 @@ grant, so that two Spectra Wards still preserve each other.
 
 The failing test is ApostlesBlessingTest, "The chosen protection removes an Aura that becomes that color while Spectra
 Ward is attached". It was added from reading the code and has not been run locally.
+
+---
+
+## 350. A creature with several instances of training triggers only once when it attacks
+
+**Found:** 2026-12-22, card review of VOW 185 (Apprentice Sharpshooter).
+
+Training means "Whenever this creature and at least one other creature with power greater than this creature's power
+attack, put a +1/+1 counter on this creature" (CR 702.149a), and if a creature has multiple instances of training, each
+triggers separately (CR 702.149b). Apprentice Sharpshooter (VOW 185) has training printed on it, and Warrior's Resolve
+(FIC 465) says "Creatures you control have training." With both on the battlefield, Apprentice Sharpshooter attacking
+alongside a creature with greater power must trigger twice and get two +1/+1 counters.
+
+Instead only one ability goes on the stack and the creature gets one counter. The training loop in
+CombatAttackService.finishAttackerDeclaration only asks GameQueryService.hasKeyword whether the attacker has
+Keyword.TRAINING and then calls putKeywordAttackAbility once. The battle cry, dethrone and double team loops in the same
+method repeat that call for each instance reported by GameQueryService.triggerKeywordInstances. Training instances
+aren't counted either: Keyword.TRAINING is missing from TRIGGER_INSTANCE_KEYWORDS in CharacteristicState, so
+triggerKeywordInstances would report one for it. Every creature with more than one instance of training is affected,
+including a token made by Torens, Fist of the Angels while its controller has Elder Arthur Maxson, and any creature
+under two copies of Warrior's Resolve.
+
+The likely fix is to add Keyword.TRAINING to CharacteristicState.TRIGGER_INSTANCE_KEYWORDS and to have the training loop
+put the ability on the stack once for each instance returned by GameQueryService.triggerKeywordInstances, as the
+dethrone loop does.
+
+The failing test is ApprenticeSharpshooterTest, "Printed training and training granted by Warrior's Resolve trigger
+separately". It was not run during the review; the defect was confirmed by reading the code.
