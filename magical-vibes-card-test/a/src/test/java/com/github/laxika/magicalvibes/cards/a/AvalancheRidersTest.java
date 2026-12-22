@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.g.GhituEncampment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvalancheRiders.class, GhituEncampment.class})
+@CardUsed({AvalancheRiders.class, GhituEncampment.class, Confiscate.class})
 class AvalancheRidersTest extends BaseCardTest {
 
     /** An echo payer is asked only while they could possibly pay (CR 118.3, 608.2d): each player gets a mana source. */
@@ -145,6 +147,81 @@ class AvalancheRidersTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Avalanche Riders");
         harness.assertInGraveyard(player1, "Avalanche Riders");
+    }
+
+    @Test
+    @DisplayName("Can destroy a land its own controller controls")
+    void etbCanDestroyOwnLand() {
+        harness.addToBattlefield(player1, new GhituEncampment());
+        castAndResolveAvalancheRiders(harness.getPermanentId(player1, "Ghitu Encampment"));
+
+        harness.assertOnBattlefield(player1, "Avalanche Riders");
+        harness.assertNotOnBattlefield(player1, "Ghitu Encampment");
+        harness.assertInGraveyard(player1, "Ghitu Encampment");
+    }
+
+    @Test
+    @DisplayName("Accepting echo without red mana sacrifices Avalanche Riders")
+    void acceptingEchoWithoutRedManaSacrificesIt() {
+        harness.addToBattlefield(player2, new GhituEncampment());
+        castAndResolveAvalancheRiders(harness.getPermanentId(player2, "Ghitu Encampment"));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player1, "Avalanche Riders");
+        harness.assertInGraveyard(player1, "Avalanche Riders");
+    }
+
+    @Test
+    @DisplayName("No echo ability goes on the stack at the upkeep after echo was paid")
+    void paidEchoPutsNothingOnTheStackLater() {
+        harness.addToBattlefield(player2, new GhituEncampment());
+        castAndResolveAvalancheRiders(harness.getPermanentId(player2, "Ghitu Encampment"));
+        payEcho();
+
+        advanceToUpkeep(player2);
+        assertThat(gd.stack).isEmpty();
+        advanceToUpkeep(player1);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Avalanche Riders");
+    }
+
+    @Test
+    @CardUsed({AvalancheRiders.class, GhituEncampment.class, Confiscate.class})
+    @DisplayName("A player who gains control of Avalanche Riders owes echo even though its first controller paid it")
+    void echoTriggersForNewControllerAfterItWasPaid() {
+        harness.addToBattlefield(player2, new GhituEncampment());
+        castAndResolveAvalancheRiders(harness.getPermanentId(player2, "Ghitu Encampment"));
+        payEcho();
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Confiscate()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+        harness.castEnchantment(player2, 0, harness.getPermanentId(player1, "Avalanche Riders"));
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Avalanche Riders");
+
+        advanceToUpkeep(player2);
+        resolveAllTriggers();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player2, false);
+
+        harness.assertNotOnBattlefield(player2, "Avalanche Riders");
+        harness.assertInGraveyard(player1, "Avalanche Riders");
+    }
+
+    private void payEcho() {
+        advanceToUpkeep(player1);
+        resolveAllTriggers();
+        addCastMana();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.assertOnBattlefield(player1, "Avalanche Riders");
     }
 
     private void castAndResolveAvalancheRiders(UUID targetId) {
