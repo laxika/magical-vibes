@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.MerfolkTrickster;
 import com.github.laxika.magicalvibes.cards.p.PsychicPaper;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AwestruckCygnet.class, AceFlockbringer.class, PsychicPaper.class})
+@CardUsed({AwestruckCygnet.class, AceFlockbringer.class, PsychicPaper.class, MerfolkTrickster.class, Shock.class})
 class AwestruckCygnetTest extends BaseCardTest {
 
     @Test
@@ -59,6 +62,7 @@ class AwestruckCygnetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforms after three flying creatures enter, and later flying creatures don't intensify it")
     void threeFlyingEntriesTransformAndFurtherEntriesDoNotTrigger() {
         Permanent cygnet = harness.addToBattlefieldAndReturn(player1, new AwestruckCygnet());
 
@@ -75,6 +79,7 @@ class AwestruckCygnetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature without flying and an opponent's flying creature don't trigger it")
     void nonFlyingCreatureAndOpponentsFlyingCreatureDoNotTrigger() {
         Permanent cygnet = harness.addToBattlefieldAndReturn(player1, new AwestruckCygnet());
 
@@ -87,6 +92,7 @@ class AwestruckCygnetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Intensifies owned copies in hand, library, graveyard and exile, and they keep that intensity on entering")
     void intensifiesOwnedCardsInOtherZonesAndIntensitySurvivesEntering() {
         harness.addToBattlefield(player1, new AwestruckCygnet());
         AwestruckCygnet hand = new AwestruckCygnet();
@@ -114,6 +120,7 @@ class AwestruckCygnetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An entering Radiant Swan has flying, so it triggers another Cygnet but isn't intensified itself")
     void enteringRadiantSwanTriggersAnotherCygnetButDoesNotIntensifyItself() {
         Permanent cygnet = harness.addToBattlefieldAndReturn(player1, new AwestruckCygnet());
         AwestruckCygnet transformed = new AwestruckCygnet();
@@ -128,6 +135,7 @@ class AwestruckCygnetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger while another effect gives it a different name")
     void renamedCygnetDoesNotTrigger() {
         Permanent cygnet = harness.addToBattlefieldAndReturn(player1, new AwestruckCygnet());
         Permanent paper = harness.addToBattlefieldAndReturn(player1, new PsychicPaper());
@@ -143,6 +151,7 @@ class AwestruckCygnetTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A pending trigger does nothing if the creature has a different name as it resolves")
     void rechecksNameWhenPendingTriggerResolves() {
         Permanent cygnet = harness.addToBattlefieldAndReturn(player1, new AwestruckCygnet());
         Permanent paper = harness.addToBattlefieldAndReturn(player1, new PsychicPaper());
@@ -155,6 +164,48 @@ class AwestruckCygnetTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getCardIntensity(cygnet.getCard().getId())).isZero();
+    }
+
+    @Test
+    @CardUsed({AwestruckCygnet.class, AceFlockbringer.class, Shock.class})
+    @DisplayName("A pending trigger still intensifies owned copies after the Cygnet that triggered has died")
+    void pendingTriggerResolvesAfterSourceDies() {
+        AwestruckCygnet source = new AwestruckCygnet();
+        AwestruckCygnet inHand = new AwestruckCygnet();
+        Permanent cygnet = harness.addToBattlefieldAndReturn(player1, source);
+        harness.enterBattlefieldAndReturn(player1, new AceFlockbringer());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new Shock(), inHand));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, cygnet.getId());
+        harness.assertInGraveyard(player1, "Awestruck Cygnet");
+        resolveAllTriggers();
+
+        assertThat(gd.getCardIntensity(inHand.getId())).isEqualTo(1);
+        assertThat(gd.getCardIntensity(source.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AwestruckCygnet.class, MerfolkTrickster.class})
+    @DisplayName("Radiant Swan keeps its name and base 4/4 but not its keywords when it loses all abilities")
+    void losingAllAbilitiesKeepsNameAndBasePowerToughness() {
+        AwestruckCygnet card = new AwestruckCygnet();
+        gd.intensifyCard(card, 3);
+        Permanent swan = harness.addToBattlefieldAndReturn(player2, card);
+        assertTransformed(swan);
+
+        harness.setHand(player1, List.of(new MerfolkTrickster()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castCreature(player1, 0, 0, swan.getId());
+        resolveAllTriggers();
+
+        assertThat(swan.isTapped()).isTrue();
+        assertThat(gqs.hasKeyword(gd, swan, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, swan, Keyword.VIGILANCE)).isFalse();
+        assertThat(gqs.getEffectiveName(gd, swan)).isEqualTo("Radiant Swan");
+        assertThat(gqs.getEffectivePower(gd, swan)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, swan)).isEqualTo(4);
     }
 
     private void assertTransformed(Permanent cygnet) {
