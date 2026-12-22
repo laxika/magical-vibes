@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GlissasScorn;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PristineTalisman;
@@ -24,10 +25,26 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArgentMutation.class, Forest.class, GloriousAnthem.class, GrizzlyBears.class,
-        PristineTalisman.class})
+        PristineTalisman.class, GlissasScorn.class})
 class ArgentMutationTest extends BaseCardTest {
 
-    
+    @Test
+    @DisplayName("A land made an artifact can be targeted and destroyed by artifact removal that turn")
+    void mutatedLandCanBeDestroyedByArtifactRemoval() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.setHand(player1, List.of(new ArgentMutation()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new GlissasScorn()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.assertNotOnBattlefield(player2, "Forest");
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertLife(player2, 19);
+    }
 
     @Test
     @DisplayName("Casting puts it on the stack with target")
