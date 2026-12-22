@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.v.VirulentEmissary;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AssertPerfection.class, GrizzlyBears.class, LlanowarElves.class, AirElemental.class})
+@CardUsed({AssertPerfection.class, GrizzlyBears.class, LlanowarElves.class, AirElemental.class,
+        VirulentEmissary.class, ChildOfNight.class})
 class AssertPerfectionTest extends BaseCardTest {
 
 
@@ -252,6 +255,50 @@ class AssertPerfectionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, bear)).isEqualTo(1);
+        assertThat(elemental.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("The creature is the source of the damage, so its deathtouch destroys a tougher creature")
+    void creatureDeathtouchAppliesToDamage() {
+        Permanent emissary = harness.addToBattlefieldAndReturn(player1, new VirulentEmissary());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setHand(player1, List.of(new AssertPerfection()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(emissary.getId(), elemental.getId()));
+
+        harness.assertInGraveyard(player2, "Air Elemental");
+        harness.assertOnBattlefield(player1, "Virulent Emissary");
+    }
+
+    @Test
+    @DisplayName("Lifelink of the creature gains its controller life equal to its boosted power")
+    void creatureLifelinkGainsBoostedPowerInLife() {
+        Permanent child = harness.addToBattlefieldAndReturn(player1, new ChildOfNight());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new AssertPerfection()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(child.getId(), elemental.getId()));
+
+        assertThat(elemental.getMarkedDamage()).isEqualTo(3);
+        harness.assertLife(player1, 23);
+    }
+
+    @Test
+    @DisplayName("Choosing no second target deals no damage to any creature")
+    void noSecondTargetDealsNoDamage() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setHand(player1, List.of(new AssertPerfection()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(bear.getId()));
+
+        assertThat(PermanentGrants.powerBoostOf(gd, bear)).isEqualTo(1);
+        assertThat(bear.getMarkedDamage()).isZero();
         assertThat(elemental.getMarkedDamage()).isZero();
     }
 }
