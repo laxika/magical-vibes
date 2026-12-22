@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.IchorWellspring;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.s.StaffOfNin;
 import com.github.laxika.magicalvibes.cards.t.TrialOfZeal;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AbstruseArchaic.class, Arena.class, Forest.class, IchorWellspring.class,
-        StaffOfNin.class, TrialOfZeal.class})
+        MindStone.class, StaffOfNin.class, TrialOfZeal.class})
 class AbstruseArchaicTest extends BaseCardTest {
 
     @Test
@@ -162,6 +164,44 @@ class AbstruseArchaicTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, abilityId))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Copies a colorless ability whose source was sacrificed to pay its cost")
+    void copiesAbilityOfSacrificedSource() {
+        addCreatureReady(player1, new AbstruseArchaic());
+        harness.addToBattlefield(player1, new MindStone());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.assertInGraveyard(player1, "Mind Stone");
+        harness.activateAbility(player1, 0, null, gd.stack.getLast().getTargetableId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cannot target the monarch's draw ability because it has no source")
+    void cannotCopyMonarchAbility() {
+        Permanent archaic = addCreatureReady(player1, new AbstruseArchaic());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        gd.monarchPlayerId = player1.getId();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThat(gd.stack).hasSize(1);
+        UUID abilityId = gd.stack.getLast().getTargetableId();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, abilityId))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(archaic.isTapped()).isFalse();
     }
 
     @Test
