@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LifesLegacy;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.u.UrzasSaga;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AudaciousSwap.class, AwakeningZone.class, Forest.class, GloriousAnthem.class,
-        GrizzlyBears.class, LifesLegacy.class})
+        GrizzlyBears.class, LifesLegacy.class, LlanowarElves.class, UrzasSaga.class})
 class AudaciousSwapTest extends BaseCardTest {
 
     @Test
@@ -170,6 +173,39 @@ class AudaciousSwapTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(spawn.getId()));
+    }
+
+    @Test
+    @DisplayName("An exiled Saga land enters with a lore counter and triggers its first chapter (CR 715.3a)")
+    void exiledSagaLandEntersWithLoreCounter() {
+        harness.addToBattlefield(player2, new AwakeningZone());
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        Permanent spawn = findPermanents(player2, "Eldrazi Spawn").getFirst();
+        harness.setLibrary(player2, List.of(new UrzasSaga()));
+        harness.setHand(player1, List.of(new AudaciousSwap()));
+        addMana();
+
+        harness.castAndResolveInstant(player1, 0, spawn.getId());
+
+        Permanent saga = findPermanent(player2, "Urza's Saga");
+        assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Casualty can't be paid with a creature of power 1")
+    void rejectsUnderpoweredCasualtyCreature() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
+        harness.setHand(player1, List.of(new AudaciousSwap()));
+        addMana();
+
+        assertThatThrownBy(() -> harness.castInstantWithSacrifice(player1, 0, target.getId(), elves.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("power 2");
     }
 
     private void addMana() {
