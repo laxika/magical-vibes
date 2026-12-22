@@ -608,3 +608,31 @@ AbandonedSarcophagus. Tokens must stay excluded.
 
 Failing test: AbandonedSarcophagusTest, "A creature that lost cycling on the battlefield goes to the graveyard when it
 dies". It was added from reading the code and has not been run locally.
+
+---
+
+## 31. "Whenever a creature dealt damage by this creature this turn dies" doesn't trigger when the creature that dies is the source itself
+
+**Found:** 2026-12-22, card review of ISD 85 (Abattoir Ghoul).
+
+Abattoir Ghoul says "Whenever a creature dealt damage by this creature this turn dies, you gain life equal to that
+creature's toughness." The wording doesn't say "another creature", so a Ghoul that dealt damage to itself, as with
+Justice Strike ("Target creature deals damage to itself equal to its power") or by fighting itself (CR 701.14c), is a
+creature dealt damage by it. Leaves-the-battlefield abilities look back in time (CR 603.10a), so the ability triggers on
+the Ghoul's own death and its controller gains 2 life.
+
+The engine never triggers it. The self-damage is recorded on the permanent by
+GraveyardService.recordCreatureDamagedByPermanent, but TriggerIndex.observerCandidates leaves the departed permanent out
+of the observers of its own departure, so its abilities are matched only as the moving object's, through
+TriggerMatcher.relatesToItself. That method requires ObjectRelation.includesThis(), which returns false for
+DAMAGED_BY_THIS, and it never looks at the damage record. Every card using
+Triggers.creatureDies(ObjectRelation.DAMAGED_BY_THIS) shares this path, such as Sengir Vampire, though it only matters
+where the effect does something after the source has died.
+
+The likely fix is in TriggerMatcher.relatesToItself: for DAMAGED_BY_THIS on a permanent leaving the battlefield, match
+when the departed permanent's getPermanentIdsThatDealtDamageThisTurn() contains its own id and the trigger's filter
+matches. Simply adding DAMAGED_BY_THIS to includesThis() would be wrong, because the ability would then trigger on every
+death of its source, damaged by itself or not.
+
+The failing test is AbattoirGhoulTest, "Gains life equal to its own toughness when it dies after dealing damage to
+itself".
