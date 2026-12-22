@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -10,9 +12,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
 
-@CardUsed({Arena.class, GrizzlyBears.class, LlanowarElves.class})
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@CardUsed({Arena.class, GiantGrowth.class, GladecoverScout.class, GrizzlyBears.class, LlanowarElves.class})
 class ArenaTest extends BaseCardTest {
 
     @Test
@@ -171,5 +176,94 @@ class ArenaTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed(GladecoverScout.class)
+    @DisplayName("The opponent can't choose their own hexproof creature")
+    void opponentCannotChooseHexproofCreature() {
+        harness.addToBattlefield(player1, new Arena());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GladecoverScout());
+        Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.activateAbility(player1, 0, null, bears.getId());
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validPermanentIds()).containsExactly(elves.getId());
+    }
+
+    @Test
+    @CardUsed(GladecoverScout.class)
+    @DisplayName("Can't be activated, and no cost is paid, when the opponent has no creature that can be targeted")
+    void cannotActivateWithoutLegalOpposingTarget() {
+        Permanent arena = harness.addToBattlefieldAndReturn(player1, new Arena());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GladecoverScout());
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(arena.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The first target must be a creature the activating player controls")
+    void firstTargetMustBeControlledByActivator() {
+        Permanent arena = harness.addToBattlefieldAndReturn(player1, new Arena());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, elves.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(arena.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An opponent's target that comes under the activator's control is neither tapped nor fought")
+    void opponentTargetBecomesIllegalAfterControlChange() {
+        harness.addToBattlefield(player1, new Arena());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.activateAbility(player1, 0, null, bears.getId());
+        harness.handlePermanentChosen(player2, elves.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(elves);
+        gd.playerBattlefields.get(player1.getId()).add(elves);
+        harness.passBothPriorities();
+
+        assertThat(bears.isTapped()).isTrue();
+        assertThat(bears.getMarkedDamage()).isZero();
+        assertThat(elves.isTapped()).isFalse();
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+    }
+
+    @Test
+    @CardUsed(GiantGrowth.class)
+    @DisplayName("Fight damage uses each creature's power as the ability resolves")
+    void usesPowerOnResolution() {
+        harness.addToBattlefield(player1, new Arena());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new GiantGrowth()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.activateAbility(player1, 0, null, elves.getId());
+        harness.handlePermanentChosen(player2, bears.getId());
+        harness.castInstant(player1, 0, elves.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        assertThat(elves.getMarkedDamage()).isEqualTo(2);
     }
 }
