@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
 import com.github.laxika.magicalvibes.cards.p.Persuasion;
+import com.github.laxika.magicalvibes.cards.s.SetessanTraining;
 import com.github.laxika.magicalvibes.cards.u.UnholyStrength;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -45,6 +46,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Pacifism.class,
         PaladinEnVec.class,
         Persuasion.class,
+        SetessanTraining.class,
         UnholyStrength.class,
         TrollAscetic.class
 })
@@ -538,6 +540,69 @@ class AuraGraftTest extends BaseCardTest {
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(aura);
+    }
+
+
+    @Test
+    @DisplayName("An Aura with enchant creature you control can only move to a creature of its new controller")
+    void enchantCreatureYouControlIsJudgedForNewController() {
+        Permanent originalCreature = addCreatureReady(player2, new GrizzlyBears());
+        Permanent otherOpponentCreature = addCreatureReady(player2, new GrizzlyBears());
+        Permanent aura = addAuraAttachedTo(player2, new SetessanTraining(), originalCreature);
+        Permanent myCreature1 = addCreatureReady(player1, new GrizzlyBears());
+        Permanent myCreature2 = addCreatureReady(player1, new GrizzlyBears());
+
+        harness.setHand(player1, List.of(new AuraGraft()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, aura.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(myCreature1.getId(), myCreature2.getId())
+                .doesNotContain(originalCreature.getId(), otherOpponentCreature.getId());
+
+        harness.handlePermanentChosen(player1, myCreature2.getId());
+
+        assertThat(aura.getAttachedTo()).isEqualTo(myCreature2.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura);
+    }
+
+    @Test
+    @DisplayName("An Aura with enchant creature you control goes to its owner's graveyard when its new controller has no creature")
+    void enchantCreatureYouControlFallsOffWithoutLegalHost() {
+        Permanent originalCreature = addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+        Permanent aura = addAuraAttachedTo(player2, new SetessanTraining(), originalCreature);
+
+        harness.setHand(player1, List.of(new AuraGraft()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, aura.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        harness.assertNotOnBattlefield(player1, "Setessan Training");
+        harness.assertNotOnBattlefield(player2, "Setessan Training");
+        harness.assertInGraveyard(player2, "Setessan Training");
+        harness.assertNotInGraveyard(player1, "Setessan Training");
+    }
+
+    @Test
+    @DisplayName("Aura Graft doesn't resolve if the Aura is no longer attached to a permanent")
+    void doesNotResolveIfAuraBecomesUnattached() {
+        Permanent originalCreature = addCreatureReady(player2, new GrizzlyBears());
+        Permanent myCreature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), originalCreature);
+
+        harness.setHand(player1, List.of(new AuraGraft()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castInstant(player1, 0, aura.getId());
+
+        // The enchanted creature leaves, so the Aura is attached to no permanent any more
+        gd.playerBattlefields.get(player2.getId()).remove(originalCreature);
+        harness.passBothPriorities();
+
+        assertThat(aura.getAttachedTo()).isNotEqualTo(myCreature.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(aura);
+        harness.assertInGraveyard(player2, "Holy Strength");
+        harness.assertInGraveyard(player1, "Aura Graft");
     }
 
 
