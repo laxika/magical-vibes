@@ -16206,3 +16206,32 @@ through it is another option.
 
 The failing test is BackForMoreTest, "A returned Clone that enters as a copy fights the chosen creature". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 595. A bargained Back for Seconds leaves a creature card in the graveyard when it is chosen for the battlefield but can't enter because of Grafdigger's Cage
+
+**Found:** 2026-12-23, card review of WOE 80 (Back for Seconds).
+
+Back for Seconds (WOE 80) returns up to two target creature cards from your graveyard to your hand, and if it was
+bargained, you may put one of those cards with mana value 4 or less onto the battlefield instead of putting it into your
+hand. Grafdigger's Cage (DKA 149) says creature cards in graveyards can't enter the battlefield. A "can't" effect takes
+precedence (CR 101.2), and a player can't choose an illegal or impossible option while a spell resolves (CR 608.2d).
+With the Cage on the battlefield the battlefield option is therefore not available, and every target has to go to its
+controller's hand.
+
+ReturnTargetCardsFromGraveyardToHandEffectHandler.resolve collects the eligible cards for the bargained choice by the
+creature filter and mana value only, and never asks GameQueryService.isCardBlockedFromEnteringFromZone. It begins the
+MultiGraveyardChoice with the blocked card in it. When the player chooses that card, GraveyardChoiceHandlerService
+removes it from the graveyard and calls GraveyardReturnSupport.putCardOntoBattlefield, which finds it blocked and adds
+it back to the graveyard. The card is never put into hand, and because it was removed first, the graveyard-leave
+notification is also sent for a card that stayed there. The same happens with other
+CardsCantEnterBattlefieldFromZonesEffect sources that cover graveyards, such as Kunoros, Hound of Athreos and Weathered
+Runestone.
+
+The likely fix is to leave out of eligibleCards every card for which isCardBlockedFromEnteringFromZone returns true for
+Zone.GRAVEYARD. When no eligible card is left, the handler already goes on to return all the targets to hand without
+asking.
+
+The failing test is BackForSecondsTest, "With Grafdigger's Cage on the battlefield, a bargained cast returns the
+creature card to hand". It was added without being run; the defect was confirmed by reading the code.
