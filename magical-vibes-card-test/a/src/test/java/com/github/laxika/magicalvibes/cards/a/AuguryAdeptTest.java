@@ -145,6 +145,29 @@ class AuguryAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller of an Augury Adept owned by an opponent reveals from their own library and gains the life")
+    void controllerNotOwnerGetsCardAndLife() {
+        Permanent adept = addAttackingAdept();
+        setOwnerAndController(adept, player2, player1);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        Card controllersCard = new SafeholdElite(); // MV 2
+        Card ownersCard = new WiltLeafCavaliers();
+        harness.setLibrary(player1, List.of(controllersCard));
+        harness.setLibrary(player2, List.of(ownersCard));
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+
+        resolveCombatAndTrigger();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(controllersCard);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(ownersCard);
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
     @DisplayName("The card revealed is the top card at resolution, not at combat damage")
     void usesLibraryAtResolution() {
         addAttackingAdept();
