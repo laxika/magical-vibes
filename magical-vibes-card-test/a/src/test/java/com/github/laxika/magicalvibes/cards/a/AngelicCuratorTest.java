@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IronMyr;
 import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngelicCurator.class, GrizzlyBears.class, IronMyr.class, RingOfGix.class, Bonesplitter.class})
+@CardUsed({AngelicCurator.class, GrizzlyBears.class, IronMyr.class, RingOfGix.class, Bonesplitter.class, Frogify.class})
 class AngelicCuratorTest extends BaseCardTest {
 
     @Test
@@ -93,6 +94,24 @@ class AngelicCuratorTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Angelic Curator");
         harness.assertInGraveyard(player1, "Iron Myr");
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Takes combat damage from an artifact creature that has lost the artifact type")
+    void takesDamageFromCreatureThatIsNoLongerAnArtifact() {
+        Permanent attacker = addCreatureReady(player1, new IronMyr());
+        Permanent frogify = harness.addToBattlefieldAndReturn(player1, new Frogify());
+        frogify.setAttachedTo(attacker.getId());
+        assertThat(gqs.isArtifact(gd, attacker)).isFalse();
+        attacker.setAttacking(true);
+        addCreatureReady(player2, new AngelicCurator());
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+
+        harness.assertInGraveyard(player1, "Iron Myr");
+        harness.assertInGraveyard(player2, "Angelic Curator");
     }
 
     @Test
