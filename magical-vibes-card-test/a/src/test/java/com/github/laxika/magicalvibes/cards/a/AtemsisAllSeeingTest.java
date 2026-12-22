@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.c.CloudkinSeer;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HealerOfTheGlade;
 import com.github.laxika.magicalvibes.cards.l.LeafkinDruid;
+import com.github.laxika.magicalvibes.cards.p.PlatinumAngel;
 import com.github.laxika.magicalvibes.cards.s.SoulsFire;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -159,6 +161,46 @@ class AtemsisAllSeeingTest extends BaseCardTest {
         harness.assertLife(player1, 16);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+    }
+
+    @Test
+    @CardUsed(Unsummon.class)
+    @DisplayName("The reveal counts the hand as the ability resolves, including Atemsis returned to it in response")
+    void atemsisReturnedToHandInResponseCountsAsSixthManaValue() {
+        Permanent atemsis = addReadyAtemsis();
+        harness.setHand(player2, List.of());
+        harness.setHand(player1, List.of(new Unsummon(), new Forest(), new HealerOfTheGlade(),
+                new LeafkinDruid(), new CloudkinSeer(), new AirElemental()));
+
+        atemsis.setAttacking(true);
+        resolveCombat();
+        assertThat(gd.stack).hasSize(1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, atemsis.getId());
+        harness.assertInHand(player1, "Atemsis, All-Seeing");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @CardUsed(PlatinumAngel.class)
+    @DisplayName("A damaged opponent who can't lose the game stays in the game after six mana values are revealed")
+    void opponentWhoCantLoseStaysInGame() {
+        addReadyAtemsis();
+        addCreatureReady(player2, new PlatinumAngel());
+        harness.setHand(player2, List.of());
+        harness.setHand(player1, List.of(
+                new Forest(), new HealerOfTheGlade(), new LeafkinDruid(),
+                new CloudkinSeer(), new AirElemental(), new AtemsisAllSeeing()));
+
+        dealCombatDamageToPlayer2();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player2, 16);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 
