@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.Absorb;
+import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
 import com.github.laxika.magicalvibes.cards.a.AxebaneBeast;
+import com.github.laxika.magicalvibes.cards.m.MidnightReaper;
 import com.github.laxika.magicalvibes.cards.s.ScrabblingClaws;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BankruptInBlood.class, AxebaneBeast.class, Absorb.class, ScrabblingClaws.class, BloodbraidElf.class})
+@CardUsed({BankruptInBlood.class, AxebaneBeast.class, Absorb.class, ScrabblingClaws.class, BloodbraidElf.class,
+        MidnightReaper.class, AngelOfJubilation.class})
 class BankruptInBloodTest extends BaseCardTest {
 
     @Test
@@ -189,6 +192,56 @@ class BankruptInBloodTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Bankrupt in Blood");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(libraryBefore);
+    }
+
+    @Test
+    @DisplayName("Creatures sacrificed together see each other die, and their triggers resolve before the spell")
+    void deathTriggersFromTheCostResolveBeforeTheSpell() {
+        Permanent reaper = harness.addToBattlefieldAndReturn(player1, new MidnightReaper());
+        Permanent beast = harness.addToBattlefieldAndReturn(player1, new AxebaneBeast());
+        harness.setLibrary(player1, List.of(new AxebaneBeast(), new AxebaneBeast(), new AxebaneBeast(),
+                new AxebaneBeast(), new AxebaneBeast()));
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new BankruptInBlood()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castSorceryWithSacrifices(player1, 0, null, List.of(reaper.getId(), beast.getId()));
+
+        assertThat(gd.stack).hasSize(3);
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        harness.assertLife(player1, 18);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
+        harness.assertLife(player1, 18);
+        harness.assertInGraveyard(player1, "Bankrupt in Blood");
+    }
+
+    @Test
+    @DisplayName("Cannot be cast while an opponent's Angel of Jubilation stops creatures being sacrificed for costs")
+    void cannotCastWhileCreaturesCannotBeSacrificedForCosts() {
+        harness.addToBattlefield(player2, new AngelOfJubilation());
+        Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new AxebaneBeast());
+        Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new AxebaneBeast());
+        harness.setHand(player1, List.of(new BankruptInBlood()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castSorceryWithSacrifices(player1, 0, null,
+                List.of(firstCreature.getId(), secondCreature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(firstCreature, secondCreature);
+        harness.assertInHand(player1, "Bankrupt in Blood");
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
