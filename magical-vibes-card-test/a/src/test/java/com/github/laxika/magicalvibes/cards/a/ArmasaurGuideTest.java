@@ -71,6 +71,7 @@ class ArmasaurGuideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers when three other creatures attack without it, and can target itself")
     void triggersWithoutGuideAttackingAndCanTargetItself() {
         Permanent guide = addCreatureReady(player1, new ArmasaurGuide());
         addCreatureReady(player1, new GrizzlyBears());
@@ -90,6 +91,7 @@ class ArmasaurGuideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers only once when four creatures attack")
     void triggersOnlyOnceWhenFourCreaturesAttack() {
         addCreatureReady(player1, new ArmasaurGuide());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -106,6 +108,7 @@ class ArmasaurGuideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when an opponent attacks with three creatures")
     void doesNotTriggerWhenOpponentAttacksWithThreeCreatures() {
         Permanent guide = addCreatureReady(player1, new ArmasaurGuide());
         addCreatureReady(player2, new GrizzlyBears());
@@ -115,12 +118,13 @@ class ArmasaurGuideTest extends BaseCardTest {
         declareAttackers(player2, List.of(0, 1, 2));
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.BlockerDeclaration.class);
+                .isInstanceOf(PendingInteraction.BlockerDeclaration.class);
         assertThat(gd.stack).isEmpty();
         assertThat(guide.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
+    @DisplayName("Still puts the counter when the attacking Guide leaves the battlefield before resolution")
     void stillPutsCounterWhenAttackingGuideLeavesBeforeResolution() {
         Permanent guide = addCreatureReady(player1, new ArmasaurGuide());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -139,6 +143,7 @@ class ArmasaurGuideTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts no counter on another creature when the target leaves the battlefield")
     void doesNotPutCounterOnAnotherCreatureWhenTargetLeaves() {
         Permanent guide = addCreatureReady(player1, new ArmasaurGuide());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
