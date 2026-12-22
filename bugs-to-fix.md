@@ -3022,3 +3022,32 @@ answered with no targets: here the cast is never offered at all.
 
 The failing test is AetherTideTest, "Exiled by The Infamous Cruelclaw, it may be cast with X equal to 0 and no targets".
 It checks only that the cast is offered, so it does not depend on the target step.
+
+---
+
+## 120. A player activating an ability with Phyrexian mana in its cost can't choose to pay 2 life while they have mana of that color
+
+**Found:** 2026-12-22, card review of MOM 88 (Aetherblade Agent // Gitaxian Mindstinger).
+
+Aetherblade Agent (MOM 88) has "{4}{U/P}: Transform this creature. Activate only as a sorcery." CR 107.4f says a
+Phyrexian mana symbol can be paid either with one mana of its color or by paying 2 life. CR 601.2b has the player
+announce which of the two they intend to pay for each such symbol, and CR 602.2b applies that step to activating
+abilities. A player with {U} and four colorless mana floating may therefore pay 2 life and keep the blue mana for
+another spell.
+
+The engine makes the choice itself. AbilityActivationService.payManaCost calls ManaCost.payPhyrexianManaAuto, which
+spends mana of the symbol's color whenever the rest of the cost stays payable and uses life only otherwise. The
+affordability check and AbilityActivationService.paysPhyrexianWithLife use the same automatic choice. Neither
+ActivationRequest nor ActivateAbilityRequest has a field to announce the life payment, and nothing asks the player.
+Spells already do this correctly: CastAnnouncer.announcePhyrexian asks how many symbols to pay with life and records the
+answer as phyrexianLifeCount. Every activated ability with a Phyrexian mana symbol in its cost is affected, for example
+Immolating Souleater's.
+
+The likely fix is to add a Phyrexian life count to ActivationRequest and ask for it before any cost is paid, with the
+same number prompt the cast uses, limited by the player's life and by whether they can pay life. The affordability
+check, paysPhyrexianWithLife and payManaCost should then use the announced count through
+ManaCost.withoutPhyrexianSymbols and demand colored mana for the remaining symbols. The prompt can be skipped when only
+one way to pay is possible.
+
+Failing test: AetherbladeAgentTest, "Can choose to pay 2 life for the Phyrexian mana while blue mana is available". It
+expects the same number prompt that spells use.
