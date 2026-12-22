@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IsamaruHoundOfKonda;
 import com.github.laxika.magicalvibes.cards.k.KarnScionOfUrza;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -90,6 +91,79 @@ class AnimistsMightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Costs only {2} less when it targets a legendary creature you control")
+    void legendaryTargetReducesCostByTwo() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new IsamaruHoundOfKonda());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setHand(player1, List.of(new AnimistsMight()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castSorcery(player1, 0, List.of(source.getId(), target.getId()));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A legendary creature an opponent controls doesn't reduce the cost")
+    void opponentsLegendaryTargetDoesNotReduceCost() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new IsamaruHoundOfKonda());
+        harness.setHand(player1, List.of(new AnimistsMight()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castSorcery(player1, 0, List.of(source.getId(), target.getId()));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @DisplayName("Can't choose a planeswalker you control as the creature that deals damage")
+    void firstTargetCannotBePlaneswalker() {
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player1, new KarnScionOfUrza());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setHand(player1, List.of(new AnimistsMight()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.castSorcery(
+                player1, 0, List.of(planeswalker.getId(), target.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The creature is the source of the damage, so its lifelink applies")
+    void creatureIsTheDamageSource() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new IsamaruHoundOfKonda());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        PermanentGrants.keywordUntilEndOfTurn(gd, source, Keyword.LIFELINK);
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new AnimistsMight()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castAndResolveSorcery(player1, 0, List.of(source.getId(), target.getId()));
+
+        harness.assertLife(player1, 24);
+    }
+
+    @Test
+    @DisplayName("Deals no damage if the creature you control left the battlefield before resolution")
+    void dealsNoDamageWhenSourceLeaves() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new IsamaruHoundOfKonda());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setHand(player1, List.of(new AnimistsMight()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castSorcery(player1, 0, List.of(source.getId(), target.getId()));
+
+        gd.playerBattlefields.get(player1.getId()).remove(source);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Air Elemental");
+        assertThat(target.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Animist's Might");
+    }
+
+    @Test
+    @DisplayName("A nonlegendary creature deals twice its power when the full cost is paid")
     void nonlegendaryCreatureDealsDamageWhenFullCostIsPaid() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
@@ -103,6 +177,7 @@ class AnimistsMightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Uses the creature's power as the spell resolves")
     void usesPowerAtResolution() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new IsamaruHoundOfKonda());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
@@ -119,6 +194,7 @@ class AnimistsMightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals no damage if you no longer control the first target on resolution")
     void dealsNoDamageWhenSourceChangesController() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new IsamaruHoundOfKonda());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
