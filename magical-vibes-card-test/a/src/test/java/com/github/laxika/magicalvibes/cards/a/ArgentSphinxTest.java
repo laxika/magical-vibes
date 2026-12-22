@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.Disperse;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -10,10 +11,12 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArgentSphinx.class, Memnite.class})
+@CardUsed({ArgentSphinx.class, Disperse.class, Memnite.class})
 class ArgentSphinxTest extends BaseCardTest {
 
 
@@ -143,6 +146,7 @@ class ArgentSphinxTest extends BaseCardTest {
 
 
     @Test
+    @DisplayName("The return is a delayed triggered ability that uses the stack at the next end step")
     void returnUsesTheStackAtTheNextEndStep() {
         addSphinxReady(player1);
         addThreeArtifacts(player1);
@@ -160,6 +164,7 @@ class ArgentSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Artifacts an opponent controls don't enable metalcraft")
     void opponentsArtifactsDoNotEnableMetalcraft() {
         addSphinxReady(player1);
         addThreeArtifacts(player2);
@@ -171,6 +176,7 @@ class ArgentSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Sphinx owned by an opponent returns under the activating player's control")
     void stolenSphinxReturnsUnderTheActivatingPlayersControl() {
         ArgentSphinx card = new ArgentSphinx();
         card.setOwnerId(player2.getId());
@@ -189,6 +195,7 @@ class ArgentSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Losing metalcraft after activation doesn't stop the exile or the return")
     void losingMetalcraftAfterActivationDoesNotStopExileOrReturn() {
         addSphinxReady(player1);
         addThreeArtifacts(player1);
@@ -203,6 +210,7 @@ class ArgentSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can activate while summoning sick and tapped, and the Sphinx returns untapped")
     void canActivateWhileSummoningSickAndTapped() {
         Permanent sphinx = harness.addToBattlefieldAndReturn(player1, new ArgentSphinx());
         sphinx.setSummoningSick(true);
@@ -219,6 +227,7 @@ class ArgentSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Activating during an end step returns the Sphinx at the following turn's end step")
     void activationDuringEndStepWaitsForTheFollowingEndStep() {
         addSphinxReady(player1);
         addThreeArtifacts(player1);
@@ -233,6 +242,63 @@ class ArgentSphinxTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.END_STEP);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Argent Sphinx");
+    }
+
+    @Test
+    @DisplayName("Activating twice exiles the Sphinx once and returns it once")
+    void activatingTwiceReturnsOnlyOnce() {
+        addSphinxReady(player1);
+        addThreeArtifacts(player1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Argent Sphinx");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Argent Sphinx")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A Sphinx returned to hand in response is not exiled or put onto the battlefield")
+    void bouncedInResponseStaysInHand() {
+        Permanent sphinx = addSphinxReady(player1);
+        addThreeArtifacts(player1);
+        harness.setHand(player1, List.of(new Disperse()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.activateAbility(player1, 0, null, null);
+        harness.castAndResolveInstant(player1, 0, sphinx.getId());
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Argent Sphinx");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Argent Sphinx");
+        harness.assertNotOnBattlefield(player1, "Argent Sphinx");
+    }
+
+    @Test
+    @DisplayName("A token copy of the Sphinx doesn't return after being exiled")
+    void tokenCopyDoesNotReturn() {
+        ArgentSphinx token = new ArgentSphinx();
+        token.setToken(true);
+        harness.addToBattlefield(player1, token);
+        addThreeArtifacts(player1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Argent Sphinx");
+
+        advanceToEndStep();
+
+        harness.assertNotOnBattlefield(player1, "Argent Sphinx");
     }
 
     private Permanent addSphinxReady(Player player) {
