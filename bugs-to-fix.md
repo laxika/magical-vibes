@@ -8145,3 +8145,52 @@ not reused with an old order.
 
 The failing test is AngerTest, "Anger put into the graveyard after a creature lost all abilities gives that creature
 haste". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 307. Angel's Tomb and other permanents that become a "[creature type] artifact creature" keep the creature types earlier effects gave them
+
+**Found:** 2026-12-22, card review of AVR 211 (Angel's Tomb).
+
+Angel's Tomb (AVR 211) says "Whenever a creature you control enters, you may have this artifact become a 3/3 white Angel
+artifact creature with flying until end of turn." An effect that makes an object a "[creature type or types] artifact
+creature" lets it keep its prior card types and its subtypes other than creature types, but replaces any existing
+creature types (CR 205.1b). If an animated Tomb is made a Goblin by Imagecrafter and its ability then resolves again, it
+must be only an Angel.
+
+The engine makes it a Goblin Angel. AnimationSupport.addAnimationFloatingEffects lets the first named creature type
+override the others only when the AnimatePermanentsEffect has cardTypeOverriding set, because creatureTypesSet starts as
+!effect.cardTypeOverriding(). Angel's Tomb correctly doesn't set that flag, since it keeps its other card types, so
+Angel is added with a non-overriding GrantSubtypeEffect and LayerSystemService only adds the subtype. Other cards that
+use this effect for "becomes a [creature type] artifact creature", such as Glint Hawk Idol, Chimeric Staff and Thunder
+Totem, have the same problem.
+
+The likely fix is to give AnimatePermanentsEffect a way to replace creature types separately from card types, and to use
+it for this wording. It must not be applied to animations worded "in addition to its other types" or "it's still a
+land", because those keep all prior subtypes (CR 205.1b).
+
+The failing test is AngelsTombTest, "Becoming an Angel artifact creature replaces a creature type set by an earlier
+effect". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 308. Angel's Tomb doesn't become an artifact again when its ability animates it after it lost the artifact type
+
+**Found:** 2026-12-22, card review of AVR 211 (Angel's Tomb).
+
+Angel's Tomb (AVR 211) becomes "a 3/3 white Angel artifact creature with flying until end of turn". The effect makes it
+both an artifact and a creature, and type-changing effects apply in timestamp order (CR 613.7). If Neurok Transmuter's
+second ability made an animated Tomb a nonartifact creature earlier in the turn, a later resolution of the Tomb's
+ability must make it an artifact again.
+
+The engine leaves it a nonartifact creature. The AngelsTomb constructor uses the AnimatePermanentsEffect form with no
+granted card types, so AnimationSupport.addAnimationFloatingEffects adds a GrantCardTypeEffect only for CREATURE.
+Nothing with a later timestamp than the Transmuter's RemoveCardTypeFromTargetPermanentEffect restores the artifact type.
+AnimatePermanentsEffect.crew() already grants ARTIFACT explicitly for this reason.
+
+The likely fix is to pass Set.of(CardType.ARTIFACT) as the granted card types in AngelsTomb, as Inkmoth Nexus does.
+Glint Hawk Idol, Chimeric Staff and Thunder Totem have the same "artifact creature" wording and also omit the artifact
+type, so they and similar cards should be changed the same way.
+
+The failing test is AngelsTombTest, "Becoming an Angel artifact creature makes a Tomb that lost the artifact type an
+artifact again". It was not run during the review; the defect was confirmed by reading the code.
