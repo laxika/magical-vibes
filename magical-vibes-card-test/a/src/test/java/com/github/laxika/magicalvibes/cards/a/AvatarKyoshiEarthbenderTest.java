@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DayOfBlackSun;
+import com.github.laxika.magicalvibes.cards.d.Demystify;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -11,16 +13,20 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvatarKyoshiEarthbender.class, Forest.class, DayOfBlackSun.class})
+@CardUsed({Annex.class, AvatarKyoshiEarthbender.class, DayOfBlackSun.class, Demystify.class, Forest.class,
+        LightningStrike.class})
 class AvatarKyoshiEarthbenderTest extends BaseCardTest {
 
     @Test
+    @DisplayName("At the beginning of combat on your turn, the target land becomes an 8/8 land creature and untaps")
     void earthbendsAndUntapsTargetLandAtBeginningOfOwnCombat() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -43,6 +49,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger at the beginning of combat on an opponent's turn")
     void doesNotTriggerOnOpponentTurn() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -55,6 +62,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Has hexproof only during its controller's turn")
     void hasHexproofOnlyDuringItsControllerTurn() {
         Permanent avatar = harness.addToBattlefieldAndReturn(player1, new AvatarKyoshiEarthbender());
 
@@ -66,6 +74,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target only a land you control")
     void onlyOffersLandsControlledByTheAbilityController() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -78,6 +87,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Earthbending the same land again adds eight more counters and untaps it")
     void earthbendingTheSameLandAgainAddsEightMoreCounters() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -91,6 +101,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land is still a creature with haste on the next turn")
     void animationAndHastePersistOnTheNextTurn() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -105,6 +116,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that dies returns tapped as an ordinary land")
     void earthbendedLandReturnsTappedAfterDying() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -118,6 +130,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that is exiled returns tapped as an ordinary land")
     void earthbendedLandReturnsTappedAfterExile() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -131,6 +144,7 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An earthbended land that lost its abilities still returns after it dies")
     void losingAbilitiesDoesNotRemoveTheEarthbendDelayedReturn() {
         harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -144,6 +158,111 @@ class AvatarKyoshiEarthbenderTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertReturnedAsOrdinaryTappedLand();
+    }
+
+    @Test
+    @DisplayName("An opponent can't target Avatar Kyoshi during its controller's turn but can during their own")
+    void opponentCanTargetItOnlyOutsideItsControllersTurn() {
+        Permanent avatar = harness.addToBattlefieldAndReturn(player1, new AvatarKyoshiEarthbender());
+        harness.setHand(player2, List.of(new LightningStrike()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, avatar.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("hexproof");
+
+        harness.forceActivePlayer(player2);
+        harness.clearPriorityPassed();
+        harness.castInstant(player2, 0, avatar.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(avatar.getId());
+    }
+
+    @Test
+    @DisplayName("A land that dies before the ability resolves is not earthbended and does not return")
+    void landThatDiesInResponseDoesNotReturn() {
+        harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        advanceToBeginningOfCombat(player1);
+        harness.handlePermanentChosen(player1, land.getId());
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Forest");
+        harness.assertNotOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("An earthbended land returned to its owner's hand does not return to the battlefield")
+    void earthbendedLandReturnedToHandStaysThere() {
+        harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        earthbend(land);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, land));
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Forest");
+        harness.assertNotOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("An earthbended land returns after Avatar Kyoshi has left the battlefield")
+    void earthbendedLandReturnsAfterAvatarKyoshiLeft() {
+        Permanent avatar = harness.addToBattlefieldAndReturn(player1, new AvatarKyoshiEarthbender());
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        earthbend(land);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, avatar));
+        assertThat(gqs.isCreature(gd, land)).isTrue();
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+        resolveAllTriggers();
+
+        assertReturnedAsOrdinaryTappedLand();
+    }
+
+    @Test
+    @DisplayName("An opponent's land returned by earthbend goes back to the earthbender after its owner's Annex is destroyed")
+    void opponentsReturnedLandComesBackAfterOwnersControlEffectEnds() {
+        harness.addToBattlefield(player1, new AvatarKyoshiEarthbender());
+        Forest forest = new Forest();
+        forest.setOwnerId(player2.getId());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, forest);
+        castAnnex(player1, land);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
+        earthbend(land);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, land));
+        resolveAllTriggers();
+        assertReturnedAsOrdinaryTappedLand();
+        Permanent returned = findPermanent(player1, "Forest");
+
+        castAnnex(player2, returned);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(returned);
+        harness.setHand(player2, List.of(new Demystify()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player2, 0, findPermanent(player2, "Annex").getId());
+
+        harness.assertInGraveyard(player2, "Annex");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(returned);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(returned);
+    }
+
+    private void castAnnex(Player caster, Permanent land) {
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(caster, List.of(new Annex()));
+        harness.addMana(caster, ManaColor.BLUE, 4);
+        harness.castEnchantment(caster, 0, land.getId());
+        harness.passBothPriorities();
     }
 
     private void earthbend(Permanent land) {
