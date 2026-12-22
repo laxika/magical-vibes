@@ -11608,3 +11608,34 @@ should be used.
 
 The failing test is ArgothSanctumOfNatureTest, "Argoth and a Mishra that is a copy of Titania stay exiled because they
 aren't a meld pair". It has not been run yet.
+
+---
+
+## 430. An activated ability with several targets can be activated targeting a permanent that has protection from its source
+
+**Found:** 2026-12-22, card review of USG 233 (Argothian Elder).
+
+Argothian Elder (USG 233) is a green creature with "{T}: Untap two target lands." A permanent with protection can't be
+targeted by abilities from a source with the stated quality (CR 702.16b), and targets are announced under that
+restriction when an ability is activated (CR 601.2c via CR 602.2b). A Dryad Arbor equipped with Sword of Body and Mind
+has protection from green, so it can't be chosen as one of the two lands.
+
+The engine accepts the activation. ActivationTargets.validatePermanentAbilityTargets sends an ability with several
+targets to TargetLegalityService.validateMultiTargetAbility. For each permanent that method checks shroud, hexproof,
+hexproof from a color, the restrictions on non-color and Wall-only sources, and the filter of the target's position, but
+it never asks GameQueryService.hasProtectionFrom or hasProtectionFromSource. The single-target path,
+TargetLegalityService.validateActivatedAbilityTargeting, does ask both. The cost is therefore paid and the ability goes
+on the stack with an illegal target. The check on resolution, isBattlefieldTargetLegalOnResolution, does look at
+protection, so the protected land isn't untapped, but the activation should never have been possible. ValidTargetService
+also checks protection when it lists targets for the client, so the server accepts a target that it doesn't offer.
+
+Every activated ability validated by validateMultiTargetAbility is affected. From reading the code, the same method also
+lacks two other checks that the single-target path makes: GameQueryService.cantBeTargetOfOpponentAbilities (Shanna,
+Sisay's Legacy) and GameQueryService.abilityCardTypeRestriction.
+
+The likely fix is to move the per-permanent checks of validateActivatedAbilityTargeting (protection from the source's
+colors, protection from the source, and the two ability restrictions) into one helper and call it for each permanent
+target in validateMultiTargetAbility as well.
+
+The failing test is ArgothianElderTest, "Can't target a land with protection from green". It was written from reading
+the code and had not been run when this was reported.
