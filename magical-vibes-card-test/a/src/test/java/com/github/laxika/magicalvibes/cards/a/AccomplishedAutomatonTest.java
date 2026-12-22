@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.cards.t.TidyConclusion;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AccomplishedAutomaton.class, TidyConclusion.class})
+@CardUsed({AccomplishedAutomaton.class, Solemnity.class, TidyConclusion.class})
 class AccomplishedAutomatonTest extends BaseCardTest {
 
     @Test
@@ -83,6 +84,43 @@ class AccomplishedAutomatonTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Servo")).isEqualTo(1);
         assertThat(countPermanents(player2, "Servo")).isZero();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Putting the counter on Accomplished Automaton creates no Servo")
+    void counterChoiceCreatesNoServo() {
+        castAutomaton(0);
+
+        assertThat(countPermanents(player1, "Servo")).isZero();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Creating a Servo puts no +1/+1 counter on Accomplished Automaton")
+    void servoChoicePutsNoCounter() {
+        castAutomaton(1);
+
+        Permanent automaton = findPermanent(player1, "Accomplished Automaton");
+        assertThat(automaton.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(countPermanents(player2, "Servo")).isZero();
+    }
+
+    @Test
+    @DisplayName("Fabricate creates a Servo without offering a choice if counters can't be put on the Automaton")
+    @CardUsed({AccomplishedAutomaton.class, Solemnity.class})
+    void fabricateCreatesServoWhenCountersCantBePlaced() {
+        harness.addToBattlefield(player2, new Solemnity());
+        harness.setHand(player1, List.of(new AccomplishedAutomaton()));
+        harness.addMana(player1, ManaColor.BLACK, 7);
+        harness.castCreature(player1, 0);
+
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(findPermanent(player1, "Accomplished Automaton")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gqs.getEffectiveColors(gd, findPermanent(player1, "Servo"))).isEmpty();
+        assertThat(countPermanents(player1, "Servo")).isEqualTo(1);
     }
 
     private void castAutomaton(int mode) {
