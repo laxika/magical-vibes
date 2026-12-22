@@ -83,6 +83,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X counts a toughness increase made in response to the activated ability")
     void toughnessIsDeterminedAtResolution() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         harness.setHand(player1, List.of(new TakeUpTheShield()));
@@ -97,6 +98,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A toughness increase after the activated ability resolved doesn't change X")
     void laterToughnessChangesDoNotRecalculateTheBoost() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         harness.setHand(player1, List.of(new TakeUpTheShield()));
@@ -112,6 +114,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two activations add the toughness to the power twice and leave the toughness unchanged")
     void repeatedActivationsAccumulateWithoutIncreasingToughness() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         harness.addMana(player1, ManaColor.WHITE, 8);
@@ -125,6 +128,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell countered by ward because its controller can't pay deals no damage")
     void wardPreventsDamageWhenPaymentIsUnavailable() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         harness.setHand(player2, List.of(new ThunderSalvo()));
@@ -139,6 +143,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's damage spell deals its damage after its controller pays for ward")
     void payingWardAllowsDamageToBeDealt() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         harness.setHand(player2, List.of(new ThunderSalvo()));
@@ -154,6 +159,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward counters an opponent's activated ability when its controller declines to pay")
     void decliningWardCountersAnOpposingActivatedAbility() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         Permanent keykeeper = addCreatureReady(player2, new SterlingKeykeeper());
@@ -170,6 +176,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward lets an opponent's activated ability resolve when its controller pays")
     void payingWardAllowsAnOpposingActivatedAbilityToResolve() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         addCreatureReady(player2, new SterlingKeykeeper());
@@ -185,6 +192,7 @@ class ArmoredArmadilloTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Ward doesn't trigger for a spell its own controller casts")
     void wardDoesNotTriggerForItsControllersSpell() {
         Permanent armadillo = addCreatureReady(player1, new ArmoredArmadillo());
         harness.setHand(player1, List.of(new TakeUpTheShield()));
