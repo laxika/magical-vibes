@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BaronStruckerHYDRAOverlord;
+import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.d.DocOckSinisterScientist;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -20,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AvengersUnderSiege.class, BaronStruckerHYDRAOverlord.class,
-        DocOckSinisterScientist.class, GrizzlyBears.class})
+        Disenchant.class, DocOckSinisterScientist.class, FirdochCore.class, GrizzlyBears.class})
 class AvengersUnderSiegeTest extends BaseCardTest {
 
     @Test
@@ -128,6 +130,51 @@ class AvengersUnderSiegeTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(findPermanents(player2, "Treasure")).isEmpty();
         harness.assertInGraveyard(player1, "Avengers: Under Siege");
+    }
+
+    @Test
+    @DisplayName("Chapter II still deals its damage after the Saga is destroyed in response")
+    void chapterIIDealsDamageAfterSagaIsDestroyed() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        Permanent saga = harness.addToBattlefieldAndReturn(player1, new AvengersUnderSiege());
+        saga.setCounterCount(CounterType.LORE, 1);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new Disenchant()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, saga.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Avengers: Under Siege");
+        harness.assertLife(player2, 20);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Chapter III counts a noncreature Villain permanent")
+    void chapterIIICountsNoncreatureVillain() {
+        harness.addToBattlefield(player1, new FirdochCore());
+        Permanent saga = harness.addToBattlefieldAndReturn(player1, new AvengersUnderSiege());
+        saga.setCounterCount(CounterType.LORE, 2);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
 
     @Test
