@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.s.SwordOfBodyAndMind;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -12,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArgothianElder.class, ArgothianSwine.class, Forest.class})
+@CardUsed({ArgothianElder.class, ArgothianSwine.class, DryadArbor.class, Forest.class, SwordOfBodyAndMind.class})
 class ArgothianElderTest extends BaseCardTest {
 
     @Test
@@ -124,6 +126,41 @@ class ArgothianElderTest extends BaseCardTest {
 
         assertThat(second.isTapped()).isFalse();
         assertThat(first.isTapped()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can't target a land with protection from green")
+    void cannotTargetLandWithProtectionFromGreen() {
+        Permanent elder = addCreatureReady(player1, new ArgothianElder());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent arbor = harness.addToBattlefieldAndReturn(player2, new DryadArbor());
+        Permanent sword = harness.addToBattlefieldAndReturn(player2, new SwordOfBodyAndMind());
+        sword.setAttachedTo(arbor.getId());
+
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
+                player1, 0, 0, List.of(forest.getId(), arbor.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(elder.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Doesn't untap a targeted land that gained protection from green, but untaps the other")
+    void doesNotUntapTargetThatGainedProtection() {
+        addCreatureReady(player1, new ArgothianElder());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent arbor = harness.addToBattlefieldAndReturn(player2, new DryadArbor());
+        Permanent sword = harness.addToBattlefieldAndReturn(player2, new SwordOfBodyAndMind());
+        forest.tap();
+        arbor.tap();
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(forest.getId(), arbor.getId()));
+        sword.setAttachedTo(arbor.getId());
+        harness.passBothPriorities();
+
+        assertThat(forest.isTapped()).isFalse();
+        assertThat(arbor.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
     }
 
