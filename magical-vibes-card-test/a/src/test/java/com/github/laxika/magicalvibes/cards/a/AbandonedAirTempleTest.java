@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EerieUltimatum;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.s.SoulSummons;
 import com.github.laxika.magicalvibes.cards.t.TurtleDuck;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AbandonedAirTemple.class, Forest.class, TurtleDuck.class})
+@CardUsed({AbandonedAirTemple.class, Forest.class, TurtleDuck.class, EerieUltimatum.class, SoulSummons.class})
 class AbandonedAirTempleTest extends BaseCardTest {
 
     @Test
@@ -138,5 +140,34 @@ class AbandonedAirTempleTest extends BaseCardTest {
         assertThat(temple.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AbandonedAirTemple.class, Forest.class, EerieUltimatum.class})
+    @DisplayName("A basic land entering at the same time does not let the temple enter untapped")
+    void simultaneouslyEnteringBasicLandDoesNotSatisfyCheck() {
+        harness.setGraveyard(player1, List.of(new Forest(), new AbandonedAirTemple()));
+        harness.castFromHand(player1, new EerieUltimatum(), "{W}{W}{B}{B}{B}{G}{G}");
+        harness.passBothPriorities();
+
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Forest").isTapped()).isFalse();
+        assertThat(findPermanent(player1, "Abandoned Air Temple").isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({AbandonedAirTemple.class, SoulSummons.class})
+    @DisplayName("A manifested temple enters untapped even when you control no basic land")
+    void manifestedTempleEntersUntapped() {
+        harness.setLibrary(player1, List.of(new AbandonedAirTemple()));
+        harness.castFromHand(player1, new SoulSummons(), "{1}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(manifested -> {
+            assertThat(manifested.isFaceDown()).isTrue();
+            assertThat(manifested.isTapped()).isFalse();
+        });
     }
 }
