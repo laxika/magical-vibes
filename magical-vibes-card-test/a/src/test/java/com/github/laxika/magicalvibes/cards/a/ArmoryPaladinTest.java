@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.n.NyxbornRollicker;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.Rancor;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
@@ -18,9 +19,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmoryPaladin.class, GiantGrowth.class, GrizzlyBears.class, LeoninScimitar.class, Rancor.class,
-        Plains.class, TimeWarp.class})
+@CardUsed({ArmoryPaladin.class, GiantGrowth.class, GrizzlyBears.class, LeoninScimitar.class,
+        NyxbornRollicker.class, Rancor.class, Plains.class, TimeWarp.class})
 class ArmoryPaladinTest extends BaseCardTest {
 
     @Test
@@ -194,6 +196,102 @@ class ArmoryPaladinTest extends BaseCardTest {
 
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("The ability resolves before the spell, and an exiled land can't be played until the stack is empty")
+    void exiledLandWaitsForAnEmptyStack() {
+        harness.addToBattlefield(player1, new ArmoryPaladin());
+        Card topCard = new Plains();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player1, List.of(new LeoninScimitar()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
+        harness.assertNotOnBattlefield(player1, "Leonin Scimitar");
+        assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
+
+        harness.passBothPriorities();
+        harness.castFromExile(player1, topCard.getId());
+
+        harness.assertOnBattlefield(player1, "Plains");
+    }
+
+    @Test
+    @DisplayName("Casting an exiled Equipment card triggers the ability again")
+    void castingExiledEquipmentTriggersAgain() {
+        harness.addToBattlefield(player1, new ArmoryPaladin());
+        Card exiledEquipment = new LeoninScimitar();
+        Card nextCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(exiledEquipment, nextCard));
+        harness.setHand(player1, List.of(new LeoninScimitar()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nextCard);
+
+        harness.castFromExile(player1, exiledEquipment.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.exilePlayPermissionHolder(nextCard.getId())).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("The exiled card can still be cast after Armory Paladin leaves the battlefield")
+    void permissionOutlastsArmoryPaladin() {
+        Permanent paladin = harness.addToBattlefieldAndReturn(player1, new ArmoryPaladin());
+        Card topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player1, List.of(new LeoninScimitar()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, paladin));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castFromExile(player1, topCard.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Armory Paladin");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A creature card cast bestowed is an Aura spell and triggers the ability")
+    void bestowedSpellTriggers() {
+        Permanent paladin = harness.addToBattlefieldAndReturn(player1, new ArmoryPaladin());
+        Card topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player1, List.of(new NyxbornRollicker()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castWithAlternateCost(player1, 0, paladin.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.exilePlayPermissionHolder(topCard.getId())).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("A card with bestow cast as a creature spell does not trigger the ability")
+    void bestowCardCastAsCreatureDoesNotTrigger() {
+        harness.addToBattlefield(player1, new ArmoryPaladin());
+        Card topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player1, List.of(new NyxbornRollicker()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Nyxborn Rollicker");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
     }
 
     private void finishTurnAndAdvanceToMain(com.github.laxika.magicalvibes.model.Player nextPlayer) {
