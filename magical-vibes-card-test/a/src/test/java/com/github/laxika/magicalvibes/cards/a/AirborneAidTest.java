@@ -2,16 +2,22 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AirborneAid.class, AvenSoulgazer.class, ElvishWarrior.class, Forest.class})
+@CardUsed({AirborneAid.class, ArtificialEvolution.class, AvenSoulgazer.class, ElvishWarrior.class, Forest.class,
+        Imagecrafter.class})
 class AirborneAidTest extends BaseCardTest {
 
     @Test
@@ -83,6 +89,46 @@ class AirborneAidTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(Imagecrafter.class)
+    @DisplayName("Counts a creature that became a Bird until end of turn")
+    void countsCreatureThatBecameBird() {
+        addCreatureReady(player1, new Imagecrafter());
+        Permanent warrior = harness.addToBattlefieldAndReturn(player2, new ElvishWarrior());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+
+        harness.activateAbility(player1, 0, null, warrior.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.BIRD.name());
+        castAirborneAid();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(ArtificialEvolution.class)
+    @DisplayName("Changing Bird to Elf in the spell's text makes it count Elves instead of Birds")
+    void countsReplacementTypeAfterTextChange() {
+        harness.addToBattlefield(player1, new AvenSoulgazer());
+        harness.addToBattlefield(player1, new ElvishWarrior());
+        harness.addToBattlefield(player2, new ElvishWarrior());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        harness.castFromHand(player1, new AirborneAid(), "{3}{U}");
+        UUID spellId = gd.stack.getFirst().getCard().getId();
+        harness.setHand(player1, List.of(new ArtificialEvolution()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, spellId);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.BIRD.name());
+        harness.handleListChoice(player1, CardSubtype.ELF.name());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
     }
 
     private void castAirborneAid() {
