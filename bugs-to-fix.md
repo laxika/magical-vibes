@@ -6975,3 +6975,83 @@ the first loop that collects granting permanents use the same check.
 
 The failing test is AmorphousAxeTest, "Creature cards in the library don't become every creature type while the Axe is
 on the battlefield". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 264. Aminatou's Augury doesn't let its controller cast the Adventure of an exiled land card
+
+**Found:** 2026-12-22, card review of CMM 73 (Aminatou's Augury).
+
+Aminatou's Augury (CMM 73) says "Until end of turn, for each nonland card type, you may cast a spell of that type from
+among the exiled cards without paying its mana cost." A land card with an Adventure, such as Zanarkand, Ancient
+Metropolis // Lasting Fayth, can't be cast as the land, but it can be cast as its Adventure, which is a sorcery spell:
+when casting an adventurer card as an Adventure, only the alternative characteristics are evaluated to see if it can be
+cast (CR 716.3a, 601.3e). Zanarkand's official rulings also say that effects letting a player cast a spell without
+paying its mana cost may be applied to the Adventure.
+
+AminatousAuguryChoiceInteractionHandler.begin grants the exile play permission only to cards for which
+card.hasType(CardType.LAND) is false, which looks only at the card's normal characteristics. If the land isn't put onto
+the battlefield, it stays in exile with no permission, and casting Lasting Fayth is refused with "No permission to play
+this exiled card". The Abstract Performance, Aetherflux Conduit and Airbending Lesson entries describe the same kind of
+gap in other classes; this handler is a separate place to fix.
+
+The likely fix is to use CastingPermissionService.castPermissionReaches in place of the land check, and to put
+CastingPermissionService.castOnlySpellFilter on the granted permission, so that the Adventure may be cast but the land
+still can't be played from exile. The one-spell-per-type check already judges the face being cast.
+
+The failing test is AminatousAuguryTest, "A land card with an Adventure can be cast as its Adventure for the sorcery
+type (CR 716.3a)". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 265. An exiled card that may only be cast without paying its mana cost can be cast for its evoke cost or its mana cost instead
+
+**Found:** 2026-12-22, card review of CMM 73 (Aminatou's Augury).
+
+Aminatou's Augury (CMM 73) lets its controller cast the exiled cards only "without paying its mana cost". That is an
+alternative cost (CR 118.9), and only one alternative cost can be applied to a spell (CR 118.9a). The card's official
+ruling says that a card cast this way can't be cast for any alternative costs, such as evoke costs. The player has no
+permission to cast the card for its mana cost either, so a spell with {X} in its mana cost must have X equal to 0 (CR
+107.3b).
+
+SpellCastingService.checkExileCast accepts the direct exile play permission whichever cost the cast names. When the cast
+names another alternative cost, or names the mana cost, the local variable freePlay is simply false, and nothing then
+checks that the permission allows a cast that isn't free. ExilePlayPermissionEffect.withoutPayingManaCost is therefore
+treated as an optional extra on a general permission. With Augury's permission on Mulldrifter, a player can name its
+printed evoke cost and cast it from exile for {2}{U}. By naming the mana cost, a player can cast an X spell with X
+greater than 0. Other cards that grant their free cast through the same permission flag are affected in the same way.
+
+The likely fix is to have checkExileCast refuse a cast that relies only on a direct permission with
+withoutPayingManaCost set when the cast isn't a free play and no other permission covers it. A permission that really
+lets the card be played normally and also offers the free cast would need to be told apart, for example with a flag on
+ExilePlayPermissionEffect. The availability check in CastLegality and the alternative costs offered for the card should
+follow the same rule.
+
+The failing test is AminatousAuguryTest, "An exiled card can't be cast for its evoke cost, only without paying its mana
+cost". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 266. Cards exiled by Aminatou's Augury are still offered as castable after the spell for their card type has been cast
+
+**Found:** 2026-12-22, card review of CMM 73 (Aminatou's Augury).
+
+Aminatou's Augury (CMM 73) lets its controller cast one spell for each nonland card type from among the exiled cards. A
+player can begin to cast a spell only if a rule or effect allows it (CR 601.3), so once a creature spell has been cast
+this way, another exiled card that is only a creature can no longer be cast.
+
+The cast itself enforces this: SpellCastingService.checkExileCast calls GameData.hasExileSpellTypePermission and refuses
+the second creature. The availability side doesn't. CastLegality.exileSpellAvailable asks
+CastingPermissionService.hasExilePlayPermission and exilePlayPermissionAdmitsSomeSpell, and neither reads the
+one-spell-per-type history; hasExilePlayPermission only checks the group's total number of uses, which Augury sets to
+the number of CardType values. CastLegality.exileCasts therefore keeps listing the second creature card, the game view
+shows it as playable, and the attempt to cast it fails with "A spell of this card type has already been cast with this
+permission".
+
+The likely fix is to have CastingPermissionService.exilePlayPermissionAdmits also require
+GameData.hasExileSpellTypePermission for the face it is given, so that the availability check and the cast use the same
+rule for normal faces, split halves and Adventures. exileSpellAvailable must then reach that check for every face it
+lists.
+
+The failing test is AminatousAuguryTest, "After a creature spell is cast, the other exiled creature cards are no longer
+offered as castable". It has not been run yet; the defect was found by reading the code.
