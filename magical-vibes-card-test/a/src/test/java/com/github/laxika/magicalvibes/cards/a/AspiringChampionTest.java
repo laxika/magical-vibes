@@ -1,11 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DemonOfDeathsGate;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AspiringChampion.class, DemonOfDeathsGate.class, GrizzlyBears.class, Shock.class,
-        PsychogenicProbe.class, SolRing.class})
+        PsychogenicProbe.class, SolRing.class, RayOfCommand.class, GrafdiggersCage.class,
+        MaskwoodNexus.class, RestInPeace.class})
 class AspiringChampionTest extends BaseCardTest {
 
     @Test
@@ -163,6 +169,77 @@ class AspiringChampionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
         harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed({AspiringChampion.class, RayOfCommand.class})
+    @DisplayName("If an opponent gained control of it in response, it isn't sacrificed and nothing is revealed")
+    void losingControlBeforeResolutionPreventsSacrifice() {
+        Permanent champion = addReadyCreature(new AspiringChampion());
+        Card creature = new AspiringChampion();
+        harness.setLibrary(player1, List.of(creature));
+        harness.setHand(player2, List.of(new RayOfCommand()));
+        champion.setAttacking(true);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
+        harness.resolveCombatDamage();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player2, 0, champion.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(champion);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed({AspiringChampion.class, DemonOfDeathsGate.class, GrafdiggersCage.class})
+    @DisplayName("A Demon that can't enter from the library stays there and deals no damage")
+    void demonThatCannotEnterDealsNoDamage() {
+        Permanent champion = addReadyCreature(new AspiringChampion());
+        Card demon = new DemonOfDeathsGate();
+        harness.setLibrary(player1, List.of(demon));
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+
+        dealUnblockedCombat(champion);
+
+        harness.assertInGraveyard(player1, "Aspiring Champion");
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(demon);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed({AspiringChampion.class, GrizzlyBears.class, MaskwoodNexus.class})
+    @DisplayName("A creature that is a Demon only on the battlefield deals damage equal to its power")
+    void creatureThatIsADemonOnTheBattlefieldDealsDamage() {
+        Permanent champion = addReadyCreature(new AspiringChampion());
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        dealUnblockedCombat(champion);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertLife(player2, 15);
+    }
+
+    @Test
+    @CardUsed({AspiringChampion.class, GrizzlyBears.class, RestInPeace.class})
+    @DisplayName("It still counts as sacrificed when it is exiled instead of going to the graveyard")
+    void sacrificeReplacedWithExileStillRevealsCreature() {
+        Permanent champion = addReadyCreature(new AspiringChampion());
+        harness.addToBattlefield(player2, new RestInPeace());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        dealUnblockedCombat(champion);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(champion);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 
     private Permanent addReadyCreature(Card card) {
