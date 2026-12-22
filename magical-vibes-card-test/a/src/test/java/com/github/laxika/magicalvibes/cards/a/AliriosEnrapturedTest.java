@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.h.HyraxTowerScout;
 import com.github.laxika.magicalvibes.cards.s.SternDismissal;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AliriosEnraptured.class, SternDismissal.class})
+@CardUsed({AliriosEnraptured.class, HyraxTowerScout.class, SternDismissal.class})
 class AliriosEnrapturedTest extends BaseCardTest {
 
     @Test
@@ -83,9 +84,41 @@ class AliriosEnrapturedTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player2, 0, reflection.getId());
         assertThat(countPermanents(player1, "Reflection")).isZero();
+        assertThat(alirios.isTapped()).isTrue();
 
         harness.performUntapStep(player1);
         assertThat(alirios.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Another ability can untap Alirios while its controller controls a Reflection")
+    void abilityUntapsAliriosDespiteReflection() {
+        Permanent alirios = castAlirios(player1);
+        assertThat(alirios.isTapped()).isTrue();
+
+        harness.setHand(player1, List.of(new HyraxTowerScout()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castCreature(player1, 0, alirios.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Reflection")).isEqualTo(1);
+        assertThat(alirios.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The Reflection token itself untaps while Alirios stays tapped")
+    void reflectionUntapsNormally() {
+        Permanent alirios = castAlirios(player1);
+        Permanent reflection = findPermanent(player1, "Reflection");
+        assertThat(reflection.isTapped()).isFalse();
+        reflection.tap();
+
+        harness.performUntapStep(player1);
+
+        assertThat(reflection.isTapped()).isFalse();
+        assertThat(alirios.isTapped()).isTrue();
     }
 
     @Test
