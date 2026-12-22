@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.d.DreamChisel;
 import com.github.laxika.magicalvibes.cards.e.EnchantresssPresence;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
+import com.github.laxika.magicalvibes.cards.k.KamahlFistOfKrosa;
+import com.github.laxika.magicalvibes.cards.r.RotlungReanimator;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,9 +16,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkromasVengeance.class, DreamChisel.class, EnchantresssPresence.class, Forest.class, GlorySeeker.class})
+@CardUsed({AkromasVengeance.class, DarksteelIngot.class, DreamChisel.class, EnchantresssPresence.class, Forest.class,
+        GlorySeeker.class, KamahlFistOfKrosa.class, RotlungReanimator.class})
 class AkromasVengeanceTest extends BaseCardTest {
 
     @Test
@@ -50,6 +55,56 @@ class AkromasVengeanceTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Glory Seeker");
         harness.assertNotInGraveyard(player1, "Glory Seeker");
+    }
+
+    @Test
+    @DisplayName("Destroys a land that has become a creature but not other lands")
+    void destroysAnimatedLand() {
+        harness.addToBattlefield(player1, new KamahlFistOfKrosa());
+        Permanent animatedLand = harness.addToBattlefieldAndReturn(player2, new Forest());
+        Permanent otherLand = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 0, 0, null, animatedLand.getId());
+        harness.passBothPriorities();
+
+        harness.castFromHand(player1, new AkromasVengeance(), "{4}{W}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(otherLand);
+        harness.assertInGraveyard(player2, "Forest");
+    }
+
+    @Test
+    @DisplayName("Creatures destroyed together see each other die, and tokens their triggers create survive")
+    void destroysSimultaneously() {
+        harness.addToBattlefield(player1, new RotlungReanimator());
+        harness.addToBattlefield(player2, new RotlungReanimator());
+
+        harness.castFromHand(player1, new AkromasVengeance(), "{4}{W}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(4);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Rotlung Reanimator");
+        harness.assertInGraveyard(player2, "Rotlung Reanimator");
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .hasSize(2).allMatch(permanent -> permanent.getCard().isToken());
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .hasSize(2).allMatch(permanent -> permanent.getCard().isToken());
+    }
+
+    @Test
+    @DisplayName("An indestructible artifact survives while other artifacts are destroyed")
+    void indestructibleArtifactSurvives() {
+        harness.addToBattlefield(player2, new DarksteelIngot());
+        harness.addToBattlefield(player2, new DreamChisel());
+
+        harness.castFromHand(player1, new AkromasVengeance(), "{4}{W}{W}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Darksteel Ingot");
+        harness.assertInGraveyard(player2, "Dream Chisel");
     }
 
     @Test
