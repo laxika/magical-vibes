@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KamiOfTerribleSecrets;
 import com.github.laxika.magicalvibes.cards.m.MobilizerMech;
 import com.github.laxika.magicalvibes.cards.n.NetworkTerminal;
+import com.github.laxika.magicalvibes.cards.t.TeachingsOfTheKirin;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AnchorToReality.class, AncestralKatana.class, BronzeCudgels.class, Forest.class, KamiOfTerribleSecrets.class,
-        MobilizerMech.class, NetworkTerminal.class})
+        MobilizerMech.class, NetworkTerminal.class, TeachingsOfTheKirin.class})
 class AnchorToRealityTest extends BaseCardTest {
 
     @Test
@@ -132,6 +133,29 @@ class AnchorToRealityTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Mobilizer Mech");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A sacrificed transformed permanent counts with its front face's mana value")
+    void transformedSacrificeUsesFrontFaceManaValue() {
+        TeachingsOfTheKirin front = new TeachingsOfTheKirin();
+        Permanent orochi = harness.addToBattlefieldAndReturn(player1, front);
+        orochi.setCard(front.getBackFaceCard());
+        orochi.setTransformed(true);
+        Forest first = new Forest();
+        Forest second = new Forest();
+        harness.setHand(player1, List.of(new AnchorToReality()));
+        harness.setLibrary(player1, List.of(new BronzeCudgels(), first, second));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castSorceryWithSacrifice(player1, 0, orochi.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Bronze Cudgels");
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.cards()).containsExactlyInAnyOrder(first, second);
     }
 
     @Test
