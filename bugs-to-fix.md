@@ -13248,3 +13248,29 @@ entry about Armored Kincaller, which concerns the missing ChooseCardEffect case,
 The failing test is in AshcoatOfTheShadowSwarmTest: "Changing Rat to Elf in Ashcoat's text makes the end-step ability
 return Elf creature cards instead of Rats". It was not run during the review; the defect was confirmed by reading the
 code.
+
+---
+
+## 489. Players are not asked to arrange cards put into their graveyard together when only a "cards above this card" ability reads the order
+
+**Found:** 2026-12-22, card review of ICE 114 (Ashen Ghoul).
+
+Ashen Ghoul (ICE 114) can be returned only if three or more creature cards are above it in the graveyard. CR 404.3 says
+that if an effect or rule puts two or more cards into the same graveyard at the same time, the owner of those cards may
+arrange them in any order, and Ashen Ghoul's 2008-10-01 rulings repeat this. When Jokulhaups destroys Ashen Ghoul
+together with three other creatures, its owner may put the Ghoul at the bottom and so meet the condition.
+
+The engine never offers that choice. GraveyardArrangementService.beginNextArrangement drops the recorded arrivals unless
+orderRead finds a part of some card in the game that implements GraveyardOrderReader. The conditions
+CardsAboveSelfInGraveyard and CardDirectlyAboveSelfInGraveyard both read graveyard order but do not implement that
+interface, so the scan of a card using them finds nothing. The cards stay in the order the engine put them there, and
+the Ghoul may end up above the creatures. Nether Shadow, Death Spark and Krovikan Horror use the same two conditions and
+are affected in the same way.
+
+The likely fix is to have both condition records implement GraveyardOrderReader. The default graveyardOrderType of null,
+meaning the whole order is read, is safe for both. It is needed for Krovikan Horror, where any card directly above
+matters, and for Death Spark, which is not itself a creature card. The walker in GraveyardArrangementService already
+visits every record an ability holds, so it should find the conditions without further changes.
+
+The failing test is AshenGhoulTest, "Owner may put Ashen Ghoul below the creatures destroyed at the same time and then
+return it".
