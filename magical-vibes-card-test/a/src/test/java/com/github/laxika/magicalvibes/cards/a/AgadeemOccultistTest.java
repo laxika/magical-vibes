@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BreathlessKnight;
 import com.github.laxika.magicalvibes.cards.w.WalkingAtlas;
 import com.github.laxika.magicalvibes.cards.h.HalimarDepths;
 import com.github.laxika.magicalvibes.cards.l.LoamLion;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AgadeemOccultist.class, LoamLion.class, WalkingAtlas.class, HalimarDepths.class})
+@CardUsed({AgadeemOccultist.class, BreathlessKnight.class, LoamLion.class, WalkingAtlas.class, HalimarDepths.class})
 class AgadeemOccultistTest extends BaseCardTest {
 
     @Test
@@ -83,6 +85,7 @@ class AgadeemOccultistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts Allies that arrived after the ability was activated")
     void countsAlliesAddedAfterActivation() {
         addOccultist();
         Card target = new WalkingAtlas();
@@ -97,6 +100,7 @@ class AgadeemOccultistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't count Allies an opponent controls")
     void opponentsAlliesDoNotCount() {
         addOccultist();
         harness.addToBattlefield(player2, new AgadeemOccultist());
@@ -111,6 +115,7 @@ class AgadeemOccultistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature card in your own graveyard")
     void rejectsOwnGraveyard() {
         addOccultist();
         Card target = new LoamLion();
@@ -122,6 +127,7 @@ class AgadeemOccultistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature card")
     void rejectsNoncreatureCard() {
         addOccultist();
         Card target = new HalimarDepths();
@@ -133,6 +139,7 @@ class AgadeemOccultistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing if the target left the graveyard before resolution")
     void doesNothingWhenTargetLeavesGraveyard() {
         addOccultist();
         Card target = new LoamLion();
@@ -148,6 +155,7 @@ class AgadeemOccultistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated while summoning sick")
     void cannotActivateWhileSummoningSick() {
         harness.addToBattlefield(player1, new AgadeemOccultist());
         Card target = new LoamLion();
@@ -156,6 +164,38 @@ class AgadeemOccultistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, 0, null, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Doesn't count itself if it left the battlefield before the ability resolves")
+    void doesNotCountItselfAfterLeavingTheBattlefield() {
+        Permanent occultist = addOccultist();
+        Card target = new LoamLion();
+        harness.setGraveyard(player2, List.of(target));
+
+        harness.activateAbility(player1, 0, null, target.getId(), Zone.GRAVEYARD);
+        gd.playerBattlefields.get(player1.getId()).remove(occultist);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Loam Lion");
+        harness.assertNotOnBattlefield(player1, "Loam Lion");
+    }
+
+    @Test
+    @CardUsed({AgadeemOccultist.class, BreathlessKnight.class, LoamLion.class})
+    @DisplayName("The creature it puts onto the battlefield counts as having entered from a graveyard")
+    void creatureEntersFromAGraveyard() {
+        addOccultist();
+        Permanent knight = harness.addToBattlefieldAndReturn(player1, new BreathlessKnight());
+        Card target = new LoamLion();
+        harness.setGraveyard(player2, List.of(target));
+
+        harness.activateAbility(player1, 0, null, target.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Loam Lion");
+        assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private Permanent addOccultist() {
