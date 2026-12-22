@@ -1520,3 +1520,27 @@ already does.
 
 The failing test is in AccursedWitchTest: "Doesn't return if it left the graveyard and came back before the trigger
 resolved". It has not been run yet.
+
+---
+
+## 65. Undercity's last room, Throne of the Dead Three, completes the dungeon without putting a creature onto the battlefield
+
+**Found:** 2026-12-22, card review of AFR 87 (Acererak the Archlich).
+
+Throne of the Dead Three says: "Reveal the top ten cards of your library. Put a creature card from among them onto the
+battlefield with three +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle." Under CR 309.4c this
+is the effect of a room ability that triggers when the venture marker moves into the room. A player already in Undercity
+advances through it with any venture, including the one from Acererak the Archlich (CR 701.49b).
+
+VentureIntoDungeonEffectHandler.roomEffects returns only a CompleteDungeonEffect for room 8 of Dungeon.UNDERCITY. The
+room ability goes on the stack and resolves, and the dungeon is completed, but no cards are revealed, no creature enters
+and the library isn't shuffled. Every way of venturing into that room is affected, including taking the initiative with
+Seasoned Dungeoneer.
+
+The likely fix is to put the missing steps before the CompleteDungeonEffect in that case: reveal the top ten cards, have
+the controller put a creature card from among them onto the battlefield with three +1/+1 counters on it, give that
+creature hexproof until the controller's next turn, then shuffle. Existing library-reveal, enters-with-counters and
+keyword-granting effects should be reused where they fit.
+
+The failing test is AcererakTheArchlichTest, "Venturing into Throne of the Dead Three puts a revealed creature onto the
+battlefield with three +1/+1 counters and hexproof".
