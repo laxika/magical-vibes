@@ -102,6 +102,23 @@ class AncestorsAidTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("The Treasure enters untapped and can be sacrificed at once for mana of a chosen color")
+    void treasureCanBeSacrificedForMana() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GoldfuryStrider());
+        harness.setHand(player1, List.of(new AncestorsAid()));
+        addMana();
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+
+        Permanent treasure = findPermanent(player1, "Treasure");
+        assertThat(treasure.isTapped()).isFalse();
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(treasure), null, null);
+        harness.handleListChoice(player1, ManaColor.BLUE.name());
+
+        harness.assertNotOnBattlefield(player1, "Treasure");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
     private void addMana() {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
