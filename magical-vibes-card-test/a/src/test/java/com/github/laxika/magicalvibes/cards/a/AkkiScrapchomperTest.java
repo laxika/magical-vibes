@@ -66,6 +66,30 @@ class AkkiScrapchomperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller chooses which artifact or land to sacrifice, and can't choose a creature that is neither")
+    void controllerChoosesArtifactOrLand() {
+        Permanent chomper = addCreatureReady(player1, new AkkiScrapchomper());
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        GrizzlyBears draw = new GrizzlyBears();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(draw));
+        addActivationMana();
+
+        harness.activateAbility(player1, 0, null, null);
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handlePermanentChosen(player1, artifact.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(chomper, land, bears);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(artifact.getCard());
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(draw);
+    }
+
+    @Test
+    @DisplayName("The sacrifice is paid on activation and the card is drawn only on resolution")
     void sacrificeIsPaidBeforeDrawingOnResolution() {
         addCreatureReady(player1, new AkkiScrapchomper());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -87,6 +111,7 @@ class AkkiScrapchomperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's artifact or land can't be sacrificed to pay the cost")
     void cannotSacrificeOpponentsPermanents() {
         addCreatureReady(player1, new AkkiScrapchomper());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
@@ -101,6 +126,7 @@ class AkkiScrapchomperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while summoning sick")
     void cannotActivateWhileSummoningSick() {
         Permanent chomper = harness.addToBattlefieldAndReturn(player1, new AkkiScrapchomper());
         chomper.setSummoningSick(true);
@@ -115,6 +141,7 @@ class AkkiScrapchomperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated without red mana")
     void cannotActivateWithoutRedMana() {
         addCreatureReady(player1, new AkkiScrapchomper());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -128,6 +155,7 @@ class AkkiScrapchomperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while tapped")
     void cannotActivateWhileTapped() {
         Permanent chomper = addCreatureReady(player1, new AkkiScrapchomper());
         chomper.tap();
@@ -142,7 +170,7 @@ class AkkiScrapchomperTest extends BaseCardTest {
     }
 
     @Test
-    @CardUsed(LiquimetalCoating.class)
+    @DisplayName("Can sacrifice itself while it is an artifact")
     void canSacrificeItselfWhenItBecomesAnArtifact() {
         Permanent chomper = addCreatureReady(player1, new AkkiScrapchomper());
         harness.addToBattlefield(player2, new LiquimetalCoating());
