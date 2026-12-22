@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BasiliskCollar;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
+import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
+import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
@@ -159,6 +162,45 @@ class AnimalFriendTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Squirrel")).hasSize(2).allSatisfy(token ->
                 assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
+    }
+
+    @Test
+    @CardUsed({AnimalFriend.class, SolemnSimulacrum.class, BludgeonBrawl.class, DarksteelRelic.class})
+    @DisplayName("Counts an attached artifact that Bludgeon Brawl made an Equipment")
+    void countsArtifactThatBecameEquipment() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent creature = addCreatureReady(player1, new SolemnSimulacrum());
+        attach(player1, new AnimalFriend(), creature);
+        Permanent relic = attach(player1, new DarksteelRelic(), creature);
+
+        attackWith(player1, creature);
+
+        assertThat(relic.getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(findPermanent(player1, "Squirrel")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({AnimalFriend.class, SolemnSimulacrum.class, BasiliskCollar.class, Disenchant.class})
+    @DisplayName("The trigger still creates a Squirrel with counters after Animal Friend is destroyed in response")
+    void triggerResolvesAfterAnimalFriendIsDestroyed() {
+        Permanent creature = addCreatureReady(player1, new SolemnSimulacrum());
+        Permanent aura = attach(player1, new AnimalFriend(), creature);
+        attach(player1, new BasiliskCollar(), creature);
+        harness.setHand(player2, List.of(new Disenchant()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> declareAttackers(player1, List.of(0)));
+        assertThat(gd.stack).hasSize(1);
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, aura.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Animal Friend");
+        assertThat(findPermanents(player1, "Squirrel")).hasSize(1);
+        assertThat(findPermanent(player1, "Squirrel")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private Permanent attach(Player controller, Card card, Permanent creature) {
