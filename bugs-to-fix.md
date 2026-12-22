@@ -12258,3 +12258,27 @@ should be changed in the same way.
 
 The failing test is ArmoryAutomatonTest, "Attaches all targeted Equipment at once, so protection granted by one doesn't
 keep another on its previous creature". It was added from reading the code and has not been run locally.
+
+---
+
+## 453. Effects that make equip abilities cost less also reduce the cost of attaching with reconfigure.
+
+**Found:** 2026-12-22, card review of YMID 35 (Arms Scavenger).
+
+Arms Scavenger (YMID 35) says "Equip abilities you activate cost {1} less to activate." Reconfigure is a separate
+keyword that represents two activated abilities of its own (CR 702.151a), while equip is defined in CR 702.6a. The
+official ruling on Lizard Blades (2022-02-18) says that although it causes an Equipment to become attached to a
+creature, reconfigure is not an "equip ability" for the purpose of cards like Fighter Class and Leonin Shikari.
+Reconfigure must therefore cost its full price.
+
+The engine builds the attach half of reconfigure with EquipEffect.reconfigure(...), which is an EquipEffect with
+permitsCreatureEquipment set. ReduceEquipCostEffect.appliesTo accepts any ability that has an EquipEffect, without
+checking that flag, so CastingCostService.activatedAbilityCostReduction takes {1} off the reconfigure cost. With Arms
+Scavenger on the battlefield, Lizard Blades' reconfigure {2} attaches for {1}. The other cards that use
+ReduceEquipCostEffect, such as Fighter Class and Auriok Steelshaper, are affected in the same way.
+
+The likely fix is for ReduceEquipCostEffect.appliesTo to return ability.isEquipAbility(), which already excludes
+reconfigure. ManaPaidFor makes the same unguarded EquipEffect check when it classifies an ability as AbilityKind.EQUIP
+for mana that can be spent only on equip abilities, and should use isEquipAbility() too.
+
+Failing test: ArmsScavengerTest, "Reconfigure is not an equip ability, so it does not cost one less".
