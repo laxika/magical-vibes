@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -98,6 +99,25 @@ class AbandonAttachmentsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded).doesNotContain(retained);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Discarding with one card in the library draws it and then loses the game")
+    void discardingWithOneCardLibraryLosesGame() {
+        Forest discarded = new Forest();
+        Forest lastCard = new Forest();
+        harness.setHand(player1, List.of(new AbandonAttachments(), discarded));
+        harness.setLibrary(player1, List.of(lastCard));
+        addMana();
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(lastCard);
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
     }
 
     private void addMana() {
