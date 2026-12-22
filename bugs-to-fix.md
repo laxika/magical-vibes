@@ -3409,3 +3409,36 @@ LoseAllLandTypesEffect.supertype ability, filtered to tokens, which makes every 
 battlefield.
 
 The failing test is AeveProgenitorOozeTest, "A nontoken Clone of a storm token is legendary".
+
+---
+
+## 134. A spell with only optional targets isn't offered for a free cast from the library when it has no legal target
+
+**Found:** 2026-12-22, card review of KLD 193 (Aetherworks Marvel).
+
+Aetherworks Marvel says "You may cast a spell from among them without paying its mana cost." A spell with a variable
+number of targets lets its caster announce how many they choose (CR 601.2c), and a spell that requires targets may allow
+zero to be chosen (CR 115.6). A cast made while an ability resolves follows the same steps (CR 608.2g). Scale the
+Heights (ZNR 202, "Put a +1/+1 counter on up to one target creature. You gain 2 life. You may play an additional land
+this turn. Draw a card.") can therefore be cast with no targets when there are no creatures on the battlefield.
+
+The engine never offers it. LookAtTopCardsAndMayCastEffectHandler.offersFace calls
+LibraryChoiceHandlerService.canCastFromLibraryWithoutPaying, which asks freeCastRefusal. For a nonmodal spell that
+method requires legalTargetsForCastWithoutPaying to return at least one target whenever EffectResolution.needsTarget is
+true, and needsTarget doesn't look at the target group's minimum. With no candidates the spell is refused as having "no
+legal targets", so it goes to the bottom of the library with the other cards. If nothing else is castable, the player
+gets no prompt at all. A spell with several optional targets is refused the same way: CastTargetSupport.castableTargets
+returns only the first target's candidates, and that list is empty even though hasLegalGroupTargetSet has accepted the
+spell. LibraryChoiceHandlerService.legalModalOptions, through legalNextModes, makes the same non-empty check for the
+modes of a modal spell. The other callers of freeCastRefusal, such as discover, library searches that cast the card
+found, and Abstract Performance, share the refusal.
+
+The likely fix is to have freeCastRefusal and legalNextModes accept a spell when every target group's minimum is zero,
+or more generally when each group can be given its least number of targets, instead of requiring a non-empty candidate
+list. CastAnnouncer.announceFace already casts such a spell with no targets when there are no candidates, through
+choosesUpToZeroTargets, so only the check before the offer has to change. This is separate from the documented defect in
+which the cast session's target step can't be answered with no targets when a legal target exists, and from the one
+about spells with exactly X targets, whose cause is in CastTargetSupport.hasLegalTargetSet.
+
+The failing test is AetherworksMarvelTest, "A spell with up to one target may be cast with no targets when there is no
+legal target (CR 601.2c)". It has not been run yet.
