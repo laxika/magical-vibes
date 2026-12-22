@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
 import com.github.laxika.magicalvibes.cards.d.DeftDuelist;
+import com.github.laxika.magicalvibes.cards.s.SublimeArchangel;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AkrasanSquire.class, CylianElf.class, DeftDuelist.class})
+@CardUsed({AkrasanSquire.class, CylianElf.class, DeftDuelist.class, SublimeArchangel.class, TurnToFrog.class})
 class AkrasanSquireTest extends BaseCardTest {
 
     @Test
@@ -147,5 +151,44 @@ class AkrasanSquireTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.getEffectivePower(gd, duelist)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, duelist)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A Squire that lost all abilities gives no exalted bonus")
+    @CardUsed({AkrasanSquire.class, CylianElf.class, TurnToFrog.class})
+    void squireWithoutAbilitiesGivesNoBonus() {
+        Permanent squire = addCreatureReady(player1, new AkrasanSquire());
+        Permanent elf = addCreatureReady(player1, new CylianElf());
+        turnToFrog(squire);
+
+        declareAttackers(player1, List.of(1));
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, elf)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, elf)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A Squire that gains exalted after losing all abilities gives the exalted bonus")
+    @CardUsed({AkrasanSquire.class, CylianElf.class, TurnToFrog.class, SublimeArchangel.class})
+    void squireGainingExaltedAfterLosingAbilitiesGivesBonus() {
+        Permanent squire = addCreatureReady(player1, new AkrasanSquire());
+        Permanent elf = addCreatureReady(player1, new CylianElf());
+        turnToFrog(squire);
+        harness.enterBattlefieldAndReturn(player1, new SublimeArchangel());
+        assertThat(gqs.hasKeyword(gd, squire, Keyword.EXALTED)).isTrue();
+
+        declareAttackers(player1, List.of(1));
+        resolveAllTriggers();
+
+        // One exalted each from the Archangel, the Elf and the Squire.
+        assertThat(gqs.getEffectivePower(gd, elf)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, elf)).isEqualTo(5);
+    }
+
+    private void turnToFrog(Permanent target) {
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, target.getId());
     }
 }
