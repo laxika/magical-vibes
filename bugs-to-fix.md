@@ -11499,3 +11499,33 @@ method serves both the untapping itself and the list of candidates for a limited
 
 The failing test is ArenaOfTheAncientsTest, "A face-down Arena has no abilities, so legendary creatures untap". It has
 not been run.
+
+---
+
+## 426. A token copy of a card that "is every creature type", such as Mistform Ultimus, keeps every creature type when the copy effect makes it only a Demon or Zombie
+
+**Found:** 2026-12-22, card review of FIN 89 (Ardyn, the Usurper).
+
+Ardyn, the Usurper (FIN 89) creates "a token that's a copy of that card, except it's a 5/5 black Demon." The official
+ruling says the token is a Demon instead of its other types. When a copy effect provides a specific set of values for a
+characteristic, a characteristic-defining ability of the copied object that defines that characteristic isn't copied (CR
+707.9d). Mistform Ultimus says "Mistform Ultimus is every creature type (even if this card isn't on the battlefield)",
+which is a characteristic-defining ability (CR 604.3a). A token Ardyn makes from it must be only a Demon.
+
+The engine creates a token with every creature type. CreateTokenCopyOfCardEffectHandler applies the exception through
+TokenCopySupport.replaceCreatureTypes, after TokenCopySupport.buildTokenCopyCard has already copied the card's static
+abilities. replaceCreatureTypes replaces the printed subtypes and removes the changeling keyword, but leaves a copied
+GrantAllCreatureTypesToOwnCreaturesEffect whose subject is the source. LayerSystemService then applies that effect to
+the token and adds every creature type back. buildTokenCopyCard does leave the ability out, using
+definesOwnCreatureTypes, but only when the types are given by the copy effect's creatureSubtypeOverride, which this path
+doesn't use.
+
+The Scarab God, Hour of Eternity, God-Pharaoh's Gift and Lazotep Quarry use the same withCreatureTypesInstead option and
+have the same problem with their Zombie tokens.
+
+The likely fix is for TokenCopySupport.replaceCreatureTypes to also remove the static effects that
+definesOwnCreatureTypes recognizes from the token card, for example with Card.removeEffectsIf, as it already removes
+changeling. Its recursive call would then cover the back face too.
+
+The failing test is in ArdynTheUsurperTest: "The token doesn't copy an "is every creature type" ability, so it is only a
+Demon". It was not run during the review; the defect was confirmed by reading the code.
