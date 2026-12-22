@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -85,6 +86,40 @@ class ActionNewsCrewTest extends BaseCardTest {
 
         assertThat(newcomer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertInHand(player1, "Action News Crew");
+    }
+
+    @Test
+    @DisplayName("Channel can be activated during an opponent's turn")
+    void channelsDuringOpponentsTurn() {
+        Permanent ownCrew = harness.addToBattlefieldAndReturn(player1, new ActionNewsCrew());
+        Permanent opponentCrew = harness.addToBattlefieldAndReturn(player2, new ActionNewsCrew());
+        harness.setHand(player1, List.of(new ActionNewsCrew()));
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.UPKEEP);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        assertThat(ownCrew.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(opponentCrew.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.assertInGraveyard(player1, "Action News Crew");
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Channel cannot be activated from the battlefield")
+    void cannotChannelFromBattlefield() {
+        Permanent crew = addCreatureReady(player1, new ActionNewsCrew());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Action News Crew");
+        assertThat(crew.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
