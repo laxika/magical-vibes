@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.Doomskar;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HakkaWhisperingRaven;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.s.ScornEffigy;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,7 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AlrundGodOfTheCosmos.class, HakkaWhisperingRaven.class, Doomskar.class,
-        Forest.class, Island.class, BattlefieldRaptor.class, DepartTheRealm.class})
+        Forest.class, Island.class, BattlefieldRaptor.class, DepartTheRealm.class,
+        ActOfTreason.class, ScornEffigy.class})
 class AlrundGodOfTheCosmosTest extends BaseCardTest {
 
     @org.junit.jupiter.api.BeforeEach
@@ -306,6 +309,62 @@ class AlrundGodOfTheCosmosTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A revealed artifact creature is put into hand when artifact is the chosen type")
+    void artifactCreatureMatchesArtifactChoice() {
+        harness.addToBattlefield(player1, new AlrundGodOfTheCosmos());
+        Card artifactCreature = new ScornEffigy();
+        Card creature = new BattlefieldRaptor();
+        harness.setLibrary(player1, List.of(artifactCreature, creature));
+
+        resolveEndStep(player1);
+        harness.handleListChoice(player1, "ARTIFACT");
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifactCreature);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
+    }
+
+    @Test
+    @DisplayName("A stolen Alrund counts the cards in its new controller's hand")
+    void stolenAlrundCountsNewControllersHand() {
+        Permanent alrund = addCreatureReady(player2, new AlrundGodOfTheCosmos());
+        harness.setHand(player1, List.of(new ActOfTreason(), new Forest(), new Island()));
+        harness.setHand(player2, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThat(gqs.getEffectivePower(gd, alrund)).isEqualTo(2);
+
+        harness.castAndResolveSorcery(player1, 0, alrund.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(alrund);
+        assertThat(gqs.getEffectivePower(gd, alrund)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, alrund)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A stolen Hakka returns to its owner's hand and its controller scries")
+    void stolenHakkaReturnsToOwnerAndControllerScries() {
+        Permanent hakka = addCreatureReady(player2, new HakkaWhisperingRaven());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, hakka.getId());
+        Card top = new Forest();
+        Card second = new Island();
+        harness.setLibrary(player1, List.of(top, second));
+
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(hakka)));
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(hakka);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, top);
     }
 
     private void resolveEndStep(Player activePlayer) {
