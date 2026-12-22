@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.n.NaturesChant;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AyulasInfluence.class, SnowCoveredForest.class, AyulaQueenAmongBears.class})
+@CardUsed({AyulasInfluence.class, SnowCoveredForest.class, AyulaQueenAmongBears.class, NaturesChant.class})
 class AyulasInfluenceTest extends BaseCardTest {
 
     @Test
@@ -115,6 +117,47 @@ class AyulasInfluenceTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
         assertThat(countPermanents(player2, "Bear")).isZero();
         harness.assertInGraveyard(player1, "Snow-Covered Forest");
+    }
+
+    @Test
+    @DisplayName("Destroying the enchantment in response doesn't stop the Bear from being created")
+    @CardUsed({AyulasInfluence.class, SnowCoveredForest.class, NaturesChant.class})
+    void abilityResolvesAfterEnchantmentIsDestroyed() {
+        addInfluenceReady();
+        harness.setHand(player1, List.of(new SnowCoveredForest(), new NaturesChant()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Ayula's Influence").getId());
+
+        harness.assertInGraveyard(player1, "Ayula's Influence");
+        assertThat(countPermanents(player1, "Bear")).isZero();
+
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The ability can be activated again while an earlier activation is on the stack")
+    void canActivateInResponseToItself() {
+        addInfluenceReady();
+        harness.setHand(player1, List.of(new SnowCoveredForest(), new SnowCoveredForest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.passBothPriorities();
+        assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
+
+        harness.passBothPriorities();
+        assertThat(countPermanents(player1, "Bear")).isEqualTo(2);
     }
 
     private void addInfluenceReady() {
