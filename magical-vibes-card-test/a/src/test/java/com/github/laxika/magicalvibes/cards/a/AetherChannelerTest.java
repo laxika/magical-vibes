@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +20,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AetherChanneler.class, Forest.class, AcademyWall.class, Island.class})
+@CardUsed({AetherChanneler.class, Forest.class, AcademyWall.class, Island.class, LightningStrike.class,
+        Clone.class})
 class AetherChannelerTest extends BaseCardTest {
 
     @Test
@@ -138,5 +142,57 @@ class AetherChannelerTest extends BaseCardTest {
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
+    }
+
+    @Test
+    @DisplayName("The bounce mode offers only nonland permanents other than its source")
+    void offersOnlyOtherNonlandPermanents() {
+        Permanent ownWall = harness.addToBattlefieldAndReturn(player1, new AcademyWall());
+        Permanent opposingWall = harness.addToBattlefieldAndReturn(player2, new AcademyWall());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player2, new Island());
+        cast(1);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(ownWall.getId(), opposingWall.getId());
+    }
+
+    @Test
+    @CardUsed(LightningStrike.class)
+    @DisplayName("The bounce mode still resolves after Aether Channeler dies in response")
+    void bounceResolvesAfterSourceDies() {
+        Permanent wall = harness.addToBattlefieldAndReturn(player2, new AcademyWall());
+        cast(1, wall.getId());
+        harness.setHand(player1, List.of(new LightningStrike()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Aether Channeler").getId());
+        harness.assertInGraveyard(player1, "Aether Channeler");
+        harness.assertOnBattlefield(player2, "Academy Wall");
+
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Academy Wall");
+        harness.assertInHand(player2, "Academy Wall");
+    }
+
+    @Test
+    @CardUsed(Clone.class)
+    @DisplayName("A Clone copying Aether Channeler can return the original but not itself")
+    void cloneCanBounceTheOriginal() {
+        Permanent original = harness.addToBattlefieldAndReturn(player2, new AetherChanneler());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+        harness.handleListChoice(player1, "Return another target nonland permanent to its owner's hand");
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(original.getId());
+        harness.handlePermanentChosen(player1, original.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Aether Channeler");
+        harness.assertInHand(player2, "Aether Channeler");
+        harness.assertOnBattlefield(player1, "Aether Channeler");
     }
 }
