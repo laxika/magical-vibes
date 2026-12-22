@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TempleOfMalice;
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
+import com.github.laxika.magicalvibes.cards.k.KiorasFollower;
 import com.github.laxika.magicalvibes.cards.r.RetractionHelix;
 import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArbiterOfTheIdeal.class, AstralCornucopia.class, Solemnity.class, Forest.class,
-        RetractionHelix.class, DoublingSeason.class, AjanisChosen.class, TempleOfMalice.class})
+        RetractionHelix.class, DoublingSeason.class, AjanisChosen.class, TempleOfMalice.class,
+        KiorasFollower.class, AllWillBeOne.class})
 class ArbiterOfTheIdealTest extends BaseCardTest {
 
     @Test
@@ -207,6 +209,91 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(entered.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
+    }
+
+    @Test
+    @DisplayName("Inspired triggers when an ability untaps it outside the untap step")
+    void triggersWhenUntappedByAnAbility() {
+        Permanent arbiter = untapArbiterWithFollower(player1);
+        Card land = new Forest();
+        harness.setLibrary(player1, List.of(land));
+
+        resolveInMainPhase();
+
+        assertThat(arbiter.isTapped()).isFalse();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> harness.handleMayAbilityChosen(player1, true));
+
+        harness.assertOnBattlefield(player1, "Forest");
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("When an opponent untaps it, its controller reveals from their own library and makes the choice")
+    void controllerRevealsWhenOpponentUntapsIt() {
+        untapArbiterWithFollower(player2);
+        Card opponentsTop = new RetractionHelix();
+        harness.setLibrary(player1, List.of(opponentsTop));
+        harness.setLibrary(player2, List.of(new Forest()));
+
+        resolveInMainPhase();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> harness.handleMayAbilityChosen(player2, true));
+
+        harness.assertOnBattlefield(player2, "Forest");
+        harness.assertNotOnBattlefield(player1, "Forest");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(opponentsTop);
+    }
+
+    @Test
+    @DisplayName("Inspired still resolves after Arbiter of the Ideal has left the battlefield")
+    void resolvesAfterSourceLeftBattlefield() {
+        Permanent arbiter = untapArbiterWithFollower(player1);
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
+        assertThat(gd.stack).hasSize(1);
+        gd.playerBattlefields.get(player1.getId()).remove(arbiter);
+        gd.playerGraveyards.get(player1.getId()).add(arbiter.getCard());
+
+        resolveInMainPhase();
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> harness.handleMayAbilityChosen(player1, true));
+
+        Permanent entered = findPermanent(player1, "Forest");
+        assertThat(entered.getCounterCount(CounterType.MANIFESTATION)).isEqualTo(1);
+        assertThat(gqs.isEnchantment(gd, entered)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The manifestation counter triggers an ability watching for counters you put on a permanent (CR 122.6)")
+    void manifestationCounterTriggersAllWillBeOne() {
+        untapArbiterWithFollower(player1);
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        resolveInMainPhase();
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> harness.handleMayAbilityChosen(player1, true));
+
+        assertThat(findPermanent(player1, "Forest").getCounterCount(CounterType.MANIFESTATION)).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        resolveInMainPhase();
+
+        harness.assertLife(player2, 19);
+    }
+
+    /** Has player1's Kiora's Follower target a tapped Arbiter of {@code arbiterController}, the ability on the stack. */
+    private Permanent untapArbiterWithFollower(Player arbiterController) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent follower = addCreatureReady(player1, new KiorasFollower());
+        Permanent arbiter = addTappedArbiter(arbiterController);
+        harness.activateAbilityOfPermanent(player1, follower, 0, null, arbiter.getId());
+        return arbiter;
+    }
+
+    private void resolveInMainPhase() {
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, this::resolveAllTriggers);
     }
 
     private Permanent addTappedArbiter(Player player) {
