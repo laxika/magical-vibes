@@ -14241,3 +14241,29 @@ variants apart, so the check needs the variant's text from the card.
 
 No failing test was added, because the current deck model has no way to express a second commander and such a test could
 not compile. AtreusImpulsiveSonTest should get one together with the fix.
+
+---
+
+## 524. A creature spell cast with suspend still has haste after another player gains control of the spell
+
+**Found:** 2026-12-22, card review of WHO 12 (Atraxi Warden).
+
+Suspend's third ability says "If you cast a creature spell this way, it gains haste until you lose control of the spell
+or the permanent it becomes" (CR 702.62a). If an opponent gains control of the creature spell while it is on the stack,
+for example by casting Aethersnatch on an Atraxi Warden cast with suspend, the haste ends at that moment. The creature
+then enters under the opponent's control without haste.
+
+The engine gives the creature haste anyway. CastSessionService.grantCreatureRiders sets the suspendHasteOnEntry flag on
+the stack entry when the spell is cast. StackEntry.gainControl, which GainControlOfTargetSpellEffectHandler,
+GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler and ExchangeControlOfPermanentAndSpellEffectHandler all
+call, changes only the controller and leaves the flag set. When the spell resolves,
+ResolvedPermanentSpellEntrySupport.applyCastContext sees the flag and adds a haste effect with
+Duration.UNTIL_CONTROL_LOST for the player the permanent entered under, so the new controller keeps haste for as long as
+they control the creature. Every creature card with suspend goes through this path.
+
+The likely fix is to clear suspendHasteOnEntry in StackEntry.gainControl when the new controller is a different player
+from the current one. The flag must stay cleared if the original caster later regains control of the spell, because the
+effect has already ended.
+
+The failing test is in AtraxiWardenTest: "An opponent who gains control of the suspend-cast spell gets the creature
+without haste". It has not been run yet.
