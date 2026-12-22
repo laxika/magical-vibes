@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DismantlingBlow;
 import com.github.laxika.magicalvibes.cards.d.DrakeSkullCameo;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KavuLair;
 import com.github.laxika.magicalvibes.cards.r.RagingKavu;
 import com.github.laxika.magicalvibes.cards.y.YavimayaBarbarian;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,9 +14,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuraShards.class, DrakeSkullCameo.class, Forest.class, KavuLair.class,
+@CardUsed({AuraShards.class, DismantlingBlow.class, DrakeSkullCameo.class, Forest.class, KavuLair.class,
         RagingKavu.class, YavimayaBarbarian.class})
 class AuraShardsTest extends BaseCardTest {
 
@@ -152,6 +156,52 @@ class AuraShardsTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Drake-Skull Cameo");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The trigger still destroys its target after Aura Shards has left the battlefield")
+    void triggerResolvesAfterSourceLeaves() {
+        Permanent shards = harness.addToBattlefieldAndReturn(player1, new AuraShards());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new DrakeSkullCameo());
+
+        castYavimayaBarbarian(player1);
+        resolveCreatureAndTrigger();
+        harness.handlePermanentChosen(player1, artifact.getId());
+        castDismantlingBlow(player1, shards);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Aura Shards");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player2, "Drake-Skull Cameo");
+    }
+
+    @Test
+    @DisplayName("The trigger doesn't resolve or offer a choice when its target has left the battlefield")
+    void triggerDoesNotResolveWithoutItsTarget() {
+        harness.addToBattlefield(player1, new AuraShards());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new DrakeSkullCameo());
+
+        castYavimayaBarbarian(player1);
+        resolveCreatureAndTrigger();
+        harness.handlePermanentChosen(player1, artifact.getId());
+        castDismantlingBlow(player1, artifact);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Drake-Skull Cameo");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertOnBattlefield(player1, "Aura Shards");
+    }
+
+    private void castDismantlingBlow(Player player, Permanent target) {
+        harness.setHand(player, List.of(new DismantlingBlow()));
+        harness.addMana(player, ManaColor.WHITE, 3);
+        harness.castInstant(player, 0, target.getId());
     }
 
     private void castYavimayaBarbarian(Player player) {
