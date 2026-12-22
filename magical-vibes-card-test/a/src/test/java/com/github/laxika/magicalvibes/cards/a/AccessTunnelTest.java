@@ -86,6 +86,34 @@ class AccessTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that has already been blocked stays blocked")
+    void alreadyBlockedCreatureStaysBlocked() {
+        addCreatureReady(player1, new AccessTunnel());
+        Permanent attacker = addCreatureReady(player1, new HillGiant());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        attacker.setAttacking(true);
+        prepareDeclareBlockers();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1))));
+        addAbilityMana();
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            harness.activateAbility(player1, 0, 1, null, attacker.getId());
+            harness.passBothPriorities();
+        });
+
+        assertThat(gqs.hasCantBeBlocked(gd, attacker)).isTrue();
+        assertThat(blocker.isBlocking()).isTrue();
+
+        resolveCombat();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Hill Giant");
+    }
+
+    @Test
+    @DisplayName("Can target an opponent's creature, and the mana and tap costs are paid on activation")
     void canTargetOpponentsCreatureAndPaysCostsImmediately() {
         Permanent tunnel = addCreatureReady(player1, new AccessTunnel());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -104,6 +132,7 @@ class AccessTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate the unblockable ability with only two mana")
     void cannotActivateWithOnlyTwoMana() {
         Permanent tunnel = addCreatureReady(player1, new AccessTunnel());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -117,6 +146,7 @@ class AccessTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature land")
     void cannotTargetNoncreatureLand() {
         addCreatureReady(player1, new AccessTunnel());
         Permanent target = addCreatureReady(player2, new AccessTunnel());
@@ -127,6 +157,7 @@ class AccessTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing if the target's power exceeds 3 as the ability tries to resolve")
     void targetBecomesIllegalWhenPowerExceedsThreeBeforeResolution() {
         addCreatureReady(player1, new AccessTunnel());
         Permanent target = addCreatureReady(player1, new HillGiant());
@@ -141,6 +172,7 @@ class AccessTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Raising the target's power above 3 after resolution leaves it unblockable")
     void powerIncreaseAfterResolutionDoesNotRemoveUnblockability() {
         addCreatureReady(player1, new AccessTunnel());
         Permanent target = addCreatureReady(player1, new HillGiant());
@@ -159,6 +191,7 @@ class AccessTunnelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a creature whose power has been boosted above 3")
     void cannotTargetCreatureWhoseEffectivePowerAlreadyExceedsThree() {
         addCreatureReady(player1, new AccessTunnel());
         Permanent target = addCreatureReady(player1, new HillGiant());
