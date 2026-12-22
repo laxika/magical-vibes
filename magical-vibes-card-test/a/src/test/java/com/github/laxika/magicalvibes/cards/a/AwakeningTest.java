@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.Carnassid;
 import com.github.laxika.magicalvibes.cards.h.Heartstone;
+import com.github.laxika.magicalvibes.cards.m.MarbleTitan;
 import com.github.laxika.magicalvibes.cards.v.VolrathsStronghold;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -11,7 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Awakening.class, Carnassid.class, Heartstone.class, VolrathsStronghold.class})
+@CardUsed({Awakening.class, Carnassid.class, Heartstone.class, MarbleTitan.class,
+        VolrathsStronghold.class})
 class AwakeningTest extends BaseCardTest {
 
     @Test
@@ -105,5 +107,27 @@ class AwakeningTest extends BaseCardTest {
 
         assertThat(creature.isTapped()).isFalse();
         assertThat(awakening.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({Awakening.class, Carnassid.class, MarbleTitan.class})
+    @DisplayName("Untaps creatures that don't untap during their controller's untap step")
+    void untapsCreaturesHeldTappedDuringTheUntapStep() {
+        harness.addToBattlefield(player1, new Awakening());
+        Permanent titan = addCreatureReady(player1, new MarbleTitan());
+        Permanent creature = addCreatureReady(player2, new Carnassid());
+        titan.tap();
+        creature.tap();
+
+        advanceToUpkeep(player2);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(titan.isTapped()).isTrue();
+        assertThat(creature.isTapped()).isTrue();
+
+        harness.passBothPriorities();
+
+        assertThat(titan.isTapped()).isFalse();
+        assertThat(creature.isTapped()).isFalse();
     }
 }
