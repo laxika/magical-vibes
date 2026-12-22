@@ -17,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AurochsHerd.class, BullAurochs.class, BorealDruid.class})
+@CardUsed({AurochsHerd.class, AvianChangeling.class, BullAurochs.class, BorealDruid.class})
 class AurochsHerdTest extends BaseCardTest {
 
     @Test
@@ -171,6 +171,50 @@ class AurochsHerdTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Boreal Druid");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(druid);
         assertThat(gameLogContains("shuffled")).isTrue();
+    }
+
+    @Test
+    @CardUsed({AurochsHerd.class, AvianChangeling.class, BorealDruid.class})
+    @DisplayName("The search can find a changeling because it is an Aurochs card")
+    void canSearchForChangeling() {
+        AvianChangeling changeling = new AvianChangeling();
+        harness.setLibrary(player1, List.of(changeling, new BorealDruid()));
+        harness.castFromHand(player1, new AurochsHerd(), "{5}{G}");
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(changeling);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(changeling);
+    }
+
+    @Test
+    @CardUsed({AurochsHerd.class, AvianChangeling.class})
+    @DisplayName("An attacking changeling counts as another attacking Aurochs")
+    void countsAttackingChangeling() {
+        Permanent herd = addCreatureReady(player1, new AurochsHerd());
+        addCreatureReady(player1, new AvianChangeling());
+
+        declareAttackers(List.of(0, 1));
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, herd)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, herd)).isZero();
+    }
+
+    @Test
+    @DisplayName("An attacking Aurochs that leaves before the trigger resolves is not counted")
+    void countsOtherAurochsAtResolution() {
+        Permanent herd = addCreatureReady(player1, new AurochsHerd());
+        Permanent other = addCreatureReady(player1, new BullAurochs());
+
+        declareAttackers(List.of(0, 1));
+        harness.inMutationScope(() ->
+                harness.getPermanentRemovalService().removePermanentToGraveyard(gd, other));
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, herd)).isZero();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, herd)).isZero();
     }
 
     @Test
