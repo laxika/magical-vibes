@@ -83,6 +83,23 @@ class ArcaneEndeavorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell within the chosen result but above the other result isn't offered, nor is a creature spell")
+    void spellAboveTheOtherResultIsNotOffered() {
+        Divination tooExpensiveSpell = new Divination();
+        GrizzlyBears creature = new GrizzlyBears();
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(2, 4));
+        harness.setLibrary(player1, List.of(tooExpensiveSpell, creature, new Forest(), new Forest(), new Forest()));
+
+        harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "4");
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(4).contains(tooExpensiveSpell, creature);
+    }
+
+    @Test
     @DisplayName("Equal rolls draw and allow casting without a number choice")
     void equalRollsDrawAndAllowCastingWithoutANumberChoice() {
         Divination drawnSpell = new Divination();
