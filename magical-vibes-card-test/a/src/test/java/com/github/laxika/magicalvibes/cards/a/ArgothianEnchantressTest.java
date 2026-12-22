@@ -16,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArgothianEnchantress.class, Exploration.class, Humble.class})
+@CardUsed({Annul.class, ArgothianEnchantress.class,Exploration.class, Humble.class})
 class ArgothianEnchantressTest extends BaseCardTest {
 
     @Test
@@ -108,6 +108,33 @@ class ArgothianEnchantressTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Exploration");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Still draws a card when the enchantment spell is countered in response to the trigger")
+    void drawsWhenEnchantmentSpellIsCountered() {
+        harness.addToBattlefield(player1, new ArgothianEnchantress());
+        Exploration exploration = new Exploration();
+        harness.setHand(player1, List.of(exploration));
+        harness.setLibrary(player1, List.of(new Humble()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.setHand(player2, List.of(new Annul()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castEnchantment(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, exploration.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Exploration");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Humble");
+        harness.assertNotOnBattlefield(player1, "Exploration");
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
