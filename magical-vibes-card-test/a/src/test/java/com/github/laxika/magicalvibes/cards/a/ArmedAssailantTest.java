@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.p.ParadiseMantle;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmedAssailant.class, ParadiseMantle.class})
+@CardUsed({ArmedAssailant.class, ParadiseMantle.class, TurnToFrog.class})
 class ArmedAssailantTest extends BaseCardTest {
 
     @Test
@@ -40,6 +42,41 @@ class ArmedAssailantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolving an equip ability turns on the bonus")
+    void equipAbilityTurnsOnBonus() {
+        harness.addToBattlefield(player1, new ParadiseMantle());
+        Permanent assailant = harness.addToBattlefieldAndReturn(player1, new ArmedAssailant());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, assailant.getId());
+        assertThat(gqs.getEffectivePower(gd, assailant)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, assailant, Keyword.MENACE)).isFalse();
+
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, assailant)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, assailant)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, assailant, Keyword.MENACE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Losing all abilities removes both the power bonus and menace while still equipped")
+    void losingAllAbilitiesRemovesBonus() {
+        Permanent assailant = harness.addToBattlefieldAndReturn(player1, new ArmedAssailant());
+        Permanent mantle = harness.addToBattlefieldAndReturn(player1, new ParadiseMantle());
+        mantle.setAttachedTo(assailant.getId());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, assailant.getId());
+
+        assertThat(mantle.getAttachedTo()).isEqualTo(assailant.getId());
+        assertThat(gqs.getEffectivePower(gd, assailant)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, assailant)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, assailant, Keyword.MENACE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Several Equipment give the bonus only once, and it ends when the last one leaves")
     void multipleEquipmentDoNotMultiplyBonusAndLastEquipmentLeavingRemovesIt() {
         Permanent assailant = harness.addToBattlefieldAndReturn(player1, new ArmedAssailant());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ParadiseMantle());
@@ -61,6 +98,7 @@ class ArmedAssailantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the equipped Assailant has the bonus, even when an opponent controls the Equipment")
     void bonusFollowsEquipmentEvenWhenOpponentControlsIt() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ArmedAssailant());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new ArmedAssailant());
@@ -80,6 +118,7 @@ class ArmedAssailantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An equipped Assailant can be blocked by two creatures but not by one")
     void equippedAssailantRejectsOneBlockerButAllowsTwo() {
         Permanent assailant = addCreatureReady(player1, new ArmedAssailant());
         Permanent mantle = harness.addToBattlefieldAndReturn(player1, new ParadiseMantle());
@@ -101,6 +140,7 @@ class ArmedAssailantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unequipped Assailant can be blocked by one creature, and deathtouch destroys both")
     void unequippedAssailantsCanBlockEachOtherAndDieToDeathtouch() {
         addCreatureReady(player1, new ArmedAssailant());
         addCreatureReady(player2, new ArmedAssailant());
