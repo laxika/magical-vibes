@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
+import com.github.laxika.magicalvibes.cards.s.StinkweedImp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AncestralReminiscence.class, GrizzlyBears.class, Island.class})
+@CardUsed({AncestralReminiscence.class, GrizzlyBears.class, Island.class, SpiritOfTheLabyrinth.class,
+        StinkweedImp.class})
 class AncestralReminiscenceTest extends BaseCardTest {
 
     @Test
@@ -45,12 +48,9 @@ class AncestralReminiscenceTest extends BaseCardTest {
         Island keptCardOne = new Island();
         Island keptCardTwo = new Island();
         harness.setLibrary(player1, List.of(discardedCard, keptCardOne, keptCardTwo));
-        harness.setHand(player1, List.of(new AncestralReminiscence()));
         harness.setHand(player2, List.of(new Island()));
-        harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castSorcery(player1, 0);
+        harness.castFromHand(player1, new AncestralReminiscence(), "{3}{U}");
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -65,5 +65,55 @@ class AncestralReminiscenceTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Ancestral Reminiscence");
+    }
+
+    @Test
+    @DisplayName("Still discards a card when a draw limit allows only one of the three draws")
+    void discardsAfterLimitedDraws() {
+        harness.addToBattlefield(player2, new SpiritOfTheLabyrinth());
+        Island drawn = new Island();
+        Island second = new Island();
+        Island third = new Island();
+        harness.setLibrary(player1, List.of(drawn, second, third));
+
+        harness.castFromHand(player1, new AncestralReminiscence(), "{3}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(drawn);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, third);
+    }
+
+    @Test
+    @DisplayName("Dredging the first draw leaves two draws, then the dredged card can be discarded")
+    void discardsDredgedCardAfterRemainingDraws() {
+        StinkweedImp imp = new StinkweedImp();
+        Island firstDrawn = new Island();
+        Island secondDrawn = new Island();
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, List.of(new Island(), new Island(), new Island(), new Island(), new Island(),
+                firstDrawn, secondDrawn));
+
+        harness.castFromHand(player1, new AncestralReminiscence(), "{3}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactlyInAnyOrder(imp, firstDrawn, secondDrawn);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+
+        harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(imp));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(firstDrawn, secondDrawn);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(imp);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }
