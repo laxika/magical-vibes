@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.cards.s.SealOfDoom;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -13,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvatarOfDiscord.class, SealOfDoom.class})
+@CardUsed({AvatarOfDiscord.class, SealOfDoom.class, LibraryOfLeng.class, Unsummon.class})
 class AvatarOfDiscordTest extends BaseCardTest {
 
     @Test
@@ -110,6 +112,47 @@ class AvatarOfDiscordTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .hasSize(1).doesNotContain(existingAvatar);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Library of Leng doesn't replace the discards, as \"unless you discard two cards\" is a cost")
+    void libraryOfLengDoesNotReplaceDiscards() {
+        SealOfDoom first = new SealOfDoom();
+        SealOfDoom second = new SealOfDoom();
+        harness.addToBattlefield(player1, new LibraryOfLeng());
+        castAvatar(List.of(first, second));
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(first, second);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(first, second);
+        harness.assertOnBattlefield(player1, "Avatar of Discord");
+    }
+
+    @Test
+    @DisplayName("Avatar of Discord returned to hand before its ability resolves isn't sacrificed")
+    void avatarReturnedToHandIsNotSacrificed() {
+        harness.setHand(player1, List.of(new AvatarOfDiscord()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Unsummon(), new SealOfDoom(), new SealOfDoom()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0,
+                findPermanents(player1, "Avatar of Discord").getFirst().getId());
+        resolveAllTriggers();
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertInHand(player1, "Avatar of Discord");
+        harness.assertNotInGraveyard(player1, "Avatar of Discord");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 
     private void castAvatar(List<Card> hand) {
