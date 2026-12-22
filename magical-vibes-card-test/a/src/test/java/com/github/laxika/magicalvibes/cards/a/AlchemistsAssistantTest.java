@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DalkovanPackbeasts;
+import com.github.laxika.magicalvibes.cards.d.DragonsPrey;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlchemistsAssistant.class, DalkovanPackbeasts.class, Mountain.class})
+@CardUsed({AlchemistsAssistant.class, AgentOfKotis.class, DalkovanPackbeasts.class, DragonsPrey.class, Mountain.class})
 class AlchemistsAssistantTest extends BaseCardTest {
 
     private void readyRenew() {
@@ -140,6 +141,64 @@ class AlchemistsAssistantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.LIFELINK)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A lifelink counter on an opponent's creature gains life for that creature's controller")
+    void lifelinkCounterGainsLifeForCreaturesController() {
+        Permanent target = addCreatureReady(player2, new AgentOfKotis());
+        readyRenew();
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.activateGraveyardAbility(player1, 0, target.getId());
+        harness.passBothPriorities();
+        declareAttackers(player2, List.of(0));
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 22);
+    }
+
+    @Test
+    @DisplayName("A lifelink counter on a creature that already has lifelink doesn't gain life twice")
+    void lifelinkCounterIsRedundantWithPrintedLifelink() {
+        Permanent target = addCreatureReady(player1, new AlchemistsAssistant());
+        readyRenew();
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.activateGraveyardAbility(player1, 0, target.getId());
+        harness.passBothPriorities();
+        assertThat(target.getCounterCount(CounterType.LIFELINK)).isEqualTo(1);
+        declareAttackers(List.of(0));
+        resolveCombat();
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed({AlchemistsAssistant.class, AgentOfKotis.class, DragonsPrey.class})
+    @DisplayName("Renew does nothing and its card stays exiled when the target is destroyed in response")
+    void renewDoesNothingWhenTargetIsDestroyedInResponse() {
+        Permanent target = addCreatureReady(player1, new AgentOfKotis());
+        Permanent other = addCreatureReady(player1, new AgentOfKotis());
+        readyRenew();
+        harness.setHand(player1, List.of(new DragonsPrey()));
+
+        harness.activateGraveyardAbility(player1, 0, target.getId());
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castInstant(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Agent of Kotis");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(other.getCounterCount(CounterType.LIFELINK)).isZero();
+        harness.assertNotInGraveyard(player1, "Alchemist's Assistant");
+        assertThat(gd.exiledCards)
+                .anyMatch(entry -> entry.card().getName().equals("Alchemist's Assistant"));
     }
 
     @Test
