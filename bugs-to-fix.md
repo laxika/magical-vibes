@@ -6021,3 +6021,36 @@ constructor. resolveSet already accepts any set of permanents, so no engine chan
 The failing tests are in AlongTheCrookedWayTest: "The activation grants menace to a noncreature Goblin, which keeps it
 when it becomes a creature" and "The activation grants menace to the enchantment itself while it is a Goblin creature".
 They were not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 229. Monstrosity's +1/+1 counters don't trigger several "whenever counters are put on a creature" abilities, such as Stalwart Successor's
+
+**Found:** 2026-12-22, card review of PIP 91 (Alpha Deathclaw).
+
+Monstrosity N means "If this permanent isn't monstrous, put N +1/+1 counters on it and it becomes monstrous" (CR
+701.37a). Those counters are put on an object on the battlefield, which is what "counters being put on an object" refers
+to (CR 122.6), and an ability whose trigger event matches such a placement triggers automatically (CR 603.2). With
+Stalwart Successor on the battlefield ("Whenever one or more counters are put on a creature you control, if it's the
+first time counters have been put on that creature this turn, put a +1/+1 counter on that creature"), an Alpha Deathclaw
+that resolves Monstrosity 4 must end with five +1/+1 counters.
+
+The engine leaves it with four. MonstrosityEffectHandler.resolve doesn't use the common placement path
+PermanentCounterSupport.placeCounterOnPermanent. It writes the counters with Permanent.setCounterCount and then calls
+only recordPlusOnePlusOneCounterPlacedOnCreature, recordPlusOnePlusOneCounterPlacedOnControlledPermanent and
+firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers. The other events that
+PermanentCounterSupport.emitCountersPut raises for an ordinary placement are missing: ON_CONTROLLED_CREATURE (Stalwart
+Successor), PLUS_ONE_PLACED with the creature's own +1/+1 counter abilities and the Human watcher,
+PLUS_ONE_ON_ANOTHER_CREATURE, PLUS_ONE_ON_OTHER_HERO, and the general placement events of notifyCountersPlaced and
+notifySelfCountersPlaced (All Will Be One's "whenever you put one or more counters on a permanent or player"). Every
+card with MonstrosityEffect is affected. Entry 68 describes the same omission in RenownEffectHandler and asks for this
+handler to be checked. This is the confirmation for monstrosity, which needs its own change.
+
+The likely fix is to have MonstrosityEffectHandler place the counters with
+PermanentCounterSupport.placeCounterOnPermanent(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, amount), which
+also applies the replacements and prohibitions, and to drop the handler's own replacement call and notifications so that
+nothing is replaced or triggered twice. The permanent must still become monstrous, and its becomes-monstrous abilities
+must still trigger, when no counter could be placed.
+
+The failing test is in AlphaDeathclawTest: "The monstrosity counters trigger an ability watching for counters put on a
+creature you control".
