@@ -10004,3 +10004,35 @@ untap restriction itself should stay as it is.
 
 The failing test is ArbalestEliteTest, "The ability doesn't exert the Elite, so it doesn't trigger "whenever you exert a
 creature"".
+
+---
+
+## 374. Counters that an effect putting a card onto the battlefield gives it as it enters, such as Arbiter of the Ideal's manifestation counter, don't trigger "whenever you put one or more counters on a permanent" abilities
+
+**Found:** 2026-12-22, card review of BNG 31 (Arbiter of the Ideal).
+
+Arbiter of the Ideal (BNG 31) says "you may put it onto the battlefield with a manifestation counter on it." Counters
+given to an object as it enters the battlefield count as counters being put on it (CR 122.6), and its controller puts
+them there unless the effect specifies another player (CR 122.6a). With All Will Be One on the battlefield ("Whenever
+you put one or more counters on a permanent or player, this enchantment deals that much damage to target opponent,
+creature an opponent controls, or planeswalker an opponent controls"), putting a card onto the battlefield with Arbiter
+of the Ideal must therefore trigger it for 1 damage (CR 603.2).
+
+The engine puts the counter on the permanent but nothing triggers. BattlefieldEntryBatchSupport.applyEnteringAs writes
+the counter of PutCardsOntoBattlefieldEffect.withCounters directly with Permanent.setCounterCount, before it hands the
+permanent to BattlefieldPlacementService. The placement code then takes its countersBeforeEntry snapshot from the
+permanent's current counters, so the counter is counted as one it already had. In completePlacement the difference
+between the counters after and before entry is zero, so CounterChangeEvent.Kind.YOU_PUT_COUNTERS, the permanent's own
+placement event and the record in the turn's counter history are all skipped. Every card using
+PutCardsOntoBattlefieldEffect.withCounters takes this path. For +1/+1 counters, as on Heart-Shaped Herb, a fallback in
+completePlacement still raises the +1/+1 counter events, but with a count of 1 instead of the number actually put, and
+YOU_PUT_COUNTERS is still missing.
+
+The likely fix is for applyEnteringAs to give the counters with Permanent.enterWithCounters, as it already does for the
+effect's additional entry counters. BattlefieldPlacementService then puts them on together with the other entry
+counters, applies the replacements and prohibitions once, and raises the placement events. The direct call to
+GameQueryService.replaceCounters and the direct write in applyEnteringAs must then be dropped so that Doubling Season
+doesn't apply twice. Face-down entries and the counter's timestamp should be checked when switching.
+
+The failing test is ArbiterOfTheIdealTest, "The manifestation counter triggers an ability watching for counters you put
+on a permanent (CR 122.6)". It was not run during the review; the defect was confirmed by reading the code.
