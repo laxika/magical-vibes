@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlistairTheBrigadier.class, Spellbook.class, GrizzlyBears.class, AnUnearthlyChild.class})
+@CardUsed({AlistairTheBrigadier.class, Spellbook.class, GrizzlyBears.class, AnUnearthlyChild.class, Island.class,
+        SwordsToPlowshares.class})
 class AlistairTheBrigadierTest extends BaseCardTest {
 
     @Test
@@ -75,11 +78,13 @@ class AlistairTheBrigadierTest extends BaseCardTest {
         addCreatureReady(player1, new AlistairTheBrigadier());
         harness.addToBattlefield(player1, new Spellbook());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, false);
 
         Permanent alistair = gd.playerBattlefields.get(player1.getId()).get(0);
         assertThat(gqs.getEffectivePower(gd, alistair)).isEqualTo(3);
@@ -208,6 +213,49 @@ class AlistairTheBrigadierTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, alistair)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Lands can be tapped for the {8} while the attack ability resolves")
+    void landsCanBeTappedWhilePaying() {
+        Permanent alistair = addCreatureReady(player1, new AlistairTheBrigadier());
+        for (int i = 0; i < 8; i++) {
+            harness.addToBattlefield(player1, new Island());
+        }
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+
+        for (int i = 1; i <= 8; i++) {
+            harness.tapPermanent(player1, i);
+        }
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gqs.getEffectivePower(gd, alistair)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, alistair)).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("The attack ability still boosts creatures after Alistair is exiled, without counting Alistair")
+    void attackAbilityResolvesWithoutAlistair() {
+        Permanent alistair = addCreatureReady(player1, new AlistairTheBrigadier());
+        harness.addToBattlefield(player1, new Spellbook());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+        harness.setHand(player2, List.of(new SwordsToPlowshares()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+
+        declareAttackers(List.of(0));
+        harness.castInstant(player2, 0, alistair.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Alistair, the Brigadier");
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
     }
 
     @Test
