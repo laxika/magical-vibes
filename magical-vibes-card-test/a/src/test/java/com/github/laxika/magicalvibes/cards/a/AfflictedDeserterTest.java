@@ -7,15 +7,18 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AfflictedDeserter.class, Ornithopter.class, DarksteelRelic.class,
         Helvault.class, LeylineOfTheVoid.class})
 class AfflictedDeserterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Transforms at upkeep when no spells were cast last turn")
     void transformsWhenNoSpellsCastLastTurn() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
@@ -29,6 +32,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't transform when a spell was cast last turn")
     void doesNotTransformWhenSpellCastLastTurn() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
@@ -41,6 +45,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforming into Werewolf Ransacker may destroy an artifact and deal 3 damage to its controller")
     void transformTriggerDestroysArtifactAndDealsDamage() {
         harness.addToBattlefield(player2, new Ornithopter());
         Permanent artifact = findPermanent(player2, "Ornithopter");
@@ -56,6 +61,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to destroy the artifact deals no damage")
     void transformTriggerCanBeDeclined() {
         harness.addToBattlefield(player2, new Ornithopter());
         Permanent artifact = findPermanent(player2, "Ornithopter");
@@ -70,6 +76,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No damage is dealt when the artifact is indestructible")
     void noDamageWhenIndestructibleArtifact() {
         harness.addToBattlefield(player2, new DarksteelRelic());
         Permanent relic = findPermanent(player2, "Darksteel Relic");
@@ -83,6 +90,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Werewolf Ransacker transforms back when a player cast two spells last turn")
     void werewolfTransformsBackWhenTwoSpellsCast() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
@@ -100,6 +108,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Werewolf Ransacker doesn't transform back when two players cast one spell each last turn")
     void werewolfDoesNotTransformWhenOneSpellCast() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
@@ -118,6 +127,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforms in an opponent's upkeep and leaves nothing pending without an artifact to target")
     void transformTriggerNoArtifacts() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
@@ -132,6 +142,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying your own artifact deals 3 damage to you")
     void canDestroyOwnArtifactAndDamageItsController() {
         harness.addToBattlefield(player1, new Helvault());
         Permanent artifact = findPermanent(player1, "Helvault");
@@ -147,6 +158,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No damage is dealt when the destroyed artifact is exiled instead of put into a graveyard")
     void noDamageWhenArtifactIsExiledInsteadOfEnteringGraveyard() {
         harness.addToBattlefield(player1, new LeylineOfTheVoid());
         harness.addToBattlefield(player2, new Ornithopter());
@@ -163,6 +175,53 @@ class AfflictedDeserterTest extends BaseCardTest {
             assertThat(entry.ownerId()).isEqualTo(player2.getId());
         });
         harness.assertLife(player2, lifeBefore);
+    }
+
+    @Test
+    @DisplayName("A destroyed artifact token is put into a graveyard, so its controller is dealt 3 damage")
+    void destroyedArtifactTokenDamagesItsController() {
+        Ornithopter tokenCard = new Ornithopter();
+        tokenCard.setToken(true);
+        Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCard);
+        int lifeBefore = gd.getLife(player2.getId());
+
+        transformAndChooseArtifact(token);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player2, "Ornithopter");
+        harness.assertLife(player2, lifeBefore - 3);
+    }
+
+    @Test
+    @DisplayName("The damage is dealt to the destroyed artifact's controller, not its owner")
+    void damagesControllerRatherThanOwner() {
+        Ornithopter card = new Ornithopter();
+        card.setOwnerId(player1.getId());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, card);
+        setOwnerAndController(artifact, player1, player2);
+        int ownerLifeBefore = gd.getLife(player1.getId());
+        int controllerLifeBefore = gd.getLife(player2.getId());
+
+        transformAndChooseArtifact(artifact);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Ornithopter");
+        harness.assertLife(player1, ownerLifeBefore);
+        harness.assertLife(player2, controllerLifeBefore - 3);
+    }
+
+    @Test
+    @DisplayName("The transform trigger can't target a nonartifact permanent")
+    void cannotTargetNonartifactPermanent() {
+        harness.addToBattlefield(player2, new Ornithopter());
+        Permanent deserter = harness.addToBattlefieldAndReturn(player1, new AfflictedDeserter());
+        gd.spellsCastLastTurn.clear();
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, deserter.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     private void transformAndChooseArtifact(Permanent artifact) {
