@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceArchitectOfThought;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
@@ -8,8 +9,11 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,19 +22,91 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvengingArrow.class, GrizzlyBears.class, ProdigalSorcerer.class, JaceArchitectOfThought.class})
+@CardUsed({AvengingArrow.class, GrizzlyBears.class, ProdigalSorcerer.class, JaceArchitectOfThought.class,
+        Cloudshift.class})
 class AvengingArrowTest extends BaseCardTest {
 
     @Test
     @DisplayName("Destroys a creature that dealt combat damage to a player this turn")
     void destroysCreatureThatDealtCombatDamage() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        DamageHistoryFixtures.damageBySource(gd, bears.getId(), 2);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        dealCombatDamage(player2, bears);
+        harness.assertLife(player1, 18);
 
         castArrow(bears);
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Destroys an attacker that dealt combat damage only to its blocker")
+    void destroysCreatureThatDealtCombatDamageToBlocker() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player1, new ProdigalSorcerer());
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(0);
+        dealCombatDamage(player2, bears);
+        harness.assertLife(player1, 20);
+        harness.assertInGraveyard(player1, "Prodigal Sorcerer");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+
+        castArrow(bears);
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Cannot target a creature whose combat damage was all prevented")
+    void cannotTargetCreatureWhoseDamageWasPrevented() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Prevention.add(gd, PreventDamageEffect.allCombat());
+        dealCombatDamage(player2, bears);
+        harness.assertLife(player1, 20);
+
+        assertCannotTarget(bears);
+    }
+
+    @Test
+    @DisplayName("Damage dealt on a previous turn does not qualify, but new damage this turn does")
+    void damageFromPreviousTurnDoesNotQualify() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        DamageHistoryFixtures.damageBySource(gd, bears.getId(), 2);
+        harness.beginTurnOf(player2);
+
+        assertCannotTarget(bears);
+
+        DamageHistoryFixtures.damageBySource(gd, bears.getId(), 2);
+        castArrow(bears);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({AvengingArrow.class, ProdigalSorcerer.class, Cloudshift.class})
+    @DisplayName("Cannot target a creature that left and returned after dealing damage, because it is a new object")
+    void cannotTargetCreatureThatReturnedAsNewObject() {
+        Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
+        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.passBothPriorities();
+        harness.assertLife(player1, 19);
+        harness.setHand(player2, List.of(new Cloudshift()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player2, 0, sorcerer.getId());
+
+        Permanent returned = findPermanent(player2, "Prodigal Sorcerer");
+        assertThat(returned.getId()).isNotEqualTo(sorcerer.getId());
+        assertCannotTarget(returned);
+    }
+
+    @Test
+    @DisplayName("Cannot target a noncreature permanent that dealt damage this turn")
+    void cannotTargetNoncreatureThatDealtDamage() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceArchitectOfThought());
+        jace.setCounterCount(CounterType.LOYALTY, 4);
+        DamageHistoryFixtures.damageBySource(gd, jace.getId(), 2);
+
+        assertCannotTarget(jace);
     }
 
     @Test
@@ -136,6 +212,22 @@ class AvengingArrowTest extends BaseCardTest {
         castArrow(sorcerer);
         harness.assertInGraveyard(player1, "Prodigal Sorcerer");
         harness.assertLife(player2, 19);
+    }
+
+    private void dealCombatDamage(Player attackingPlayer, Permanent attacker) {
+        attacker.setAttacking(true);
+        harness.forceActivePlayer(attackingPlayer);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
+        harness.resolveCombatDamage();
+    }
+
+    private void assertCannotTarget(Permanent target) {
+        harness.setHand(player1, List.of(new AvengingArrow()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     private void castArrow(Permanent target) {
