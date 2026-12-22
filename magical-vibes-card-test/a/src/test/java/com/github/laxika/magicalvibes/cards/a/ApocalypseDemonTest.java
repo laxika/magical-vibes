@@ -158,6 +158,58 @@ class ApocalypseDemonTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, perm)).isEqualTo(4);
     }
 
+    @Test
+    @DisplayName("P/T is defined in hand and in the graveyard, where the Demon counts itself")
+    void ptIsDefinedOutsideTheBattlefield() {
+        Card inHand = new ApocalypseDemon();
+        Card inGraveyard = new ApocalypseDemon();
+        harness.setHand(player1, List.of(inHand));
+        harness.setGraveyard(player1, List.of(inGraveyard, new Plains()));
+        harness.setGraveyard(player2, createCards(3));
+
+        assertThat(gqs.getEffectiveCardPower(gd, inHand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, inHand)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardPower(gd, inGraveyard)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, inGraveyard)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The Demon dies as a 0/0 when its controller's graveyard is empty")
+    void diesWithEmptyGraveyard() {
+        harness.addToBattlefield(player1, new ApocalypseDemon());
+        harness.setGraveyard(player1, List.of());
+        harness.setGraveyard(player2, createCards(3));
+
+        harness.runStateBasedActions();
+
+        harness.assertNotOnBattlefield(player1, "Apocalypse Demon");
+        harness.assertInGraveyard(player1, "Apocalypse Demon");
+    }
+
+    @Test
+    @DisplayName("The controller chooses which other creature to sacrifice, and the Demon is not a choice")
+    void choosesAmongOtherCreatures() {
+        harness.setGraveyard(player1, createCards(3));
+        Permanent perm = harness.addToBattlefieldAndReturn(player1, new ApocalypseDemon());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new DefiantKhenra());
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new DefiantKhenra());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(kept.getId(), sacrificed.getId());
+        harness.handlePermanentChosen(player1, sacrificed.getId());
+
+        assertThat(gqs.findPermanentById(gd, sacrificed.getId())).isNull();
+        assertThat(gqs.findPermanentById(gd, kept.getId())).isNotNull();
+        assertThat(perm.isTapped()).isFalse();
+        assertThat(gqs.getEffectivePower(gd, perm)).isEqualTo(4);
+    }
+
     private Permanent demon(Player owner) {
         UUID id = harness.getPermanentId(owner, "Apocalypse Demon");
         return gqs.findPermanentById(gd, id);
