@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.d.DeftDuelist;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgentsOfSHIELD.class, GrizzlyBears.class})
+@CardUsed({AgentsOfSHIELD.class, DeftDuelist.class, GrizzlyBears.class})
 class AgentsOfSHIELDTest extends BaseCardTest {
 
     @Test
@@ -100,6 +101,37 @@ class AgentsOfSHIELDTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, attacker)).isZero();
+    }
+
+    @Test
+    @CardUsed({AgentsOfSHIELD.class, DeftDuelist.class})
+    @DisplayName("A lone attacker with shroud gets the boost because it isn't targeted")
+    void shroudDoesNotPreventTheBoost() {
+        addCreatureReady(player1, new AgentsOfSHIELD());
+        Permanent duelist = addCreatureReady(player1, new DeftDuelist());
+
+        declareAttackers(player1, List.of(1));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(PermanentGrants.powerBoostOf(gd, duelist)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, duelist)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Removing one of two attackers does not make the other one attack alone")
+    void remainingAttackerIsNotBoosted() {
+        addCreatureReady(player1, new AgentsOfSHIELD());
+        Permanent removed = addCreatureReady(player1, new GrizzlyBears());
+        Permanent remaining = addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackers(player1, List.of(1, 2));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, removed));
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, remaining)).isZero();
+        assertThat(PermanentGrants.toughnessBoostOf(gd, remaining)).isZero();
     }
 
     @Test
