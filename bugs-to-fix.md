@@ -9917,3 +9917,33 @@ engine change should be needed.
 
 The failing test is ArahboRoarOfTheWorldTest, "Eminence can target a noncreature Cat, which has the bonus once it
 becomes a creature". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 371. A Clone that dies as a copy of Arashin Sovereign stays in the graveyard instead of being put on the top or bottom of its owner's library
+
+**Found:** 2026-12-22, card review of DTK 212 (Arashin Sovereign).
+
+Arashin Sovereign (DTK 212) says "When this creature dies, you may put it on your choice of the top or bottom of its
+owner's library." A Clone that entered as a copy of it has this ability (CR 707.2). An ability that triggers when an
+object moves to a public zone can find the new object it became there (CR 400.7e), so "it" is the physical Clone card in
+its owner's graveyard, and that card must be put into its owner's library when the controller chooses to.
+
+Instead the controller is asked and picks top or bottom, but the Clone card stays in the graveyard.
+PermanentCopierService.applyCloneCopy gives the copying permanent a new Card with a fresh id, while the physical card
+stays in Permanent.getOriginalCard(). TriggerIndex.departedPermanentCandidates names the temporary copied card as the
+source of the printed death ability. PutSourceCardFromGraveyardIntoLibraryNFromTopEffectHandler.resolve then searches
+the graveyards for entry.getCard().getId(), finds nothing and logs that the ability fizzles.
+
+This has the same origin as the Academy Rector and Alabaster Dragon entries about copied death abilities, but this
+handler does its own lookup and would stay wrong after those fixes. Other cards whose dies trigger uses
+PutSourceCardFromGraveyardIntoLibraryNFromTopEffect, such as Undying Beast, Enigma Sphinx and Avenging Angel, are
+affected in the same way when copied.
+
+The likely fix is for the handler to use the original card of the source permanent snapshot when the ability triggered
+as its own permanent left the battlefield, falling back to the entry's card otherwise, as
+SubjectResolutionService.sourceObjectCard does. It should use that card for the graveyard lookup, the graveyard stay
+comparison, the owner and the card added to the library.
+
+The failing test is ArashinSovereignTest, "A Clone that died as a copy of Arashin Sovereign may be put on top of its
+owner's library". It was not run during the review; the defect was confirmed by reading the code.
