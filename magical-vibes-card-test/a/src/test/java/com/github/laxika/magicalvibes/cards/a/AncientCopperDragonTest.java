@@ -124,6 +124,36 @@ class AncientCopperDragonTest extends BaseCardTest {
         });
     }
 
+    @Test
+    @DisplayName("Two Dragons dealing combat damage together each make their own roll")
+    void eachDragonRollsSeparately() {
+        ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new SequenceD20RollService(3, 15));
+        addCreatureReady(player1, new AncientCopperDragon());
+        addCreatureReady(player1, new AncientCopperDragon());
+
+        declareAttackers(List.of(0, 1));
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 8);
+        assertThat(countPermanents(player1, "Treasure")).isEqualTo(18);
+        assertThat(countPermanents(player2, "Treasure")).isZero();
+    }
+
+    private static final class SequenceD20RollService extends D20RollService {
+
+        private final int[] results;
+        private int next;
+
+        private SequenceD20RollService(int... results) {
+            this.results = results;
+        }
+
+        @Override
+        public int roll() {
+            return results[next++];
+        }
+    }
+
     private static final class FixedD20RollService extends D20RollService {
 
         private final int result;
