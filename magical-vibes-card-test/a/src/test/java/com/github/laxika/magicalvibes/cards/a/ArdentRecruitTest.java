@@ -1,15 +1,20 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.i.IchorWellspring;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArdentRecruit.class, IchorWellspring.class})
+@CardUsed({ArdentRecruit.class, ArgentMutation.class, IchorWellspring.class, TurnToFrog.class})
 class ArdentRecruitTest extends BaseCardTest {
 
     @Test
@@ -102,6 +107,46 @@ class ArdentRecruitTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, recruit)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, opponentRecruit)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, opponentRecruit)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Counts itself as the third artifact while it is an artifact and loses the bonus when that ends")
+    void countsItselfWhileItIsAnArtifact() {
+        Permanent recruit = harness.addToBattlefieldAndReturn(player1, new ArdentRecruit());
+        harness.addToBattlefield(player1, new IchorWellspring());
+        harness.addToBattlefield(player1, new IchorWellspring());
+        harness.setLibrary(player1, List.of(new IchorWellspring()));
+        harness.setHand(player1, List.of(new ArgentMutation()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveInstant(player1, 0, recruit.getId());
+
+        assertThat(gqs.getEffectivePower(gd, recruit)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, recruit)).isEqualTo(3);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, recruit)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, recruit)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Losing all abilities removes the bonus even with three artifacts")
+    void losingAbilitiesRemovesBonus() {
+        Permanent recruit = harness.addToBattlefieldAndReturn(player1, new ArdentRecruit());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player1, new IchorWellspring());
+        }
+        assertThat(gqs.getEffectivePower(gd, recruit)).isEqualTo(3);
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, recruit.getId());
+
+        assertThat(gqs.getEffectivePower(gd, recruit)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, recruit)).isEqualTo(1);
     }
 
 }
