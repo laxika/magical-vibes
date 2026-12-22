@@ -711,3 +711,30 @@ an entry that was replaced or deferred.
 
 The failing tests are in AbbyMercilessSoldierTest: "A reanimated Abby triggers the opponent's ability for a creature
 they control entering" and "A Clone copying Abby triggers the opponent's ability for a creature they control entering".
+
+---
+
+## 35. Manifest dread puts a card onto the battlefield even when Grafdigger's Cage stops creature cards in libraries from entering
+
+**Found:** 2026-12-22, card review of DSK 42 (Abhorrent Oculus).
+
+Abhorrent Oculus manifests dread at the beginning of each opponent's upkeep. A manifested card is a 2/2 face-down
+creature card (CR 701.40a), and if a rule or effect prohibits that face-down object from entering the battlefield, the
+card isn't manifested and remains in its previous zone (CR 701.40f). Manifest dread then puts the cards that were looked
+at but not manifested into the graveyard (CR 701.62a). With Grafdigger's Cage on the battlefield, nothing should be
+manifested and both cards should go to the graveyard, whatever their types.
+
+The engine manifests the chosen card anyway and puts only the other one into the graveyard.
+LibraryChoiceHandlerService.completeLibraryRevealChoice hands a manifest choice to resolveManifestChoice and returns
+before it reaches the check for blocked cards. resolveManifestChoice calls
+ManifestService.manifestCardAndReturnPermanent, which never asks GameQueryService.isManifestBlockedFromZone.
+ManifestService.manifestTopCard and the cloak path do ask it. The same applies to the other cards that manifest through
+this choice, and to other CardsCantEnterBattlefieldFromZonesEffect sources that cover creature cards in libraries.
+
+The likely fix is for resolveManifestChoice to check isManifestBlockedFromZone with Zone.LIBRARY before it manifests.
+When the card is blocked, a manifest dread choice should put both cards into the graveyard, record no manifested
+permanent and still fire the "manifests dread" event (CR 701.62b). A choice that doesn't put the rest into the graveyard
+should leave the blocked card in the library.
+
+The failing test is in AbhorrentOculusTest: "With Grafdigger's Cage on the battlefield, nothing is manifested and both
+cards go to the graveyard".
