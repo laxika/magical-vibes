@@ -104,6 +104,22 @@ class AutumnWillowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Autumn Willow's controller can't target it when only the opponent was given permission")
+    void controllerStillLockedOutWhenOpponentHasPermission() {
+        Permanent willow = addBlockingWillow();
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        giveTowerTo(player1);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, willow.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("shroud");
+    }
+
+    @Test
     @DisplayName("The permission wears off at end of turn")
     void permissionWearsOff() {
         Permanent willow = addWillow();
