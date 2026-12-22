@@ -15036,3 +15036,27 @@ recomputeControls for both permanents, which reports every change before any per
 No failing test was added, because the defect can't be shown with Avarice Totem and the review could only edit that
 card's tests. It was confirmed by reading the code. A test for the fix belongs in SwitcherooTest: exchange Zidane as the
 first target with an opponent's creature and check that only Zidane's previous controller gets a Treasure.
+
+---
+
+## 554. Avatar Enthusiasts doesn't get a +1/+1 counter when another noncreature Ally its controller controls enters
+
+**Found:** 2026-12-22, card review of TLA 11 (Avatar Enthusiasts).
+
+Avatar Enthusiasts (TLA 11) says "Whenever another Ally you control enters, put a +1/+1 counter on this creature." It
+doesn't say "Ally creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent
+of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255)
+is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so Avatar Enthusiasts should
+trigger when it enters even though it isn't a creature.
+
+The AvatarEnthusiasts constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
+Triggers.CREATURE and PermanentHasSubtypePredicate(CardSubtype.ALLY). An Ally that isn't a creature as it enters fails
+the first predicate, so no ability triggers and no counter is put on Avatar Enthusiasts. This is the same kind of
+mistake as the Aether Charge entry (107), the April O'Neil entry (355) and the Arahbo entry (369), but in a different
+card class that needs its own correction.
+
+The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.ALLY) as the filter and remove
+Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
+
+The failing test is in AvatarEnthusiastsTest: "Triggers when a noncreature Ally enters under your control". It was not
+run during the review; the defect was confirmed by reading the code.
