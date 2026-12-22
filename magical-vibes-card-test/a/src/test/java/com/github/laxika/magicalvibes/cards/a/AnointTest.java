@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.l.LightningBlast;
 import com.github.laxika.magicalvibes.cards.m.MetallicSliver;
+import com.github.laxika.magicalvibes.cards.p.PearlMedallion;
 import com.github.laxika.magicalvibes.cards.t.TrainedArmodon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Anoint.class, TrainedArmodon.class, LightningBlast.class, MetallicSliver.class})
+@CardUsed({Anoint.class, TrainedArmodon.class, LightningBlast.class, MetallicSliver.class,
+        PearlMedallion.class})
 class AnointTest extends BaseCardTest {
 
     @Test
@@ -224,6 +226,57 @@ class AnointTest extends BaseCardTest {
         assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("Anoint bought back can be cast again the same turn and each resolution adds its own shield")
+    void boughtBackAnointCanBeCastAgain() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new TrainedArmodon());
+        harness.setHand(player1, List.of(new Anoint()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castInstantWithBuyback(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(6);
+        assertThat(playerHandNames(player1)).isEmpty();
+        assertThat(graveyardNames(player1)).containsExactly("Anoint");
+    }
+
+    @Test
+    @DisplayName("A cost reduction applies to the generic mana of the buyback cost")
+    void costReductionAppliesToBuyback() {
+        harness.addToBattlefield(player1, new PearlMedallion());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new TrainedArmodon());
+        harness.setHand(player1, List.of(new Anoint()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castInstantWithBuyback(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(playerHandNames(player1)).containsExactly("Anoint");
+    }
+
+    @Test
+    @DisplayName("Anoint cannot target a noncreature permanent")
+    void cannotTargetNoncreaturePermanent() {
+        Permanent medallion = harness.addToBattlefieldAndReturn(player2, new PearlMedallion());
+        harness.addToBattlefield(player2, new TrainedArmodon());
+        harness.setHand(player1, List.of(new Anoint()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, medallion.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
     private Permanent armodon(Player player) {
         return findPermanent(player, "Trained Armodon");
     }
