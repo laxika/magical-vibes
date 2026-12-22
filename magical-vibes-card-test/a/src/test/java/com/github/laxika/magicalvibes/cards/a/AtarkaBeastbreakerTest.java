@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -112,6 +113,37 @@ class AtarkaBeastbreakerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, beastbreaker)).isEqualTo(10);
         assertThat(gqs.getEffectiveToughness(gd, beastbreaker)).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("A creature with negative power lowers the total power for formidable")
+    void negativePowerReducesTotalPower() {
+        addBeastbreakerReady();
+        addBears(3);
+        Permanent weakened = addBeastbreakerReady();
+        PermanentGrants.setPowerBoost(gd, weakened, -3);
+        assertThat(gqs.getEffectivePower(gd, weakened)).isEqualTo(-1);
+        addFormidableMana();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("total power");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Formidable ability can be activated while Atarka Beastbreaker is summoning sick")
+    void summoningSickBeastbreakerCanActivate() {
+        Permanent beastbreaker = addBeastbreakerReady();
+        beastbreaker.setSummoningSick(true);
+        addBears(3);
+        addFormidableMana();
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, beastbreaker)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, beastbreaker)).isEqualTo(6);
     }
 
     private Permanent addBeastbreakerReady() {
