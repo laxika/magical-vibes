@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.j.JoinTheDead;
+import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.p.PrimordialGnawer;
 import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AclazotzDeepestBetrayal.class, Forest.class, PrimordialGnawer.class, JoinTheDead.class, TamiyoCollectorOfTales.class})
+@CardUsed({AclazotzDeepestBetrayal.class, Clone.class, Forest.class, JoinTheDead.class, MindRot.class,
+        PrimordialGnawer.class, TamiyoCollectorOfTales.class})
 class AclazotzDeepestBetrayalTest extends BaseCardTest {
 
     @Test
@@ -226,6 +229,63 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(aclazotz.getCard());
+    }
+
+    @Test
+    @DisplayName("Each land an opponent discards to another spell creates a 1/1 Bat")
+    void eachLandDiscardedToAnotherSpellCreatesBat() {
+        addAclazotzReady(player1);
+        harness.setHand(player1, List.of(new MindRot()));
+        harness.setHand(player2, List.of(new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Bat")).hasSize(2).allSatisfy(bat -> {
+            assertThat(gqs.getEffectivePower(gd, bat)).isEqualTo(1);
+            assertThat(gqs.getEffectiveToughness(gd, bat)).isEqualTo(1);
+        });
+        assertThat(findPermanents(player2, "Bat")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Lands discarded by Aclazotz's controller create no Bats")
+    void controllersOwnDiscardCreatesNoBat() {
+        addAclazotzReady(player1);
+        harness.setHand(player1, List.of(new MindRot(), new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, player1.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(findPermanents(player1, "Bat")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A single-faced card that dies as a copy of Aclazotz stays in the graveyard")
+    void singleFacedCopyDoesNotReturn() {
+        Permanent original = addAclazotzReady(player2);
+        Clone clone = new Clone();
+        harness.castFromHand(player1, clone, "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+        Permanent copy = findPermanent(player1, "Aclazotz, Deepest Betrayal");
+        harness.setHand(player2, List.of(new JoinTheDead()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+
+        harness.castAndResolveInstant(player2, 0, copy.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(clone);
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(original);
     }
 
     private Permanent addAclazotzReady(Player player) {
