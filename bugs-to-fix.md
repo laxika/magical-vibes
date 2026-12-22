@@ -9488,3 +9488,26 @@ artifact card describe the same kind of mistake in the stack-target and discard 
 
 The failing test is in AprilONeilHacktivistTest: "A creature spell that Encroaching Mycosynth makes an artifact
 contributes both card types". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 355. April O'Neil, Live on the Scene doesn't investigate when a noncreature Mutant, Ninja, or Turtle its controller controls enters
+
+**Found:** 2026-12-22, card review of TMC 9 (April O'Neil, Live on the Scene).
+
+April O'Neil, Live on the Scene (TMC 9, TMC 84) says "Whenever a Mutant, Ninja, or Turtle you control enters,
+investigate." It doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card" means
+a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core
+is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so April should trigger when it
+enters even though it isn't a creature.
+
+The AprilONeilLiveOnTheScene constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
+Triggers.CREATURE and the Mutant, Ninja or Turtle subtype filter. A permanent that isn't a creature as it enters fails
+the first predicate, so no ability triggers and no Clue is created. This is the same kind of mistake as the Aether
+Charge entry (107), but in a different card class that needs its own correction.
+
+The likely fix is to pass only the mutantNinjaOrTurtle predicate as the filter and remove Triggers.CREATURE and the
+surrounding PermanentAllOfPredicate. No engine change should be needed.
+
+The failing test is in AprilONeilLiveOnTheSceneTest: "Investigates when a noncreature Mutant, Ninja, or Turtle enters
+under your control". It was not run during the review; the defect was confirmed by reading the code.
