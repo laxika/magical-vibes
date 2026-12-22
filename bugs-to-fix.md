@@ -4210,3 +4210,30 @@ still can't be played from exile.
 
 The failing test is AirbendingLessonTest, "The owner of an airbent face-down land card with an Adventure may cast the
 Adventure for {2} (CR 716.3a)". It has not been run yet.
+
+---
+
+## 162. Changing the text of a spell that draws cards for each permanent of a type, such as Airborne Aid, doesn't change which permanents it counts
+
+**Found:** 2026-12-22, card review of ONS 62 (Airborne Aid).
+
+Airborne Aid (ONS 62) says "Draw a card for each Bird on the battlefield." Artificial Evolution (ONS 67) says "Change
+the text of target spell or permanent by replacing all instances of one creature type with another." A text-changing
+effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature type word used as a
+creature type (CR 612.2). If Artificial Evolution changes Bird to Elf on an Airborne Aid on the stack, the spell must
+draw a card for each Elf on the battlefield and must not count Birds.
+
+The spell's effect is a DrawCardEffect whose amount is a PermanentCount filtered by PermanentHasSubtypePredicate(BIRD).
+TextChangeContinuation.changeText rewrites the spell's effects with TextChangeTransformer.transform. The private
+TextChangeTransformer.apply(CardEffect, Substitution) has no case for DrawCardEffect, so the effect reaches the default
+branch and is returned unchanged. The spell still counts Birds. The overload for DynamicAmount already rewrites a
+PermanentCount filter, but among these effects only BoostEffect passes its amounts to it. Other draw effects whose
+amount names a creature type, a basic land type or a color have the same defect, such as Ribbons of the Reikai.
+
+The likely fix is a DrawCardEffect case in TextChangeTransformer.apply that rewrites amount and castTimeXValue with the
+existing apply(DynamicAmount, Substitution) and keeps the other components, as the BoostEffect case does. Other effects
+that carry a DynamicAmount and reach the default branch should be checked for the same omission. This is related to the
+entry about Aether Shockwave, which concerns the missing TapPermanentsEffect case and the set it acts on, not an amount.
+
+The failing test is in AirborneAidTest: "Changing Bird to Elf in the spell's text makes it count Elves instead of
+Birds". It was not run during the review; the defect was confirmed by reading the code.
