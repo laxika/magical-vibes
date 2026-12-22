@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlasphemousAct;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.v.VillageIronsmith;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AngelicOverseer.class, EliteVanguard.class, GrizzlyBears.class, Shock.class, WrathOfGod.class})
+@CardUsed({AngelicOverseer.class, BlasphemousAct.class, EliteVanguard.class, GrizzlyBears.class, Moonmist.class,
+        Shock.class, VillageIronsmith.class, WrathOfGod.class})
 class AngelicOverseerTest extends BaseCardTest {
 
     // ===== Conditional hexproof and indestructible with Human =====
@@ -250,6 +254,40 @@ class AngelicOverseerTest extends BaseCardTest {
         assertThat(overseer.getMarkedDamage()).isZero();
         harness.assertInGraveyard(player2, "Shock");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Lethal damage dealt to Overseer and its only Human at once destroys the Human first and then Overseer")
+    void simultaneousLethalDamageKillsHumanThenOverseer() {
+        harness.addToBattlefield(player1, new AngelicOverseer());
+        harness.addToBattlefield(player1, new VillageIronsmith());
+        harness.setHand(player2, List.of(new BlasphemousAct()));
+        harness.addMana(player2, ManaColor.RED, 7);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castAndResolveSorcery(player2, 0, 0);
+
+        harness.assertInGraveyard(player1, "Village Ironsmith");
+        harness.assertInGraveyard(player1, "Angelic Overseer");
+        harness.assertNotOnBattlefield(player1, "Angelic Overseer");
+    }
+
+    @Test
+    @DisplayName("Overseer loses hexproof and indestructible when its only Human transforms into a non-Human Werewolf")
+    void losesKeywordsWhenHumanTransformsIntoWerewolf() {
+        Permanent overseer = harness.addToBattlefieldAndReturn(player1, new AngelicOverseer());
+        Permanent ironsmith = harness.addToBattlefieldAndReturn(player1, new VillageIronsmith());
+        assertThat(gqs.hasKeyword(gd, overseer, Keyword.HEXPROOF)).isTrue();
+        assertThat(gqs.hasKeyword(gd, overseer, Keyword.INDESTRUCTIBLE)).isTrue();
+
+        harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+        harness.passBothPriorities();
+
+        assertThat(ironsmith.isTransformed()).isTrue();
+        assertThat(gqs.hasKeyword(gd, overseer, Keyword.HEXPROOF)).isFalse();
+        assertThat(gqs.hasKeyword(gd, overseer, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 
     @Test
