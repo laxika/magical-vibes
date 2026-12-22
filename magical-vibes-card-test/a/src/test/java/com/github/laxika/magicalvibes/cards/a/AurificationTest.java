@@ -131,6 +131,32 @@ class AurificationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroyed in response to its damage trigger, it still marks the creature, which isn't a Wall until another Aurification arrives")
+    void damageTriggerResolvesAfterAurificationLeft() {
+        Permanent shooter = addCreatureReady(player1, new GoblinSharpshooter());
+        Permanent aurification = harness.addToBattlefieldAndReturn(player2, new Aurification());
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new Naturalize()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, aurification.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Aurification");
+        assertThat(shooter.getCounterCount(CounterType.GOLD)).isEqualTo(1);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, shooter)).doesNotContain(CardSubtype.WALL);
+        assertThat(gqs.hasKeyword(gd, shooter, Keyword.DEFENDER)).isFalse();
+
+        harness.addToBattlefield(player1, new Aurification());
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, shooter)).contains(CardSubtype.GOBLIN, CardSubtype.WALL);
+        assertThat(gqs.hasKeyword(gd, shooter, Keyword.DEFENDER)).isTrue();
+    }
+
+    @Test
     @DisplayName("Each Aurification triggers, but either one leaving removes all gold counters")
     void leavingOneCopyRemovesCountersWhileAnotherRemains() {
         Permanent shooter = addCreatureReady(player1, new GoblinSharpshooter());
