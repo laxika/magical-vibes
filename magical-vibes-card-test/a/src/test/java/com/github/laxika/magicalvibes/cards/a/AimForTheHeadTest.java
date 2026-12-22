@@ -61,6 +61,7 @@ class AimForTheHeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exile mode can exile a Zombie its caster controls")
     void exileModeCanExileOwnZombie() {
         Permanent zombie = harness.addToBattlefieldAndReturn(player1, new SelhoffEntomber());
         cast(0, zombie.getId());
@@ -70,6 +71,7 @@ class AimForTheHeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exile mode can exile a noncreature permanent with changeling")
     void exileModeCanExileNoncreatureZombie() {
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new FirdochCore());
         cast(0, zombie.getId());
@@ -79,6 +81,7 @@ class AimForTheHeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hand mode exiles the only card in the target opponent's hand")
     void handModeExilesOnlyCardWhenOpponentHasOne() {
         PersistentSpecimen card = new PersistentSpecimen();
         harness.setHand(player2, List.of(card));
@@ -91,6 +94,7 @@ class AimForTheHeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hand mode exiles nothing when the target opponent's hand is empty")
     void handModeResolvesWithEmptyHand() {
         harness.setHand(player2, List.of());
         cast(1, player2.getId());
@@ -102,6 +106,41 @@ class AimForTheHeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Target opponent can't choose fewer than two cards when they have more")
+    void opponentCannotChooseFewerThanTwoCards() {
+        PersistentSpecimen retained = new PersistentSpecimen();
+        PersistentSpecimen first = new PersistentSpecimen();
+        PersistentSpecimen second = new PersistentSpecimen();
+        harness.setHand(player2, List.of(retained, first, second));
+        cast(1, player2.getId());
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(first.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+
+        harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyInAnyOrder(first, second);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(retained);
+    }
+
+    @Test
+    @DisplayName("Exile mode does nothing when the target Zombie has left the battlefield")
+    void exileModeDoesNothingWhenTargetIsGone() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new SelhoffEntomber());
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new SelhoffEntomber());
+        harness.setHand(player1, List.of(new AimForTheHead()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castSorcery(player1, 0, 0, target.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(other);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Aim for the Head");
+    }
+
+    @Test
+    @DisplayName("Target opponent, not the caster, chooses which two cards to exile")
     void opponentChoosesWhichTwoCardsToExile() {
         PersistentSpecimen retained = new PersistentSpecimen();
         SelhoffEntomber first = new SelhoffEntomber();
