@@ -8560,3 +8560,31 @@ Wilder, Runaway, but that comes from a permanent filter on that card, and fixing
 
 The failing test is AnnieFlashTheVeteranTest, "Doesn't return a card when an opponent cast Annie and it enters under
 your control". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 322. Annie Joins Up doesn't double the dies ability of a legendary creature that leaves the battlefield at the same time as it
+
+**Found:** 2026-12-22, card review of OTJ 191 (Annie Joins Up).
+
+Annie Joins Up says "If a triggered ability of a legendary creature you control triggers, that ability triggers an
+additional time." Leaves-the-battlefield abilities look back in time, using the existence of abilities and the
+appearance of objects immediately prior to the event (CR 603.10, 603.10a), and the number of times an ability triggers
+is determined as it triggers (CR 603.2d). When Planar Cleansing destroys Annie Joins Up and Kokusho, the Evening Star
+together, Kokusho's dies ability must therefore trigger twice. Teysa Karlov's official rulings state the same for a
+creature dying at the same time as Teysa.
+
+The engine makes it trigger only once. GameQueryService.countAdditionalTriggeredAbilityTriggers collects its static
+sources from the battlefields and, when a creature is dying, adds only the permanents in
+GameData.simultaneousDyingCreatures. PermanentRemovalService.performSimultaneousRemovals and DepartureService.publish
+put a permanent in that map only if it was a creature, and the zone changes are matched against triggers after the whole
+batch has left. Annie Joins Up is an enchantment, so it is in neither place and its AdditionalTriggeredAbilityEffect
+isn't counted. Any other noncreature permanent with this effect goes through the same code.
+
+The likely fix is to read GameData.simultaneousDyingPermanents and simultaneousDyingPermanentControllers there instead
+of the creature-only maps, keeping the check that skips permanents still on the battlefield. The sibling methods
+countAdditionalCreatureDeathTriggeredAbilityTriggers and countAdditionalCreatureDeathTriggeredAbilityTriggersForEmblem
+also read the creature-only map and should be checked for noncreature sources at the same time.
+
+The failing test is in AnnieJoinsUpTest: "Annie Joins Up doubles the dies trigger of a legendary creature destroyed at
+the same time as it". It was not run during the review; the defect was confirmed by reading the code.
