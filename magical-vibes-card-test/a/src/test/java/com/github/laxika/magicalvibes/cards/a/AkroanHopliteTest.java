@@ -85,6 +85,33 @@ class AkroanHopliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost doesn't shrink when another attacker dies after the ability resolved")
+    void boostIsLockedInAtResolution() {
+        Permanent first = addCreatureReady(player1, new AkroanHoplite());
+        Permanent second = addCreatureReady(player1, new AkroanHoplite());
+        harness.setHand(player2, List.of(new LightningStrike()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        declareAttackers(List.of(0, 1));
+        assertThat(gd.stack).hasSize(2);
+        boolean firstResolvesFirst = first.getId().equals(gd.stack.getLast().getSourcePermanentId());
+        Permanent boosted = firstResolvesFirst ? first : second;
+        Permanent removed = firstResolvesFirst ? second : first;
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(PermanentGrants.powerBoostOf(gd, boosted)).isEqualTo(2);
+
+        harness.castInstant(player2, 0, removed.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(boosted).doesNotContain(removed);
+        assertThat(PermanentGrants.powerBoostOf(gd, boosted)).isEqualTo(2);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, boosted)).isZero();
+    }
+
+    @Test
     @DisplayName("A Hoplite that dies before its attack trigger resolves cannot boost another Hoplite")
     void removedSourceDoesNotBoostNonattackingHoplite() {
         Permanent attacker = addCreatureReady(player1, new AkroanHoplite());
