@@ -8,6 +8,12 @@ import com.github.laxika.magicalvibes.cards.j.JackalPup;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.d.DrogskolReaver;
 import com.github.laxika.magicalvibes.cards.p.PyromancersSwath;
+import com.github.laxika.magicalvibes.cards.b.BoggartRamGang;
+import com.github.laxika.magicalvibes.cards.f.Flensermite;
+import com.github.laxika.magicalvibes.cards.k.KrakenHatchling;
+import com.github.laxika.magicalvibes.cards.s.SerraAvatar;
+import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -22,8 +28,90 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlphaBrawl.class, GrizzlyBears.class, HillGiant.class, LlanowarElves.class,
-        DrogskolReaver.class, PyromancersSwath.class, JackalPup.class})
+        DrogskolReaver.class, PyromancersSwath.class, JackalPup.class, BoggartRamGang.class,
+        TyphoidRats.class, KrakenHatchling.class, AjanisSunstriker.class, SerraAvatar.class,
+        Flensermite.class})
 class AlphaBrawlTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A target with wither shrinks the other creatures before they deal damage back")
+    void witherReducesTheDamageDealtBack() {
+        Permanent ramGang = harness.addToBattlefieldAndReturn(player2, new BoggartRamGang());
+        harness.addToBattlefield(player2, new HillGiant());
+        harness.setHand(player1, List.of(new AlphaBrawl()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        harness.castAndResolveSorcery(player1, 0, ramGang.getId());
+
+        harness.assertInGraveyard(player2, "Hill Giant");
+        harness.assertOnBattlefield(player2, "Boggart Ram-Gang");
+        assertThat(ramGang.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature with deathtouch dealing damage back destroys the target")
+    void deathtouchAppliesToDamageDealtBack() {
+        Permanent hatchling = harness.addToBattlefieldAndReturn(player2, new KrakenHatchling());
+        harness.addToBattlefield(player2, new TyphoidRats());
+        harness.setHand(player1, List.of(new AlphaBrawl()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        harness.castAndResolveSorcery(player1, 0, hatchling.getId());
+
+        harness.assertInGraveyard(player2, "Kraken Hatchling");
+        harness.assertOnBattlefield(player2, "Typhoid Rats");
+    }
+
+    @Test
+    @DisplayName("Life gained from the target's lifelink raises a life-based power before damage is dealt back")
+    void targetLifelinkCountsBeforeDamageIsDealtBack() {
+        Permanent reaver = harness.addToBattlefieldAndReturn(player2, new DrogskolReaver());
+        harness.addToBattlefield(player2, new SerraAvatar());
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+        harness.setLife(player2, 1);
+        harness.setHand(player1, List.of(new AlphaBrawl()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        harness.castAndResolveSorcery(player1, 0, reaver.getId());
+
+        harness.assertLife(player2, 4);
+        assertThat(reaver.getMarkedDamage()).isEqualTo(4);
+        harness.assertOnBattlefield(player2, "Drogskol Reaver");
+        harness.assertOnBattlefield(player2, "Serra Avatar");
+    }
+
+    @Test
+    @DisplayName("Lifelink of one creature dealing damage back does not raise another's simultaneous damage")
+    void lifelinkDoesNotChangeSimultaneousDamageDealtBack() {
+        Permanent hatchling = harness.addToBattlefieldAndReturn(player2, new KrakenHatchling());
+        harness.addToBattlefield(player2, new AjanisSunstriker());
+        harness.addToBattlefield(player2, new SerraAvatar());
+        harness.setLife(player2, 1);
+        harness.setHand(player1, List.of(new AlphaBrawl()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        harness.castAndResolveSorcery(player1, 0, hatchling.getId());
+
+        harness.assertLife(player2, 3);
+        harness.assertOnBattlefield(player2, "Kraken Hatchling");
+        assertThat(hatchling.getMarkedDamage()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A target with both infect and lifelink gains its controller life for the damage it deals")
+    void infectDamageStillGainsLifeThroughLifelink() {
+        Permanent flensermite = harness.addToBattlefieldAndReturn(player2, new Flensermite());
+        harness.addToBattlefield(player2, new HillGiant());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new AlphaBrawl()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        harness.castAndResolveSorcery(player1, 0, flensermite.getId());
+
+        harness.assertInGraveyard(player2, "Flensermite");
+        assertThat(findPermanent(player2, "Hill Giant").getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+        harness.assertLife(player2, 21);
+    }
 
     @Test
     @DisplayName("The creatures deal their damage back at once, so \"whenever this is dealt damage\" triggers once")
