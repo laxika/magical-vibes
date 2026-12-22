@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CarnageTyrant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdmiralsOrder.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AdmiralsOrder.class, CarnageTyrant.class, GrizzlyBears.class, Shock.class})
 class AdmiralsOrderTest extends BaseCardTest {
 
     @Test
@@ -145,5 +146,71 @@ class AdmiralsOrderTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .contains(firstShock, secondShock);
+    }
+
+    @Test
+    @DisplayName("Can still be cast for its full mana cost after attacking")
+    void canPayManaCostAfterAttacking() {
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AdmiralsOrder()));
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of());
+        harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castInstant(player2, 0, player1.getId());
+        harness.castInstant(player1, 0, shock.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Shock");
+        harness.assertInGraveyard(player1, "Admiral's Order");
+    }
+
+    @Test
+    @DisplayName("Attacking does not enable the alternate cost on the following turn")
+    void raidExpiresAtEndOfTurn() {
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of());
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.setHand(player1, List.of(new AdmiralsOrder()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player2, 0, player1.getId());
+
+        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, shock.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Admiral's Order");
+    }
+
+    @Test
+    @DisplayName("Can target a spell that can't be countered, which still resolves")
+    void doesNotCounterUncounterableSpell() {
+        CarnageTyrant tyrant = new CarnageTyrant();
+        harness.setHand(player1, List.of(tyrant));
+        harness.addMana(player1, ManaColor.GREEN, 6);
+        harness.setHand(player2, List.of(new AdmiralsOrder()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, tyrant.getId());
+
+        harness.assertInGraveyard(player2, "Admiral's Order");
+        harness.assertNotInGraveyard(player1, "Carnage Tyrant");
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Carnage Tyrant");
     }
 }
