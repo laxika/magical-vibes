@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CrazedGoblin;
+import com.github.laxika.magicalvibes.cards.k.KnightOfTheKeep;
+import com.github.laxika.magicalvibes.cards.o.Outflank;
 import com.github.laxika.magicalvibes.cards.t.TheRoyalScions;
 import com.github.laxika.magicalvibes.cards.t.TuinvaleTreefolk;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -20,7 +23,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArchonOfAbsolution.class, TuinvaleTreefolk.class, TheRoyalScions.class})
+@CardUsed({ArchonOfAbsolution.class, TuinvaleTreefolk.class, TheRoyalScions.class, KnightOfTheKeep.class,
+        Outflank.class, CrazedGoblin.class})
 class ArchonOfAbsolutionTest extends BaseCardTest {
 
     @Test
@@ -152,6 +156,58 @@ class ArchonOfAbsolutionTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
+    }
+
+    @Test
+    @DisplayName("A white spell cannot target the Archon but can target another attacking creature")
+    void whiteSpellCannotTargetArchon() {
+        harness.addToBattlefield(player1, new KnightOfTheKeep());
+        Permanent archon = addCreatureReady(player2, new ArchonOfAbsolution());
+        archon.setAttacking(true);
+        archon.setAttackTarget(player1.getId());
+        Permanent treefolk = addCreatureReady(player2, new TuinvaleTreefolk());
+        treefolk.setAttacking(true);
+        treefolk.setAttackTarget(player1.getId());
+        harness.setHand(player1, List.of(new Outflank()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, archon.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.castInstant(player1, 0, treefolk.getId());
+        harness.passBothPriorities();
+
+        assertThat(treefolk.getMarkedDamage()).isEqualTo(1);
+        assertThat(archon.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Combat damage from a white creature to the Archon is prevented")
+    void whiteCombatDamageIsPrevented() {
+        Permanent archon = addCreatureReady(player1, new ArchonOfAbsolution());
+        addCreatureReady(player2, new KnightOfTheKeep());
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        declareAttackersAndPrepareBlockers(player2, List.of(0));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat(player2);
+
+        harness.assertOnBattlefield(player1, "Archon of Absolution");
+        assertThat(archon.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player2, "Knight of the Keep");
+    }
+
+    @Test
+    @DisplayName("A creature that attacks if able may stay home even when its controller could pay")
+    void attackRequirementDoesNotForcePayment() {
+        harness.addToBattlefield(player1, new ArchonOfAbsolution());
+        Permanent goblin = addCreatureReady(player2, new CrazedGoblin());
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        declareAttackers(player2, List.of());
+
+        assertThat(goblin.isAttacking()).isFalse();
+        harness.assertLife(player1, 20);
     }
 
     @Test
