@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BallLightning.class, RuneclawBear.class})
+@CardUsed({BallLightning.class, RuneclawBear.class, ActOfTreason.class, RayOfCommand.class})
 class BallLightningTest extends BaseCardTest {
 
     @Test
@@ -167,6 +169,77 @@ class BallLightningTest extends BaseCardTest {
                 .extracting(Permanent::getId).containsExactly(lateArrival.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(original.getCard());
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({BallLightning.class, ActOfTreason.class})
+    @DisplayName("A player who gained control sacrifices it and it goes to its owner's graveyard")
+    void newControllerSacrificesItToOwnersGraveyard() {
+        Permanent ballLightning = harness.addToBattlefieldAndReturn(player2, new BallLightning());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, ballLightning.getId());
+        harness.assertOnBattlefield(player1, "Ball Lightning");
+
+        harness.passUntil(TurnStep.END_STEP);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Ball Lightning");
+        harness.assertNotOnBattlefield(player2, "Ball Lightning");
+        harness.assertInGraveyard(player2, "Ball Lightning");
+        harness.assertNotInGraveyard(player1, "Ball Lightning");
+    }
+
+    @Test
+    @CardUsed({BallLightning.class, RayOfCommand.class})
+    @DisplayName("Is not sacrificed when another player gains control of it in response to the trigger")
+    void controlChangeInResponsePreventsSacrifice() {
+        Permanent ballLightning = harness.addToBattlefieldAndReturn(player2, new BallLightning());
+        harness.setHand(player1, List.of(new RayOfCommand()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
+
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, ballLightning.getId());
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(ballLightning);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(ballLightning);
+        harness.assertNotInGraveyard(player2, "Ball Lightning");
+    }
+
+    @Test
+    @DisplayName("Entering during the end step waits until the next turn's end step to be sacrificed")
+    void enteringDuringEndStepWaitsForNextEndStep() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+
+        harness.enterBattlefieldAndReturn(player1, new BallLightning());
+
+        assertThat(gd.stack).isEmpty();
+        harness.passUntilWithNoAttackers(player2, TurnStep.POSTCOMBAT_MAIN);
+        harness.assertOnBattlefield(player1, "Ball Lightning");
+        harness.passUntil(player2, TurnStep.END_STEP);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Ball Lightning");
+        harness.assertInGraveyard(player1, "Ball Lightning");
     }
 
     @Test
