@@ -7458,3 +7458,32 @@ as Akroma's Will and Jeska's Will, refer to "a commander".
 
 The failing test is AncestralCommunionTest, "Controlling only an opponent's commander doesn't copy the spell". It was
 not run during the review.
+
+---
+
+## 281. Exiling any number of the looked-at cards with Ancestral Knowledge or Dimir Machinations exiles them as a separate event for each card
+
+**Found:** 2026-12-22, card review of WTH 32 (Ancestral Knowledge).
+
+Ancestral Knowledge (WTH 32) says "look at the top ten cards of your library, then exile any number of them and put the
+rest back on top of your library in any order." Exiling the chosen cards is one action taken on multiple objects, so
+they are exiled simultaneously (CR 608.2f). An ability that triggers whenever one or more cards are put into exile
+triggers only once for that event (CR 603.2c). The official ruling on Laelia, the Blade Reforged says that its last
+ability triggers only once for each time cards are put into exile from your library and/or graveyard, no matter how many
+cards were exiled at the same time.
+
+LookAtTopCardsOfTargetLibraryEffectHandler.resolveExileOne opens a LibrarySearch prompt with repeatUntilDecline for
+TargetLibraryAction.MAY_EXILE_ANY_NUMBER. For each answer, the EXILE branch of LibraryChoiceHandlerService that handles
+looked-at cards calls ExileService.exileCard at once and then opens the prompt again for the cards that are left. Each
+answer is handled separately, outside the rules event batch EffectResolutionService opens around the effect's handler,
+so every exiled card closes a batch of its own. A "one or more" ability is then matched once per card: with Laelia on
+the battlefield, exiling two cards puts two +1/+1 counters on it instead of one. Dimir Machinations uses the same action
+and is affected in the same way.
+
+The likely fix is to only collect the chosen cards while the prompt repeats, for example in the search's
+accumulatedCards, and to exile them together inside one gameData.rulesEvents.beginBatch() and endBatch() scope when the
+player declines or no cards are left, before the rest are put back on top. A single prompt that chooses any number of
+cards at once would also work.
+
+The failing test is AncestralKnowledgeTest, "The chosen cards are exiled at the same time, triggering a "one or more
+cards" ability once". It was not run during the review; the defect was confirmed by reading the code.
