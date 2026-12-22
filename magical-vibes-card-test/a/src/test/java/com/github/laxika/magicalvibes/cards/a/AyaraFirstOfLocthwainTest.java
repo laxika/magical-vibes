@@ -27,18 +27,14 @@ class AyaraFirstOfLocthwainTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        harness.setHand(player1, List.of(new AyaraFirstOfLocthwain()));
-        harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AyaraFirstOfLocthwain(), "{B}{B}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
 
-        harness.setHand(player1, List.of(new Gravecrawler()));
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new Gravecrawler(), "{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -53,9 +49,7 @@ class AyaraFirstOfLocthwainTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new AyaraFirstOfLocthwain());
 
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -65,9 +59,7 @@ class AyaraFirstOfLocthwainTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.setHand(player2, List.of(new Gravecrawler()));
-        harness.addMana(player2, ManaColor.BLACK, 1);
-        harness.castCreature(player2, 0);
+        harness.castFromHand(player2, new Gravecrawler(), "{B}");
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -173,5 +165,86 @@ class AyaraFirstOfLocthwainTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Gravecrawler");
         assertThat(ayara.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AyaraFirstOfLocthwain.class, Forest.class, Gravecrawler.class})
+    @DisplayName("Ayara's controller chooses which of several other black creatures to sacrifice")
+    void choosesWhichBlackCreatureToSacrifice() {
+        addAyaraReady(player1);
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new Gravecrawler());
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new Gravecrawler());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, sacrificed.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept).doesNotContain(sacrificed);
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @CardUsed({AyaraFirstOfLocthwain.class, Gravecrawler.class, Moonlace.class})
+    @DisplayName("A black creature that became colorless cannot be sacrificed to Ayara")
+    void cannotSacrificeCreatureThatBecameColorless() {
+        Permanent ayara = addAyaraReady(player1);
+        Permanent gravecrawler = harness.addToBattlefieldAndReturn(player1, new Gravecrawler());
+        harness.setHand(player1, List.of(new Moonlace()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, gravecrawler.getId());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Gravecrawler");
+        assertThat(ayara.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({AyaraFirstOfLocthwain.class, Gravecrawler.class, Moonlace.class})
+    @DisplayName("Ayara does not trigger for another creature whose spell became colorless")
+    void doesNotTriggerForAnotherCreatureThatEntersColorless() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.addToBattlefield(player1, new AyaraFirstOfLocthwain());
+        harness.setHand(player1, List.of(new Gravecrawler(), new Moonlace()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castCreature(player1, 0);
+        harness.castAndResolveInstant(player1, 0, gd.stack.getFirst().getCard().getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Gravecrawler");
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({AyaraFirstOfLocthwain.class, Forest.class, Gravecrawler.class})
+    @DisplayName("Sacrificing the entering creature in response draws first and does not stop the drain")
+    void sacrificingEnteringCreatureInResponseDoesNotStopDrain() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        addAyaraReady(player1);
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.castFromHand(player1, new Gravecrawler(), "{B}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.assertInGraveyard(player1, "Gravecrawler");
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Forest");
+        harness.assertLife(player2, 20);
+
+        harness.passBothPriorities();
+        harness.assertLife(player1, 21);
+        harness.assertLife(player2, 19);
     }
 }
