@@ -2451,3 +2451,34 @@ collectConvokeContributions from assist, so that both the choice of colors and t
 total cost.
 
 The failing test is AerialBoostTest, "Convoke can pay a cost increase as well as the mana cost".
+
+---
+
+## 99. A keyword granted by an "as long as" static boost, such as Aerial Engineer's flying, survives a later effect that removes that keyword
+
+**Found:** 2026-12-22, card review of M19 211 (Aerial Engineer).
+
+Aerial Engineer says "As long as you control an artifact, this creature gets +2/+0 and has flying." Ability-adding and
+ability-removing effects are both applied in layer 6 (CR 613.1f), in timestamp order (CR 613.7). The effect of a static
+ability has the timestamp of the object it is on (CR 613.7a), and an effect from a resolving spell gets its timestamp
+when it is created (CR 613.7b). So when Canopy Claws resolves on an Aerial Engineer already on the battlefield, the
+creature must lose flying until end of turn and keep only the +2/+0.
+
+The engine leaves it flying. The card is a ConditionalEffect with ControlsPermanent around a StaticBoostEffect that also
+grants the keyword. LayerSystemService.admitsConditionalWrapper lets a conditional wrapper into layer 6 only when it
+wraps a GrantKeywordEffect and ConditionBoardStability.readsOnlyFingerprintedState accepts its condition. This card
+fails both checks, because the wrapped effect is a StaticBoostEffect and ControlsPermanent is not listed as stable. The
+flying is therefore added by ConditionalStaticSelfEffectHandler through
+StaticEffectSupport.applySelfOnlyConditionalStaticEffect. The static bonus assembly in GameQueryService then unions
+those keywords with the finished layered keywords, after the floating RemoveKeywordEffect was already applied in the
+pass, so the removal is lost. Other cards that grant a keyword through a conditional StaticBoostEffect, or through a
+condition that is not listed as stable, take the same path.
+
+The likely fix is to admit the layer 6 part of a conditional StaticBoostEffect that grants keywords in
+admitsConditionalWrapper, and to list ControlsPermanent in ConditionBoardStability when its filter reads only types, as
+ControlsPermanentCount already is. The power and toughness part must still be applied once in layer 7c. Conditions that
+read state outside the board fingerprint need another way to respect the timestamp order, for example by comparing the
+source's timestamp with later removals when the keywords are merged.
+
+The failing test is AerialEngineerTest, "A later effect that removes flying leaves only the +2/+0 while an artifact is
+controlled". It was written from reading the code and had not been run when this was reported.
