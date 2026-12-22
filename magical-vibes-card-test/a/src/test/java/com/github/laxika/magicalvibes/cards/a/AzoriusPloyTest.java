@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -99,6 +100,63 @@ class AzoriusPloyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(signet.getId(), signet.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Still protects the second target when the first target dies in response")
+    void protectsSecondTargetWhenFirstTargetDies() {
+        Permanent attacker = addAttacker(player1, player2, 2, 2);
+        Permanent blocker = addBlocker(player2, 3, 3, 0);
+        Permanent bystander = addCreature(player2, 2, 2);
+
+        castAzoriusPloyAndKillInResponse(bystander, attacker, bystander);
+        resolveCombat();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+        assertThat(attacker.getMarkedDamage()).isZero();
+        assertThat(blocker.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Still stops the first target's combat damage, without protecting it, when the second target dies in response")
+    void stopsFirstTargetWhenSecondTargetDies() {
+        Permanent attacker = addAttacker(player1, player2, 2, 2);
+        Permanent blocker = addBlocker(player2, 3, 3, 0);
+        Permanent bystander = addCreature(player2, 2, 2);
+
+        castAzoriusPloyAndKillInResponse(attacker, bystander, bystander);
+        resolveCombat();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+        assertThat(blocker.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Combat damage to and by the target is dealt normally on the next turn")
+    void preventionEndsWithTheTurn() {
+        Permanent target = addCreature(player2, 2, 2);
+        Permanent blocker = addCreature(player1, 2, 2);
+        castAzoriusPloy(target);
+
+        harness.beginTurnOf(player2);
+        declareAttackersAndPrepareBlockers(player2, List.of(0));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat(player2);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(blocker);
+    }
+
+    private void castAzoriusPloyAndKillInResponse(Permanent first, Permanent second, Permanent victim) {
+        harness.setHand(player1, List.of(new AzoriusPloy(), new CacklingFlames(), new AzoriusSignet()));
+        addAzoriusPloyMana(player1);
+        harness.castInstant(player1, 0, List.of(first.getId(), second.getId()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castAndResolveInstant(player1, 0, victim.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(victim);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Azorius Ploy");
     }
 
     private void castAzoriusPloy(Permanent target) {
