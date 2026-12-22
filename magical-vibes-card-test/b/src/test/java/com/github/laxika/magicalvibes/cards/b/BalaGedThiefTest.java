@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SeaGateLoremaster;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BalaGedThief.class, GrizzlyBears.class, SeaGateLoremaster.class})
+@CardUsed({BalaGedThief.class, FirdochCore.class, GrizzlyBears.class, SeaGateLoremaster.class})
 class BalaGedThiefTest extends BaseCardTest {
 
     @Test
@@ -170,6 +171,42 @@ class BalaGedThiefTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Bala Ged Thief");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A noncreature Ally entering under your control triggers the ability")
+    void noncreatureAllyTriggers() {
+        harness.addToBattlefield(player1, new BalaGedThief());
+        harness.setHand(player2, List.of(new SeaGateLoremaster(), new SeaGateLoremaster(), new BalaGedThief()));
+        harness.castFromHand(player1, new FirdochCore(), "{3}");
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Firdoch Core"))).isFalse();
+        assertThat(gd.interaction.activeInteraction()).isNotNull();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(activeChoice().playerId()).isEqualTo(player2.getId());
+        assertThat(activeChoice().maxCount()).isEqualTo(2);
+        chooseFromHand(player2, 0, 2);
+        chooseRevealed(player1, 1);
+
+        harness.assertInGraveyard(player2, "Bala Ged Thief");
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A noncreature Ally you control counts toward the number of cards revealed")
+    void noncreatureAllyIsCounted() {
+        harness.addToBattlefield(player1, new FirdochCore());
+        harness.setHand(player2, List.of(new SeaGateLoremaster(), new SeaGateLoremaster(), new BalaGedThief()));
+        harness.castFromHand(player1, new BalaGedThief(), "{3}{B}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(activeChoice().playerId()).isEqualTo(player2.getId());
+        assertThat(activeChoice().maxCount()).isEqualTo(2);
     }
 
     private PendingInteraction.MultiGraveyardChoice activeChoice() {
