@@ -972,3 +972,29 @@ The likely fix is to remove PermanentIsCreaturePredicate from the shapeshiftersY
 The target predicate should still require a creature.
 
 The failing test is in AbsorbIdentityTest: "A noncreature Shapeshifter you control also becomes a copy".
+
+---
+
+## 45. Haunt exiles a card that left the graveyard and came back before the haunt ability resolved
+
+**Found:** 2026-12-22, card review of GPT 1 (Absolver Thrull).
+
+Absolver Thrull (GPT 1) has haunt: when it's put into a graveyard from the battlefield, exile it haunting target
+creature (CR 702.55a). An ability that attempts to do something to the card that left the battlefield checks for it only
+in the first zone it went to (CR 603.6c), and an object that changes zones becomes a new object (CR 400.7). So if the
+card is put on top of its owner's library with Reclaim in response and then milled back into the graveyard, the haunt
+ability can no longer find it and it must stay in the graveyard.
+
+The engine exiles it anyway. TriggeredAbilityStackService.ownZoneChangeRecord records the graveyard stay the death put
+the card in, and StackEntry.sourceCardGraveyardEntryVersion returns it, but HauntEffectHandler.resolve never compares it
+with the card's current stay. It looks the card up by id alone with GameQueryService.findCardInGraveyardById, exiles it
+and records it as haunting the target. Its last ability then triggers when that creature dies. Every card using
+HauntEffect is affected, including Blind Hunter, Exhumer Thrull and Orzhov Pontiff. By reading, the graveyard branch of
+ExileSourcePermanentHauntingTargetEffectHandler.resolve has the same gap.
+
+The likely fix is to return early in HauntEffectHandler.resolve when entry.sourceCardGraveyardEntryVersion() is recorded
+(0 or more) and differs from gameData.graveyardEntryVersion(cardId), as PersistReturnEffectHandler does, and to add the
+same check to the graveyard branch of ExileSourcePermanentHauntingTargetEffectHandler.
+
+The failing test is in AbsolverThrullTest: "Haunt doesn't exile the card if it left the graveyard and came back before
+resolution". It has not been run yet.
