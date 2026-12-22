@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.ElixirOfImmortality;
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
+import com.github.laxika.magicalvibes.cards.h.HeliodGodOfTheSun;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -20,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BackToNature.class, AngelicChorus.class, GrizzlyBears.class,
-        HolyStrength.class, RuleOfLaw.class, ElixirOfImmortality.class})
+        HolyStrength.class, RuleOfLaw.class, ElixirOfImmortality.class,
+        EnchantedEvening.class, HeliodGodOfTheSun.class})
 class BackToNatureTest extends BaseCardTest {
 
     @Test
@@ -146,6 +149,40 @@ class BackToNatureTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Angelic Chorus");
         harness.assertOnBattlefield(player1, "Elixir of Immortality");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({BackToNature.class, HeliodGodOfTheSun.class, RuleOfLaw.class})
+    @DisplayName("An indestructible enchantment survives while other enchantments are destroyed")
+    void indestructibleEnchantmentSurvives() {
+        harness.addToBattlefield(player2, new HeliodGodOfTheSun());
+        harness.addToBattlefield(player2, new RuleOfLaw());
+        harness.setHand(player1, List.of(new BackToNature()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveInstant(player1, 0);
+
+        harness.assertOnBattlefield(player2, "Heliod, God of the Sun");
+        harness.assertInGraveyard(player2, "Rule of Law");
+    }
+
+    @Test
+    @CardUsed({BackToNature.class, EnchantedEvening.class, GrizzlyBears.class, ElixirOfImmortality.class})
+    @DisplayName("Destroys permanents that are enchantments only because of Enchanted Evening, together with it")
+    void destroysPermanentsMadeEnchantments() {
+        harness.addToBattlefield(player1, new EnchantedEvening());
+        harness.addToBattlefield(player1, new ElixirOfImmortality());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BackToNature()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveInstant(player1, 0);
+
+        harness.assertInGraveyard(player1, "Enchanted Evening");
+        harness.assertInGraveyard(player1, "Elixir of Immortality");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Elixir of Immortality");
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
     }
 
     @Test
