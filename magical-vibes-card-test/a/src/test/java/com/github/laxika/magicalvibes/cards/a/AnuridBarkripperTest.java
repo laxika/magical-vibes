@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -12,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnuridBarkripper.class, AvenFogbringer.class})
+@CardUsed({AnuridBarkripper.class, AvenFogbringer.class, Threaten.class})
 class AnuridBarkripperTest extends BaseCardTest {
 
     @Test
@@ -88,6 +90,25 @@ class AnuridBarkripperTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, friendly)).isEqualTo(friendly.getCard().getToughness());
         assertThat(gqs.getEffectivePower(gd, opposing)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, opposing)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({AnuridBarkripper.class, AvenFogbringer.class, Threaten.class})
+    @DisplayName("After a control change, counts the new controller's graveyard, including the resolved Threaten")
+    void countsNewControllersGraveyard() {
+        harness.setGraveyard(player1, graveyardCards(6));
+        Permanent barkripper = harness.addToBattlefieldAndReturn(player2, new AnuridBarkripper());
+        harness.setHand(player1, List.of(new Threaten()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        assertThat(gqs.getEffectivePower(gd, barkripper)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, barkripper)).isEqualTo(2);
+
+        harness.castAndResolveSorcery(player1, 0, barkripper.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(barkripper);
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(7);
+        assertThat(gqs.getEffectivePower(gd, barkripper)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, barkripper)).isEqualTo(4);
     }
 
     private List<Card> graveyardCards(int count) {
