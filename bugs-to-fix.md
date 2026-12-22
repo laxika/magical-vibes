@@ -7784,3 +7784,30 @@ single amount instead of twice that amount.
 
 The failing test is in AngelOfDestinyTest: "Combat damage redirected to its controller gains that player twice that much
 life as one event".
+
+---
+
+## 293. A creature cast face down is refused when a "can't cast spells" restriction matches its face-up characteristics
+
+**Found:** 2026-12-22, card review of YMID 1 (Angel of Eternal Dawn).
+
+Angel of Eternal Dawn says "Your opponents can't cast spells with mana value greater than the number of turns they have
+begun." CR 708.4 and 702.37c say that prohibitions on casting a face-down spell are applied to its face-down
+characteristics and not to the face-up card's. A face-down spell has no mana cost, so its mana value is 0 (CR 202.3a).
+An opponent who has begun one turn may therefore cast Bloodstoke Howler ({5}{R}) face down for {3}.
+
+The engine refuses that cast. SpellCastingService.chooseCastFace correctly passes
+CastingPermissionService.faceDownSpellCharacteristics to CastLegality.check, which allows it. At the end of
+SpellCastingService.chooseModesAndAdditionalCosts the restrictions are then checked a second time with the chosen X.
+That check passes prepared.card(), which for a morph cast is still the face-up card, to
+CastingPermissionService.isOpponentsSpellMatchingPredicateRestricted, isSpellRestrictedByResolvedFilter and
+isSpellCastingRestrictedByMostRecentSpell. The Angel's predicate sees mana value 6 and the cast fails with "Card is not
+playable". Other cards that use OpponentsCantCastSpellsMatchingPredicateEffect go through the same check, such as Iona,
+Shield of Emeria and Llawan, Cephalid Empress, as do resolved spell-filter restrictions and Mana Maze's color
+restriction.
+
+The likely fix is to pass the face-down characteristics to all three calls in that second check when
+face.castingFaceDown() is true, as chooseCastFace already does.
+
+The failing test is AngelOfEternalDawnTest, "An opponent may cast an expensive creature face down because a face-down
+spell has mana value 0".
