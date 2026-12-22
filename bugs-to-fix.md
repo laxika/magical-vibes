@@ -2509,3 +2509,33 @@ card.
 
 The failing test is AerialExtortionistTest, "When it exiles a mutated creature, its owner may cast each of the cards
 that represented it".
+
+---
+
+## 101. A Vehicle that is a creature only because of Aerial Modification or Siege Modification doesn't get bonuses from other effects that apply to creatures
+
+**Found:** 2026-12-22, card review of AER 1 (Aerial Modification).
+
+Aerial Modification (AER 1) says "As long as enchanted permanent is a Vehicle, it's a creature in addition to its other
+types." That is a type-changing effect, applied in layer 4 (CR 613.1d). Effects that modify power and toughness are
+applied later, in layer 7c (CR 613.4c), and ability-adding effects in layer 6 (CR 613.1f). An uncrewed Vehicle enchanted
+with Aerial Modification is therefore already a creature when they apply. With Chief of the Foundry on the battlefield
+("Other artifact creatures you control get +1/+1"), an enchanted Sleek Schooner (4/3) must be 7/6.
+
+The engine makes it 6/5. The card wraps its GrantCardTypeEffect in an EnchantedPermanentConditionalEffect.
+LayerSystemService.admitsConditionalWrapper admits that wrapper only in layer 6, and only when a branch is a "loses all
+abilities" effect. Its Javadoc says that no current branch is type-changing, which is wrong for Aerial Modification and
+Siege Modification. The creature type is therefore never added to the Vehicle's CharacteristicState. It is only added to
+the accumulator when GameQueryService assembles the static bonus, through EnchantedPermanentConditionalEffectHandler.
+GameQueryService.isCreature reads that bonus and answers yes, but the subjects of other static abilities are judged by
+StaticEffectSupport.isEffectivelyCreature, which reads the layered state, finds no creature type and answers no. Every
+static ability that names creatures then skips the Vehicle until it is also crewed.
+
+The likely fix is to admit EnchantedPermanentConditionalEffect in layer 4 when one of its branches is a type-changing
+effect, and to add a case for it in LayerSystemService.applyL4Effect that judges the filter on the enchanted permanent
+against the states computed so far and applies the matching branch. The recorded contribution must be replayed for the
+wrapper, so that the handler doesn't apply it a second time, and the Javadoc of admitsConditionalWrapper must be
+corrected.
+
+The failing test is AerialModificationTest, "An enchanted uncrewed Vehicle gets the bonus of another effect that boosts
+artifact creatures you control". It was not run during the review; the defect was confirmed by reading the code.
