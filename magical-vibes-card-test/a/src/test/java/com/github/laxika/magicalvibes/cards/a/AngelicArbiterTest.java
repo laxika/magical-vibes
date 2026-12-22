@@ -9,7 +9,9 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.Snakeform;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,81 @@ import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEa
 
 @CardUsed({AngelicArbiter.class, RuneclawBear.class, LightningBolt.class, Forest.class})
 class AngelicArbiterTest extends BaseCardTest {
+
+    @Test
+    @CardUsed({DoomBlade.class})
+    @DisplayName("Opponent who destroys Arbiter with a spell can then attack")
+    void canAttackAfterDestroyingArbiterWithSpell() {
+        Permanent arbiter = harness.addToBattlefieldAndReturn(player2, new AngelicArbiter());
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
+        creature.setSummoningSick(false);
+        harness.setHand(player1, List.of(new DoomBlade()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castInstant(player1, 0, arbiter.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player2, "Angelic Arbiter");
+
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player1, List.of(0));
+
+        assertThat(creature.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Arbiter entering later still counts an earlier spell")
+    void earlierSpellPreventsAttackingAfterArbiterEnters() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
+        creature.setSummoningSick(false);
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        harness.addToBattlefield(player2, new AngelicArbiter());
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
+    @Test
+    @CardUsed({ActOfTreason.class})
+    @DisplayName("Player who gains control of Arbiter with a spell can attack with it")
+    void newControllerCanAttackAfterCasting() {
+        Permanent arbiter = harness.addToBattlefieldAndReturn(player2, new AngelicArbiter());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, arbiter.getId());
+        harness.passBothPriorities();
+
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arbiter)));
+
+        assertThat(arbiter.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({ProdigalPyromancer.class})
+    @DisplayName("Opponent who attacked can still activate abilities")
+    void canActivateAbilityAfterAttacking() {
+        harness.addToBattlefield(player2, new AngelicArbiter());
+        Permanent pyromancer = harness.addToBattlefieldAndReturn(player1, new ProdigalPyromancer());
+        pyromancer.setSummoningSick(false);
+        CombatHistoryFixtures.attacked(gd, player1.getId());
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+    }
 
     @Test
     @DisplayName("Opponent who cast a spell this turn cannot attack")
