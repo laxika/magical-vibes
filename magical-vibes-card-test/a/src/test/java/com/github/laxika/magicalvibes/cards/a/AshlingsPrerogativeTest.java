@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.ChromeshellCrab;
+import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
+import com.github.laxika.magicalvibes.cards.f.FlickerOfFate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.p.ProteanHydra;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
@@ -22,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 // GrizzlyBears = {1}{G} (mana value 2, even); LlanowarElves = {G} (mana value 1, odd).
 @CardUsed({AshlingsPrerogative.class, GrizzlyBears.class, LlanowarElves.class,
-        ChromeshellCrab.class, HowlingMine.class, MarchOfTheMachines.class})
+        ChromeshellCrab.class, HowlingMine.class, MarchOfTheMachines.class,
+        EidolonOfBlossoms.class, FlickerOfFate.class, ProteanHydra.class})
 class AshlingsPrerogativeTest extends BaseCardTest {
 
     private Permanent addPrerogativeWithParity(com.github.laxika.magicalvibes.model.Player owner, ManaValueParity parity) {
@@ -231,6 +235,54 @@ class AshlingsPrerogativeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, elves, Keyword.HASTE)).isFalse();
         assertThat(bears.isTapped()).isFalse();
         assertThat(elves.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Casting it triggers another permanent's \"whenever an enchantment enters\" ability after the choice")
+    void castEntryTriggersConstellation() {
+        harness.addToBattlefield(player1, new EidolonOfBlossoms());
+        harness.castFromHand(player1, new AshlingsPrerogative(), "{1}{R}");
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "EVEN");
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Returning from exile makes a new odd or even choice")
+    void flickeredPrerogativeChoosesAgain() {
+        Permanent original = addPrerogativeWithParity(player1, ManaValueParity.EVEN);
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new LlanowarElves());
+        harness.setHand(player1, List.of(new FlickerOfFate()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, original.getId());
+        harness.handleListChoice(player1, "ODD");
+
+        Permanent returned = find(player1, "Ashling's Prerogative");
+        assertThat(returned.getId()).isNotEqualTo(original.getId());
+        assertThat(gqs.hasKeyword(gd, find(player1, "Grizzly Bears"), Keyword.HASTE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, find(player1, "Llanowar Elves"), Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("X in an entering creature's mana cost counts as zero whatever was paid for it")
+    void xCountsAsZeroForEnteringCreature() {
+        addPrerogativeWithParity(player1, ManaValueParity.ODD);
+        harness.setHand(player1, List.of(new ProteanHydra())); // {X}{G}: mana value 2 on the stack, 1 here
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        gs.playCard(gd, player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        Permanent hydra = find(player1, "Protean Hydra");
+        assertThat(hydra.isTapped()).isFalse();
+        assertThat(gqs.hasKeyword(gd, hydra, Keyword.HASTE)).isTrue();
     }
 
 }
