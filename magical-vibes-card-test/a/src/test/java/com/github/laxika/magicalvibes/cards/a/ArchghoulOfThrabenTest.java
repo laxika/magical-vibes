@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -20,7 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArchghoulOfThraben.class, DiregrafGhoul.class, GrizzlyBears.class,
+@CardUsed({ArchghoulOfThraben.class, DiregrafGhoul.class, GrizzlyBears.class, FirdochCore.class,
         Shock.class, LightningBolt.class, UnnaturalSelection.class})
 class ArchghoulOfThrabenTest extends BaseCardTest {
 
@@ -264,6 +265,47 @@ class ArchghoulOfThrabenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerHands.get(player1.getId())).contains(topZombie);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A noncreature card with changeling on top is a Zombie card and can be put into hand")
+    void noncreatureZombieCardCanBePutIntoHand() {
+        harness.addToBattlefield(player1, new ArchghoulOfThraben());
+        harness.addToBattlefield(player1, new DiregrafGhoul());
+        Card topCard = new FirdochCore();
+        harness.setLibrary(player1, List.of(topCard));
+
+        killPlayer1Creature("Diregraf Ghoul");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(topCard);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("One Archghoul dying triggers both itself and another Archghoul you control")
+    void archghoulDeathTriggersBothArchghouls() {
+        Permanent dying = harness.addToBattlefieldAndReturn(player1, new ArchghoulOfThraben());
+        harness.addToBattlefield(player1, new ArchghoulOfThraben());
+        Card first = new DiregrafGhoul();
+        Card second = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(first, second));
+
+        dying.addMarkedDamage(null, 2);
+        harness.runStateBasedActions();
+
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(first);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(second);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 
