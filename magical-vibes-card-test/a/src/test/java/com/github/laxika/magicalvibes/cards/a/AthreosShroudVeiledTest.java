@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.t.TheForetoldSoldier;
 import com.github.laxika.magicalvibes.cards.b.BurnishedHart;
 import com.github.laxika.magicalvibes.cards.i.InfernalGrasp;
+import com.github.laxika.magicalvibes.cards.f.FlickerOfFate;
 import com.github.laxika.magicalvibes.cards.k.KederektParasite;
+import com.github.laxika.magicalvibes.cards.o.OmenOfTheSun;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,10 +22,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AthreosShroudVeiled.class, Auramancer.class, BurnishedHart.class, InfernalGrasp.class, KederektParasite.class, TheForetoldSoldier.class})
+@CardUsed({AthreosShroudVeiled.class, Auramancer.class, BurnishedHart.class, FlickerOfFate.class, InfernalGrasp.class,
+        KederektParasite.class, OmenOfTheSun.class, TheForetoldSoldier.class})
 class AthreosShroudVeiledTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Isn't a creature while devotion to white and black is six")
     void isNotCreatureBelowDevotionThreshold() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(4);
@@ -32,6 +36,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Is a creature while devotion to white and black is seven")
     void becomesCreatureAtDevotionThreshold() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(5);
@@ -40,6 +45,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts a coin counter on another target creature at its controller's end step")
     void putsACoinCounterOnAnotherTargetCreatureAtEndStep() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -57,6 +63,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creature with a coin counter that dies returns under Athreos's controller's control")
     void returnsCounteredCreatureFromGraveyardUnderItsControllersControl() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -70,6 +77,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creature with a coin counter that is exiled returns under Athreos's controller's control")
     void returnsCounteredCreatureFromExileUnderItsControllersControl() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -83,6 +91,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature without a coin counter that dies stays in the graveyard")
     void doesNotReturnCreatureWithoutACoinCounter() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -94,6 +103,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Athreos returns itself when it dies as a creature with a coin counter")
     void returnsItselfWhenACreatureWithACoinCounterDies() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(5);
@@ -107,6 +117,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Athreos returns itself when it is exiled as a creature with a coin counter")
     void returnsItselfWhenACreatureWithACoinCounterIsExiled() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(5);
@@ -120,6 +131,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that left exile and was exiled again before the ability resolves isn't returned")
     void doesNotReturnACardThatLeftExileAndWasExiledAgain() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         BurnishedHart card = new BurnishedHart();
@@ -138,6 +150,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A returned creature has no coin counter and isn't returned when it dies again")
     void returnedCreatureHasNoCoinCounterAndDoesNotReturnASecondTime() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -156,6 +169,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A return ability on the stack still resolves after Athreos leaves the battlefield")
     void pendingReturnStillResolvesAfterAthreosLeavesTheBattlefield() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -170,6 +184,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Athreos with a coin counter stays in exile when it wasn't a creature as it was exiled")
     void doesNotReturnCounteredAthreosWhenItIsNotACreature() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         athreos.setCounterCount(CounterType.COIN, 1);
@@ -182,6 +197,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stops being a creature when devotion falls below seven")
     void losesCreatureTypeWhenDevotionFallsBelowSeven() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(5);
@@ -193,6 +209,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger at an opponent's end step")
     void doesNotPutACoinCounterDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -207,6 +224,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A destroy effect doesn't destroy Athreos while it is a creature")
     void indestructiblePreventsDestructionWhileAthreosIsACreature() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(5);
@@ -220,6 +238,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("White and black mana symbols both count toward devotion")
     void countsWhiteAndBlackDevotionTogether() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(2);
@@ -231,6 +250,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's permanents don't count toward devotion")
     void doesNotCountOpponentsPermanentsForDevotion() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(4);
@@ -240,6 +260,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The end step ability can't target Athreos even while it is a creature")
     void endStepTargetChoicesExcludeAthreosEvenWhenItIsACreature() {
         Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
         addBlackPermanents(5);
@@ -260,6 +281,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target that dies before the end step ability resolves gets no coin counter and isn't returned")
     void doesNotPutCoinCounterOnTargetThatLeftBeforeResolution() {
         harness.addToBattlefield(player1, new AthreosShroudVeiled());
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -275,6 +297,65 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Burnished Hart");
         harness.assertNotOnBattlefield(player1, "Burnished Hart");
         assertThat(hart.getCounterCount(CounterType.COIN)).isZero();
+    }
+
+    @Test
+    @DisplayName("A token with a coin counter that dies triggers the ability but doesn't return")
+    void tokenWithACoinCounterTriggersButDoesNotReturn() {
+        harness.addToBattlefield(player1, new AthreosShroudVeiled());
+        harness.setHand(player1, List.of(new OmenOfTheSun(), new InfernalGrasp()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castEnchantment(player1, 0);
+        resolveAllTriggers();
+        List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken()).toList();
+        assertThat(tokens).hasSize(2);
+        tokens.getFirst().setCounterCount(CounterType.COIN, 1);
+
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player1, 0, tokens.getFirst().getId());
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken()).toList()).containsExactly(tokens.getLast());
+    }
+
+    @Test
+    @DisplayName("A creature with a coin counter that is exiled and immediately returned stays with its owner")
+    void doesNotMoveACreatureThatAlreadyReturnedFromExile() {
+        harness.addToBattlefield(player1, new AthreosShroudVeiled());
+        Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
+        hart.setCounterCount(CounterType.COIN, 1);
+        harness.setHand(player1, List.of(new FlickerOfFate()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, hart.getId());
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Burnished Hart");
+        Permanent returned = findPermanent(player2, "Burnished Hart");
+        assertThat(returned.getId()).isNotEqualTo(hart.getId());
+        assertThat(returned.getCounterCount(CounterType.COIN)).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature with a coin counter exiled at the same time as Athreos is returned")
+    void returnsACreatureExiledAtTheSameTimeAsAthreos() {
+        Permanent athreos = harness.addToBattlefieldAndReturn(player1, new AthreosShroudVeiled());
+        Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
+        hart.setCounterCount(CounterType.COIN, 1);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removeTogether(gd, List.of(athreos, hart), () -> {
+            harness.getPermanentRemovalService().removePermanentToExile(gd, athreos);
+            harness.getPermanentRemovalService().removePermanentToExile(gd, hart);
+        }));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Burnished Hart");
+        assertThat(gd.findExiledCard(hart.getCard().getId())).isNull();
+        assertThat(gd.findExiledCard(athreos.getCard().getId())).isNotNull();
     }
 
     private void addBlackPermanents(int count) {
