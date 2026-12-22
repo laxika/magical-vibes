@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CrawlingChorus;
+import com.github.laxika.magicalvibes.cards.h.HexgoldSlash;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AtraxasSkitterfang.class, CrawlingChorus.class})
+@CardUsed({AtraxasSkitterfang.class, CrawlingChorus.class, HexgoldSlash.class})
 class AtraxasSkitterfangTest extends BaseCardTest {
 
     @Test
@@ -154,6 +155,65 @@ class AtraxasSkitterfangTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gqs.hasKeyword(gd, skitterfang, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @CardUsed({AtraxasSkitterfang.class, CrawlingChorus.class, HexgoldSlash.class})
+    @DisplayName("Destroying Skitterfang in response to the combat trigger leaves no counter to remove and no reflexive trigger")
+    void sourceDestroyedBeforeCounterRemoval() {
+        addSkitterfang(player1);
+        Permanent ally = harness.addToBattlefieldAndReturn(player1, new CrawlingChorus());
+        advanceToCombat(player1);
+
+        destroySkitterfangInResponse();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.hasKeyword(gd, ally, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @CardUsed({AtraxasSkitterfang.class, CrawlingChorus.class, HexgoldSlash.class})
+    @DisplayName("The reflexive trigger still grants the keyword after Skitterfang is destroyed in response to it")
+    void reflexiveTriggerResolvesWithoutSource() {
+        addSkitterfang(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new CrawlingChorus());
+        advanceToCombat(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+
+        destroySkitterfangInResponse();
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "LIFELINK");
+
+        assertThat(gqs.hasKeyword(gd, target, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @CardUsed({AtraxasSkitterfang.class, HexgoldSlash.class})
+    @DisplayName("No keyword is chosen when the reflexive trigger's target is destroyed in response")
+    void reflexiveTriggerDoesNotResolveWithoutItsTarget() {
+        Permanent skitterfang = addSkitterfang(player1);
+        advanceToCombat(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, skitterfang.getId());
+
+        destroySkitterfangInResponse();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void destroySkitterfangInResponse() {
+        harness.setHand(player1, List.of(new HexgoldSlash()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Atraxa's Skitterfang").getId());
+        harness.assertInGraveyard(player1, "Atraxa's Skitterfang");
+        assertThat(gd.stack).hasSize(1);
     }
 
     private Permanent addSkitterfang(Player player) {
