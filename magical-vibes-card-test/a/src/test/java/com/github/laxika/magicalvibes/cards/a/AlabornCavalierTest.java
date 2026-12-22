@@ -125,6 +125,21 @@ class AlabornCavalierTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
+    @Test
+    @DisplayName("Does not trigger when only another creature attacks")
+    void doesNotTriggerWhenAnotherCreatureAttacks() {
+        Permanent cavalier = addCreatureReady(player1, new AlabornCavalier());
+        addCreatureReady(player1, new AlabornTrooper());
+        Permanent opposingTrooper = addCreatureReady(player2, new AlabornTrooper());
+
+        declareAttackers(player1, List.of(1));
+
+        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(cavalier.isTapped()).isFalse();
+        assertThat(opposingTrooper.isTapped()).isFalse();
+    }
+
     private void attackChooseTargetAndAccept(Permanent target) {
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
