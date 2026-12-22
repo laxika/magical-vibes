@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CacklingCounterpart;
 import com.github.laxika.magicalvibes.cards.c.CytoplastManipulator;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
+import com.github.laxika.magicalvibes.cards.m.MomentaryBlink;
 import com.github.laxika.magicalvibes.cards.v.Voidslime;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -20,7 +23,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AethermagesTouch.class, AssaultZeppelid.class, AzoriusSignet.class, CytoplastManipulator.class, Voidslime.class})
+@CardUsed({AethermagesTouch.class, AssaultZeppelid.class, AzoriusSignet.class, CacklingCounterpart.class,
+        CytoplastManipulator.class, GrafdiggersCage.class, MomentaryBlink.class, Voidslime.class})
 class AethermagesTouchTest extends BaseCardTest {
 
     @Test
@@ -244,6 +248,66 @@ class AethermagesTouchTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card instanceof AethermagesTouch);
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, no creature can be chosen and all revealed cards go to the bottom")
+    void cageStopsRevealedCreatureFromEntering() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        AssaultZeppelid creature = new AssaultZeppelid();
+        AzoriusSignet rest1 = new AzoriusSignet();
+        AzoriusSignet rest2 = new AzoriusSignet();
+        AzoriusSignet rest3 = new AzoriusSignet();
+        setLibrary(creature, rest1, rest2, rest3);
+
+        castAndResolve();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
+        gs.handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardOrder(List.of(0, 1, 2, 3)));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature, rest1, rest2, rest3);
+    }
+
+    @Test
+    @DisplayName("A token copy of the creature doesn't have the return ability")
+    void tokenCopyDoesNotHaveReturnAbility() {
+        AssaultZeppelid creature = new AssaultZeppelid();
+        setLibrary(creature);
+        castAndResolve();
+        harness.handleCardChosen(player1, 0);
+
+        harness.setHand(player1, List.of(new CacklingCounterpart()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Assault Zeppelid").getId());
+        assertThat(countPermanents(player1, "Assault Zeppelid")).isEqualTo(2);
+
+        advanceToEndStep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(creature);
+        assertThat(findPermanents(player1, "Assault Zeppelid"))
+                .singleElement()
+                .satisfies(permanent -> assertThat(permanent.getCard().isToken()).isTrue());
+    }
+
+    @Test
+    @DisplayName("A creature that left the battlefield and came back no longer has the return ability")
+    void creatureThatLeftAndCameBackStays() {
+        AssaultZeppelid creature = new AssaultZeppelid();
+        setLibrary(creature);
+        castAndResolve();
+        harness.handleCardChosen(player1, 0);
+
+        harness.setHand(player1, List.of(new MomentaryBlink()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Assault Zeppelid").getId());
+
+        advanceToEndStep(player1);
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Assault Zeppelid");
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(creature);
     }
 
     private void castAndResolve() {
