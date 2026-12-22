@@ -24,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AjaniGoldmane.class, AnointerPriest.class, WoodlandChangeling.class, SarkhanTheMasterless.class})
+@CardUsed({AjaniGoldmane.class, ActOfTreason.class, AnointerPriest.class, WoodlandChangeling.class, SarkhanTheMasterless.class})
 class AjaniGoldmaneTest extends BaseCardTest {
 
     // ===== Casting =====
@@ -258,6 +258,43 @@ class AjaniGoldmaneTest extends BaseCardTest {
         harness.setLife(player1, 10);
         assertThat(gqs.getEffectivePower(gd, avatar)).isEqualTo(10);
         assertThat(gqs.getEffectiveToughness(gd, avatar)).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("Avatar token uses its new controller's life total after changing control")
+    void avatarTokenUsesNewControllersLifeTotal() {
+        Permanent ajani = addReadyAjani(player1);
+        ajani.setCounterCount(CounterType.LOYALTY, 6);
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        Permanent avatar = findAvatarToken();
+        harness.setLife(player1, 12);
+        harness.setLife(player2, 7);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new ActOfTreason()));
+        harness.addMana(player2, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player2, 0, avatar.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(avatar);
+        assertThat(gqs.getEffectivePower(gd, avatar)).isEqualTo(7);
+        assertThat(gqs.getEffectiveToughness(gd, avatar)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("Vigilance from the -1 ability remains after the +1/+1 counter is removed")
+    void vigilanceRemainsAfterCounterIsRemoved() {
+        addReadyAjani(player1);
+        Permanent creature = addCreatureReady(player1, new WoodlandChangeling());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isTrue();
     }
 
     @Test
