@@ -2931,3 +2931,29 @@ cards the same way and needs the same exclusion.
 The failing test is AetherRiftTest, "A creature card discarded unrevealed onto the library by Library of Leng isn't a
 creature card discarded this way: no payment is offered". It replaces an earlier test that expected the payment to be
 offered.
+
+---
+
+## 117. Resolving spells and abilities that look for tokens ignore creatures made tokens by Intangible Vibes
+
+**Found:** 2026-12-22, card review of DST 37 (Aether Snap).
+
+Intangible Vibes says "All creatures are tokens. (They're considered tokens for spells and abilities. After a creature
+leaves the battlefield, it ceases to exist.)" Aether Snap's "exile all tokens" must therefore exile every creature while
+Intangible Vibes is on the battlefield, including those represented by nontoken cards.
+
+The engine exiles only permanents whose card is itself a token. ExileTargetPermanentEffect.all(new
+PermanentIsTokenPredicate()) is resolved by SubjectResolutionService.controlledBy, which calls
+PredicateEvaluationService.matchesPermanentPredicate(Permanent, PermanentPredicate, FilterContext). Its
+PermanentIsTokenPredicate case returns permanent.getCard().isToken() and never reads the token status given by a
+continuous effect. The overload that takes a CharacteristicState does check state.isTokenized(), and
+GameQueryService.isToken(GameData, Permanent) also includes it, so static abilities such as Intangible Virtue's and the
+populate action see these creatures as tokens while predicate checks made as a spell or ability resolves do not. Every
+card that uses PermanentIsTokenPredicate through this overload has the same problem, and a filter for nontoken
+permanents built by negating it wrongly matches these creatures.
+
+The likely fix is for the PermanentIsTokenPredicate case of that overload to answer from the active layered state when a
+layered pass is running, and otherwise from gameQueryService.isToken(gameData, permanent) when game data is available
+and no static evaluation is active, as the PermanentHasSubtypePredicate case does for subtypes.
+
+The failing test is in AetherSnapTest: "Exiles nontoken creatures that Intangible Vibes makes tokens".
