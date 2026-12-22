@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.d.Disfigure;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LlawanCephalidEmpress;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcaneProxy.class, CounselOfTheSoratami.class, GrizzlyBears.class, Shock.class, Disfigure.class})
+@CardUsed({ArcaneProxy.class, CounselOfTheSoratami.class, GrizzlyBears.class, Shock.class, Disfigure.class,
+        LlawanCephalidEmpress.class, Omniscience.class})
 class ArcaneProxyTest extends BaseCardTest {
 
     @Test
@@ -235,5 +238,46 @@ class ArcaneProxyTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Shock");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(graveyardShock);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A ban on blue creature spells doesn't stop the colorless normal cast")
+    void blueCreatureSpellBanAllowsNormalCast() {
+        harness.addToBattlefield(player2, new LlawanCephalidEmpress());
+        harness.setHand(player1, List.of(new ArcaneProxy()));
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Arcane Proxy");
+    }
+
+    @Test
+    @DisplayName("A ban on blue creature spells stops the blue prototyped cast")
+    void blueCreatureSpellBanStopsPrototypedCast() {
+        harness.addToBattlefield(player2, new LlawanCephalidEmpress());
+        harness.setHand(player1, List.of(new ArcaneProxy()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(player1, 0, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Arcane Proxy");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can be cast prototyped without paying its mana cost")
+    void canBeCastPrototypedForFree() {
+        harness.addToBattlefield(player1, new Omniscience());
+        harness.setHand(player1, List.of(new ArcaneProxy()));
+
+        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.passBothPriorities();
+
+        Permanent proxy = findPermanent(player1, "Arcane Proxy");
+        assertThat(gqs.getEffectivePower(gd, proxy)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, proxy)).isEqualTo(1);
+        assertThat(gqs.getEffectiveColors(gd, proxy)).containsExactly(CardColor.BLUE);
     }
 }
