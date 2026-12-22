@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(ArcticWolves.class)
+@CardUsed({ArcticWolves.class, Unsummon.class})
 class ArcticWolvesTest extends BaseCardTest {
 
     @BeforeEach
@@ -131,6 +132,64 @@ class ArcticWolvesTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(wolves);
         harness.assertInGraveyard(player1, "Arctic Wolves");
+    }
+
+    @Test
+    @DisplayName("Paying for only some of the age counters does not save it")
+    void partialPaymentSacrifices() {
+        Permanent wolves = harness.addToBattlefieldAndReturn(player1, new ArcticWolves());
+        wolves.setCounterCount(CounterType.AGE, 1);
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        assertThat(wolves.getCounterCount(CounterType.AGE)).isEqualTo(2);
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(wolves);
+        harness.assertInGraveyard(player1, "Arctic Wolves");
+    }
+
+    @Test
+    @CardUsed({ArcticWolves.class, Unsummon.class})
+    @DisplayName("Cumulative upkeep asks for no payment if it left the battlefield in response")
+    void leavingInResponseToCumulativeUpkeep() {
+        Permanent wolves = harness.addToBattlefieldAndReturn(player1, new ArcticWolves());
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, wolves.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Arctic Wolves");
+        harness.assertNotInGraveyard(player1, "Arctic Wolves");
+    }
+
+    @Test
+    @CardUsed({ArcticWolves.class, Unsummon.class})
+    @DisplayName("The enters ability still draws if it left the battlefield in response")
+    void leavingInResponseToEntersAbilityStillDraws() {
+        ArcticWolves drawnCard = new ArcticWolves();
+        ArcticWolves castCard = new ArcticWolves();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(drawnCard, new ArcticWolves()));
+        harness.setHand(player1, List.of(castCard, new Unsummon()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Arctic Wolves"));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(castCard, drawnCard);
+        harness.assertNotOnBattlefield(player1, "Arctic Wolves");
     }
 
     @Test
