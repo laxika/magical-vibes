@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.i.IgneousCur;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlpineHoundmaster.class, AlpineWatchdog.class, IgneousCur.class})
+@CardUsed({AlpineHoundmaster.class, AlpineWatchdog.class, IgneousCur.class, Shock.class})
 class AlpineHoundmasterTest extends BaseCardTest {
 
     @Test
@@ -186,6 +187,41 @@ class AlpineHoundmasterTest extends BaseCardTest {
         cur.setAttacking(false);
 
         assertThat(gqs.getEffectivePower(gd, houndmaster)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed(Shock.class)
+    @DisplayName("An attacker killed in response to the attack trigger is not counted")
+    void attackerKilledInResponseIsNotCounted() {
+        Permanent houndmaster = addCreatureReady(player1, new AlpineHoundmaster());
+        addCreatureReady(player1, new AlpineWatchdog());
+        Permanent cur = addCreatureReady(player1, new IgneousCur());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        declareAttackers(List.of(0, 1, 2));
+        harness.castAndResolveInstant(player1, 0, cur.getId());
+        harness.assertInGraveyard(player1, "Igneous Cur");
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, houndmaster)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, houndmaster)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Both found cards are revealed")
+    void revealsBothFoundCards() {
+        castHoundmaster();
+        harness.setLibrary(player1, List.of(new AlpineWatchdog(), new IgneousCur()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gameLogContains("reveals Alpine Watchdog")).isTrue();
+        assertThat(gameLogContains("reveals Igneous Cur")).isTrue();
     }
 
     private void castHoundmaster() {
