@@ -1853,3 +1853,55 @@ against their wording at the same time.
 
 Failing test: AdaptiveArmorerTest, "Doorkeeper Thrull flashed in response to the draft trigger stops the attachment
 ability from triggering".
+
+---
+
+## 77. Station ignores a "stations as though its power were N greater" bonus when the tapped creature left the battlefield before the ability resolves
+
+**Found:** 2026-12-22, card review of EOE 250 (Adagia, Windswept Bastion).
+
+Station puts charge counters on the permanent equal to the tapped creature's power (CR 702.184a), read as the ability
+resolves. If that creature is no longer on the battlefield, its last known information is used (CR 608.2h). Stoic
+Star-Captain makes each creature its controller controls station permanents as though its power were 2 greater, so a
+Monoist Sentry with power 4 that was tapped to station Adagia, Windswept Bastion and then exiled in response should
+still give 6 charge counters.
+
+The engine gives only 4. AmountEvaluationService.chosenPermanentEffectivePower adds stationPowerBonus only while the
+chosen permanent is still on the battlefield. When it is gone, the method returns the plain power stored on the stack
+entry by PermanentRemovalService.snapshotChosenPermanentStats, which doesn't include the bonus. The same branch does
+handle the toughness substitution of Tapestry Warden, so only the power bonus is lost.
+
+A likely fix is to record the creature's station power bonus on the stack entry in snapshotChosenPermanentStats, while
+the creature is still on the battlefield, and to add it in the last-known branch when the source has station. The stored
+power is also clamped to 0 there. It should be kept unclamped until the bonus is added, so that a creature with negative
+power gets the right total.
+
+The failing test is AdagiaWindsweptBastionTest, "Station keeps Stoic Star-Captain's bonus for a tapped creature that
+left the battlefield".
+
+---
+
+## 78. The last known power of a creature tapped or chosen for a cost misses a boost from a permanent that left the battlefield at the same time
+
+**Found:** 2026-12-22, card review of EOE 250 (Adagia, Windswept Bastion).
+
+If an effect needs information about an object that has left the battlefield, it uses that object's last known
+information (CR 608.2h), which is the object as it was immediately before it left. When a creature dies at the same time
+as another permanent that was boosting it, the boost still applied at that moment. For example, a Monoist Sentry has
+power 5 during its controller's turn because of Memorial Team Leader. If it is tapped to station Adagia, Windswept
+Bastion and both creatures then die to one Fiery Cannonade, station should put 5 charge counters on Adagia.
+
+The engine puts only 4 when Memorial Team Leader comes first on the battlefield. DepartureService takes a snapshot of
+every creature in the simultaneous departure before any of them is removed and publishes the powers in
+GameData.simultaneousDyingPowers. PermanentRemovalService.removeFromBattlefield uses those values for the permanent's
+own last known power and toughness, but then calls snapshotChosenPermanentStats with a fresh getEffectivePower and
+getEffectiveToughness. The permanents are removed one after another, so by then the booster is already gone and the
+lower values are stored on the stack entry. AmountEvaluationService.chosenPermanentEffectivePower reads those stored
+values. snapshotBeheldPower recalculates the power in the same way.
+
+A likely fix is to pass target.getLastKnownPower() and target.getLastKnownToughness(), which removeFromBattlefield has
+already set from the simultaneous snapshot, to snapshotChosenPermanentStats, and to use the last known power in
+snapshotBeheldPower too.
+
+The failing test is AdagiaWindsweptBastionTest, "Station's last known power includes a boost from a creature that died
+at the same time".
