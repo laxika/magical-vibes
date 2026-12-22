@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.c.CoordinatedAssault;
+import com.github.laxika.magicalvibes.cards.m.MeletisCharlatan;
+import com.github.laxika.magicalvibes.cards.m.MessengersSpeed;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -19,7 +21,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AkroanCrusader.class, Shock.class, GiantGrowth.class, CoordinatedAssault.class})
+@CardUsed({AkroanCrusader.class, Shock.class, GiantGrowth.class, CoordinatedAssault.class,
+        MessengersSpeed.class, MeletisCharlatan.class})
 class AkroanCrusaderTest extends BaseCardTest {
 
     @Test
@@ -117,6 +120,49 @@ class AkroanCrusaderTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, List.<UUID>of());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An Aura spell that targets Akroan Crusader triggers heroic before the Aura resolves")
+    void auraSpellTriggersHeroic() {
+        Permanent crusader = harness.addToBattlefieldAndReturn(player1, new AkroanCrusader());
+        harness.setHand(player1, List.of(new MessengersSpeed()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castEnchantment(player1, 0, crusader.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+        harness.assertNotOnBattlefield(player1, "Messenger's Speed");
+
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Messenger's Speed");
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A copy of a spell retargeted to Akroan Crusader does not trigger heroic")
+    void retargetedSpellCopyDoesNotTriggerHeroic() {
+        Permanent crusader = harness.addToBattlefieldAndReturn(player1, new AkroanCrusader());
+        addCreatureReady(player2, new MeletisCharlatan());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.activateAbility(player2, 0, null, shock.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, crusader.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Akroan Crusader");
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 
     @Test
