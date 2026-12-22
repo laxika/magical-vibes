@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.FieryImpulse;
+import com.github.laxika.magicalvibes.cards.s.StalwartSuccessor;
 import com.github.laxika.magicalvibes.cards.w.WallOfWood;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AcolyteOfTheInferno.class, GrizzlyBears.class, WallOfWood.class, FieryImpulse.class})
+@CardUsed({AcolyteOfTheInferno.class, GrizzlyBears.class, WallOfWood.class, FieryImpulse.class,
+        StalwartSuccessor.class})
 class AcolyteOfTheInfernoTest extends BaseCardTest {
 
     @Test
@@ -94,6 +96,21 @@ class AcolyteOfTheInfernoTest extends BaseCardTest {
         assertThat(acolyte.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(acolyte.isRenowned()).isFalse();
         assertThat(wall.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The renown counter triggers an ability watching for counters put on a creature you control")
+    void renownCounterTriggersCounterWatcher() {
+        Permanent acolyte = addCreatureReady(player1, new AcolyteOfTheInferno());
+        addCreatureReady(player1, new StalwartSuccessor());
+
+        declareAttackers(player1, List.of(0));
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(acolyte.isRenowned()).isTrue();
+        // One from renown and one from Stalwart Successor.
+        assertThat(acolyte.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test
