@@ -143,6 +143,40 @@ class AncientAnimusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be cast with only a creature you control as a target")
+    void cannotCastWithoutOpponentCreatureTarget() {
+        Permanent mirri = harness.addToBattlefieldAndReturn(player1, new MirriCatWarrior());
+        harness.setHand(player1, List.of(new AncientAnimus()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(mirri.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Ancient Animus");
+    }
+
+    @Test
+    @DisplayName("Legendary creature that changed controller gets no counter and doesn't fight")
+    void noCounterOrFightWhenOwnTargetChangesController() {
+        Permanent mirri = harness.addToBattlefieldAndReturn(player1, new MirriCatWarrior());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new AncientAnimus()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castInstant(player1, 0, List.of(mirri.getId(), giant.getId()));
+        gd.playerBattlefields.get(player1.getId()).remove(mirri);
+        gd.playerBattlefields.get(player2.getId()).add(mirri);
+        harness.passBothPriorities();
+
+        assertThat(mirri.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(mirri.getMarkedDamage()).isZero();
+        assertThat(giant.getMarkedDamage()).isZero();
+        harness.assertOnBattlefield(player2, "Mirri, Cat Warrior");
+        harness.assertOnBattlefield(player2, "Hill Giant");
+        harness.assertInGraveyard(player1, "Ancient Animus");
+    }
+
+    @Test
+    @DisplayName("Legendary creature still gets the counter when the opponent's creature has left")
     void legendaryCreatureStillGetsCounterWhenOpponentTargetLeaves() {
         Permanent mirri = harness.addToBattlefieldAndReturn(player1, new MirriCatWarrior());
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
@@ -160,6 +194,7 @@ class AncientAnimusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Neither creature fights when you gain control of the opponent's creature, but the counter is still put")
     void neitherCreatureFightsWhenOpponentTargetChangesController() {
         Permanent mirri = harness.addToBattlefieldAndReturn(player1, new MirriCatWarrior());
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
