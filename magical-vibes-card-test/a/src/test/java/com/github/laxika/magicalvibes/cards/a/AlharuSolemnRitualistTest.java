@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BlackSunsZenith;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -19,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlharuSolemnRitualist.class, GrizzlyBears.class, LlanowarElves.class, Shock.class})
+@CardUsed({ActOfTreason.class, AlharuSolemnRitualist.class, BlackSunsZenith.class, GrizzlyBears.class,
+        LlanowarElves.class, Shock.class})
 class AlharuSolemnRitualistTest extends BaseCardTest {
 
     @Test
@@ -197,6 +199,54 @@ class AlharuSolemnRitualistTest extends BaseCardTest {
         }
 
         assertThat(countPermanents(player1, "Spirit")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A creature with several +1/+1 counters dying creates only one Spirit")
+    void severalCountersCreateOnlyOneSpirit() {
+        harness.addToBattlefield(player1, new AlharuSolemnRitualist());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        elves.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        elves.setMarkedDamage(2);
+
+        killWithShock(elves);
+
+        harness.assertNotOnBattlefield(player1, "Llanowar Elves");
+        assertThat(countPermanents(player1, "Spirit")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A creature killed by -1/-1 counters while it has a +1/+1 counter creates a Spirit")
+    void deathFromMinusCountersStillSeesPlusCounter() {
+        harness.addToBattlefield(player1, new AlharuSolemnRitualist());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        elves.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setHand(player1, List.of(new BlackSunsZenith()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 2);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Alharu, Solemn Ritualist");
+        harness.assertNotOnBattlefield(player1, "Llanowar Elves");
+        assertThat(countPermanents(player1, "Spirit")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A countered creature you control but don't own creates a Spirit for you when it dies")
+    void stolenCounteredCreatureDeathCreatesSpiritForItsController() {
+        harness.addToBattlefield(player1, new AlharuSolemnRitualist());
+        Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
+        elves.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, elves.getId());
+
+        killWithShock(elves);
+
+        harness.assertInGraveyard(player2, "Llanowar Elves");
+        assertThat(countPermanents(player1, "Spirit")).isEqualTo(1);
+        assertThat(countPermanents(player2, "Spirit")).isZero();
     }
 
     private void castAlharu(List<java.util.UUID> targetIds) {
