@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BoggartRamGang;
+import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
 import com.github.laxika.magicalvibes.cards.w.WoundReflection;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +15,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AshenmoorCohort.class, AshenmoorGouger.class, BoggartRamGang.class, WoundReflection.class})
+@CardUsed({AshenmoorCohort.class, AshenmoorGouger.class, BoggartRamGang.class, CeruleanWisps.class,
+        WoundReflection.class})
 class AshenmoorCohortTest extends BaseCardTest {
 
     @Test
@@ -116,5 +120,26 @@ class AshenmoorCohortTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, cohort)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, cohort)).isEqualTo(4);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Another creature that stops being black stops counting until end of turn, but a nonblack Cohort keeps its own boost")
+    void colorChangeAffectsOnlyWhichOtherCreaturesCount() {
+        Permanent cohort = harness.addToBattlefieldAndReturn(player1, new AshenmoorCohort());
+        Permanent recolored = harness.addToBattlefieldAndReturn(player1, new AshenmoorCohort());
+        harness.setHand(player1, List.of(new CeruleanWisps()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, recolored.getId());
+
+        assertThat(gqs.getEffectivePower(gd, cohort)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, cohort)).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, recolored)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, recolored)).isEqualTo(4);
+
+        harness.passUntil(player2, TurnStep.UPKEEP);
+
+        assertThat(gqs.getEffectivePower(gd, cohort)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, cohort)).isEqualTo(4);
     }
 }
