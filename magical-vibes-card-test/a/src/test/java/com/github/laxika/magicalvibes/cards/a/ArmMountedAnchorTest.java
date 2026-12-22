@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArmMountedAnchor.class, CloudPirates.class, GrizzlyBears.class})
 class ArmMountedAnchorTest extends BaseCardTest {
@@ -102,6 +103,7 @@ class ArmMountedAnchorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can decline the Pirate discard and discard two non-Pirate cards instead")
     void canDeclinePirateDiscardAndDiscardTwoNonPirates() {
         Permanent attacker = addCreatureReady(player1);
         addAnchorReady(player1).setAttachedTo(attacker.getId());
@@ -129,6 +131,41 @@ class ArmMountedAnchorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to discard a single Pirate still allows discarding two Pirates")
+    void canDiscardTwoPirates() {
+        Permanent attacker = addCreatureReady(player1);
+        addAnchorReady(player1).setAttachedTo(attacker.getId());
+        GrizzlyBears kept = new GrizzlyBears();
+        harness.setHand(player1, List.of(new CloudPirates(), new CloudPirates()));
+        harness.setLibrary(player1, List.of(kept, new CloudPirates()));
+
+        resolveCombatAndTrigger();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2).contains(kept);
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2)
+                .allMatch(CloudPirates.class::isInstance);
+    }
+
+    @Test
+    @DisplayName("An opponent's empty hand doesn't make equip free while you have two cards in hand")
+    void equipIsNotFreeWithTwoCardsInHand() {
+        Permanent anchor = addAnchorReady(player1);
+        Permanent creature = addCreatureReady(player1);
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(anchor.isAttached()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Equip is free with exactly one card in hand")
     void equipIsFreeWithExactlyOneCardInHand() {
         Permanent anchor = addAnchorReady(player1);
         Permanent creature = addCreatureReady(player1);
@@ -142,6 +179,7 @@ class ArmMountedAnchorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unattached Anchor doesn't trigger when a creature deals combat damage")
     void unattachedAnchorDoesNotTriggerForCombatDamage() {
         addCreatureReady(player1);
         addAnchorReady(player1);
@@ -156,6 +194,7 @@ class ArmMountedAnchorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Anchor's controller draws and discards when an opponent's equipped creature deals combat damage")
     void equipmentControllerLootsWhenOpponentsEquippedCreatureDealsDamage() {
         Permanent attacker = addCreatureReady(player2);
         addAnchorReady(player1).setAttachedTo(attacker.getId());
