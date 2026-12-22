@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AlexiZephyrMageTest extends BaseCardTest {
 
     @Test
+    @DisplayName("X has no upper limit, so 101 creatures can be returned")
     void returnsMoreThanOneHundredTargets() {
         addReadyMage();
         List<UUID> targets = IntStream.range(0, 101)
@@ -43,6 +44,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Announcing a single target is refused when X is two")
     void singleTargetActivationStillRequiresExactlyXTargets() {
         addReadyMage();
         Permanent target = addCreatureReady(player2, new PygmyRazorback());
@@ -54,6 +56,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A single announced target is returned when X is one")
     void singleTargetActivationWorksWhenXIsOne() {
         addReadyMage();
         Permanent target = addCreatureReady(player2, new PygmyRazorback());
@@ -70,6 +73,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapping and discarding two cards returns X target creatures to their owner's hand")
     void returnsXTargetCreaturesAndDiscardsTwoCards() {
         Permanent mage = addReadyMage();
         Permanent first = addCreatureReady(player2, new HazyHomunculus());
@@ -94,6 +98,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature you control but don't own returns to its owner's hand")
     void returnsAControlledCreatureToItsOwnersHand() {
         addReadyMage();
         Permanent target = addCreatureReady(player1, new PygmyRazorback());
@@ -112,6 +117,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't choose more targets than X")
     void cannotChooseMoreTargetsThanX() {
         addReadyMage();
         Permanent first = addCreatureReady(player2, new HazyHomunculus());
@@ -125,6 +131,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't choose fewer targets than X")
     void cannotChooseFewerTargetsThanXWhenEnoughCreaturesAreAvailable() {
         addReadyMage();
         Permanent first = addCreatureReady(player2, new HazyHomunculus());
@@ -138,6 +145,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
         addReadyMage();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ChimericIdol());
@@ -150,6 +158,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be activated with X equal to zero and no targets, still paying every cost")
     void canActivateWithZeroTargets() {
         Permanent mage = addReadyMage();
         harness.setHand(player1, List.of(new PygmyRazorback(), new PygmyRazorback()));
@@ -166,6 +175,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated with only one card in hand")
     void cannotActivateWithoutTwoCardsToDiscard() {
         addReadyMage();
         harness.setHand(player1, List.of(new PygmyRazorback()));
@@ -176,6 +186,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target and return itself")
     void canReturnItselfWhilePayingItsTapCost() {
         Permanent mage = addReadyMage();
         harness.setHand(player1, List.of(new PygmyRazorback(), new ChimericIdol()));
@@ -197,6 +208,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't choose the same creature for two targets")
     void cannotChooseTheSameCreatureTwice() {
         addReadyMage();
         Permanent target = addCreatureReady(player2, new PygmyRazorback());
@@ -209,6 +221,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated while tapped")
     void cannotActivateWhileTapped() {
         Permanent mage = addReadyMage();
         mage.tap();
@@ -220,6 +233,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated while summoning sick")
     void cannotActivateWithSummoningSickness() {
         harness.addToBattlefield(player1, new AlexiZephyrMage());
         harness.setHand(player1, List.of(new PygmyRazorback(), new PygmyRazorback()));
@@ -230,6 +244,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Colorless mana can't pay the blue part of the cost")
     void cannotPayTheBlueCostWithOnlyColorlessMana() {
         addReadyMage();
         harness.setHand(player1, List.of(new PygmyRazorback(), new PygmyRazorback()));
@@ -256,6 +271,27 @@ class AlexiZephyrMageTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(skyray.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         harness.assertInHand(player2, "Pygmy Razorback");
+    }
+
+    @Test
+    @DisplayName("Still returns the remaining target when another target and Alexi have left the battlefield")
+    void returnsRemainingTargetAfterAnotherTargetAndTheSourceLeave() {
+        Permanent mage = addReadyMage();
+        Permanent first = addCreatureReady(player2, new HazyHomunculus());
+        Permanent second = addCreatureReady(player2, new PygmyRazorback());
+        harness.setHand(player1, List.of(new PygmyRazorback(), new PygmyRazorback()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, 2, List.of(first.getId(), second.getId()));
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        gd.playerBattlefields.get(player2.getId()).remove(first);
+        gd.playerBattlefields.get(player1.getId()).remove(mage);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Pygmy Razorback");
+        harness.assertInHand(player2, "Pygmy Razorback");
+        harness.assertNotInHand(player2, "Hazy Homunculus");
     }
 
     private Permanent addReadyMage() {
