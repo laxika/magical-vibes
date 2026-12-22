@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HondenOfLifesWeb;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.SouthernAirTemple;
 import com.github.laxika.magicalvibes.cards.w.WanShiTongLibrarian;
@@ -20,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AangsJourney.class, Forest.class, GrizzlyBears.class, HondenOfLifesWeb.class,
-        SouthernAirTemple.class, WanShiTongLibrarian.class, PsychogenicProbe.class})
+        SouthernAirTemple.class, WanShiTongLibrarian.class, PsychogenicProbe.class,
+        AvenMindcensor.class, LeoninArbiter.class})
 class AangsJourneyTest extends BaseCardTest {
 
     @Test
@@ -184,6 +186,56 @@ class AangsJourneyTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(shrine);
         harness.assertLife(player1, 22);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Under an opponent's Aven Mindcensor, both parts of a kicked Journey look at the same top four cards")
+    void mindcensorLimitsBothPartsToTheSameTopFourCards() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        Forest forest = new Forest();
+        SouthernAirTemple shrine = new SouthernAirTemple();
+        cast(true, List.of(forest, new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), shrine));
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4).contains(shrine);
+        harness.assertLife(player1, 22);
+    }
+
+    @Test
+    @DisplayName("When Leonin Arbiter stops the search, a kicked Journey still shuffles once and gains life")
+    void preventedSearchStillShufflesOnceAndGainsLife() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        Forest forest = new Forest();
+        SouthernAirTemple shrine = new SouthernAirTemple();
+        cast(true, List.of(forest, shrine));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, shrine);
+        harness.assertLife(player1, 22);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("A kicked Journey that finds neither card still shuffles the library once")
+    void decliningBothCardsStillShufflesOnce() {
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        cast(true, List.of(new Forest(), new SouthernAirTemple()));
+
+        harness.handleCardChosen(player1, -1);
+        harness.handleCardChosen(player1, -1);
+
+        harness.assertLife(player1, 22);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 20);
         assertThat(gd.stack).isEmpty();
     }
 
