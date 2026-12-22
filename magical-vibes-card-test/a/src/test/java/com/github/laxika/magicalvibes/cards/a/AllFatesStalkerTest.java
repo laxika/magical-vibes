@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DualSunAdepts;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.o.OchranAssassin;
+import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -19,7 +20,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AllFatesStalker.class, DualSunAdepts.class, Forest.class, GrizzlyBears.class, Murder.class, OchranAssassin.class})
+@CardUsed({AllFatesStalker.class, DualSunAdepts.class, Forest.class, GrizzlyBears.class, Murder.class, OchranAssassin.class,
+        RaiseTheAlarm.class})
 class AllFatesStalkerTest extends BaseCardTest {
 
     @Test
@@ -244,6 +246,51 @@ class AllFatesStalkerTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "All-Fates Stalker");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An exiled token ceases to exist and doesn't return when All-Fates Stalker leaves")
+    void exiledTokenDoesNotReturn() {
+        harness.setHand(player1, List.of(new RaiseTheAlarm()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0);
+        assertThat(countPermanents(player1, "Soldier")).isEqualTo(2);
+
+        castAndResolve(findPermanents(player1, "Soldier").getFirst().getId());
+        assertThat(countPermanents(player1, "Soldier")).isEqualTo(1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+
+        destroyStalker();
+
+        harness.assertInGraveyard(player1, "All-Fates Stalker");
+        assertThat(countPermanents(player1, "Soldier")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A warped All-Fates Stalker that died before the end step stays in the graveyard")
+    void warpedStalkerThatDiedIsNotExiled() {
+        AllFatesStalker stalker = new AllFatesStalker();
+        harness.setHand(player1, List.of(stalker));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        resolveAllTriggers();
+
+        destroyStalker();
+        harness.assertInGraveyard(player1, "All-Fates Stalker");
+
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "All-Fates Stalker");
+        assertThat(gd.findExiledCard(stalker.getId())).isNull();
+    }
+
+    private void destroyStalker() {
+        harness.setHand(player1, List.of(new Murder()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "All-Fates Stalker"));
     }
 
     private void prepareToCast() {
