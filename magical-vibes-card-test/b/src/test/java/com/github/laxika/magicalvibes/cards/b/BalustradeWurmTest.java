@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Solemnity;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalustradeWurm.class, Cancel.class, Forest.class, GrizzlyBears.class, Millstone.class, Shock.class, Solemnity.class})
+@CardUsed({BalustradeWurm.class, Cancel.class, Forest.class, GrizzlyBears.class, Millstone.class, Murder.class, Shock.class, Solemnity.class, Unsummon.class})
 class BalustradeWurmTest extends BaseCardTest {
 
     @Test
@@ -238,6 +240,76 @@ class BalustradeWurmTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Balustrade Wurm");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An older activation doesn't return a Wurm that left the graveyard and came back")
+    void olderActivationDoesNotReturnNewGraveyardObject() {
+        prepareMainPhase();
+        BalustradeWurm wurm = new BalustradeWurm();
+        harness.setGraveyard(player1, deliriumGraveyard(wurm));
+        gd.markGraveyardEntry(wurm);
+        addActivationMana();
+
+        harness.activateGraveyardAbility(player1, 0);
+        // The card leaves the graveyard and comes back as a new object.
+        gd.markGraveyardEntry(wurm);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player1, "Balustrade Wurm");
+        harness.assertInGraveyard(player1, "Balustrade Wurm");
+    }
+
+    @Test
+    @DisplayName("Card types in an opponent's graveyard don't count for delirium")
+    void opponentsGraveyardDoesNotCountForDelirium() {
+        prepareMainPhase();
+        harness.setGraveyard(player1, List.of(new BalustradeWurm(), new Forest(), new Shock()));
+        harness.setGraveyard(player2, List.of(new Millstone()));
+        addActivationMana();
+
+        assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInGraveyard(player1, "Balustrade Wurm");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(Unsummon.class)
+    @DisplayName("A finality counter doesn't stop the returned Wurm from being returned to its owner's hand")
+    void finalityCounterDoesNotStopBounce() {
+        prepareMainPhase();
+        BalustradeWurm wurm = new BalustradeWurm();
+        harness.setGraveyard(player1, deliriumGraveyard(wurm));
+        addActivationMana();
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, findPermanent(wurm).getId());
+
+        harness.assertNotOnBattlefield(player1, "Balustrade Wurm");
+        harness.assertInHand(player1, "Balustrade Wurm");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed(Murder.class)
+    @DisplayName("A Wurm without a finality counter goes to the graveyard when it is destroyed")
+    void diesNormallyWithoutFinalityCounter() {
+        prepareMainPhase();
+        Permanent wurm = addCreatureReady(player1, new BalustradeWurm());
+        harness.setHand(player1, List.of(new Murder()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, wurm.getId());
+
+        harness.assertNotOnBattlefield(player1, "Balustrade Wurm");
+        harness.assertInGraveyard(player1, "Balustrade Wurm");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 
     private Permanent findPermanent(Card card) {
