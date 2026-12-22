@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AssertPerfection;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarbedBloodletter.class, GrizzlyBears.class, GiantSpider.class})
+@CardUsed({BarbedBloodletter.class, GrizzlyBears.class, GiantSpider.class, LlanowarElves.class,
+        AssertPerfection.class})
 class BarbedBloodletterTest extends BaseCardTest {
 
     @Test
@@ -132,6 +135,66 @@ class BarbedBloodletterTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Barbed Bloodletter").getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("Granted wither makes noncombat damage dealt by the creature apply -1/-1 counters")
+    void grantedWitherAppliesToNoncombatDamage() {
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
+        castBloodletter(elves);
+
+        harness.setHand(player1, List.of(new AssertPerfection()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveSorcery(player1, 0, List.of(elves.getId(), spider.getId()));
+
+        assertThat(spider.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(3);
+        assertThat(spider.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Cast on an opponent's turn, it attaches to a creature you control and grants wither")
+    void flashAttachesOnOpponentsTurn() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        castBloodletter(creature);
+
+        assertThat(findPermanent(player1, "Barbed Bloodletter").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.WITHER)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Stays on the battlefield unattached if the target leaves before the trigger resolves")
+    void staysUnattachedWhenTargetLeaves() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
+        harness.setHand(player1, List.of(new BarbedBloodletter()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castArtifact(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, target));
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Barbed Bloodletter").getAttachedTo()).isNull();
+        assertThat(gqs.hasKeyword(gd, other, Keyword.WITHER)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Equip can't be activated during an opponent's turn")
+    void equipOnlyAtSorcerySpeed() {
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new BarbedBloodletter());
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(equipment.getAttachedTo()).isNull();
     }
 
     private void castBloodletter(Permanent target) {
