@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,8 +16,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbyssalGorestalker.class, GrizzlyBears.class})
+@CardUsed({AbyssalGorestalker.class, GrizzlyBears.class, Swamp.class})
 class AbyssalGorestalkerTest extends BaseCardTest {
 
     @Test
@@ -124,11 +125,71 @@ class AbyssalGorestalkerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
     }
 
+    @Test
+    @DisplayName("A player with more than two creatures can't choose fewer than two and may keep the Gorestalker")
+    void mustChooseExactlyTwoAndMayKeepSource() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        castGorestalker();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(first.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(creatureCount(player1)).isEqualTo(3);
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertOnBattlefield(player1, "Abyssal Gorestalker");
+        assertThat(creatureCount(player1)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Noncreature permanents are not sacrificed to make up for missing creatures")
+    void noncreaturePermanentsAreNotSacrificed() {
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player2, new Swamp());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        castGorestalker();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Abyssal Gorestalker");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Swamp");
+        harness.assertOnBattlefield(player2, "Swamp");
+    }
+
+    @Test
+    @DisplayName("The active player chooses first even when an opponent controls the ability")
+    void activePlayerChoosesFirstForOpponentsAbility() {
+        harness.forceActivePlayer(player1);
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+        }
+
+        harness.enterBattlefieldAndReturn(player2, new AbyssalGorestalker());
+        harness.passBothPriorities();
+
+        PendingInteraction.MultiPermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(firstChoice).isNotNull();
+        assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1).subList(0, 2));
+
+        PendingInteraction.MultiPermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(secondChoice).isNotNull();
+        assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
+        harness.handleMultiplePermanentsChosen(player2, creatureIds(player2).subList(0, 2));
+
+        assertThat(creatureCount(player1)).isEqualTo(1);
+        assertThat(creatureCount(player2)).isEqualTo(2);
+    }
+
     private void castGorestalker() {
-        harness.setHand(player1, List.of(new AbyssalGorestalker()));
-        harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.castCreature(player1, 0);
+        harness.castFromHand(player1, new AbyssalGorestalker(), "{4}{B}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
     }
