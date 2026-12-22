@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CoffinPurge;
+import com.github.laxika.magicalvibes.cards.d.DontBlink;
+import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.Mortivore;
+import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
 import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.cards.w.WretchedBonemass;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,9 +24,11 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AltarOfTheWretched.class, WretchedBonemass.class, GrizzlyBears.class,
-        HillGiant.class, AirElemental.class, WhiteKnight.class, Mortivore.class})
+        HillGiant.class, AirElemental.class, WhiteKnight.class, Mortivore.class, PullFromEternity.class,
+        CoffinPurge.class, DontBlink.class, GristTheHungerTide.class})
 class AltarOfTheWretchedTest extends BaseCardTest {
 
     @Test
@@ -167,6 +173,136 @@ class AltarOfTheWretchedTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ETB can't sacrifice a creature token")
+    void etbSacrificesOnlyNontokenCreature() {
+        GrizzlyBears tokenCard = new GrizzlyBears();
+        tokenCard.setToken(true);
+        Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCard);
+        harness.addToBattlefield(player1, new HillGiant());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        castAltar();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(token);
+        harness.assertInGraveyard(player1, "Hill Giant");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Craft can't be activated during an opponent's turn")
+    void craftOnlyAtSorcerySpeed() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AltarOfTheWretched());
+        Permanent material = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.forceActivePlayer(player2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(altar, material);
+    }
+
+    @Test
+    @DisplayName("Bonemass crafted only with a creature token is 0/0 and dies")
+    void craftWithTokenGivesNoPower() {
+        harness.addToBattlefield(player1, new AltarOfTheWretched());
+        HillGiant tokenCard = new HillGiant();
+        tokenCard.setToken(true);
+        harness.addToBattlefield(player1, tokenCard);
+        activateCraft();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Altar of the Wretched");
+    }
+
+    @Test
+    @DisplayName("Bonemass loses the power and keywords of a material that leaves exile")
+    void materialLeavingExileNoLongerCounts() {
+        harness.addToBattlefield(player1, new AltarOfTheWretched());
+        Permanent flyer = harness.addToBattlefieldAndReturn(player1, new AirElemental());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        activateCraft();
+        harness.handleMultipleCardsChosen(player1, List.of(flyer.getCard().getId(), bears.getCard().getId()));
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.passBothPriorities();
+            harness.setHand(player1, List.of(new PullFromEternity()));
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.castInstant(player1, 0, flyer.getCard().getId());
+            harness.passBothPriorities();
+
+            Permanent bonemass = findBonemass();
+            assertThat(gqs.getEffectivePower(gd, bonemass)).isEqualTo(2);
+            assertThat(gqs.getEffectiveToughness(gd, bonemass)).isEqualTo(2);
+            assertThat(gqs.hasKeyword(gd, bonemass, Keyword.FLYING)).isFalse();
+        });
+    }
+
+    @Test
+    @DisplayName("Grist in the graveyard is a creature card that can be used to craft")
+    void craftAcceptsGristFromGraveyard() {
+        harness.addToBattlefield(player1, new AltarOfTheWretched());
+        harness.setGraveyard(player1, List.of(new GristTheHungerTide()));
+        activateCraft();
+        harness.passBothPriorities();
+
+        Permanent bonemass = findBonemass();
+        assertThat(gqs.getEffectivePower(gd, bonemass)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, bonemass)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Craft doesn't return the Altar after it left exile and was exiled again")
+    void craftDoesNotReturnNewExiledObject() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AltarOfTheWretched());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        activateCraft();
+        Card altarCard = altar.getOriginalCard();
+        harness.setHand(player1, List.of(new PullFromEternity(), new CoffinPurge()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, altarCard.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(altarCard);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castInstant(player1, 0, altarCard.getId());
+        harness.passBothPriorities();
+        assertThat(gd.findExiledCard(altarCard.getId())).isNotNull();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(altarCard.getId())).isNotNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Don't Blink shuffles the crafted Bonemass into its owner's library as it would enter from exile")
+    void craftedBonemassEntersFromExile() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AltarOfTheWretched());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of());
+        activateCraft();
+        harness.castFromHand(player1, new DontBlink(), "{1}{U}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(altar.getOriginalCard());
+    }
+
+    private void activateCraft() {
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.activateAbility(player1, 0, null, null);
     }
 
     private Permanent findBonemass() {
