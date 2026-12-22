@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FullThrottle;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,10 +10,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AggravatedAssault.class, GlorySeeker.class})
+@CardUsed({AggravatedAssault.class, FullThrottle.class, GlorySeeker.class})
 class AggravatedAssaultTest extends BaseCardTest {
 
     @Test
@@ -105,6 +108,83 @@ class AggravatedAssaultTest extends BaseCardTest {
         }
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
+    }
+
+    @Test
+    @DisplayName("Activation during an opponent's main phase is not allowed")
+    void cannotActivateDuringOpponentsMainPhase() {
+        harness.addToBattlefield(player1, new AggravatedAssault());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("sorcery speed");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A creature that attacked can attack again in the additional combat phase")
+    void creatureCanAttackAgainInAdditionalCombat() {
+        Permanent attacker = addCreatureReady(player1, new GlorySeeker());
+        harness.addToBattlefield(player1, new AggravatedAssault());
+        declareAttackers(List.of(0));
+        assertThat(attacker.isTapped()).isTrue();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(attacker.isTapped()).isFalse();
+
+        gs.advanceStep(gd);
+        assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+        declareAttackers(List.of(0));
+        assertThat(attacker.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The additional main phase still follows the additional combat when Full Throttle also added combats after the same main phase")
+    void additionalMainPhaseIsKeptAlongsideFullThrottle() {
+        addCreatureReady(player1, new GlorySeeker());
+        harness.addToBattlefield(player1, new AggravatedAssault());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castFromHand(player1, new FullThrottle(), "{4}{R}{R}");
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.passBothPriorities();
+
+        // The most recently created phases come first (CR 500.8): combat, main, then Full Throttle's two combats.
+        advanceThroughAdditionalCombat();
+        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+
+        advanceThroughAdditionalCombat();
+        assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+
+        resolveAllTriggers();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gs.advanceStep(gd);
+        assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
+    }
+
+    /** Advances from a main phase into the combat phase after it, then to the step following that combat phase. */
+    private void advanceThroughAdditionalCombat() {
+        gs.advanceStep(gd);
+        assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggers();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gs.advanceStep(gd);
     }
 
     @Test
