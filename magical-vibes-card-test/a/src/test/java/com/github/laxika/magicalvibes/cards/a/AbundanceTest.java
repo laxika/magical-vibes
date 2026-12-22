@@ -158,6 +158,49 @@ class AbundanceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second draw waits until the first replacement's revealed cards are ordered on the bottom")
+    void secondDrawWaitsForBottomOrderOfFirstReplacement() {
+        harness.addToBattlefield(player1, new Abundance());
+        Card bears = new GrizzlyBears();
+        Card libraryCounsel = new CounselOfTheSoratami();
+        Card forest = new Forest();
+        Card island = new Island();
+        harness.setLibrary(player1, List.of(bears, libraryCounsel, forest, island));
+        harness.setHand(player1, List.of(new CounselOfTheSoratami()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Land");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Nonland");
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest, libraryCounsel);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bears, island);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Declining Abundance with an empty library loses the game for the failed draw")
+    void decliningWithEmptyLibraryLosesTheGame() {
+        harness.addToBattlefield(player1, new Abundance());
+        harness.setLibrary(player1, List.of());
+
+        advanceToDraw(player1);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.status).isEqualTo(com.github.laxika.magicalvibes.model.GameStatus.FINISHED);
+    }
+
+    @Test
     @DisplayName("Abundance does not replace an opponent's draw")
     void doesNotReplaceOpponentsDraw() {
         harness.addToBattlefield(player1, new Abundance());
