@@ -5,10 +5,12 @@ import com.github.laxika.magicalvibes.cards.g.GitaxianMindstinger;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfInnistrad;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AetherbladeAgentTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Transforms when the Phyrexian mana is paid with blue mana")
     void transformsByPayingBlueMana() {
         Permanent agent = addAgent();
         prepareMainPhase(player1);
@@ -34,6 +37,7 @@ class AetherbladeAgentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Transforms when the Phyrexian mana is paid with 2 life")
     void canPayPhyrexianManaWithLife() {
         Permanent agent = addAgent();
         prepareMainPhase(player1);
@@ -47,6 +51,7 @@ class AetherbladeAgentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated during an opponent's turn")
     void canOnlyTransformAtSorcerySpeed() {
         addAgent();
         harness.forceActivePlayer(player2);
@@ -58,6 +63,7 @@ class AetherbladeAgentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gitaxian Mindstinger draws a card when it deals combat damage to a player")
     void drawsWhenTransformedFaceDealsCombatDamageToPlayer() {
         Permanent agent = addAgent();
         prepareMainPhase(player1);
@@ -78,6 +84,7 @@ class AetherbladeAgentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gitaxian Mindstinger draws a card when it deals combat damage to a battle")
     void drawsWhenTransformedFaceDealsCombatDamageToBattle() {
         Permanent agent = addAgent();
         prepareMainPhase(player1);
@@ -104,6 +111,7 @@ class AetherbladeAgentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The front face doesn't draw a card when it deals combat damage to a player")
     void frontFaceDoesNotDrawWhenDealingCombatDamageToPlayer() {
         Permanent agent = addCreatureReady(player1, new AetherbladeAgent());
         harness.setHand(player1, List.of());
@@ -119,6 +127,7 @@ class AetherbladeAgentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated during combat on your own turn")
     void cannotTransformDuringCombat() {
         addAgent();
         harness.forceActivePlayer(player1);
@@ -132,6 +141,76 @@ class AetherbladeAgentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can choose to pay 2 life for the Phyrexian mana while blue mana is available")
+    void canChooseLifeWhileBlueManaIsAvailable() {
+        Permanent agent = addAgent();
+        prepareMainPhase(player1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
+        harness.handleXValueChosen(player1, 1);
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+        resolveAllTriggers();
+        assertThat(agent.isTransformed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Can't pay 2 life for the Phyrexian mana with only 1 life")
+    void cannotPayLifeWithOnlyOneLife() {
+        Permanent agent = addAgent();
+        prepareMainPhase(player1);
+        harness.setLife(player1, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertLife(player1, 1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+        assertThat(agent.isTransformed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Can't be activated again while its first activation is on the stack")
+    void cannotActivateWithNonemptyStack() {
+        addAgent();
+        prepareMainPhase(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Gitaxian Mindstinger doesn't have the front face's transform ability")
+    void backFaceCannotTransformBack() {
+        Permanent agent = addAgent();
+        prepareMainPhase(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(agent.isTransformed()).isTrue();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no activated ability");
+
+        assertThat(agent.isTransformed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Deathtouch kills a larger blocker and blocked combat damage draws no card")
     void deathtouchKillsLargerBlockerWithoutDrawing() {
         Permanent agent = addCreatureReady(player1, new AetherbladeAgent());
         Permanent blocker = addCreatureReady(player2, new GitaxianMindstinger());
