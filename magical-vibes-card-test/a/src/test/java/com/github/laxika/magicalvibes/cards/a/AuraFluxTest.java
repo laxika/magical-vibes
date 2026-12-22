@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CourserOfKruphix;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.e.Erase;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.k.Knighthood;
 import com.github.laxika.magicalvibes.cards.p.PlagueBeetle;
+import com.github.laxika.magicalvibes.cards.r.Rancor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -240,6 +242,63 @@ class AuraFluxTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Knighthood");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("An enchantment is sacrificed when its controller has no way to pay {2}")
+    void sacrificedWhenControllerCannotPay() {
+        Permanent auraFlux = addAuraFlux(player1);
+        addKnighthood(player1);
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Knighthood");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(auraFlux);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed({AuraFlux.class, EnchantedEvening.class, PlagueBeetle.class})
+    @DisplayName("A creature that another effect makes an enchantment is taxed")
+    void taxesCreatureThatBecameAnEnchantment() {
+        giveManaSource(player1);
+        giveManaSource(player2);
+        addAuraFlux(player2);
+        harness.addToBattlefield(player2, new EnchantedEvening());
+        harness.addToBattlefield(player1, new PlagueBeetle());
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertInGraveyard(player1, "Plague Beetle");
+    }
+
+    @Test
+    @CardUsed({AuraFlux.class, PlagueBeetle.class, Rancor.class})
+    @DisplayName("An Aura on an opponent's creature is taxed during the upkeep of the Aura's controller")
+    void taxesControllerOfAuraOnOpponentsCreature() {
+        giveManaSource(player1);
+        giveManaSource(player2);
+        addAuraFlux(player2);
+        Permanent beetle = harness.addToBattlefieldAndReturn(player2, new PlagueBeetle());
+        Permanent rancor = harness.addToBattlefieldAndReturn(player1, new Rancor());
+        rancor.setAttachedTo(beetle.getId());
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.assertNotOnBattlefield(player1, "Rancor");
+
+        // Rancor's own ability triggers on the sacrifice.
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Rancor");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(beetle);
     }
 
     @Test
