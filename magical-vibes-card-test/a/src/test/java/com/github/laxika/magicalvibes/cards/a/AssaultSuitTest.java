@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -171,6 +172,32 @@ class AssaultSuitTest extends BaseCardTest {
         }
         assertThat(gqs.findPermanentController(gd, creature.getId())).isEqualTo(player1.getId());
         assertThat(creature.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The equipped creature is untapped even if the opponent whose upkeep it is already controls it")
+    void untapsCreatureTheOpponentAlreadyControls() {
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        attachSuitTo(creature);
+        advanceToUpkeep(player2);
+        creature.tap();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gqs.findPermanentController(gd, creature.getId())).isEqualTo(player2.getId());
+        assertThat(creature.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Equip can't target a creature an opponent controls")
+    void equipCannotTargetOpponentsCreature() {
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        Permanent suit = harness.addToBattlefieldAndReturn(player1, new AssaultSuit());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(suit.getAttachedTo()).isNull();
     }
 
     private Permanent attachSuitTo(Permanent creature) {
