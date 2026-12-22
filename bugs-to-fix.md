@@ -1048,3 +1048,34 @@ false.
 
 The failing test is AbsorbEnergyTest, "The perpetual discount doesn't reduce a card's plot cost, because plotting isn't
 casting".
+
+---
+
+## 48. An ability with a single graveyard target still resolves when the targeted card left the graveyard and came back
+
+**Found:** 2026-12-22, card review of ACR 79 (Abstergo Entertainment).
+
+Abstergo Entertainment (ACR 79) has "{3}, {T}, Exile Abstergo Entertainment: Return up to one target historic card from
+your graveyard to your hand, then exile all graveyards." An object that changes zones becomes a new object (CR 400.7),
+and a target that's no longer in the zone it was in when it was targeted is illegal; if all targets are illegal, the
+ability doesn't resolve (CR 608.2b). So if the targeted card leaves the graveyard and is put back there in response, it
+must stay in the graveyard and no graveyard may be exiled.
+
+The engine returns the card and exiles all graveyards anyway. When the target is announced as a single target id with
+the graveyard as its zone, AbilityStackEntryFactory stores it in the stack entry's targetId.
+GameData.recordGraveyardTargetVersions records the graveyard stay only of the cards in targetCardIds, so nothing is
+recorded for this target. The resolution check in TargetLegalityService (its Zone.GRAVEYARD branch for the entry's
+targetId, and the matching branch of isPrimaryTargetLegalOnResolution) only asks whether a card with that id is in a
+graveyard and still matches the filter. GraveyardReturnSupport.resolvePreTargetedById then finds the card by id as well.
+Other abilities and spells that keep their one graveyard target in targetId go through the same checks.
+
+This is related to the entry about multi-target returns from graveyards to the battlefield (Aberrant Return), but it is
+a separate path: that entry's fix changes isTargetCardLegalOnResolution, which reads the recorded stays of
+targetCardIds, and would not affect a target held in targetId.
+
+The likely fix is to make GameData.recordGraveyardTargetVersions also record the stay of targetId when the entry's
+target zone is the graveyard, and to have both Zone.GRAVEYARD branches in TargetLegalityService treat the target as
+illegal when StackEntry.isTargetCardSameGraveyardObject returns false for the card's current graveyard entry version.
+
+The failing test is in AbstergoEntertainmentTest: "Doesn't resolve if the targeted card left the graveyard and came back
+before resolution". It has not been run yet.
