@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.MagnifyingGlass;
 import com.github.laxika.magicalvibes.cards.t.ThinkingCap;
+import com.github.laxika.magicalvibes.cards.w.WeatheredRunestone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AgencyOutfitter.class, MagnifyingGlass.class, ThinkingCap.class, Forest.class, Island.class})
+@CardUsed({AgencyOutfitter.class, MagnifyingGlass.class, ThinkingCap.class, Forest.class, Island.class,
+        WeatheredRunestone.class})
 class AgencyOutfitterTest extends BaseCardTest {
 
     @Test
@@ -165,6 +167,68 @@ class AgencyOutfitterTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Agency Outfitter");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("One card can be taken from the hand and the other from the searched library")
+    void combinesHandAndLibrary() {
+        MagnifyingGlass glass = new MagnifyingGlass();
+        ThinkingCap cap = new ThinkingCap();
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(forest, cap));
+        harness.setHand(player1, List.of(new AgencyOutfitter(), glass));
+        castAgencyOutfitter();
+        resolveEnterTriggerAndAcceptSearch();
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(glass.getId(), cap.getId()));
+
+        harness.assertOnBattlefield(player1, "Magnifying Glass");
+        harness.assertOnBattlefield(player1, "Thinking Cap");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, a named card in the graveyard can't be put onto the battlefield but one in hand can")
+    void runestoneStopsGraveyardCard() {
+        MagnifyingGlass glass = new MagnifyingGlass();
+        ThinkingCap cap = new ThinkingCap();
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        harness.setGraveyard(player1, List.of(glass));
+        harness.setHand(player1, List.of(new AgencyOutfitter(), cap));
+        castAgencyOutfitter();
+        resolveEnterTriggerAndAcceptSearch();
+
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of(cap.getId()));
+
+        harness.assertOnBattlefield(player1, "Thinking Cap");
+        harness.assertNotOnBattlefield(player1, "Magnifying Glass");
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(glass);
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, a named card in the library can't be chosen but one in hand can")
+    void runestoneStopsLibraryCard() {
+        MagnifyingGlass glass = new MagnifyingGlass();
+        ThinkingCap cap = new ThinkingCap();
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        harness.setLibrary(player1, List.of(cap));
+        harness.setHand(player1, List.of(new AgencyOutfitter(), glass));
+        castAgencyOutfitter();
+        resolveEnterTriggerAndAcceptSearch();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
+        assertThat(search.validCardIds()).containsExactly(glass.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(glass.getId()));
+
+        harness.assertOnBattlefield(player1, "Magnifying Glass");
+        harness.assertNotOnBattlefield(player1, "Thinking Cap");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(cap);
     }
 
     private void castAgencyOutfitter() {
