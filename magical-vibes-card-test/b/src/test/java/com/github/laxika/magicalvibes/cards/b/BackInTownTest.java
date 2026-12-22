@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.ArcaneAdaptation;
 import com.github.laxika.magicalvibes.cards.d.DreadWarlock;
 import com.github.laxika.magicalvibes.cards.c.ChangelingOutcast;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.i.ImpulsivePilferer;
 import com.github.laxika.magicalvibes.cards.n.NighthawkScavenger;
 import com.github.laxika.magicalvibes.cards.w.WitchOfTheMoors;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BackInTown.class, DreadWarlock.class, GrizzlyBears.class, ChangelingOutcast.class,
         ImpulsivePilferer.class, NighthawkScavenger.class, WitchOfTheMoors.class, YoungPyromancer.class,
-        ArcaneAdaptation.class})
+        ArcaneAdaptation.class, GroundSeal.class})
 class BackInTownTest extends BaseCardTest {
 
     @Test
@@ -193,5 +194,57 @@ class BackInTownTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Young Pyromancer");
         harness.assertNotInGraveyard(player1, "Young Pyromancer");
+    }
+
+    @Test
+    @DisplayName("Doesn't return a target that stopped being an outlaw before resolution")
+    void doesNotReturnTargetThatLostOutlawType() {
+        harness.addToBattlefieldAndReturn(player1, new ArcaneAdaptation())
+                .setChosenSubtype(CardSubtype.ASSASSIN);
+        Card shaman = new YoungPyromancer();
+        Card pirate = new ImpulsivePilferer();
+        harness.setGraveyard(player1, List.of(shaman, pirate));
+        harness.setHand(player1, List.of(new BackInTown()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.castSorcery(player1, 0, 2);
+        harness.handleMultipleCardsChosen(player1, List.of(shaman.getId(), pirate.getId()));
+
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Impulsive Pilferer");
+        harness.assertNotOnBattlefield(player1, "Young Pyromancer");
+        harness.assertInGraveyard(player1, "Young Pyromancer");
+    }
+
+    @Test
+    @DisplayName("Can't be cast with X=1 while cards in graveyards can't be targeted")
+    void cannotBeCastWithPositiveXUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(new ImpulsivePilferer()));
+        harness.setHand(player1, List.of(new BackInTown()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 1))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Back in Town");
+    }
+
+    @Test
+    @DisplayName("Can be cast with X=0 while cards in graveyards can't be targeted")
+    void canBeCastWithXZeroUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(new ImpulsivePilferer()));
+        harness.setHand(player1, List.of(new BackInTown()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.assertInGraveyard(player1, "Back in Town");
+        harness.assertInGraveyard(player1, "Impulsive Pilferer");
+        harness.assertNotOnBattlefield(player1, "Impulsive Pilferer");
     }
 }
