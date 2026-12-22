@@ -158,6 +158,29 @@ class BanishingBetrayalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can bounce your own permanent, and the spell reaches the graveyard only after the surveiled card")
+    void bouncesOwnPermanentAndFinishesSurveilBeforeLeavingStack() {
+        Card creature = new GrizzlyBears();
+        UUID targetId = harness.addToBattlefieldAndReturn(player1, creature).getId();
+        Card topCard = new Island();
+        harness.setLibrary(player1, List.of(topCard));
+        Card spell = new BanishingBetrayal();
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, targetId);
+
+        // The bounce has happened, but the spell is still resolving while the surveil choice is pending.
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(topCard, spell);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
     @DisplayName("A permanent controlled by the opponent returns to its owner's hand")
     void returnsToOwnerRatherThanController() {
         Card creature = new GrizzlyBears();
