@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BalduvianFallen;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredPlains;
+import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AllosaurusRider.class, SnowCoveredForest.class, SnowCoveredPlains.class,
-        BalduvianFallen.class})
+        BalduvianFallen.class, SphereOfResistance.class})
 class AllosaurusRiderTest extends BaseCardTest {
 
     @Test
@@ -77,6 +79,7 @@ class AllosaurusRiderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The spell can't be exiled to pay its own alternative cost")
     void alternativeCostCannotExileTheSpellItself() {
         harness.setHand(player1, List.of(new AllosaurusRider(), new AllosaurusRider()));
 
@@ -89,6 +92,7 @@ class AllosaurusRiderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("One green card can't be counted twice for the alternative cost")
     void alternativeCostRequiresTwoDistinctCards() {
         harness.setHand(player1, List.of(new AllosaurusRider(), new AllosaurusRider()));
 
@@ -101,6 +105,7 @@ class AllosaurusRiderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Forest is colorless and can't be exiled for the alternative cost")
     void alternativeCostCannotUseAForestEvenThoughItProducesGreenMana() {
         harness.setHand(player1, List.of(new AllosaurusRider(), new AllosaurusRider(),
                 new SnowCoveredForest()));
@@ -114,6 +119,7 @@ class AllosaurusRiderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen cards are exiled as the spell is cast, before it resolves")
     void alternativeCostIsPaidBeforeResolutionWithSpellInMiddleOfHand() {
         AllosaurusRider firstPayment = new AllosaurusRider();
         AllosaurusRider spell = new AllosaurusRider();
@@ -136,6 +142,63 @@ class AllosaurusRiderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The alternative cost doesn't allow casting during an opponent's turn")
+    void alternativeCostDoesNotAllowCastingOnOpponentsTurn() {
+        harness.forceActivePlayer(player2);
+        harness.setHand(player1, List.of(new AllosaurusRider(), new AllosaurusRider(), new AllosaurusRider()));
+
+        assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(
+                player1, 0, null, List.of(1, 2)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.exiledCards).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("A cost increase can't be skipped by paying the alternative cost")
+    void alternativeCostCannotBePaidWithoutCostIncrease() {
+        harness.addToBattlefield(player2, new SphereOfResistance());
+        harness.setHand(player1, List.of(new AllosaurusRider(), new AllosaurusRider(), new AllosaurusRider()));
+
+        assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(
+                player1, 0, null, List.of(1, 2)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.exiledCards).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cost increase is paid with mana on top of the two exiled cards")
+    void costIncreaseIsPaidOnTopOfAlternativeCost() {
+        harness.addToBattlefield(player2, new SphereOfResistance());
+        harness.setHand(player1, List.of(new AllosaurusRider(), new AllosaurusRider(), new AllosaurusRider()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castInstantWithAlternateExileFromHand(player1, 0, null, List.of(1, 2));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.exiledCards).hasSize(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Power and toughness count its owner's lands while it is in a graveyard")
+    void powerAndToughnessAreDefinedInGraveyard() {
+        AllosaurusRider rider = new AllosaurusRider();
+        harness.setGraveyard(player1, List.of(rider));
+        harness.addToBattlefield(player1, new SnowCoveredForest());
+        harness.addToBattlefield(player1, new SnowCoveredPlains());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
+
+        assertThat(gqs.getEffectiveCardPower(gd, rider)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardToughness(gd, rider)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Power and toughness decrease when its controller's lands leave the battlefield")
     void powerAndToughnessDecreaseWhenControlledLandsLeave() {
         Permanent rider = addCreatureReady(player1, new AllosaurusRider());
         harness.addToBattlefield(player1, new SnowCoveredForest());
