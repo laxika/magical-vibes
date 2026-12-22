@@ -194,6 +194,54 @@ class AbsorbingManTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("The ability is back on the controller's next turn and can copy a different permanent")
+    void copiesDifferentPermanentOnNextTurn() {
+        Permanent absorbingMan = addAbsorbingMan();
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new SolRing());
+        resolveCopy(land);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+
+        harness.passUntil(player2, TurnStep.UPKEEP);
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.passBothPriorities();
+
+        assertThat(absorbingMan.getCard().hasType(CardType.ARTIFACT)).isTrue();
+        assertThat(absorbingMan.getCard().hasType(CardType.CREATURE)).isTrue();
+        assertThat(absorbingMan.getCard().hasType(CardType.LAND)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Absorbing Man stays a copy after the copied permanent leaves the battlefield")
+    void copyOutlastsCopiedPermanent() {
+        Permanent absorbingMan = addAbsorbingMan();
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
+        resolveCopy(land);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, land));
+
+        assertThat(absorbingMan.getCard().hasType(CardType.LAND)).isTrue();
+        assertThat(absorbingMan.getCard().hasType(CardType.CREATURE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Attacks as a 4/4 with vigilance while a copy of a land")
+    void attacksWithVigilanceAsLandCopy() {
+        Permanent absorbingMan = addAbsorbingMan();
+        absorbingMan.setSummoningSick(false);
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        resolveCopy(land);
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(0));
+
+        assertThat(absorbingMan.isTapped()).isFalse();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(16);
+    }
+
     private Permanent addAbsorbingMan() {
         return harness.addToBattlefieldAndReturn(player1, new AbsorbingMan());
     }
