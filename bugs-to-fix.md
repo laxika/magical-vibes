@@ -5424,3 +5424,27 @@ permanent control to an owner who currently holds the permanent only through a t
 
 The failing test is AliciaMastersSkilledSculptorTest, "Creatures return to their owner simultaneously, so a returning
 Zidane sees the other creature leave". It has not been run yet.
+
+---
+
+## 207. Alibou, Ancient Witness counts tapped artifacts again for its scry instead of using the same X as its damage
+
+**Found:** 2026-12-22, card review of MAR 39 (Alibou, Ancient Witness).
+
+Alibou, Ancient Witness (MAR 39) has "Whenever one or more artifact creatures you control attack, Alibou deals X damage
+to any target and you scry X, where X is the number of tapped artifacts you control." One X is defined for both
+instructions, and CR 608.2h says that information an effect requires from the game is determined only once, when the
+effect is applied. The scry must therefore use the same number as the damage, even if the damage instruction changes how
+many tapped artifacts there are.
+
+The constructor of AlibouAncientWitness passes a plain PermanentCount to both DealDamageEffect.toAnyTarget and
+ScryEffect. DealDamageEffectHandler and ScryEffectHandler.resolve each evaluate it through AmountEvaluationService, so
+the scry counts the battlefield again after the damage step. Suppose the controller has two tapped artifacts and targets
+their own Dralnu, Lich Lord. The 2 damage is replaced by sacrificing two permanents. If they sacrifice the two tapped
+artifacts, the second count is 0 and they don't scry, although they should scry 2.
+
+The likely fix is to wrap the count in DeterminedOnce and share that instance between the two steps, as Essence Harvest
+and Niv-Mizzet, Guildpact do. The value is then still read as the ability resolves, but only once.
+
+The failing test is in AlibouAncientWitnessTestMarRegression: "Scries the same X as the damage when the damage is
+replaced by sacrificing the tapped artifacts".
