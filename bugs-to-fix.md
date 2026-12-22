@@ -1023,3 +1023,28 @@ source you control". Creature spells and creature cards that deal damage would t
 permanents.
 
 Failing test: AbsorbingManAndTitaniaTest, "Doubles damage dealt by a creature card you cycled".
+
+---
+
+## 47. A perpetual change to what a card costs to cast also changes its plot cost
+
+**Found:** 2026-12-22, card review of YMID 12 (Absorb Energy).
+
+Absorb Energy makes cards in hand perpetually gain "This spell costs {1} less to cast." That ability changes only the
+cost of casting the spell. Plotting a card is a special action in which its owner exiles it from their hand and pays its
+plot cost (CR 702.170a, 702.170b, 116.2k). No spell is cast, so the plot cost must stay as printed.
+
+The engine applies the perpetual change to the plot cost as well. SpellCastingService.plotCardFromHand asks
+CastingCostService.getPlotCostModifier for the generic adjustment, which runs getCastCostModifierFromCurrentState with
+plottingFromHand set to true. That method skips the card's own static cost changes and the battlefield modifiers unless
+they are marked plotFromHandOnly, but it adds PerpetualCardCastCostSupport.changeFor(gameData, card) unconditionally. A
+Djinn of Fool's Fall discounted by Absorb Energy can therefore be plotted for {2}{U} instead of {3}{U}. Every other
+effect that writes to the same store is affected too, and a perpetual increase wrongly makes plotting more expensive.
+CastingCostService also uses getPlotCostModifier when it works out what the player can afford, so that check uses the
+same wrong cost.
+
+The likely fix is to add the perpetual change in getCastCostModifierFromCurrentState only when plottingFromHand is
+false.
+
+The failing test is AbsorbEnergyTest, "The perpetual discount doesn't reduce a card's plot cost, because plotting isn't
+casting".
