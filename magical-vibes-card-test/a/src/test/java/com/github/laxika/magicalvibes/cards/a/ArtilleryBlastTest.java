@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.InnerSanctum;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TangledIslet;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArtilleryBlast.class, AirElemental.class, Forest.class, Island.class, Plains.class, TangledIslet.class,
-        InnerSanctum.class})
+        InnerSanctum.class, Swamp.class, Mountain.class, BloodMoon.class})
 class ArtilleryBlastTest extends BaseCardTest {
 
     @Test
@@ -158,6 +161,35 @@ class ArtilleryBlastTest extends BaseCardTest {
 
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).doesNotContain(target.getId());
+    }
+
+    @Test
+    @DisplayName("Deals six damage and destroys the creature with all five basic land types")
+    void dealsSixDamageWithFullDomain() {
+        Permanent target = addCreatureReady(player2, new AirElemental());
+        target.tap();
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player1, new Forest());
+        castArtilleryBlast(target);
+
+        assertThat(target.getMarkedDamage()).isEqualTo(6);
+        harness.assertNotOnBattlefield(player2, "Air Elemental");
+        harness.assertInGraveyard(player2, "Air Elemental");
+    }
+
+    @Test
+    @DisplayName("Counts a nonbasic dual land only as a Mountain under Blood Moon")
+    void usesLandTypesSetByBloodMoon() {
+        Permanent target = addCreatureReady(player2, new AirElemental());
+        target.tap();
+        harness.addToBattlefield(player2, new BloodMoon());
+        harness.addToBattlefield(player1, new TangledIslet());
+        castArtilleryBlast(target);
+
+        assertThat(target.getMarkedDamage()).isEqualTo(2);
     }
 
     private void castArtilleryBlast(Permanent target) {
