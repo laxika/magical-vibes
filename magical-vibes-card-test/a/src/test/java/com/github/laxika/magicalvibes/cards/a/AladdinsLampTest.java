@@ -5,11 +5,14 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.n.NotionThief;
+import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,8 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AladdinsLamp.class, Forest.class, GrizzlyBears.class, HillGiant.class, LlanowarElves.class,
-        Swamp.class, ThoughtReflection.class})
+@CardUsed({AladdinsLamp.class, ChainsOfMephistopheles.class, Forest.class, GrizzlyBears.class, HillGiant.class,
+        LlanowarElves.class, NotionThief.class, Shatter.class, Swamp.class, ThoughtReflection.class})
 class AladdinsLampTest extends BaseCardTest {
 
     private void activateLamp(int x) {
@@ -277,6 +280,84 @@ class AladdinsLampTest extends BaseCardTest {
 
         assertThat(handNames()).containsExactly("Llanowar Elves", "Forest");
         assertThat(deck()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Activated in the upkeep, it replaces the draw step's draw, and the draw it makes is still the first of that draw step")
+    void replacesDrawStepDrawWhichStaysTheFirstOne() {
+        harness.addToBattlefield(player1, new AladdinsLamp());
+        harness.addToBattlefield(player2, new NotionThief());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new LlanowarElves(), new Forest(), new Swamp()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+
+        gd.turnNumber = 2;
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, 2, null);
+        harness.passBothPriorities(); // resolve the ability
+        harness.passBothPriorities(); // go to the draw step
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 1);
+
+        // Notion Thief leaves the first card drawn in the draw step alone.
+        assertThat(handNames()).containsExactly("Forest");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(deck()).extracting(Card::getName).containsExactly("Swamp", "Llanowar Elves");
+    }
+
+    @Test
+    @DisplayName("The replacement still applies after the Lamp has left the battlefield")
+    void replacementOutlivesTheLamp() {
+        Permanent lamp = harness.addToBattlefieldAndReturn(player1, new AladdinsLamp());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Shatter()));
+        harness.setLibrary(player1, List.of(new LlanowarElves(), new Forest(), new Swamp()));
+
+        activateLamp(2);
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, lamp.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Aladdin's Lamp");
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(handNames()).containsExactly("Forest");
+        assertThat(deck()).extracting(Card::getName).containsExactly("Swamp", "Llanowar Elves");
+    }
+
+    @Test
+    @DisplayName("Two activations of the same Lamp both apply to one draw")
+    void sameLampActivatedTwiceChains() {
+        Permanent lamp = harness.addToBattlefieldAndReturn(player1, new AladdinsLamp());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(
+                new LlanowarElves(), new Forest(), new Swamp(), new GrizzlyBears()));
+
+        activateLamp(2);
+        lamp.untap();
+        activateLamp(2);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleCardChosen(player1, 0); // keep Llanowar Elves on top, Forest to the bottom
+
+        PendingInteraction.LibrarySearch secondLook =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(secondLook).isNotNull();
+        assertThat(secondLook.params().cards()).extracting(Card::getName)
+                .containsExactly("Llanowar Elves", "Swamp");
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(handNames()).containsExactly("Swamp");
+        assertThat(deck()).extracting(Card::getName)
+                .containsExactly("Grizzly Bears", "Forest", "Llanowar Elves");
     }
 
     @Test
