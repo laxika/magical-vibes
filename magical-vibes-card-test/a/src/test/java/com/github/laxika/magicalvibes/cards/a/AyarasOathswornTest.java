@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BranchingEvolution;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AyarasOathsworn.class, GrizzlyBears.class})
+@CardUsed({AyarasOathsworn.class, BranchingEvolution.class, GrizzlyBears.class, HardenedScales.class})
 class AyarasOathswornTest extends BaseCardTest {
 
     @Test
@@ -148,6 +150,68 @@ class AyarasOathswornTest extends BaseCardTest {
         assertThat(oathsworn.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Does not search if it left the battlefield with three counters before resolution")
+    void doesNotSearchAfterLeavingTheBattlefield() {
+        Permanent oathsworn = addReadyOathsworn();
+        oathsworn.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        Card libraryCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(libraryCard));
+
+        dealCombatDamage(oathsworn);
+        assertThat(gd.stack).hasSize(1);
+        harness.sacrifice(oathsworn);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
+    }
+
+    @Test
+    @CardUsed(BranchingEvolution.class)
+    @DisplayName("Does not search when a doubled placement skips from three counters to five")
+    void doesNotSearchWhenDoublingSkipsFour() {
+        harness.addToBattlefield(player1, new BranchingEvolution());
+        Permanent oathsworn = addReadyOathsworn();
+        oathsworn.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        Card libraryCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(libraryCard));
+
+        dealCombatDamage(oathsworn);
+        harness.passBothPriorities();
+
+        assertThat(oathsworn.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
+    }
+
+    @Test
+    @CardUsed({BranchingEvolution.class, HardenedScales.class})
+    @DisplayName("Searches when the chosen replacement order takes it from zero counters to exactly four")
+    void searchesAfterReplacementOrderReachesExactlyFour() {
+        harness.addToBattlefield(player1, new BranchingEvolution());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Permanent oathsworn = addReadyOathsworn();
+        Card libraryCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(libraryCard));
+
+        dealCombatDamage(oathsworn);
+        harness.passBothPriorities();
+
+        PendingInteraction.ColorChoice order =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(order).isNotNull();
+        assertThat(oathsworn.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.startsWith("Hardened Scales")).findFirst().orElseThrow());
+
+        assertThat(oathsworn.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.playerHands.get(player1.getId())).contains(libraryCard);
     }
 
     private void dealCombatDamage(Permanent oathsworn) {
