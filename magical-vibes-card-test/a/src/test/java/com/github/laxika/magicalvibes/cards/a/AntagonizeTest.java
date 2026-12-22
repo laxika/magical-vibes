@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AntagonizeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Target creature gets +4/+3")
     void givesTargetCreaturePlusFourPlusThree() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castAntagonize(bear.getId());
@@ -29,6 +31,7 @@ class AntagonizeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost ends at cleanup")
     void boostWearsOffAtCleanup() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castAntagonize(bear.getId());
@@ -42,6 +45,7 @@ class AntagonizeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't resolve if its target left the battlefield")
     void fizzlesIfTargetIsRemovedBeforeResolution() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new Antagonize()));
@@ -56,6 +60,7 @@ class AntagonizeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         Permanent fountain = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
@@ -69,6 +74,7 @@ class AntagonizeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target an opponent's creature and boosts only that creature")
     void canBoostOpponentsCreatureWithoutBoostingOtherCreatures() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -85,6 +91,7 @@ class AntagonizeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two casts on one creature add up and both end at cleanup")
     void multipleCastsStackAndBothExpireAtCleanup() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
@@ -100,6 +107,24 @@ class AntagonizeTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, bear)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, bear)).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature damaged beyond its base toughness survives the boost ending at cleanup")
+    void damagedCreatureSurvivesBoostEndingAtCleanup() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        castAntagonize(bear.getId());
+        // CR 514.2: marked damage is removed at the same time as the boost ends.
+        bear.setMarkedDamage(4);
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(bear.getMarkedDamage()).isZero();
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
     }
 
     private void castAntagonize(UUID targetId) {
