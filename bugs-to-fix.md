@@ -9865,3 +9865,27 @@ cards that use the monarch share this path.
 
 Failing test: AragornKingOfGondorTest, "One creature dealing combat damage to the monarch triggers the monarch's ability
 only once".
+
+---
+
+## 369. Arahbo, the First Fang doesn't create a Cat token when a noncreature nontoken Cat its controller controls enters
+
+**Found:** 2026-12-22, card review of FDN 2 (Arahbo, the First Fang).
+
+Arahbo, the First Fang (FDN 2, 294, 363, 442) says "Whenever Arahbo or another nontoken Cat you control enters, create a
+1/1 white Cat creature token." It doesn't say "Cat creature" for the entering permanent. CR 109.2 says that a
+description using a subtype without the word "card" means a permanent of that subtype on the battlefield, and CR 308.2
+gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with changeling, which makes it every
+creature type (CR 702.73a), so Arahbo should trigger when it enters even though it isn't a creature.
+
+The ArahboTheFirstFang constructor builds the second trigger condition with Triggers.enters and a
+PermanentAllOfPredicate that includes Triggers.CREATURE beside the Cat subtype and nontoken filters. A Cat that isn't a
+creature as it enters fails the first predicate, so no ability triggers and no token is created. This is the same kind
+of mistake as the Aether Charge entry (107) and the April O'Neil entry (355), but in a different card class that needs
+its own correction.
+
+The likely fix is to remove Triggers.CREATURE and the outer PermanentAllOfPredicate, leaving only the Cat subtype and
+nontoken predicates as the filter. No engine change should be needed.
+
+The failing test is in ArahboTheFirstFangTest: "A noncreature nontoken Cat entering under your control creates a Cat
+token". It was not run during the review; the defect was confirmed by reading the code.
