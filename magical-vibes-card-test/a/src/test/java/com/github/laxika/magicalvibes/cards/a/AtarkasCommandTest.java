@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.z.ZuranOrb;
@@ -16,9 +17,48 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AtarkasCommand.class, Forest.class, GrizzlyBears.class, ZuranOrb.class})
+@CardUsed({AtarkasCommand.class, DryadArbor.class, Forest.class, GrizzlyBears.class, ZuranOrb.class})
 class AtarkasCommandTest extends BaseCardTest {
+
+    @Test
+    @CardUsed({AtarkasCommand.class, DryadArbor.class})
+    @DisplayName("A land creature put onto the battlefield by the third mode gets the fourth mode's bonus")
+    void landCreaturePutOntoBattlefieldGetsBoost() {
+        harness.setHand(player1, List.of(new AtarkasCommand(), new DryadArbor()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castModalInstantWithModes(player1, 0, 2, 2, new int[]{3, 2}, List.of());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        Permanent arbor = findPermanent(player1, "Dryad Arbor");
+        assertThat(gqs.getEffectivePower(gd, arbor)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, arbor)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, arbor, Keyword.REACH)).isTrue();
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({AtarkasCommand.class})
+    @DisplayName("Can't choose the same mode twice")
+    void cannotChooseSameModeTwice() {
+        harness.setHand(player1, List.of(new AtarkasCommand()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        assertThatThrownBy(() -> harness.castModalInstantWithModes(
+                player1, 0, 2, 2, new int[]{1, 1}, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInHand(player1, "Atarka's Command");
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 20);
+    }
 
     @Test
     @DisplayName("Deals damage to opponents and boosts your creatures with reach")
@@ -76,6 +116,7 @@ class AtarkasCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to put a land onto the battlefield still boosts your creatures")
     void decliningLandPlacementStillResolvesCreatureMode() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AtarkasCommand(), new Forest()));
@@ -96,6 +137,7 @@ class AtarkasCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Boosts only your creatures present at resolution, until end of turn")
     void creatureModeOnlyAffectsOwnCreaturesPresentAtResolutionAndExpires() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -127,6 +169,7 @@ class AtarkasCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Opponents can gain life again on the next turn")
     void lifeGainRestrictionExpiresAtEndOfTurn() {
         harness.addToBattlefield(player2, new ZuranOrb());
         harness.addToBattlefield(player2, new Forest());
@@ -152,6 +195,7 @@ class AtarkasCommandTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtarkasCommand.class, Forest.class})
+    @DisplayName("Can put a land onto the battlefield after already playing a land this turn")
     void canPutLandOntoBattlefieldAfterUsingNormalLandPlay() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -175,6 +219,7 @@ class AtarkasCommandTest extends BaseCardTest {
 
     @Test
     @CardUsed({AtarkasCommand.class})
+    @DisplayName("Accepting the land mode with no land in hand still deals the damage")
     void acceptingLandModeWithoutLandDoesNotPreventOtherMode() {
         harness.setHand(player1, List.of(new AtarkasCommand()));
         harness.addMana(player1, ManaColor.RED, 1);
