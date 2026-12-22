@@ -6351,3 +6351,79 @@ question should not offer the mana cost when the free cast is the only source of
 
 The failing tests are in AlurenTest: "Aluren's flash permission can't be used while paying the creature's mana cost" and
 "An X creature can't be cast during combat with a nonzero X paid for with mana".
+
+---
+
+## 241. Craft doesn't accept a graveyard card that is a creature card only because of an effect that applies outside the battlefield, such as Grist
+
+**Found:** 2026-12-22, card review of LCC 10 (Altar of the Wretched // Wretched Bonemass).
+
+Altar of the Wretched (LCC 10) has "Craft with one or more creatures {2}{B}{B}". CR 702.167b says that a material
+described by a card type without the word "card" refers to either a permanent of that type or a card in a graveyard of
+that type. Grist, the Hunger Tide is a 1/1 Insect creature in addition to its other types as long as it isn't on the
+battlefield, and its rulings confirm that anything affecting a creature card in another zone can affect it. Grist in the
+graveyard is therefore a legal material, and Wretched Bonemass crafted with it alone is 1/1.
+
+The engine doesn't offer Grist, and refuses the activation when it is the only possible material.
+CraftMaterialCostHandler.matches(GameData, Card, CraftMaterialCost), which builds the candidates and validates the
+chosen graveyard cards, checks the required type with card.hasType. That reads only the card's own type line and ignores
+BecomeCreatureOutsideBattlefieldEffect, card types granted to graveyard cards by other permanents and perpetual card
+types. The shared-card-type check in the same class already uses GameQueryService.cardHasType. This is the same kind of
+mistake as entry 156, but in a different class and for a different mechanic.
+
+The likely fix is to use gameQueryService.cardHasType with the game data and the graveyard's owner for the required type
+in that method, and for its nonland check as well. The payer then has to be passed in from candidates and validate.
+
+The failing test is in AltarOfTheWretchedTest: "Grist in the graveyard is a creature card that can be used to craft". It
+was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 242. A craft ability still returns its card to the battlefield after the card left exile and was exiled again
+
+**Found:** 2026-12-22, card review of LCC 10 (Altar of the Wretched // Wretched Bonemass).
+
+Craft exiles the permanent as a cost and then returns that card to the battlefield transformed (CR 702.167a). The
+ability can find the card its own cost moved to exile (CR 400.7j), but an object that moves from one zone to another
+becomes a new object with no relation to its previous existence (CR 400.7). If Altar of the Wretched (LCC 10) is put
+into its owner's graveyard with Pull from Eternity while the craft ability is on the stack, and is then exiled with
+Coffin Purge, the ability must leave it in exile.
+
+The engine returns it as Wretched Bonemass. ReturnSourceFromExileTransformedEffectHandler.resolve passes only the card's
+id to ExileAndReturnTransformedService.returnTransformedFromExile, which calls GameData.findExiledCard. That matches any
+stay in exile, and nothing compares the stay with the one the cost created. Every craft card goes through this path.
+Entries 184, 188 and 191 describe the same kind of mistake for other abilities that go through different code.
+
+The likely fix is to record the card's exile entry version (GameData.exileEntryVersionsOf) on the stack entry with
+StackEntry.setSourceExileEntryVersion once the craft ability's costs are paid. AbilityStackEntryFactory already does
+this for abilities that exile their own card from a graveyard. The handler should then do nothing when the current
+version is different.
+
+The failing test is in AltarOfTheWretchedTest: "Craft doesn't return the Altar after it left exile and was exiled
+again". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 243. A permanent returned by craft isn't treated as entering from exile, so Don't Blink and Bad Wolf Bay don't affect it
+
+**Found:** 2026-12-22, card review of LCC 10 (Altar of the Wretched // Wretched Bonemass).
+
+A craft ability returns the exiled card to the battlefield (CR 702.167a), so the crafted permanent enters from exile.
+Don't Blink (WHO 40) says "Until end of turn, if one or more creatures would enter from exile or after being cast from
+exile, their owners shuffle them into their libraries instead." This is a replacement effect (CR 614.1a), and the
+permanent is judged as it would exist on the battlefield (CR 614.12). Wretched Bonemass would enter as a creature, so if
+Don't Blink resolves while the craft ability of Altar of the Wretched (LCC 10) is on the stack, the card must be
+shuffled into its owner's library.
+
+The engine puts Wretched Bonemass onto the battlefield. ExileAndReturnTransformedService.returnTransformedFromExile
+creates the new Permanent without calling setEnteredFromExile(true) and without setting its entered-from zone.
+BattlefieldPlacementService.applyShuffleCreatureEnteringFromExile reads exactly those two values, finds neither, and
+doesn't apply. BattlefieldPlacementService.keepCardThatCantEnterFromExile reads the same values, so Bad Wolf Bay's
+"cards can't enter from exile this turn" doesn't stop crafted permanents either. Every craft card is affected. The
+exile-and-return method in the same class does set the flag.
+
+The likely fix is to call newPerm.setEnteredFromExile(true) in returnTransformedFromExile when the permanent is created,
+before the optional card type choice, so that both ways of completing the return have it.
+
+The failing test is in AltarOfTheWretchedTest: "Don't Blink shuffles the crafted Bonemass into its owner's library as it
+would enter from exile". It was not run during the review; the defect was confirmed by reading the code.
