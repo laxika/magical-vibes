@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BruvacTheGrandiloquent;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -128,6 +131,61 @@ class AberrantResearcherTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nextCard);
+        assertThat(researcher.isTransformed()).isTrue();
+    }
+
+    @Test
+    @CardUsed({RestInPeace.class})
+    @DisplayName("Transforms when the milled instant is exiled instead of going to the graveyard")
+    void transformsWhenMilledInstantIsExiledInstead() {
+        Permanent researcher = harness.addToBattlefieldAndReturn(player1, new AberrantResearcher());
+        harness.addToBattlefield(player2, new RestInPeace());
+        Card instant = new Shock();
+        harness.setLibrary(player1, List.of(instant));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(instant);
+        assertThat(researcher.isTransformed()).isTrue();
+    }
+
+    @Test
+    @CardUsed({WheelOfSunAndMoon.class})
+    @DisplayName("Transforms when the milled instant is put on the bottom of the library instead")
+    void transformsWhenMilledInstantGoesToBottomOfLibraryInstead() {
+        Permanent researcher = harness.addToBattlefieldAndReturn(player1, new AberrantResearcher());
+        Permanent wheel = harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon());
+        wheel.setAttachedTo(player1.getId());
+        Card instant = new Shock();
+        Card remaining = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(instant, remaining));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining, instant);
+        assertThat(researcher.isTransformed()).isTrue();
+    }
+
+    @Test
+    @CardUsed({Moonmist.class})
+    @DisplayName("Mills but does not transform back if it transformed in response to its upkeep trigger")
+    void doesNotTransformBackAfterTransformingInResponse() {
+        Permanent researcher = harness.addToBattlefieldAndReturn(player1, new AberrantResearcher());
+        Card instant = new Shock();
+        harness.setLibrary(player1, List.of(instant));
+
+        advanceToUpkeep(player1);
+        harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+        harness.passBothPriorities();
+        assertThat(researcher.isTransformed()).isTrue();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(instant);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(instant);
         assertThat(researcher.isTransformed()).isTrue();
     }
 
