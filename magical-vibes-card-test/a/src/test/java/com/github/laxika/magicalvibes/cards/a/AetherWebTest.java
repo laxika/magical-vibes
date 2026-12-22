@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.l.LooterIlKor;
 import com.github.laxika.magicalvibes.cards.p.PrismaticLens;
 import com.github.laxika.magicalvibes.cards.s.SpiketailDrakeling;
+import com.github.laxika.magicalvibes.cards.s.StrongholdOverseer;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AetherWeb.class, AshcoatBear.class, LooterIlKor.class, PrismaticLens.class, SpiketailDrakeling.class})
+@CardUsed({AetherWeb.class, AshcoatBear.class, LooterIlKor.class, PrismaticLens.class, SpiketailDrakeling.class,
+        StrongholdOverseer.class})
 class AetherWebTest extends BaseCardTest {
 
     @Test
@@ -158,6 +160,37 @@ class AetherWebTest extends BaseCardTest {
         attacker.setAttacking(true);
         prepareDeclareBlockers();
 
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The enchanted creature can block a creature with both flying and shadow")
+    void enchantedCreatureCanBlockFlyingShadowAttacker() {
+        Permanent blocker = addCreatureReady(player2, new AshcoatBear());
+        enchant(blocker, player2);
+        Permanent attacker = addCreatureReady(player1, new StrongholdOverseer());
+        attacker.setAttacking(true);
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature enchanted by an opponent's Aether Web gets the boost and can block creatures with shadow")
+    void opponentControlledAuraStillAffectsEnchantedCreature() {
+        Permanent blocker = addCreatureReady(player2, new AshcoatBear());
+        Permanent attacker = addCreatureReady(player1, new LooterIlKor());
+        enchant(blocker, player1);
+        attacker.setAttacking(true);
+
+        assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(3);
+
+        prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
