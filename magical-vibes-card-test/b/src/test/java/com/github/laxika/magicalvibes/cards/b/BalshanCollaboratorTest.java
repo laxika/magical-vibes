@@ -70,6 +70,18 @@ class BalshanCollaboratorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blue mana can't pay for Balshan Collaborator's ability")
+    void cannotActivateWithBlueMana() {
+        addCreatureReady(player1, new BalshanCollaborator());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Balshan Collaborator's boost wears off at end of turn")
     void boostWearsOffAtEndOfTurn() {
         Permanent collaborator = addCreatureReady(player1, new BalshanCollaborator());
