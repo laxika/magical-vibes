@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FaithlessLooting;
 import com.github.laxika.magicalvibes.cards.f.FyndhornElves;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.m.MarangRiverRegent;
 import com.github.laxika.magicalvibes.cards.p.Ponder;
 import com.github.laxika.magicalvibes.cards.h.Hex;
 import com.github.laxika.magicalvibes.cards.s.SpiritWaterRevival;
 import com.github.laxika.magicalvibes.cards.w.WanderingMusicians;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -262,5 +265,44 @@ class AnheloThePainterTest extends BaseCardTest {
         }
         assertThat(gd.floatingEffectsOnPlayer(player1.getId(), GrantNoMaximumHandSizeEffect.class))
                 .extracting(FloatingContinuousEffect::duration).contains(Duration.PERMANENT);
+    }
+
+    @Test
+    @DisplayName("The casualty of the first instant or sorcery can be paid when it is cast with flashback")
+    @CardUsed({AnheloThePainter.class, FaithlessLooting.class, GrizzlyBears.class})
+    void flashbackSpellHasCasualty() {
+        harness.addToBattlefield(player1, new AnheloThePainter());
+        Permanent fodder = addCreatureReady(player1, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new FaithlessLooting()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostKey.of(CostKey.Group.CASUALTY, 0), fodder.getId())).build());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().isCopy()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The casualty of the first instant or sorcery can be paid when it is cast as an Omen")
+    @CardUsed({AnheloThePainter.class, MarangRiverRegent.class, GrizzlyBears.class})
+    void omenSpellHasCasualty() {
+        harness.addToBattlefield(player1, new AnheloThePainter());
+        Permanent fodder = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new MarangRiverRegent()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
+                .pay(CostPayment.permanent(CostKey.of(CostKey.Group.CASUALTY, 0), fodder.getId())).build());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
+        assertThat(gd.stack).hasSize(2);
     }
 }
