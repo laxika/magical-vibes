@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AgentOfAtlas.class, GrizzlyBears.class, Shock.class})
+@CardUsed({AgentOfAtlas.class, GrizzlyBears.class, Ornithopter.class, Shock.class, Spellbook.class})
 class AgentOfAtlasTest extends BaseCardTest {
 
     @Test
@@ -40,8 +42,39 @@ class AgentOfAtlasTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
 
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
         assertThat(gqs.getEffectivePower(gd, agent)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, agent)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Prowess does not trigger for an artifact creature spell")
+    void artifactCreatureSpellDoesNotPump() {
+        Permanent agent = addAgent();
+
+        harness.setHand(player1, List.of(new Ornithopter()));
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, agent)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, agent)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Prowess triggers for a noncreature artifact spell")
+    void noncreatureArtifactSpellPumps() {
+        Permanent agent = addAgent();
+
+        harness.setHand(player1, List.of(new Spellbook()));
+        harness.castArtifact(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, agent)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, agent)).isEqualTo(3);
     }
 
     @Test
