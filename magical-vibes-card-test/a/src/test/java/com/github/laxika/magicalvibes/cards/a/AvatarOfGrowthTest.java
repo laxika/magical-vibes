@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -16,8 +17,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvatarOfGrowth.class, Forest.class, Plains.class, ObNixilisUnshackled.class})
+@CardUsed({AvatarOfGrowth.class, EvolvingWilds.class, Forest.class, ObNixilisUnshackled.class, Plains.class})
 class AvatarOfGrowthTest extends BaseCardTest {
 
     @Test
@@ -150,6 +152,73 @@ class AvatarOfGrowthTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player2, 10);
         assertThat(landCount(player2)).isZero();
+    }
+
+    @Test
+    @CardUsed(AvatarOfGrowth.class)
+    @DisplayName("One opponent reduces the cost by only one, so four mana isn't enough")
+    void cannotBeCastForFourManaWithOneOpponent() {
+        harness.setHand(player1, List.of(new AvatarOfGrowth()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Avatar of Growth");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AvatarOfGrowth.class, Forest.class, Plains.class, EvolvingWilds.class})
+    @DisplayName("Nonbasic lands can't be found")
+    void nonbasicLandsAreNotOffered() {
+        harness.setHand(player1, List.of(new AvatarOfGrowth()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setLibrary(player1, List.of(new EvolvingWilds(), new Forest()));
+        harness.setLibrary(player2, List.of(new Plains(), new EvolvingWilds()));
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(activeSearch().params().cards()).extracting(Card::getName).containsExactly("Forest");
+        harness.handleCardChosen(player1, 0);
+        assertThat(activeSearch().params().cards()).extracting(Card::getName).containsExactly("Plains");
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Evolving Wilds");
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Evolving Wilds");
+    }
+
+    @Test
+    @CardUsed({AvatarOfGrowth.class, Forest.class, Plains.class})
+    @DisplayName("The lands enter together only after every player has searched")
+    void landsEnterAfterEveryPlayerHasSearched() {
+        harness.setHand(player1, List.of(new AvatarOfGrowth()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Plains(), new Plains()));
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(activeSearch().params().playerId()).isEqualTo(player2.getId());
+        assertThat(landCount(player1)).isZero();
+
+        harness.handleCardChosen(player2, 0);
+        assertThat(landCount(player1)).isZero();
+        assertThat(landCount(player2)).isZero();
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(landCount(player1)).isEqualTo(2);
+        assertThat(landCount(player2)).isEqualTo(2);
     }
 
     private PendingInteraction.LibrarySearch activeSearch() {
