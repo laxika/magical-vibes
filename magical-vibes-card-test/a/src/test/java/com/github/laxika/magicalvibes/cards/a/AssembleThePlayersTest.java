@@ -1,10 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DogWalker;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
+import com.github.laxika.magicalvibes.cards.g.GiantKiller;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.t.TheFourthDoctor;
+import com.github.laxika.magicalvibes.cards.t.ThinkingCap;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AssembleThePlayers.class, GrizzlyBears.class, SerraAngel.class, DogWalker.class, Aluren.class})
+@CardUsed({AssembleThePlayers.class, GrizzlyBears.class, SerraAngel.class, DogWalker.class, Aluren.class,
+        DryadArbor.class, GiantKiller.class, Memnite.class, TheFourthDoctor.class, ThinkingCap.class})
 class AssembleThePlayersTest extends BaseCardTest {
 
     @Test
@@ -207,5 +214,89 @@ class AssembleThePlayersTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getName().equals("Dog Walker")
                         && permanent.isFaceDown());
+    }
+
+    @Test
+    @DisplayName("A face-down cast uses the once-per-turn permission")
+    void faceDownCastUsesTheOncePerTurnPermission() {
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new DogWalker(), bears));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().castFaceDown(true).build());
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bears);
+    }
+
+    @Test
+    @DisplayName("A land creature can't be played from the top of the library")
+    void rejectsLandCreature() {
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        DryadArbor arbor = new DryadArbor();
+        harness.setLibrary(player1, List.of(arbor));
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(arbor);
+    }
+
+    @Test
+    @DisplayName("An adventurer creature can be cast from the top, but not as its instant Adventure")
+    void allowsAdventurerCreatureButNotItsAdventure() {
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        GiantKiller killer = new GiantKiller();
+        harness.setLibrary(player1, List.of(killer));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.castAdventureFromLibraryTop(player1, angel.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(killer);
+
+        harness.castAndResolveFromLibraryTop(player1);
+
+        harness.assertOnBattlefield(player1, "Giant Killer");
+        harness.assertOnBattlefield(player2, "Serra Angel");
+    }
+
+    @Test
+    @DisplayName("A cast that can't be paid for doesn't use the once-per-turn permission")
+    void failedPaymentDoesNotUsePermission() {
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(bears));
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bears);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveFromLibraryTop(player1);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A creature cast through Assemble the Players leaves The Fourth Doctor's own permission available for another spell")
+    void castLeavesAnotherPermanentsPermissionAvailable() {
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        harness.addToBattlefield(player1, new TheFourthDoctor());
+        harness.setLibrary(player1, List.of(new Memnite(), new ThinkingCap()));
+
+        harness.castFromLibraryTop(player1);
+        resolveAllTriggers();
+        harness.assertOnBattlefield(player1, "Memnite");
+
+        // Only The Fourth Doctor allows this noncreature artifact.
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castFromLibraryTop(player1);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Thinking Cap");
     }
 }
