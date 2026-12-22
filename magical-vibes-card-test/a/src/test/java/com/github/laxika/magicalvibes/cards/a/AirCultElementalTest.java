@@ -123,6 +123,23 @@ class AirCultElementalTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Air-Cult Elemental");
     }
 
+    @Test
+    @DisplayName("Still returns the target if Air-Cult Elemental leaves before the trigger resolves")
+    void returnsTargetAfterSourceLeaves() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new HillGiantHerdgorger());
+        castAirCultElemental(creature.getId());
+        harness.passBothPriorities();
+        Permanent elemental = findPermanent(player1, "Air-Cult Elemental");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, elemental));
+        harness.assertOnBattlefield(player2, "Hill Giant Herdgorger");
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Air-Cult Elemental");
+        harness.assertNotOnBattlefield(player2, "Hill Giant Herdgorger");
+        harness.assertInHand(player2, "Hill Giant Herdgorger");
+    }
+
     private void castAirCultElemental(java.util.UUID targetId) {
         harness.setHand(player1, List.of(new AirCultElemental()));
         addManaForAirCultElemental();
