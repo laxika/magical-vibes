@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
+import com.github.laxika.magicalvibes.cards.e.Evacuation;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AangAirbendingMaster.class, GrizzlyBears.class, DressDown.class})
+@CardUsed({AangAirbendingMaster.class, GrizzlyBears.class, DressDown.class, Evacuation.class, RestInPeace.class})
 class AangAirbendingMasterTest extends BaseCardTest {
 
     @Test
@@ -56,8 +58,36 @@ class AangAirbendingMasterTest extends BaseCardTest {
                 harness.getPermanentRemovalService().endPermanentLeaveBatch(gd);
             }
         });
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
+        assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 1);
+    }
+
+    @Test
+    @DisplayName("Gets one experience counter when Evacuation returns Aang and other controlled creatures together")
+    void gainsOneExperienceWhenAangLeavesWithOtherCreatures() {
+        harness.addToBattlefield(player1, new AangAirbendingMaster());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        harness.castFromHand(player1, new Evacuation(), "{3}{U}{U}");
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Aang, Airbending Master");
+        assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 1);
+    }
+
+    @Test
+    @DisplayName("Gets an experience counter when Rest in Peace exiles a controlled creature that would die")
+    void gainsExperienceWhenDeathIsReplacedWithExile() {
+        harness.addToBattlefield(player1, new AangAirbendingMaster());
+        harness.addToBattlefield(player2, new RestInPeace());
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
+        resolveAllTriggers();
+
+        assertThat(gd.findExiledCard(creature.getOriginalCard().getId())).isNotNull();
         assertThat(gd.playerExperienceCounters).containsEntry(player1.getId(), 1);
     }
 
@@ -70,6 +100,7 @@ class AangAirbendingMasterTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, dying));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, opponentCreature));
+        resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerExperienceCounters).doesNotContainKey(player1.getId());
