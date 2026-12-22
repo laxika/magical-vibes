@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.Levitation;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.s.SkySkiff;
 import com.github.laxika.magicalvibes.cards.s.SnappingDrake;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -12,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-@CardUsed({AvenGagglemaster.class, GrizzlyBears.class, SerraAngel.class, SnappingDrake.class, Unsummon.class})
+@CardUsed({AvenGagglemaster.class, GrizzlyBears.class, Levitation.class, SerraAngel.class, SkySkiff.class,
+        SnappingDrake.class, Unsummon.class})
 class AvenGagglemasterTest extends BaseCardTest {
 
     @Test
@@ -74,5 +77,32 @@ class AvenGagglemasterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 28);
+    }
+
+    @Test
+    @DisplayName("Counts a creature that was granted flying by another permanent")
+    void countsCreatureWithGrantedFlying() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new Levitation());
+        harness.setLife(player1, 20);
+
+        harness.castFromHand(player1, new AvenGagglemaster(), "{3}{W}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 24);
+    }
+
+    @Test
+    @DisplayName("Does not count an uncrewed Vehicle with flying")
+    void doesNotCountNoncreatureWithFlying() {
+        harness.addToBattlefield(player1, new SkySkiff());
+        harness.setLife(player1, 20);
+
+        harness.castFromHand(player1, new AvenGagglemaster(), "{3}{W}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 22);
     }
 }
