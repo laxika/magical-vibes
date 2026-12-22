@@ -4599,3 +4599,30 @@ game. The unwrapping of the selector and the validation that uses wasModal can s
 stampCast needs the distinction.
 
 The failing test is AkoumWarriorTest, "Casting the creature face is not casting a modal spell".
+
+---
+
+## 177. A commander cast face down from the command zone is reported as a face-up cast, so it doesn't use up a "next face-down creature spell" discount
+
+**Found:** 2026-12-22, card review of PLC 94 (Akroma, Angel of Fury).
+
+Akroma, Angel of Fury has morph, and its official ruling says that a player whose commander it is may cast it face down
+from the command zone. CR 702.37c allows a morph ability to be used from any zone the card could normally be cast from,
+and CR 708.4 says effects see only the face-down spell's characteristics. Such a cast is a face-down creature spell, so
+after Panoptic Projektor's ability ("The next face-down creature spell you cast this turn costs {3} less to cast")
+resolves, casting Akroma this way must use up that discount.
+
+The engine gives the discount to the commander's cast but doesn't end it. SpellCastFinalizer.becomesCast has a separate
+branch for casts from the command zone, which calls SpellEvents.cast with a hard-coded false for castFaceDown. The
+branch for every other zone passes castEntry.isCastFaceDown(). The resulting SpellEvent.Cast says the spell was cast
+face up, so DurationClock.endsAtCast calls waitsForSpell with castFaceDown false, and
+ReduceCastCostForNextMatchingSpellEffect.appliesToFaceDownCast rejects the cast. The discount stays active and the next
+face-down creature spell that turn is also cast for {3} less. The same flag is used by SpellEvents.applyManaRiders,
+applyNextSpellRiders and asCast, so those also treat the commander's cast as face up. Any commander with a face-down
+casting ability is affected.
+
+The likely fix is to pass castEntry != null && castEntry.isCastFaceDown() in the command zone branch too, as the other
+branch does.
+
+The failing test is AkromaAngelOfFuryTest, "Cast face down from the command zone, it uses up a discount for the next
+face-down creature spell".
