@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.c.ChainLightning;
+import com.github.laxika.magicalvibes.cards.e.Electrolyze;
 import com.github.laxika.magicalvibes.cards.g.GiantStrength;
 import com.github.laxika.magicalvibes.cards.k.KoboldsOfKherKeep;
 import com.github.laxika.magicalvibes.cards.m.ManaDrain;
+import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -12,13 +14,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlabasterPotion.class, AvoidFate.class, Boomerang.class, ChainLightning.class,
-        GiantStrength.class, KoboldsOfKherKeep.class, ManaDrain.class})
+        Electrolyze.class, GiantStrength.class, KoboldsOfKherKeep.class, ManaDrain.class, ProdigalSorcerer.class})
 class AvoidFateTest extends BaseCardTest {
 
     @Test
@@ -165,6 +168,45 @@ class AvoidFateTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, targetId);
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, aura.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player2, "Avoid Fate");
+    }
+
+    @Test
+    @DisplayName("Counters an instant with several targets when only one of them is a permanent you control")
+    void countersInstantWithOneOfSeveralTargetsYours() {
+        UUID yourPermanentId = harness.addToBattlefieldAndReturn(player2, new KoboldsOfKherKeep()).getId();
+        UUID opponentPermanentId = harness.addToBattlefieldAndReturn(player1, new KoboldsOfKherKeep()).getId();
+        Electrolyze electrolyze = new Electrolyze();
+        harness.setHand(player1, List.of(electrolyze));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.setHand(player2, List.of(new AvoidFate()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+
+        harness.castInstant(player1, 0, Map.of(opponentPermanentId, 1, yourPermanentId, 1));
+        harness.castInstant(player2, 0, electrolyze.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Electrolyze");
+        harness.assertOnBattlefield(player1, "Kobolds of Kher Keep");
+        harness.assertOnBattlefield(player2, "Kobolds of Kher Keep");
+    }
+
+    @Test
+    @DisplayName("Cannot target an activated ability that targets a permanent you control")
+    void cannotTargetActivatedAbility() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new KoboldsOfKherKeep()).getId();
+        addCreatureReady(player1, new ProdigalSorcerer());
+        harness.setHand(player2, List.of(new AvoidFate()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+
+        harness.activateAbility(player1, 0, null, targetId);
+        UUID abilityId = gd.stack.getFirst().getTargetableId();
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, abilityId))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player2, "Avoid Fate");
     }
