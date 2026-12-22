@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.l.LeaveInTheDust;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AetherInspector.class})
+@CardUsed({AetherInspector.class, LeaveInTheDust.class})
 class AetherInspectorTest extends BaseCardTest {
 
     @Test
@@ -68,7 +70,45 @@ class AetherInspectorTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getCard().isToken());
     }
 
+    @Test
+    @DisplayName("The entering energy goes only to the controller, on top of the energy they already have")
+    void enteringAddsEnergyOnlyToItsController() {
+        gd.playerEnergyCounters.put(player1.getId(), 3);
+        gd.playerEnergyCounters.put(player2.getId(), 4);
+        harness.setHand(player1, List.of(new AetherInspector()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(5);
+        assertThat(gd.playerEnergyCounters.get(player2.getId())).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({AetherInspector.class, LeaveInTheDust.class})
+    @DisplayName("The attack ability can still be paid for after the Inspector leaves the battlefield")
+    void attackAbilityResolvesAfterInspectorLeaves() {
+        Permanent inspector = addCreatureReady(player1, new AetherInspector());
+        gd.playerEnergyCounters.put(player1.getId(), 2);
+        harness.setLibrary(player1, List.of(new AetherInspector()));
+        harness.setHand(player1, List.of(new LeaveInTheDust()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        assertThat(gd.stack).hasSize(1);
+        harness.castInstant(player1, 0, inspector.getId());
+        resolveAllTriggers();
+        assertThat(countPermanents(player1, "Aether Inspector")).isZero();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
+        assertThat(countPermanents(player1, "Servo")).isEqualTo(1);
+    }
+
     @ParameterizedTest
+    @DisplayName("With fewer than two energy counters nothing is paid and no Servo is created")
     @ValueSource(ints = {0, 1})
     void insufficientEnergyCannotCreateToken(int energy) {
         addCreatureReady(player1, new AetherInspector());
@@ -86,6 +126,7 @@ class AetherInspectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The payment takes exactly two of the controller's energy and creates only one Servo")
     void paymentUsesExactlyTwoEnergyAndCreatesOnlyOneToken() {
         addCreatureReady(player1, new AetherInspector());
         gd.playerEnergyCounters.put(player1.getId(), 6);
@@ -103,6 +144,7 @@ class AetherInspectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two attacking Inspectors can't both be paid for with the same two energy")
     void multipleInspectorsCannotSpendTheSameEnergyTwice() {
         addCreatureReady(player1, new AetherInspector());
         addCreatureReady(player1, new AetherInspector());
