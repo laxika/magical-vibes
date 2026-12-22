@@ -90,6 +90,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The only eligible card in a library of fewer than seven cards may be declined")
     void mayDeclineTheOnlyEligibleCardInAShortLibrary() {
         Card equipment = new HerosHeirloom();
         List<Card> library = List.of(new Plains(), equipment, new Plains());
@@ -106,6 +107,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May take no card even when several eligible cards are found")
     void mayDeclineWhenSeveralEligibleCardsAreFound() {
         List<Card> library = List.of(new HerosHeirloom(), new GoldenArgosy(), new Plains());
         harness.setLibrary(player1, library);
@@ -118,6 +120,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May take a Vehicle, and the rest go below the cards that weren't looked at")
     void mayChooseVehicleAndLeavesUnlookedCardsAboveTheRest() {
         Card vehicle = new GoldenArgosy();
         Card eighthCard = new Plains();
@@ -136,6 +139,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no Equipment or Vehicle among them, all looked-at cards return to the library")
     void noEligibleCardsReturnsAllLookedCardsToTheLibrary() {
         List<Card> library = List.of(new Plains(), new Plains(), new Plains());
         harness.setLibrary(player1, library);
@@ -148,6 +152,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enters ability does nothing with an empty library")
     void emptyLibraryDoesNotPreventAstorFromEntering() {
         harness.setLibrary(player1, List.of());
 
@@ -159,6 +164,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Equipment's own equip ability can still be activated after Astor leaves")
     void originalEquipAbilityRemainsAvailableAfterAstorLeaves() {
         Permanent astor = addReady(player1, new AstorBearerOfBlades());
         Permanent equipment = addReady(player1, new HerosHeirloom());
@@ -174,6 +180,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equipment controlled by an opponent of Astor's controller doesn't gain equip {1}")
     void opponentEquipmentDoesNotGainEquipOne() {
         addReady(player2, new AstorBearerOfBlades());
         Permanent equipment = addReady(player1, new HerosHeirloom());
@@ -187,6 +194,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick creature with power 1 can pay for the granted crew 1")
     void grantedCrewAbilityAcceptsOnePowerAndSummoningSickCreatures() {
         addReady(player1, new AstorBearerOfBlades());
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new GoldenArgosy());
@@ -206,6 +214,57 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted equip {1} can be activated only at sorcery speed")
+    void grantedEquipIsSorcerySpeed() {
+        addReady(player1, new AstorBearerOfBlades());
+        Permanent equipment = addReady(player1, new HerosHeirloom());
+        Permanent creature = addReady(player1, new YavimayaIconoclast());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 1, 1, null, creature.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("sorcery speed");
+        assertThat(equipment.getAttachedTo()).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An activated equip {1} still resolves after Astor leaves the battlefield")
+    void grantedEquipResolvesAfterAstorLeaves() {
+        Permanent astor = addReady(player1, new AstorBearerOfBlades());
+        Permanent equipment = addReady(player1, new HerosHeirloom());
+        Permanent creature = addReady(player1, new YavimayaIconoclast());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 1, 1, null, creature.getId());
+        harness.sacrifice(astor);
+        harness.passBothPriorities();
+
+        assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
+    }
+
+    @Test
+    @DisplayName("An activated crew 1 still resolves after Astor leaves the battlefield")
+    void grantedCrewResolvesAfterAstorLeaves() {
+        Permanent astor = addReady(player1, new AstorBearerOfBlades());
+        Permanent vehicle = addReady(player1, new StrixhavenSkycoach());
+        Permanent creature = addReady(player1, new SalvagedManaworker());
+
+        harness.withAutoStop(gd.currentStep, () -> {
+            harness.activateAbility(player1, 1, 1, null, null);
+            harness.handlePermanentChosen(player1, creature.getId());
+            harness.handlePermanentChosen(player1, player1.getId());
+            harness.sacrifice(astor);
+            harness.passBothPriorities();
+        });
+
+        assertThat(creature.isTapped()).isTrue();
+        assertThat(gqs.isCreature(gd, vehicle)).isTrue();
+    }
+
+    @Test
+    @DisplayName("An Equipment has only its own, more expensive equip ability after Astor leaves")
     void equipmentLosesTheCheaperEquipCostWhenAstorLeaves() {
         Permanent astor = addReady(player1, new AstorBearerOfBlades());
         Permanent equipment = addReady(player1, new HerosHeirloom());
