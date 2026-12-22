@@ -2175,3 +2175,35 @@ art lookup and the log texts that append the word "token" to be checked against 
 
 The failing test is in AdventOfTheWurmTest, with the display name "The created token is named Wurm Token because the
 spell specifies no name".
+
+---
+
+## 89. A Class's level 2 or level 3 triggered ability does nothing if the Class becomes a copy of a non-Class permanent before the ability resolves
+
+**Found:** 2026-12-22, card review of YSOS 13 (Advanced Floral Invocations).
+
+Advanced Floral Invocations (YSOS 13) has the level 2 ability "Whenever a land you control enters, creature cards in
+your graveyard perpetually get +1/+1." Under CR 717.2a a class level bar means that as long as the Class is level N or
+greater, it has the abilities in that section. The level therefore decides only whether the Class has the ability when
+the event happens. It is not an intervening "if" clause under CR 603.4, and once the ability has triggered it exists on
+the stack independently of its source (CR 113.7a). It must resolve whatever the Class has become since.
+
+The card class registers the ability with TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1,
+CounterType.LEVEL)). TriggeredAbilityStackService.write wraps the effect in a ConditionalEffect with that condition, and
+EffectResolutionService checks it again on resolution. ConditionEvaluationService.sourcePermanent prefers the live
+permanent to the snapshot taken when the ability triggered. The SourceCounterThreshold case in
+ConditionEvaluationService.isMet reads the class level only if the permanent's current card has an activated ability
+with ClassLevelUpEffect, and otherwise counts level counters. If the Class has become a copy of Grizzly Bears, for
+example through Cytoshape while Opalescence makes it a creature, that count is 0, the condition fails and the boost is
+skipped. A Class that was destroyed or phased out is not affected, because its snapshot is used.
+
+The likely fix is to register the level as an event condition, TriggerOptions.DEFAULT.withEventCondition(...), which is
+checked only as the ability triggers. Ranger Class, Fighter Class and Monk Class already do this. The same
+withInterveningIf pattern with SourceCounterThreshold on level counters is used by Cool but Rude, Stormchaser's Talent,
+Sorcerer Class, Barbarian Class, Builder's Talent, Bard Class, Bandit's Talent, Warlock Class, Wizard Class, Alchemist's
+Talent and Advanced Reconstruction, and those should be changed too. Party Dude, Leader's Talent and Scavenger's Talent
+use withInterveningIf with SourceClassLevelAtLeast. That condition reads the retained level directly, so it does not
+fail in this case, but it would be more accurate as an event condition as well.
+
+The failing test is AdvancedFloralInvocationsTest, "Level two boost still resolves if the Class became a copy of another
+creature after it triggered".
