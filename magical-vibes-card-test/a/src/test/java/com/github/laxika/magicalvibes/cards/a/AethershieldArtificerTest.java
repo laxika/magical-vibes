@@ -126,6 +126,27 @@ class AethershieldArtificerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Artificers trigger separately and can both boost the same artifact creature")
+    void twoArtificersCanTargetTheSameCreature() {
+        harness.addToBattlefield(player1, new AethershieldArtificer());
+        harness.addToBattlefield(player1, new AethershieldArtificer());
+        Permanent creeper = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, creeper.getId());
+        harness.handlePermanentChosen(player1, creeper.getId());
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(PermanentGrants.powerBoostOf(gd, creeper)).isEqualTo(4);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, creeper)).isEqualTo(4);
+        assertThat(harness.getGameQueryService().hasKeyword(gd, creeper, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Cannot target a noncreature artifact")
     void cannotTargetNonCreatureArtifact() {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         harness.addToBattlefield(player1, new FieldCreeper());
@@ -138,6 +159,7 @@ class AethershieldArtificerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Granted indestructible survives lethal damage")
     void grantedIndestructibleSurvivesLethalDamage() {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         Permanent creeper = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
@@ -155,6 +177,7 @@ class AethershieldArtificerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when you control no artifact creature")
     void noLegalTargetsDoesNotLeavePendingChoice() {
         harness.addToBattlefield(player1, new AethershieldArtificer());
 
@@ -165,6 +188,7 @@ class AethershieldArtificerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still resolves after Aethershield Artificer is destroyed in response")
     void removingSourceDoesNotStopTriggeredAbility() {
         Permanent artificer = harness.addToBattlefieldAndReturn(player1, new AethershieldArtificer());
         Permanent creeper = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
@@ -184,6 +208,7 @@ class AethershieldArtificerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Boosts nothing when its target is destroyed in response")
     void targetCanBeDestroyedBeforeAbilityResolves() {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         Permanent creeper = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
