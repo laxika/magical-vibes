@@ -4,24 +4,29 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
+import com.github.laxika.magicalvibes.cards.r.RazorBoomerang;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.cards.w.WarMammoth;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Backfire.class, GrizzlyBears.class, HowlingMine.class, IvoryMask.class,
-        ProdigalSorcerer.class, Unsummon.class})
+        ProdigalSorcerer.class, RazorBoomerang.class, Unsummon.class, WarMammoth.class})
 class BackfireTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Reflected damage doesn't target, so it is dealt to a controller with shroud")
     void reflectedDamageDoesNotTargetTheCreaturesController() {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         harness.addToBattlefield(player2, new IvoryMask());
@@ -40,6 +45,7 @@ class BackfireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A pending reflection still resolves after the creature and Backfire leave the battlefield")
     void pendingReflectionResolvesAfterTheCreatureAndAuraLeaveTheBattlefield() {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         harness.setHand(player1, List.of(new Backfire(), new Unsummon()));
@@ -60,6 +66,7 @@ class BackfireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reflects damage from your own enchanted creature to you once")
     void reflectsDamageFromYourOwnEnchantedCreatureToYouOnce() {
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
         harness.setHand(player1, List.of(new Backfire()));
@@ -77,6 +84,7 @@ class BackfireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reflected damage is dealt to the player who controls the creature as the ability resolves")
     void reflectedDamageUsesTheCreaturesCurrentController() {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         harness.setHand(player1, List.of(new Backfire()));
@@ -187,5 +195,45 @@ class BackfireTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castEnchantment(player1, 0, artifact.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
+    }
+
+    @Test
+    @DisplayName("Reflects trample damage from an enchanted attacker that dies in the same combat damage step")
+    void reflectsCombatDamageFromACreatureThatDiesDealingIt() {
+        Permanent blocker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent mammoth = addCreatureReady(player2, new WarMammoth());
+        Permanent backfire = harness.addToBattlefieldAndReturn(player1, new Backfire());
+        backfire.setAttachedTo(mammoth.getId());
+        mammoth.setMarkedDamage(1);
+        mammoth.setAttacking(true);
+        mammoth.setAttackTarget(player1.getId());
+
+        prepareDeclareBlockers(player2);
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat(player2);
+        harness.handleCombatDamageAssigned(player2, 0, Map.of(blocker.getId(), 2, player1.getId(), 1));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "War Mammoth");
+        harness.assertInGraveyard(player1, "Backfire");
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Does not reflect damage an Equipment deals through the enchanted creature's ability")
+    void noReflectionWhenAnEquipmentDealsTheDamage() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent boomerang = harness.addToBattlefieldAndReturn(player2, new RazorBoomerang());
+        boomerang.setAttachedTo(bears.getId());
+        Permanent backfire = harness.addToBattlefieldAndReturn(player1, new Backfire());
+        backfire.setAttachedTo(bears.getId());
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 20);
     }
 }
