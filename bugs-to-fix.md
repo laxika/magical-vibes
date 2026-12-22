@@ -15656,3 +15656,35 @@ AmountEvaluationService counting the hidden card's name.
 
 The failing test is AwakeningOfVituGhaziTest, "A face-down Forest is named Vitu-Ghazi, so the legend rule applies to it
 and another Vitu-Ghazi". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 576. Awakened Awareness's conditional base power and toughness 1/1 is overridden by earlier setters and by the enchanted creature's own characteristic-defining ability
+
+**Found:** 2026-12-23, card review of NEO 47 (Awakened Awareness).
+
+Awakened Awareness (NEO 47) says "As long as enchanted permanent is a creature, it has base power and toughness 1/1."
+This sets power and toughness in layer 7b (CR 613.4b), after characteristic-defining abilities have applied in layer 7a
+(CR 613.4a). Within layer 7b, effects apply in timestamp order (CR 613.7), and an Aura gets a new timestamp when it
+becomes attached (CR 613.7e). Its ruling of 2022-02-18 says that it overwrites any previous effects that set the
+creature's power and toughness to specific numbers. A Fountain of Youth that Tezzeret, Betrayer of Flesh made a 4/4
+creature must therefore have base 1/1 once the Aura is attached to it, and an enchanted Maro must be 1/1 whatever its
+controller's hand size is.
+
+The engine leaves the artifact at base 4/4 and Maro at its hand size. The card wraps its SetBasePowerToughnessEffect in
+an EnchantedPermanentConditionalEffect. LayerSystemService.admitsConditionalWrapper admits that wrapper only in layer 6,
+and only when a branch is a "loses all abilities" effect, so LayerSystemService.applyLayer7b gets no entry for the Aura.
+The 1/1 is only written to the accumulator by EnchantedPermanentConditionalEffectHandler while GameQueryService
+assembles the static bonus. In the same assembly, SetPowerToughnessToAmountSelfEffectHandler then writes the creature's
+own layer 7a value over it, and the layer 7b result from the board is merged last and replaces it regardless of
+timestamps. The 1/1 therefore survives only when nothing else sets the creature's power and toughness.
+
+The likely fix is to admit EnchantedPermanentConditionalEffect in layer 7b when one of its branches is a
+SetBasePowerToughnessEffect, and to add a case for it in applyLayer7b that judges the filter on the attached permanent
+against the layered states computed so far and adds the matching branch's values at the Aura's timestamp. This has the
+same root as the entries about Aerial Modification's creature type (layer 4) and Armament of Nyx's double strike (layer
+6), but their fixes admit the wrapper only in those layers and would not correct layer 7b.
+
+The failing tests are AwakenedAwarenessTest, "Overwrites an earlier effect that set the enchanted creature's base power
+and toughness" and "Overwrites power and toughness set by the enchanted creature's characteristic-defining ability".
+They were not run during the review; the defect was confirmed by reading the code.
