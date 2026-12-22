@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -10,11 +11,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmazingAcrobatics.class, GrizzlyBears.class, Spellbook.class})
+@CardUsed({AmazingAcrobatics.class, GrizzlyBears.class, Spellbook.class, Twincast.class})
 class AmazingAcrobaticsTest extends BaseCardTest {
 
     @Test
@@ -206,6 +208,69 @@ class AmazingAcrobaticsTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Amazing Acrobatics");
+    }
+
+    @Test
+    @DisplayName("Casting with both modes requires a target for the counter mode")
+    void bothModesRequireSpellTarget() {
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        castCard(player1);
+
+        assertThatThrownBy(() -> harness.castModalInstantWithModes(player1, 0, 1, 2, new int[]{0, 1},
+                List.of(creature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AmazingAcrobatics.class, GrizzlyBears.class, Twincast.class})
+    @DisplayName("A copy with only the counter mode can choose a different spell to counter")
+    void copyOfCounterModeCanTargetAnotherSpell() {
+        castCreatureSpellWithTwincastInHand();
+        UUID bearsSpellId = gd.stack.getLast().getTargetableId();
+        castCard(player2);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0}, bearsSpellId, List.of());
+        UUID acrobaticsSpellId = gd.stack.getLast().getTargetableId();
+
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, acrobaticsSpellId);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, acrobaticsSpellId);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Amazing Acrobatics");
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({AmazingAcrobatics.class, GrizzlyBears.class, Twincast.class})
+    @DisplayName("A copy with both modes can keep its spell target and choose a different creature to tap")
+    void copyOfBothModesCanTargetAnotherCreature() {
+        Permanent original = addCreatureReady(player1, new GrizzlyBears());
+        Permanent replacement = addCreatureReady(player2, new GrizzlyBears());
+        castCreatureSpellWithTwincastInHand();
+        UUID bearsSpellId = gd.stack.getLast().getTargetableId();
+        castCard(player2);
+        harness.castModalInstantWithModes(player2, 0, 1, 2, new int[]{0, 1}, bearsSpellId,
+                List.of(original.getId()));
+        UUID acrobaticsSpellId = gd.stack.getLast().getTargetableId();
+
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, acrobaticsSpellId);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, replacement.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(replacement.isTapped()).isTrue();
+        assertThat(original.isTapped()).isFalse();
+    }
+
+    private void castCreatureSpellWithTwincastInHand() {
+        harness.setHand(player1, List.of(new GrizzlyBears(), new Twincast()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
     }
 
     private void castCard(com.github.laxika.magicalvibes.model.Player player) {
