@@ -17,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArmillarySphere.class, Forest.class, Plains.class, GrizzlyBears.class})
+@CardUsed({ArmillarySphere.class, AncientZiggurat.class, Forest.class, Plains.class, GrizzlyBears.class})
 class ArmillarySphereTest extends BaseCardTest {
 
     @Test
@@ -73,6 +73,28 @@ class ArmillarySphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonbasic land is not offered on either pick")
+    void nonbasicLandIsNeverOffered() {
+        activateSearch();
+        harness.setLibrary(player1, List.of(new AncientZiggurat(), new Forest(), new Plains()));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .extracting(c -> c.getName()).containsExactlyInAnyOrder("Forest", "Plains");
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .extracting(c -> c.getName()).containsExactly("Plains");
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        harness.assertInHand(player1, "Forest");
+        harness.assertInHand(player1, "Plains");
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(c -> c.getName())
+                .containsExactly("Ancient Ziggurat");
+    }
+
+    @Test
+    @DisplayName("Player may stop after one basic land and the library is still shuffled")
     void canStopAfterOneLandAndStillShuffle() {
         activateSearch();
         harness.passBothPriorities();
@@ -91,6 +113,7 @@ class ArmillarySphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At most two basic lands are found even when the library holds three")
     void cannotTakeMoreThanTwoEvenWithThreeBasicLands() {
         activateSearch();
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Plains()));
@@ -106,6 +129,7 @@ class ArmillarySphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Searching an empty library finds nothing and still shuffles")
     void resolvesWithAnEmptyLibrary() {
         activateSearch();
         harness.setLibrary(player1, List.of());
@@ -120,6 +144,7 @@ class ArmillarySphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The search ends after one pick when the library holds only one basic land")
     void resolvesWhenOnlyOneBasicLandExists() {
         activateSearch();
         harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears()));
@@ -136,6 +161,7 @@ class ArmillarySphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped Armillary Sphere can't be activated")
     void tappedSphereCannotActivate() {
         harness.addToBattlefield(player1, new ArmillarySphere());
         gd.playerBattlefields.get(player1.getId()).getFirst().tap();
@@ -149,6 +175,7 @@ class ArmillarySphereTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Failing to pay the mana cost neither taps nor sacrifices Armillary Sphere")
     void insufficientManaDoesNotSacrificeSphere() {
         harness.addToBattlefield(player1, new ArmillarySphere());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
