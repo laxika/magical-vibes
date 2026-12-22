@@ -29,7 +29,7 @@ class AdventOfTheWurmTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        Permanent token = findPermanent(player1, "Wurm");
+        Permanent token = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         assertThat(token.getCard().getPower()).isEqualTo(5);
         assertThat(token.getCard().getToughness()).isEqualTo(5);
@@ -49,13 +49,28 @@ class AdventOfTheWurmTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
-        Permanent token = findPermanent(player1, "Wurm");
+        Permanent token = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(token.getCard().isToken()).isTrue();
         assertThat(token.getCard().getType()).isEqualTo(CardType.CREATURE);
         assertThat(token.getCard().getColor()).isEqualTo(CardColor.GREEN);
         assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.WURM);
         assertThat(token.isTapped()).isFalse();
         harness.assertInGraveyard(player1, "Advent of the Wurm");
+    }
+
+    @Test
+    @DisplayName("The created token is named Wurm Token because the spell specifies no name")
+    void tokenHasDefaultName() {
+        harness.setHand(player1, List.of(new AdventOfTheWurm()));
+        harness.addMana(player1, ManaColor.GREEN, GREEN_MANA_NEEDED);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0);
+
+        // CR 111.4: the default name is the token's subtypes plus the word "Token".
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getName())
+                .containsExactly("Wurm Token");
     }
 
     @Test
@@ -70,7 +85,7 @@ class AdventOfTheWurmTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        Permanent token = findPermanent(player2, "Wurm");
+        Permanent token = gd.playerBattlefields.get(player2.getId()).getFirst();
         assertThat(token.getCard().getPower()).isEqualTo(5);
         assertThat(token.getCard().getToughness()).isEqualTo(5);
         assertThat(gqs.hasKeyword(gd, token, Keyword.TRAMPLE)).isTrue();
