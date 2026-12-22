@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BeetleformMage;
 import com.github.laxika.magicalvibes.cards.b.BorosMastiff;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.s.Scuttlemutt;
+import com.github.laxika.magicalvibes.cards.t.TurnBurn;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,7 +20,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AweForTheGuilds.class, BorosMastiff.class, BeetleformMage.class, Ornithopter.class})
+@CardUsed({AweForTheGuilds.class, BorosMastiff.class, BeetleformMage.class, Ornithopter.class,
+        Scuttlemutt.class, TurnBurn.class})
 class AweForTheGuildsTest extends BaseCardTest {
 
     @Test
@@ -124,6 +127,48 @@ class AweForTheGuildsTest extends BaseCardTest {
 
         assertThat(bls.canBlockAttacker(gd, blocker, attacker,
                 gd.playerBattlefields.get(player2.getId()))).isTrue();
+    }
+
+    @Test
+    @CardUsed({AweForTheGuilds.class, BorosMastiff.class, Scuttlemutt.class})
+    @DisplayName("A monocolored creature that becomes multicolored after resolution can block")
+    void creatureBecomingMulticoloredCanBlock() {
+        addCreatureReady(player1, new Scuttlemutt());
+        Permanent attacker = addCreatureReady(player1, new BorosMastiff());
+        Permanent blocker = addCreatureReady(player2, new BorosMastiff());
+
+        castAweForTheGuilds();
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker,
+                gd.playerBattlefields.get(player2.getId()))).isFalse();
+
+        harness.activateAbility(player1, 0, 1, null, blocker.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "WHITE");
+        harness.handleListChoice(player1, "BLUE");
+        harness.handleListChoice(player1, "DONE");
+
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker,
+                gd.playerBattlefields.get(player2.getId()))).isTrue();
+    }
+
+    @Test
+    @CardUsed({AweForTheGuilds.class, BorosMastiff.class, BeetleformMage.class, TurnBurn.class})
+    @DisplayName("A multicolored creature that becomes monocolored after resolution can't block")
+    void creatureBecomingMonocoloredCantBlock() {
+        Permanent attacker = addCreatureReady(player1, new BorosMastiff());
+        Permanent blocker = addCreatureReady(player2, new BeetleformMage());
+
+        castAweForTheGuilds();
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker,
+                gd.playerBattlefields.get(player2.getId()))).isTrue();
+
+        harness.setHand(player1, List.of(new TurnBurn()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castInstant(player1, 0, 0, blocker.getId());
+        harness.passBothPriorities();
+
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker,
+                gd.playerBattlefields.get(player2.getId()))).isFalse();
     }
 
     private void castAweForTheGuilds() {
