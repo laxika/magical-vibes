@@ -12634,3 +12634,79 @@ CardChoiceHandlerService.resolveUntargetedCardChoice.
 
 The failing test is ArthurMarigoldKnightTest, "Arni Metalbrow put onto the battlefield attacking triggers its own
 enters-attacking ability". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 467. Triggered abilities can target a creature that can't be the target of abilities from their source's card type, such as one enchanted by Artifact Ward
+
+**Found:** 2026-12-22, card review of ATQ 3 (Artifact Ward).
+
+Artifact Ward (ATQ 3) says "Enchanted creature can't be the target of abilities from artifact sources." A triggered
+ability's targets are chosen as it is put on the stack (CR 115.1d, 603.3d), so the enters ability of an artifact such as
+Meteor Golem can't choose the enchanted creature.
+
+The engine offers that creature. TargetLegalityService.checkTriggeredPermanentTargetableReason calls only
+checkSpellProtection and untargetableReason, and neither asks GameQueryService.cantBeTargetedByAbilityFromCardType.
+TriggerTargetCollector, ETBTokenTargetService, TriggeredAbilityQueueService and StepTriggerService rely on that method
+for their candidates. The resolution check, isBlockedByAbilityTargetingRestriction, does look at the restriction, so the
+ability is put on the stack with an illegal target and then does nothing. Its controller should have had to choose
+another legal target, or the ability should have been removed from the stack if there was none. From reading the code,
+the same method also misses GameQueryService.cantBeTargetOfOpponentAbilities (Shanna, Sisay's Legacy). Entry 430
+describes the same missing checks for activated abilities with several targets, which go through a different method.
+
+The likely fix is to call isBlockedByAbilityTargetingRestriction from checkTriggeredPermanentTargetableReason, with the
+source permanent's id where the caller knows it.
+
+The failing test is ArtifactWardTest, "A triggered ability of an artifact can't choose the enchanted creature as its
+target". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 468. Prevention of damage from artifact sources reads the printed card types of a source that has left the battlefield instead of its last known ones
+
+**Found:** 2026-12-22, card review of ATQ 3 (Artifact Ward).
+
+Artifact Ward (ATQ 3) says "Prevent all damage that would be dealt to enchanted creature by artifact sources." If the
+source of an ability has left the battlefield by the time the ability resolves, its last known information is used (CR
+608.2h, 113.7a). When Ashnod's Transmogrant has made Bloodfire Dwarf an artifact and the Dwarf is then sacrificed for
+its own ability, the source of the damage was an artifact as it last existed, so the damage to the enchanted creature is
+prevented.
+
+The engine deals the damage. PermanentDamageCandidateSource.context finds no source permanent on the battlefield, so the
+ArtifactToEnchantedCreature rule in PermanentDamagePreventions passes StackEntry.getEffectiveDamageSourceCard() to
+GameQueryService.isArtifactDamageToEnchantedCreaturePrevented. That method then checks only the card's own types with
+hasType, which doesn't include an artifact type granted by an effect. The matching step in DamagePreventionService does
+nothing when the source permanent is missing. GameQueryService.isArtifactDamageToSelfPrevented (Argothian Treefolk) has
+the same problem.
+
+The likely fix is to judge a departed source by the stack entry's source permanent snapshot when the snapshot is the
+object dealing the damage, as PermanentDamagePreventions.preventionSource already does for other checks, and to read the
+card types it last had. The type granted by Ashnod's Transmogrant is a floating effect on the permanent, so the snapshot
+has to have recorded the effective card types. GameQueryService.sourceHasCardType also falls back to the card for a
+departed source when targets are checked again on resolution, and needs the same treatment (CR 608.2b).
+
+The failing test is ArtifactWardTest, "Prevents damage from a sacrificed source that was an artifact as it last
+existed". It was written from reading the code and had not been run when this was reported.
+
+---
+
+## 469. An Equipment that lost its abilities still restricts which creatures can block the equipped creature
+
+**Found:** 2026-12-22, card review of ATQ 3 (Artifact Ward).
+
+Prowler's Helm limits which creatures can block the equipped creature. That restriction is a static ability of the
+Equipment. When Immovable Rod makes the Equipment lose all abilities (CR 613.1f), the Equipment stays attached but the
+restriction should no longer apply.
+
+The engine keeps applying it. BlockLegalityService.buildAttackerFacts goes through the permanents attached to the
+attacker and adds every BlockabilityRestrictionEffect from source.getCard().getStaticEffects(). It skips only face-down
+attachments and never asks GameQueryService.hasLostPrintedAbilities. The list it reads, built in
+buildBlockLegalityContext, isn't filtered either, and findPairRestrictionDenial applies the restrictions without a later
+check. GameQueryService.hasAuraWithEffect, collectAuraEffects and attachedPermanentRestrictions all skip an attachment
+that lost its printed abilities.
+
+The likely fix is to skip attachments for which hasLostPrintedAbilities is true in that loop of buildAttackerFacts.
+
+This was found by reading the code Artifact Ward (ATQ 3) uses for "can't be blocked by artifact creatures". No failing
+test was added, because the case needs an Equipment and doesn't involve Artifact Ward itself. A test in ProwlersHelmTest
+with Immovable Rod would cover it.
