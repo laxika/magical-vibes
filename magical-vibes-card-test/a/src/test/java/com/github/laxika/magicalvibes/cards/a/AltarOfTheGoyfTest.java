@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.r.RiseAndShine;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Tarmogoyf;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AltarOfTheGoyf.class, Forest.class, GrizzlyBears.class, Millstone.class, Shock.class,
-        Tarmogoyf.class})
+        RiseAndShine.class, Tarmogoyf.class})
 class AltarOfTheGoyfTest extends BaseCardTest {
 
     @Test
@@ -132,6 +134,43 @@ class AltarOfTheGoyfTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({AltarOfTheGoyf.class, RiseAndShine.class})
+    @DisplayName("Altar gives itself trample while it is a creature")
+    void grantsTrampleToItselfWhileCreature() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AltarOfTheGoyf());
+        assertThat(gqs.hasKeyword(gd, altar, Keyword.TRAMPLE)).isFalse();
+
+        animateWithRiseAndShine(altar);
+
+        assertThat(gqs.isCreature(gd, altar)).isTrue();
+        assertThat(gqs.hasKeyword(gd, altar, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @CardUsed({AltarOfTheGoyf.class, RiseAndShine.class})
+    @DisplayName("Altar boosts itself when it attacks alone as a creature")
+    void boostsItselfWhenAttackingAlone() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AltarOfTheGoyf());
+        altar.setSummoningSick(false);
+        animateWithRiseAndShine(altar);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+
+        // Rise and Shine is the only card in a graveyard, so X is 1.
+        assertThat(gqs.getEffectivePower(gd, altar)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, altar)).isEqualTo(5);
+    }
+
+    private void animateWithRiseAndShine(Permanent artifact) {
+        harness.setHand(player1, List.of(new RiseAndShine()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castSorcery(player1, 0, artifact.getId());
+        harness.passBothPriorities();
     }
 
     @Test
