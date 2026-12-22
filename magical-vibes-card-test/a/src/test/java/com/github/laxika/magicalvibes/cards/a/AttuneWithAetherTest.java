@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.k.KujarSeedsculptor;
+import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -20,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AttuneWithAether.class, Plains.class, Forest.class, Island.class, KujarSeedsculptor.class})
+@CardUsed({AttuneWithAether.class, Plains.class, Forest.class, Island.class, KujarSeedsculptor.class,
+        MindlockOrb.class})
 class AttuneWithAetherTest extends BaseCardTest {
 
     @Test
@@ -118,6 +120,22 @@ class AttuneWithAetherTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.get(player2.getId())).isEqualTo(4);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         harness.assertInHand(player1, "Plains");
+    }
+
+    @Test
+    @CardUsed({AttuneWithAether.class, MindlockOrb.class, Plains.class, Forest.class, Island.class,
+            KujarSeedsculptor.class})
+    @DisplayName("A player who can't search libraries finds nothing but still gets two energy")
+    void preventedSearchStillGivesEnergy() {
+        harness.addToBattlefield(player2, new MindlockOrb());
+
+        castAttuneWithAether();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
+        harness.assertInGraveyard(player1, "Attune with Aether");
     }
 
     private void castAttuneWithAether() {
