@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DryadMilitant;
 import com.github.laxika.magicalvibes.cards.l.LoyalPegasus;
 import com.github.laxika.magicalvibes.cards.s.SwordwiseCentaur;
+import com.github.laxika.magicalvibes.cards.t.ThunderingTanadon;
+import com.github.laxika.magicalvibes.cards.w.WalkInClosetForgottenCellar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AspectOfHydra.class, LoyalPegasus.class, SwordwiseCentaur.class})
+@CardUsed({AspectOfHydra.class, LoyalPegasus.class, SwordwiseCentaur.class, AltarOfThePantheon.class,
+        DryadMilitant.class, ThunderingTanadon.class, WalkInClosetForgottenCellar.class})
 @DisplayName("Aspect of Hydra")
 class AspectOfHydraTest extends BaseCardTest {
 
@@ -111,6 +115,57 @@ class AspectOfHydraTest extends BaseCardTest {
     @DisplayName("The target's own green mana symbols contribute to devotion")
     void targetsOwnManaSymbolsContributeToDevotion() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SwordwiseCentaur());
+        castAspect(target);
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Altar of the Pantheon increases the boost by one")
+    void altarOfThePantheonIncreasesTheBoost() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new LoyalPegasus());
+        harness.addToBattlefield(player1, new SwordwiseCentaur());
+        harness.addToBattlefield(player1, new AltarOfThePantheon());
+        castAspect(target);
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({DryadMilitant.class, ThunderingTanadon.class})
+    @DisplayName("Hybrid and Phyrexian green mana symbols each count once")
+    void hybridAndPhyrexianGreenSymbolsCount() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new LoyalPegasus());
+        harness.addToBattlefield(player1, new DryadMilitant());
+        harness.addToBattlefield(player1, new ThunderingTanadon());
+        castAspect(target);
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed(WalkInClosetForgottenCellar.class)
+    @DisplayName("A Room with both doors locked adds nothing to devotion")
+    void fullyLockedRoomDoesNotCount() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new LoyalPegasus());
+        harness.addToBattlefield(player1, new WalkInClosetForgottenCellar());
+        castAspect(target);
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed(WalkInClosetForgottenCellar.class)
+    @DisplayName("A Room with both doors unlocked adds the green mana symbols of both doors to devotion")
+    void fullyUnlockedRoomCountsBothDoors() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new LoyalPegasus());
+        Permanent room = harness.addToBattlefieldAndReturn(player1, new WalkInClosetForgottenCellar());
+        room.unlockRoomDoor(0);
+        room.unlockRoomDoor(1);
         castAspect(target);
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
