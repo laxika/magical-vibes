@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BasiliskCollar;
 import com.github.laxika.magicalvibes.cards.p.PulseTracker;
+import com.github.laxika.magicalvibes.cards.u.UrgeToFeed;
 import com.github.laxika.magicalvibes.cards.w.WalkingAtlas;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnowonTheRuinSage.class, WalkingAtlas.class, PulseTracker.class, BasiliskCollar.class})
+@CardUsed({AnowonTheRuinSage.class, WalkingAtlas.class, PulseTracker.class, BasiliskCollar.class,
+        WoodlandChangeling.class, UrgeToFeed.class})
 class AnowonTheRuinSageTest extends BaseCardTest {
 
     @Test
@@ -82,6 +86,43 @@ class AnowonTheRuinSageTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(vampire, noncreature);
+    }
+
+    @Test
+    @DisplayName("A creature with changeling is a Vampire and is not eligible")
+    void changelingIsNotEligible() {
+        harness.addToBattlefield(player1, new AnowonTheRuinSage());
+        Permanent changeling = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling());
+        Permanent nonVampire = harness.addToBattlefieldAndReturn(player2, new WalkingAtlas());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .contains(changeling).doesNotContain(nonVampire);
+    }
+
+    @Test
+    @DisplayName("Each player still sacrifices if Anowon dies in response to the trigger")
+    void resolvesAfterAnowonDiesInResponse() {
+        Permanent anowon = harness.addToBattlefieldAndReturn(player1, new AnowonTheRuinSage());
+        Permanent player1Creature = harness.addToBattlefieldAndReturn(player1, new WalkingAtlas());
+        Permanent player2Creature = harness.addToBattlefieldAndReturn(player2, new WalkingAtlas());
+
+        advanceToUpkeep(player1);
+        harness.setHand(player2, List.of(new UrgeToFeed()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player2, 0, anowon.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .contains(player1Creature).doesNotContain(anowon);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(player2Creature);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(player1Creature);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(player2Creature);
     }
 
     @Test
