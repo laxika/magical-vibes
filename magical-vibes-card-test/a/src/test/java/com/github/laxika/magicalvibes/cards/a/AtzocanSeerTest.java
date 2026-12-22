@@ -70,6 +70,22 @@ class AtzocanSeerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the targeted Dinosaur card returns when several are in the graveyard")
+    void returnsOnlyTheTargetedDinosaur() {
+        addReadySeer();
+        Card targeted = new SunCollaredRaptor();
+        Card other = new SunCollaredRaptor();
+        harness.setGraveyard(player1, List.of(other, targeted));
+
+        harness.activateAbility(player1, 0, 1, null, targeted.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(targeted).doesNotContain(other);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(other).doesNotContain(targeted);
+    }
+
+    @Test
+    @DisplayName("Cannot sacrifice Atzocan Seer without a target")
     void cannotSacrificeWithoutTarget() {
         addReadySeer();
 
@@ -81,6 +97,7 @@ class AtzocanSeerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a Dinosaur card in an opponent's graveyard")
     void cannotTargetOpponentsDinosaur() {
         addReadySeer();
         Card dinosaur = new SunCollaredRaptor();
@@ -96,6 +113,7 @@ class AtzocanSeerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The sacrifice ability can be activated while Atzocan Seer is tapped and summoning sick")
     void canSacrificeWhileTappedAndSummoningSick() {
         Permanent seer = harness.addToBattlefieldAndReturn(player1, new AtzocanSeer());
         seer.setSummoningSick(true);
@@ -111,6 +129,7 @@ class AtzocanSeerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot tap Atzocan Seer for mana while it is summoning sick")
     void cannotTapForManaWhileSummoningSick() {
         Permanent seer = harness.addToBattlefieldAndReturn(player1, new AtzocanSeer());
         seer.setSummoningSick(true);
@@ -123,6 +142,7 @@ class AtzocanSeerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate the mana ability again while Atzocan Seer is tapped")
     void cannotTapForManaTwice() {
         addReadySeer();
         harness.activateAbility(player1, 0, 0, null, null);
@@ -135,6 +155,7 @@ class AtzocanSeerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted Dinosaur card that left the graveyard before resolution is not returned")
     void doesNotReturnTargetThatLeftGraveyard() {
         addReadySeer();
         Card dinosaur = new SunCollaredRaptor();
