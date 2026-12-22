@@ -15628,3 +15628,31 @@ effects.
 
 The failing test is AwakenerDruidTest, "A blue Forest becomes only green while animated and is blue again after the
 Druid leaves". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 575. A face-down permanent stays nameless when an effect sets its name, so a face-down land that Awakening of Vitu-Ghazi turns into Vitu-Ghazi ignores the legend rule
+
+**Found:** 2026-12-23, card review of WAR 152 (Awakening of Vitu-Ghazi).
+
+Awakening of Vitu-Ghazi (WAR 152) puts nine +1/+1 counters on target land you control, which becomes a legendary 0/0
+Elemental creature with haste named Vitu-Ghazi. A creature card that Yedora, Grave Gardener returned face down as a
+Forest land is a legal target. Being face down only determines the permanent's copiable values (CR 708.2), which are
+applied in layer 1 (CR 613.2b). An effect that sets a name is a text-changing effect (CR 612.8) and applies later, in
+layer 3 (CR 613.1c), so the face-down land must be named Vitu-Ghazi. If its controller has another legendary permanent
+named Vitu-Ghazi, the legend rule applies to the two (CR 704.5j).
+
+The engine leaves the land without a name. SetNameEffectHandler adds the floating name effect and
+LayerSystemService.applyL3Instance applies it to the permanent's state, but GameQueryService.getEffectiveName returns
+null for any face-down permanent before it reads the layered name. GameQueryService.permanentHasName returns false in
+the same way. LegendRuleService.findLegendRuleViolationInScope groups legendary permanents by getEffectiveName, so the
+face-down Vitu-Ghazi is grouped under null and both permanents stay on the battlefield. Other effects that set a name,
+such as Witness Protection on a face-down creature, go through the same methods.
+
+The likely fix is for both methods to read the layered name first and to treat a face-down permanent as nameless only
+when no effect has set its name. LegendRuleService should also skip permanents without a name, because objects with no
+name don't share a name with each other (CR 201.2a). This is separate from entry 213, which is about
+AmountEvaluationService counting the hidden card's name.
+
+The failing test is AwakeningOfVituGhaziTest, "A face-down Forest is named Vitu-Ghazi, so the legend rule applies to it
+and another Vitu-Ghazi". It was not run during the review; the defect was confirmed by reading the code.
