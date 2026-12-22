@@ -4,7 +4,11 @@ import com.github.laxika.magicalvibes.cards.c.CarnageTyrant;
 import com.github.laxika.magicalvibes.cards.c.CrystallineSliver;
 import com.github.laxika.magicalvibes.cards.h.HorrorOfTheDim;
 import com.github.laxika.magicalvibes.cards.k.KnightOfGrace;
+import com.github.laxika.magicalvibes.cards.l.LightningGreaves;
+import com.github.laxika.magicalvibes.cards.r.RangersGuile;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SphinxOfTheGuildpact;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.v.ViciousOffering;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArcaneLighthouse.class, CarnageTyrant.class, CrystallineSliver.class,
-        HorrorOfTheDim.class, Shock.class, KnightOfGrace.class, ViciousOffering.class})
+        HorrorOfTheDim.class, Shock.class, KnightOfGrace.class, ViciousOffering.class,
+        SphinxOfTheGuildpact.class, TurnToFrog.class, RangersGuile.class, LightningGreaves.class})
 class ArcaneLighthouseTest extends BaseCardTest {
 
     @Test
@@ -142,5 +147,64 @@ class ArcaneLighthouseTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, opponent.getId());
 
         harness.assertInGraveyard(player2, "Knight of Grace");
+    }
+
+    @Test
+    @DisplayName("Losing hexproof also removes hexproof from monocolored")
+    void removesHexproofFromMonocolored() {
+        harness.addToBattlefield(player1, new ArcaneLighthouse());
+        Permanent sphinx = harness.addToBattlefieldAndReturn(player2, new SphinxOfTheGuildpact());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, sphinx.getId());
+
+        assertThat(sphinx.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A creature that later loses all abilities still can't gain hexproof")
+    void losingAllAbilitiesDoesNotLiftRestriction() {
+        harness.addToBattlefield(player1, new ArcaneLighthouse());
+        Permanent opponent = harness.addToBattlefieldAndReturn(player2, new HorrorOfTheDim());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, opponent.getId());
+
+        harness.setHand(player2, List.of(new RangersGuile()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player2, 0, opponent.getId());
+
+        assertThat(gqs.getEffectivePower(gd, opponent)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, opponent, Keyword.HEXPROOF)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Equipment can't give shroud this turn, still gives haste, and gives shroud again next turn")
+    void suppressesShroudFromStaticAbilityUntilEndOfTurn() {
+        harness.addToBattlefield(player1, new ArcaneLighthouse());
+        Permanent opponent = harness.addToBattlefieldAndReturn(player2, new HorrorOfTheDim());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        Permanent greaves = harness.addToBattlefieldAndReturn(player2, new LightningGreaves());
+        greaves.setAttachedTo(opponent.getId());
+
+        assertThat(gqs.hasKeyword(gd, opponent, Keyword.HASTE)).isTrue();
+        assertThat(gqs.hasKeyword(gd, opponent, Keyword.SHROUD)).isFalse();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, opponent, Keyword.SHROUD)).isTrue();
     }
 }
