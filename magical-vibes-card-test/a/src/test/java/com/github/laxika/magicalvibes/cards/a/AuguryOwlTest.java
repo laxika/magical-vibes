@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AuguryOwl.class, RuneclawBear.class})
+@CardUsed({AuguryOwl.class, LightningBolt.class, RuneclawBear.class})
 class AuguryOwlTest extends BaseCardTest {
 
     @Test
@@ -258,6 +259,39 @@ class AuguryOwlTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("library is empty"));
+    }
+
+    @Test
+    @DisplayName("Controller still scries 3 when Augury Owl dies with its enters ability on the stack")
+    void scriesAfterSourceDiesInResponse() {
+        Card first = new RuneclawBear();
+        Card second = new RuneclawBear();
+        Card third = new RuneclawBear();
+        Card remaining = new RuneclawBear();
+        harness.setLibrary(player1, List.of(first, second, third, remaining));
+        harness.setHand(player1, List.of(new AuguryOwl(), new LightningBolt()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities(); // resolve creature
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Augury Owl"));
+
+        harness.assertInGraveyard(player1, "Augury Owl");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+
+        resolveAllTriggers();
+
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.playerId()).isEqualTo(player1.getId());
+        assertThat(scry.cards()).containsExactly(first, second, third);
+
+        gs.handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.ScryOrder(List.of(2, 0), List.of(1)));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third, first, remaining, second);
     }
 
     @Test
