@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.t.TreetopVillage;
@@ -13,11 +14,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AntiqueCollector.class, GrizzlyBears.class, HillGiant.class, TreetopVillage.class})
+@CardUsed({AntiqueCollector.class, ActOfTreason.class, Cloudshift.class, GrizzlyBears.class, HillGiant.class,
+        TreetopVillage.class})
 class AntiqueCollectorTest extends BaseCardTest {
 
     @Test
@@ -116,13 +119,35 @@ class AntiqueCollectorTest extends BaseCardTest {
     }
 
     @Test
-    void cannotShuffleACreatureInItsOwnersOpposingGraveyard() {
+    @DisplayName("The same Antique Collector entering again grants a second instance of the death ability")
+    void blinkedCollectorGrantsASecondDeathTrigger() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
-        harness.enterBattlefieldAndReturn(player1, new AntiqueCollector());
+        Permanent collector = harness.enterBattlefieldAndReturn(player1, new AntiqueCollector());
+        resolveAllTriggers();
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, collector.getId());
         resolveAllTriggers();
 
         kill(bears);
+
+        assertThat(gd.stack).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A creature you control but don't own can't be shuffled from its owner's graveyard")
+    void cannotShuffleACreatureInItsOwnersOpposingGraveyard() {
+        // Stolen with a real spell: state-based actions hand back a creature that is only recorded as stolen.
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, bears.getId());
+        harness.enterBattlefieldAndReturn(player1, new AntiqueCollector());
+        resolveAllTriggers();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+
+        kill(bears);
+        assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
