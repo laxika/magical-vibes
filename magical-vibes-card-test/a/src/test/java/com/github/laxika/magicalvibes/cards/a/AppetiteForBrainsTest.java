@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BonfireOfTheDamned;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SeraphOfDawn;
 import com.github.laxika.magicalvibes.cards.t.TrustedForcemage;
@@ -18,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AppetiteForBrains.class, Archangel.class, SeraphOfDawn.class,
-        TrustedForcemage.class, Forest.class, BonfireOfTheDamned.class})
+        TrustedForcemage.class, FireIce.class, Forest.class, BonfireOfTheDamned.class})
 class AppetiteForBrainsTest extends BaseCardTest {
 
     @Test
@@ -122,6 +123,25 @@ class AppetiteForBrainsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Appetite for Brains");
+    }
+
+    @Test
+    @DisplayName("A split card in hand is eligible when its halves' combined mana value is 4")
+    void splitCardUsesCombinedManaValue() {
+        FireIce fireIce = new FireIce();
+        harness.setHand(player2, List.of(new TrustedForcemage(), fireIce));
+        harness.setHand(player1, List.of(new AppetiteForBrains()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealedHandChoice.class).validIndices())
+                .containsExactly(1);
+
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(fireIce);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 
     @Test
