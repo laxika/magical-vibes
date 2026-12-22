@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.r.RuinRat;
@@ -18,7 +19,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Ambuscade.class, GrizzlyBears.class, LlanowarElves.class, AirElemental.class, RuinRat.class})
+@CardUsed({Ambuscade.class, GrizzlyBears.class, LlanowarElves.class, AirElemental.class, RuinRat.class,
+        ChildOfNight.class})
 class AmbuscadeTest extends BaseCardTest {
 
     @Test
@@ -197,6 +199,23 @@ class AmbuscadeTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Air Elemental");
         harness.assertOnBattlefield(player1, "Ruin Rat");
         assertThat(rat.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("The targeted creature's lifelink gains its controller life equal to its boosted power")
+    void creatureLifelinkGainsLifeForBoostedDamage() {
+        Permanent child = harness.addToBattlefieldAndReturn(player1, new ChildOfNight());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new Ambuscade()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castAndResolveInstant(player1, 0, List.of(child.getId(), elemental.getId()));
+
+        assertThat(elemental.getMarkedDamage()).isEqualTo(3);
+        harness.assertLife(player1, 23);
+        harness.assertLife(player2, 20);
     }
 
     @Test
