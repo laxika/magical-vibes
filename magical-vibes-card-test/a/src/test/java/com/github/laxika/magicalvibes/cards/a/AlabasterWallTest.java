@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CinderElemental;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -10,12 +13,13 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlabasterWall.class, CinderElemental.class})
+@CardUsed({AlabasterWall.class, CinderElemental.class, JaceBeleren.class, Plains.class})
 class AlabasterWallTest extends BaseCardTest {
 
     @Test
@@ -182,6 +186,76 @@ class AlabasterWallTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AlabasterWall.class, CinderElemental.class, JaceBeleren.class})
+    @DisplayName("The shield prevents damage dealt to a target planeswalker")
+    void preventsDamageToTargetPlaneswalker() {
+        addReadyWall(player1);
+        addCreatureReady(player2, new CinderElemental());
+        Permanent jace = harness.addToBattlefieldAndReturn(player1, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+
+        harness.activateAbility(player1, 0, null, jace.getId());
+        harness.passBothPriorities();
+
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player2, 0, 2, jace.getId());
+        harness.passBothPriorities();
+
+        assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({AlabasterWall.class, Plains.class})
+    @DisplayName("The ability cannot target a land")
+    void cannotTargetLand() {
+        Permanent wall = addReadyWall(player1);
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, land.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(wall.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The ability still creates its shield after the Wall dies in response")
+    void resolvesAfterWallDiesInResponse() {
+        Permanent wall = addReadyWall(player1);
+        addCreatureReady(player2, new CinderElemental());
+        addCreatureReady(player2, new CinderElemental());
+
+        harness.activateAbility(player1, 0, null, player1.getId());
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player2, 0, 4, wall.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Alabaster Wall");
+        harness.passBothPriorities();
+
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player2, 0, 2, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @DisplayName("The shield prevents 1 combat damage dealt to the target player")
+    void preventsCombatDamageToTargetPlayer() {
+        addReadyWall(player1);
+        addCreatureReady(player2, new CinderElemental());
+
+        harness.activateAbility(player1, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        declareAttackers(player2, List.of(0));
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 19);
     }
 
     private Permanent addReadyWall(Player player) {
