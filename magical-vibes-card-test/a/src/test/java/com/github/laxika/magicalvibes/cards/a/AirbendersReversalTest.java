@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.f.ForecastingFortuneTeller;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
+import com.github.laxika.magicalvibes.cards.e.EarthbendingLesson;
+import com.github.laxika.magicalvibes.cards.f.ForecastingFortuneTeller;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.k.KyoshiWarriors;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,7 +18,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AirbendersReversal.class, ForecastingFortuneTeller.class, ControlMagic.class})
+@CardUsed({
+        AirbendersReversal.class,
+        ForecastingFortuneTeller.class,
+        ControlMagic.class,
+        EarthbendingLesson.class,
+        Forest.class,
+        KyoshiWarriors.class
+})
 class AirbendersReversalTest extends BaseCardTest {
 
     @Test
@@ -157,7 +167,42 @@ class AirbendersReversalTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Airbender's Reversal");
     }
 
-    private void cast(int mode, java.util.UUID targetId) {
+    @Test
+    @CardUsed({EarthbendingLesson.class, Forest.class})
+    @DisplayName("The airbend mode can target an earthbent land creature, which then returns tapped")
+    void airbendModeCanTargetLandCreature() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(new EarthbendingLesson()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castAndResolveSorcery(player1, 0, 0, land.getId());
+        assertThat(gqs.isCreature(gd, land)).isTrue();
+
+        cast(1, land.getId());
+        resolveAllTriggers();
+
+        Permanent returned = findPermanent(player1, "Forest");
+        assertThat(returned.getId()).isNotEqualTo(land.getId());
+        assertThat(returned.isTapped()).isTrue();
+        assertThat(gqs.isCreature(gd, returned)).isFalse();
+    }
+
+    @Test
+    @CardUsed(KyoshiWarriors.class)
+    @DisplayName("An airbent creature token ceases to exist and can't be cast")
+    void airbentTokenCeasesToExist() {
+        harness.enterBattlefieldAndReturn(player1, new KyoshiWarriors());
+        resolveAllTriggers();
+        Permanent ally = findPermanent(player1, "Ally");
+
+        cast(1, ally.getId());
+
+        harness.assertNotOnBattlefield(player1, "Ally");
+        harness.assertOnBattlefield(player1, "Kyoshi Warriors");
+        assertThat(gd.findExiledCard(ally.getOriginalCard().getId())).isNull();
+    }
+
+    private void cast(int mode,java.util.UUID targetId) {
         harness.setHand(player1, List.of(new AirbendersReversal()));
         addMana();
         harness.castModalInstant(player1, 0, mode, List.of(targetId));
