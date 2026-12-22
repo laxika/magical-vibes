@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CrumblingNecropolis;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AtalanJackal.class, Forest.class, GrizzlyBears.class, SuntailHawk.class})
+@CardUsed({AtalanJackal.class, CrumblingNecropolis.class, Forest.class, GrizzlyBears.class, SuntailHawk.class})
 class AtalanJackalTest extends BaseCardTest {
 
     @Test
@@ -138,6 +139,43 @@ class AtalanJackalTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(opponentForest);
         assertThat(findPermanents(player1, "Forest")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A nonbasic land can't be found")
+    void nonbasicLandCannotBeFound() {
+        Permanent jackal = addCreatureReady(player1, new AtalanJackal());
+        jackal.setAttacking(true);
+        CrumblingNecropolis nonbasicLand = new CrumblingNecropolis();
+        harness.setLibrary(player1, List.of(nonbasicLand));
+
+        resolveCombat();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(findPermanents(player1, "Crumbling Necropolis")).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonbasicLand);
+    }
+
+    @Test
+    @DisplayName("The ability still triggers when the Jackal dies from the same combat damage")
+    void triggersWhenJackalDiesInSameCombat() {
+        Permanent jackal = addCreatureReady(player1, new AtalanJackal());
+        jackal.setAttacking(true);
+        jackal.setMarkedDamage(1);
+        Permanent blocker = addCreatureReady(player2, new SuntailHawk());
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(0);
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0,
+                java.util.Map.of(blocker.getId(), 1, player2.getId(), 1));
+
+        harness.assertInGraveyard(player1, "Atalan Jackal");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
     }
 
     @Test
