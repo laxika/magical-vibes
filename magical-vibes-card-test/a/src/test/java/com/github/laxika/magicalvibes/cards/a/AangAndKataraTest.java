@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -19,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AangAndKatara.class, GrizzlyBears.class, Ornithopter.class, Forest.class, MindStone.class})
+@CardUsed({AangAndKatara.class, GrizzlyBears.class, Ornithopter.class, Forest.class, MindStone.class,
+        Unsummon.class})
 class AangAndKataraTest extends BaseCardTest {
 
     @Test
@@ -121,14 +123,29 @@ class AangAndKataraTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Ally")).isEqualTo(1);
     }
 
-    private void castAangAndKatara() {
-        harness.setHand(player1, List.of(new AangAndKatara()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.WHITE, 1);
+    @Test
+    @CardUsed({AangAndKatara.class, GrizzlyBears.class, Unsummon.class})
+    @DisplayName("The attack trigger still counts your other tapped creatures after Aang and Katara leave the battlefield")
+    void attackTriggerResolvesAfterSourceLeaves() {
+        Permanent aangAndKatara = addCreatureReady(player1, new AangAndKatara());
+        addCreatureReady(player1, new GrizzlyBears()).tap();
+        addCreatureReady(player1, new GrizzlyBears()).tap();
+        harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castCreature(player1, 0);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.castAndResolveInstant(player1, 0, aangAndKatara.getId());
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(aangAndKatara);
+            assertThat(countPermanents(player1, "Ally")).isZero();
+            resolveAllTriggers();
+        });
+
+        assertThat(countPermanents(player1, "Ally")).isEqualTo(2);
+    }
+
+    private void castAangAndKatara() {
+        harness.castFromHand(player1, new AangAndKatara(), "{3}{G}{W}{U}");
         resolveAllTriggers();
     }
 }
