@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -201,6 +202,48 @@ class AbzanBattlePriestTest extends BaseCardTest {
 
         harness.assertLife(player1, 25);
         harness.assertLife(player2, 15);
+    }
+
+    @Test
+    @DisplayName("A different counter type does not grant lifelink")
+    void otherCountersDoNotGrantLifelink() {
+        addPriestReady(player1);
+        Permanent creature = addCreatureReady(player1, new AlpineGrizzly());
+        creature.setCounterCount(CounterType.CHARGE, 1);
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.LIFELINK)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Lifelink granted by two priests gains life only once")
+    void lifelinkFromTwoPriestsIsRedundant() {
+        addPriestReady(player1);
+        addPriestReady(player1);
+        Permanent creature = addCreatureReady(player1, new AlpineGrizzly());
+        creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        declareAttackers(List.of(2));
+        resolveCombat();
+
+        harness.assertLife(player1, 25);
+        harness.assertLife(player2, 15);
+    }
+
+    @Test
+    @DisplayName("A countered priest gains life from combat damage even when it dies to that combat damage")
+    void dyingPriestStillGainsLife() {
+        Permanent priest = addPriestReady(player1);
+        priest.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        addCreatureReady(player2, new AlpineGrizzly());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+
+        harness.assertInGraveyard(player1, "Abzan Battle Priest");
+        harness.assertInGraveyard(player2, "Alpine Grizzly");
+        harness.assertLife(player1, 24);
+        harness.assertLife(player2, 20);
     }
 
     private Permanent addPriestReady(Player player) {
