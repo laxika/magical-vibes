@@ -95,6 +95,21 @@ class AkoumFirebirdTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land entering while Akoum Firebird is on the battlefield does not trigger its landfall ability")
+    void landDoesNotTriggerFirebirdOnBattlefield() {
+        addCreatureReady(player1, new AkoumFirebird());
+        prepareMain(player1);
+        harness.setHand(player1, List.of(new Mountain()));
+
+        harness.playLand(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Mountain");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A tapped Akoum Firebird is not required to attack")
     void tappedFirebirdIsNotRequiredToAttack() {
         addCreatureReady(player1, new AkoumFirebird()).tap();
 
@@ -102,6 +117,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Akoum Firebird returned this turn has haste and must attack")
     void newlyReturnedFirebirdMustAttackImmediately() {
         harness.setGraveyard(player1, List.of(new AkoumFirebird()));
         prepareMain(player1);
@@ -119,6 +135,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Six mana with only one red cannot pay {4}{R}{R}")
     void paymentRequiresTwoRedMana() {
         harness.setGraveyard(player1, List.of(new AkoumFirebird()));
         prepareMain(player1);
@@ -135,6 +152,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Akoum Firebird in the graveyard triggers separately and needs its own payment")
     void eachFirebirdRequiresItsOwnPayment() {
         AkoumFirebird first = new AkoumFirebird();
         AkoumFirebird second = new AkoumFirebird();
@@ -156,6 +174,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An older landfall trigger does not return Akoum Firebird after it was returned and died again")
     void olderLandfallTriggerCannotReturnFirebirdAfterItDiesAgain() {
         AkoumFirebird firebird = new AkoumFirebird();
         harness.setGraveyard(player1, List.of(firebird));
