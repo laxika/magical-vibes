@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.c.CaptainAmericasShield;
 import com.github.laxika.magicalvibes.cards.h.HawkeyeYoungAvenger;
+import com.github.laxika.magicalvibes.cards.h.HumanTorchJohnnyStorm;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +16,10 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 import java.util.Set;
@@ -22,10 +27,44 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvengersTower.class, CaptainAmericasShield.class, HawkeyeYoungAvenger.class})
+@CardUsed({AvengersTower.class, CaptainAmericasShield.class, HawkeyeYoungAvenger.class,
+        HumanTorchJohnnyStorm.class})
 class AvengersTowerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Hero-restricted mana can pay for an ability of a Hero")
+    void heroRestrictedManaCanActivateHeroAbility() {
+        addReadyTower();
+        Permanent torch = addCreatureReady(player1, new HumanTorchJohnnyStorm());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(torch.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ManaColor.class, names = {"WHITE", "BLUE", "BLACK", "RED", "GREEN"})
+    @DisplayName("Mana of any chosen color can pay the generic cost of a Hero spell")
+    void anyColorCanPayHeroSpellGenericCost(ManaColor color) {
+        addReadyTower();
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, color.name());
+        harness.setHand(player1, List.of(new HumanTorchJohnnyStorm()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Human Torch, Johnny Storm");
+    }
+
+    @Test
+    @DisplayName("The first ability adds one colorless mana")
     void tapsForColorlessMana() {
         addReadyTower();
 
@@ -35,6 +74,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second ability adds one mana of the chosen color restricted to Heroes")
     void tapsForManaRestrictedToHeroSpellsAndAbilities() {
         addReadyTower();
 
@@ -48,6 +88,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hero-restricted mana can cast a Hero spell")
     void HeroRestrictedManaCanCastHeroSpell() {
         addReadyTower();
         harness.activateAbility(player1, 0, 1, null, null);
@@ -62,6 +103,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hero-restricted mana cannot cast a non-Hero spell")
     void HeroRestrictedManaCannotCastNonHeroSpell() {
         addReadyTower();
         harness.activateAbility(player1, 0, 1, null, null);
@@ -75,6 +117,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts a chosen Hero from the top three cards into hand and the rest on the bottom")
     void looksAtTopThreeAndPutsChosenHeroIntoHand() {
         addReadyTower();
         Card hero = createCreature("Test Hero", "{G}", CardSubtype.HERO);
@@ -107,6 +150,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May decline to take a Hero and put all three cards on the bottom")
     void mayDeclineHeroAndPutsAllThreeCardsOnBottom() {
         addReadyTower();
         Card hero = createCreature("Test Hero", "{G}", CardSubtype.HERO);
@@ -163,6 +207,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no Hero among the top three, all three are ordered on the bottom")
     void noHeroAmongTopThreeAllowsOrderingAllThreeOnBottom() {
         addReadyTower();
         Card first = new CaptainAmericasShield();
@@ -188,6 +233,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Takes only one of several Heroes and puts the rest on the bottom in the chosen order")
     void choosesOnlyOneOfMultipleHeroesAndPreservesBottomOrder() {
         addReadyTower();
         Card firstHero = new HawkeyeYoungAvenger();
@@ -214,6 +260,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hero-restricted mana cannot pay for the ability of a non-Hero source")
     void heroRestrictedManaCannotPayForTowersNonHeroAbility() {
         addReadyTower();
         harness.addToBattlefield(player1, new AvengersTower());
@@ -227,6 +274,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A single non-Hero card in the library stays there")
     void singleNonHeroCardStaysInLibrary() {
         addReadyTower();
         Card shield = new CaptainAmericasShield();
@@ -243,6 +291,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The look ability does nothing with an empty library")
     void emptyLibraryResolvesWithoutDrawingOrMakingAChoice() {
         addReadyTower();
         harness.setLibrary(player1, List.of());
