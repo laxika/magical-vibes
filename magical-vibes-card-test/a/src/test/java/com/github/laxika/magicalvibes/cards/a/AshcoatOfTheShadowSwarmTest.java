@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BogRats;
+import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RuinRat;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -187,6 +189,84 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, rat)).isEqualTo(2);
         assertThat(PermanentGrants.powerBoostOf(gd, laterRat)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, laterRat)).isZero();
+    }
+
+    @Test
+    @DisplayName("If Ashcoat leaves before the combat ability resolves, X counts only the remaining Rats")
+    void boostCountsRemainingRatsWhenAshcoatDies() {
+        Permanent ashcoat = addCreatureReady(player1, new AshcoatOfTheShadowSwarm());
+        Permanent rat = addCreatureReady(player1, new BogRats());
+        harness.setHand(player1, List.of(new Shock(), new Shock()));
+
+        declareAttackers(player1, List.of(0));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castInstant(player1, 0, ashcoat.getId());
+        harness.passBothPriorities();
+        harness.castInstant(player1, 0, ashcoat.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Ashcoat of the Shadow Swarm");
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, rat)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, rat)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The mill ability does not trigger at the beginning of an opponent's end step")
+    void doesNotTriggerAtOpponentsEndStep() {
+        addCreatureReady(player1, new AshcoatOfTheShadowSwarm());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(player2, TurnStep.END_STEP);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("With fewer than four cards in the library, milling can't be chosen and no Rat is returned (CR 701.17b)")
+    void cannotChooseToMillWithFewerThanFourCards() {
+        addCreatureReady(player1, new AshcoatOfTheShadowSwarm());
+        Card rat = new BogRats();
+        harness.setGraveyard(player1, List.of(rat));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+
+        advanceToEndStep();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(rat);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(rat);
+    }
+
+    @Test
+    @CardUsed({ArtificialEvolution.class, ElvishWarrior.class})
+    @DisplayName("Changing Rat to Elf in Ashcoat's text makes the end-step ability return Elf creature cards instead of Rats")
+    void changedCreatureTypeAppliesToReturnedCards() {
+        Permanent ashcoat = addCreatureReady(player1, new AshcoatOfTheShadowSwarm());
+        harness.setHand(player1, List.of(new ArtificialEvolution()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, ashcoat.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "RAT");
+        harness.handleListChoice(player1, "ELF");
+        Card elf = new ElvishWarrior();
+        Card rat = new BogRats();
+        harness.setGraveyard(player1, List.of(elf, rat));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        advanceToEndStep();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.GraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        assertThat(choice.validIndices().stream()
+                .map(index -> gd.playerGraveyards.get(player1.getId()).get(index).getId())
+                .toList()).containsExactly(elf.getId());
     }
 
     private void advanceToEndStep() {
