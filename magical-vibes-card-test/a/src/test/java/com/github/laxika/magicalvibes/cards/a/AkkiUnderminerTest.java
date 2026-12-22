@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CloudcrestLake;
 import com.github.laxika.magicalvibes.cards.g.GutShot;
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.j.JukaiMessenger;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,9 +14,47 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AkkiUnderminer.class, JukaiMessenger.class, CloudcrestLake.class, GutShot.class})
+@CardUsed({AkkiUnderminer.class, JukaiMessenger.class, CloudcrestLake.class, GutShot.class, IvoryMask.class})
 class AkkiUnderminerTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A damaged player with shroud still sacrifices, since the ability doesn't target")
+    void damagedPlayerWithShroudSacrifices() {
+        Permanent underminer = addCreatureReady(player1, new AkkiUnderminer());
+        underminer.setAttacking(true);
+        harness.addToBattlefield(player2, new IvoryMask());
+
+        resolveCombat();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Ivory Mask");
+        harness.assertInGraveyard(player2, "Ivory Mask");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The damaged player can't decline to sacrifice")
+    void damagedPlayerCannotDecline() {
+        Permanent underminer = addCreatureReady(player1, new AkkiUnderminer());
+        underminer.setAttacking(true);
+        Permanent creature = addCreatureReady(player2, new JukaiMessenger());
+        harness.addToBattlefield(player2, new CloudcrestLake());
+
+        resolveCombat();
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Jukai Messenger");
+        harness.assertOnBattlefield(player2, "Cloudcrest Lake");
+
+        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+
+        harness.assertInGraveyard(player2, "Jukai Messenger");
+        harness.assertOnBattlefield(player2, "Cloudcrest Lake");
+    }
 
     @Test
     @DisplayName("The sacrifice trigger resolves even after its source dies")
