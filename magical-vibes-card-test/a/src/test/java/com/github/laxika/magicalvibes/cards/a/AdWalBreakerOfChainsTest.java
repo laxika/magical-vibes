@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.d.DeadeyeTormentor;
 import com.github.laxika.magicalvibes.cards.e.EzioAuditoreDaFirenze;
 import com.github.laxika.magicalvibes.cards.h.HiddenBlade;
 import com.github.laxika.magicalvibes.cards.j.Jackdaw;
+import com.github.laxika.magicalvibes.cards.s.SkySkiff;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,10 +23,12 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdWalBreakerOfChains.class, EzioAuditoreDaFirenze.class, HiddenBlade.class, Jackdaw.class})
+@CardUsed({AdWalBreakerOfChains.class, DeadeyeTormentor.class, EzioAuditoreDaFirenze.class, HiddenBlade.class,
+        Jackdaw.class, SkySkiff.class})
 class AdWalBreakerOfChainsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Puts the chosen Assassin from the top six cards into hand and the rest on the bottom")
     void entersAndPutsAnAssassinFromTheTopSixIntoHand() {
         Card assassin = card("Top Assassin", CardType.CREATURE, CardSubtype.ASSASSIN);
         Card pirate = card("Top Pirate", CardType.CREATURE, CardSubtype.PIRATE);
@@ -49,6 +54,7 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May return from the graveyard when a Vehicle you control deals combat damage to a player")
     void vehicleCombatDamageMayReturnAdwaleFromGraveyard() {
         Card adwale = new AdWalBreakerOfChains();
         gd.playerGraveyards.get(player1.getId()).add(adwale);
@@ -64,6 +70,7 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage from a creature that isn't a Vehicle doesn't trigger the graveyard ability")
     void nonVehicleCombatDamageDoesNotTriggerTheGraveyardAbility() {
         Card adwale = new AdWalBreakerOfChains();
         gd.playerGraveyards.get(player1.getId()).add(adwale);
@@ -78,6 +85,7 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can choose a Vehicle instead of an Assassin")
     void canChooseAVehicleInsteadOfAnAssassin() {
         Card vehicle = new Jackdaw();
         Card assassin = new EzioAuditoreDaFirenze();
@@ -92,6 +100,20 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can find a Pirate that isn't an Assassin")
+    void findsAPirateThatIsNotAnAssassin() {
+        Card pirate = new DeadeyeTormentor();
+        Card equipment = new HiddenBlade();
+        harness.setLibrary(player1, List.of(equipment, pirate));
+
+        enterAdwale();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(pirate);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(equipment);
+    }
+
+    @Test
+    @DisplayName("Takes the only eligible card from a library of fewer than six cards")
     void takesTheOnlyEligibleCardFromAShortLibrary() {
         Card assassin = new EzioAuditoreDaFirenze();
         Card equipment = new HiddenBlade();
@@ -105,6 +127,7 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't find an eligible card below the top six")
     void doesNotChooseAnEligibleCardBelowTheTopSix() {
         List<Card> topSix = List.of(new HiddenBlade(), new HiddenBlade(), new HiddenBlade(),
                 new HiddenBlade(), new HiddenBlade(), new HiddenBlade());
@@ -123,6 +146,7 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering with an empty library doesn't ask for a choice")
     void enteringWithAnEmptyLibraryDoesNotAskForAChoice() {
         harness.setLibrary(player1, List.of());
 
@@ -134,6 +158,7 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stays in the graveyard when the return is declined")
     void mayDeclineTheReturnAfterACrewedVehicleDealsCombatDamage() {
         Card adwale = new AdWalBreakerOfChains();
         harness.setGraveyard(player1, List.of(adwale));
@@ -150,6 +175,49 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't return if it dies in the same combat damage step in which the Vehicle deals damage")
+    void dyingInTheSameCombatDamageStepDoesNotTriggerTheReturn() {
+        Card adwaleCard = new AdWalBreakerOfChains();
+        Permanent adwale = addCreatureReady(player1, adwaleCard);
+        adwale.setAttacking(true);
+        attackWithSkySkiff();
+        Permanent blocker = addCreatureReady(player2, new EzioAuditoreDaFirenze());
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(0);
+
+        resolveCombat();
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(adwaleCard);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Doesn't return if it left the graveyard and came back before the ability resolved")
+    void doesNotReturnAfterLeavingAndReenteringTheGraveyard() {
+        Card adwale = new AdWalBreakerOfChains();
+        harness.setGraveyard(player1, List.of(adwale));
+        gd.markGraveyardEntry(adwale);
+        attackWithSkySkiff();
+
+        resolveCombat();
+        assertThat(gd.stack).hasSize(1);
+        harness.setGraveyard(player1, List.of());
+        gd.markGraveyardExit(adwale.getId());
+        harness.setGraveyard(player1, List.of(adwale));
+        gd.markGraveyardEntry(adwale);
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(adwale);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(adwale);
+    }
+
+    @Test
+    @DisplayName("Doesn't trigger when an opponent's Vehicle deals combat damage to a player")
     void anOpponentsVehicleDoesNotReturnAdwale() {
         Card adwale = new AdWalBreakerOfChains();
         harness.setGraveyard(player1, List.of(adwale));
@@ -163,6 +231,12 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(adwale);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    private void attackWithSkySkiff() {
+        Permanent skiff = addCreatureReady(player1, new SkySkiff());
+        animateUntilEndOfTurn(skiff);
+        skiff.setAttacking(true);
     }
 
     private void readyJackdaw(Player controller) {
