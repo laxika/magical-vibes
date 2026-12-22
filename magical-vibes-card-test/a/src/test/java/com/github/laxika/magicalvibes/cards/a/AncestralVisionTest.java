@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
+import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,8 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AncestralVision.class, VedalkenOrrery.class})
-class AncestralVisionTest extends BaseCardTest {
+@CardUsed({AncestralVision.class, VedalkenOrrery.class, PullFromEternity.class, MeddlingMage.class})
+classAncestralVisionTest extends BaseCardTest {
 
     @Test
     @DisplayName("Suspend exiles Ancestral Vision with four time counters")
@@ -186,6 +188,62 @@ class AncestralVisionTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
         assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(card.getId(), 4);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Ancestral Vision cannot be suspended while a spell is on the stack")
+    void cannotSuspendWithSpellOnStack() {
+        AncestralVision exiledCard = new AncestralVision();
+        AncestralVision card = new AncestralVision();
+        harness.setExile(player1, List.of(exiledCard));
+        harness.setHand(player1, List.of(new PullFromEternity(), card));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, exiledCard.getId());
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(card);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Ancestral Vision cannot be suspended while Meddling Mage names it")
+    void cannotSuspendWhileCastingIsProhibited() {
+        harness.addToBattlefieldAndReturn(player2, new MeddlingMage()).setChosenName("Ancestral Vision");
+        AncestralVision card = new AncestralVision();
+        harness.setHand(player1, List.of(card));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(card);
+    }
+
+    @Test
+    @DisplayName("Moving Ancestral Vision out of exile in response to its last upkeep trigger stops the free cast")
+    void leavingExileBeforeLastCounterIsRemovedStopsCast() {
+        AncestralVision card = suspendCard();
+        for (int i = 0; i < 3; i++) {
+            advanceToUpkeep(player1);
+            resolveAllTriggers();
+        }
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.setHand(player1, List.of(new PullFromEternity()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player1, 0, card.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(card);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
     }
 
     private AncestralVision suspendCard() {
