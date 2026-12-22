@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -178,6 +180,63 @@ class AzulaCunningUsurperTest extends BaseCardTest {
                 .extracting(permanent -> permanent.getCard().getId())
                 .contains(spider.getId(), bears.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A creature token isn't exiled, and the graveyard card still is")
+    void creatureTokenIsNotExiled() {
+        Card token = new GiantSpider();
+        token.setToken(true);
+        Permanent tokenPermanent = harness.addToBattlefieldAndReturn(player2, token);
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(bears));
+
+        Permanent azula = castAzula(player2.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(tokenPermanent);
+        assertThat(gd.getCardsExiledByPermanent(azula.getId()))
+                .extracting(Card::getId).containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("The enters ability can't target Azula's controller")
+    void cannotTargetController() {
+        assertThatThrownBy(() -> castAzula(player1.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Target must be an opponent");
+    }
+
+    @Test
+    @CardUsed(MatterReshaper.class)
+    @DisplayName("Colored mana pays the {C} in an exiled spell's cost, as mana of any type can be spent (CR 118.14)")
+    void coloredManaPaysColorlessSymbol() {
+        Card exiled = new MatterReshaper();
+        harness.setGraveyard(player2, List.of(exiled));
+        castAzula(player2.getId());
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castFromExile(player1, exiled.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Matter Reshaper");
+    }
+
+    @Test
+    @CardUsed(Murder.class)
+    @DisplayName("The exiled cards can't be cast after Azula leaves the battlefield")
+    void cannotCastExiledCardAfterAzulaLeaves() {
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(bears));
+        Permanent azula = castAzula(player2.getId());
+        harness.setHand(player1, List.of(new Murder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, azula.getId());
+        harness.assertInGraveyard(player1, "Azula, Cunning Usurper");
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(bears.getId())).isNotNull();
     }
 
     private Permanent castAzula(java.util.UUID targetPlayerId) {
