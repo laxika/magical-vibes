@@ -30,8 +30,8 @@ public class DreyKeeper extends Card {
                 false,
                 "{3}{B}",
                 List.of(
-                        BoostEffect.creaturesYouControl(1, 0, squirrels),
-                        new GrantKeywordEffect(Set.of(Keyword.MENACE), Subjects.creaturesYouControl(), squirrels)
+                        BoostEffect.permanentsYouControl(1, 0, squirrels),
+                        new GrantKeywordEffect(Set.of(Keyword.MENACE), Subjects.permanentsYouControl(), squirrels)
                 ),
                 "{3}{B}: Squirrels you control get +1/+0 and gain menace until end of turn."
         ));

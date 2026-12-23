@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnSourceFromGraveyardAttachedToEnteringCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -17,7 +16,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "MH1", collectorNumber = "69")
@@ -27,9 +25,7 @@ public class SmokeShroud extends Card {
         target(TargetFilters.creature());
         addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.FLYING), Subjects.attachedCreature()));
         addTrigger(new TriggerCondition(Triggers.enters(
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.NINJA))),
+                                new PermanentHasSubtypePredicate(CardSubtype.NINJA),
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.b.MouseTrapper;
 import com.github.laxika.magicalvibes.cards.d.DruidOfTheSpade;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -8,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -142,5 +145,25 @@ class ManifoldMouseTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, token, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, token, Keyword.TRAMPLE)).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({ManifoldMouse.class, FirdochCore.class})
+    @DisplayName("Can target a noncreature Mouse")
+    void targetsNoncreatureMouse() {
+        harness.addToBattlefield(player1, new ManifoldMouse());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(core.getId());
+        harness.handlePermanentChosen(player1, core.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Trample");
+
+        assertThat(gqs.hasKeyword(gd, core, Keyword.TRAMPLE)).isTrue();
     }
 }

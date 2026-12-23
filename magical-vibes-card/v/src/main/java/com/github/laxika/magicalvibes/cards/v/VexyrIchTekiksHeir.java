@@ -24,7 +24,7 @@ public class VexyrIchTekiksHeir extends Card {
 
         addTrigger(Triggers.youSeek(), golemToken);
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.VIGILANCE, Subjects.otherCreaturesYouControl(),
+                Keyword.VIGILANCE, Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.GOLEM)));
     }
 }

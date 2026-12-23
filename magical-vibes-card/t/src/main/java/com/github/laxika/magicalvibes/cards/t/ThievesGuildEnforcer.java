@@ -9,14 +9,10 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "M21", collectorNumber = "125")
@@ -25,16 +21,8 @@ public class ThievesGuildEnforcer extends Card {
 
     public ThievesGuildEnforcer() {
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ROGUE))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ROGUE),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
-                new MillEffect(2, Subjects.eachOpponent()));
-        addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentHasSubtypePredicate(CardSubtype.ROGUE),
-                                new PermanentNotPredicate(new PermanentIsCreaturePredicate()))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
                 new MillEffect(2, Subjects.eachOpponent()));
         addStaticEffect(new ConditionalEffect(
                         new OpponentGraveyardAtLeast(8),

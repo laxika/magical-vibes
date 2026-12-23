@@ -24,12 +24,12 @@ public class SlivMizzetHivemind extends Card {
         PermanentHasSubtypePredicate sliver = new PermanentHasSubtypePredicate(CardSubtype.SLIVER);
 
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.FLYING, Subjects.creaturesYouControl(), sliver));
+                Keyword.FLYING, Subjects.permanentsYouControl(), sliver));
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.youDrawCard(),
-                DealDamageEffect.toAnyTarget(1)), Subjects.creaturesYouControl(), sliver));
+                DealDamageEffect.toAnyTarget(1)), Subjects.permanentsYouControl(), sliver));
         addStaticEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(true, null, List.of(new DrawCardEffect(1)), "{T}: Draw a card."),
-                Subjects.creaturesYouControl(), sliver));
+                Subjects.permanentsYouControl(), sliver));
     }
 }

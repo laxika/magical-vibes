@@ -21,7 +21,7 @@ public class IndebtedSamurai extends Card {
         addTrigger(Triggers.becomesBlocked(), new BushidoEffect(1));
 
         // Whenever a Samurai you control dies, you may put a +1/+1 counter on this creature.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.SAMURAI),
                         ObjectRelation.YOU_CONTROL),
                 new MayEffect(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE), "Put a +1/+1 counter on Indebted Samurai?"));

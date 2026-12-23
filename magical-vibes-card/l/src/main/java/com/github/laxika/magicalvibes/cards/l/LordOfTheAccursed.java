@@ -30,7 +30,7 @@ public class LordOfTheAccursed extends Card {
 
         // {1}{B}, {T}: All Zombies gain menace until end of turn.
         addActivatedAbility(new ActivatedAbility(true, "{1}{B}",
-                List.of(new GrantKeywordEffect(Keyword.MENACE, Subjects.allCreatures(),
+                List.of(new GrantKeywordEffect(Keyword.MENACE, Subjects.allPermanents(),
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))),
                 "{1}{B}, {T}: All Zombies gain menace until end of turn."));
     }

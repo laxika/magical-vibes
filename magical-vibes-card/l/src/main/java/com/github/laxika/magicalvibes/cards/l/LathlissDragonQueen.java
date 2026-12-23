@@ -27,7 +27,7 @@ public class LathlissDragonQueen extends Card {
     public LathlissDragonQueen() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new CreateTokenEffect("Dragon", 5, 5, CardColor.RED,
@@ -36,7 +36,7 @@ public class LathlissDragonQueen extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{R}",
-                List.of(BoostEffect.creaturesYouControl(1, 0,
+                List.of(BoostEffect.permanentsYouControl(1, 0,
                         new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
                 "{1}{R}: Dragons you control get +1/+0 until end of turn."));
     }

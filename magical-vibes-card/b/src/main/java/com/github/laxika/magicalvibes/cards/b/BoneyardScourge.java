@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class BoneyardScourge extends Card {
 
     public BoneyardScourge() {
-        addTrigger(new TriggerCondition(Triggers.creatureDies(
+        addTrigger(new TriggerCondition(Triggers.dies(
                                 new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.GRAVEYARD),

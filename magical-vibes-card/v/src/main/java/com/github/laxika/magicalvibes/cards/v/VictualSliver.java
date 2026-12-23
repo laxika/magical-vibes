@@ -28,7 +28,7 @@ public class VictualSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 gainLifeAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

@@ -7,12 +7,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "ZEN", collectorNumber = "132")
 public class HighlandBerserker extends Card {
@@ -22,9 +19,7 @@ public class HighlandBerserker extends Card {
         // you control gain first strike until end of turn.
         PermanentHasSubtypePredicate ally = new PermanentHasSubtypePredicate(CardSubtype.ALLY);
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ALLY))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ALLY),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new MayEffect(
                         new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.creaturesYouControl(), ally),

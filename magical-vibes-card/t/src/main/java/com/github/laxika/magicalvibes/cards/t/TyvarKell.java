@@ -37,7 +37,7 @@ public class TyvarKell extends Card {
     public TyvarKell() {
         PermanentHasSubtypePredicate elf = new PermanentHasSubtypePredicate(CardSubtype.ELF);
         addStaticEffect(new GrantActivatedAbilityEffect(
-                ManaAbilities.tapFor(ManaColor.BLACK), Subjects.otherCreaturesYouControl(), elf));
+                ManaAbilities.tapFor(ManaColor.BLACK), Subjects.permanentsYouControl(), elf));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

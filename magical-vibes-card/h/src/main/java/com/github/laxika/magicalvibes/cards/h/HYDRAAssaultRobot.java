@@ -29,10 +29,8 @@ public class HYDRAAssaultRobot extends Card {
         opponentTarget.addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL), damage);
         opponentTarget.addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAllOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
-                                        new PermanentNotPredicate(new PermanentIsArtifactPredicate()))))),
+                                        new PermanentNotPredicate(new PermanentIsArtifactPredicate()))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 damage);
     }

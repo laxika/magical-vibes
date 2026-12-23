@@ -38,7 +38,7 @@ public class MinnWilyIllusionist extends Card {
 
         CardEffect illusionDies = new PutCardToBattlefieldEffect(new CardIsPermanentPredicate(), "permanent")
                         .boundedBy(new TriggeringPermanentPower(true));
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ILLUSION),
                         ObjectRelation.YOU_CONTROL),
                 illusionDies);

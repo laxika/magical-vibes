@@ -12,12 +12,9 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "TDM", collectorNumber = "101")
 @CardRegistration(set = "FDC", collectorNumber = "141")
@@ -31,10 +28,8 @@ public class BreachingDragonstorm extends Card {
                         .withoutPayingItsManaCost(),
                 new PutCardsIntoHandEffect(thatCard)));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
+                        ObjectRelation.YOU_CONTROL),
                 ReturnToHandEffect.self());
     }
 }

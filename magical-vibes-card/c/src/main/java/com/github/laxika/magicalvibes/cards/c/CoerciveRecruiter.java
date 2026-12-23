@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEff
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -32,9 +31,7 @@ public class CoerciveRecruiter extends Card {
         // becomes a Pirate in addition to its other types.
         target(TargetFilters.creature()).addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
-                        new TriggerCondition(Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.PIRATE))),
+                        new TriggerCondition(Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.PIRATE),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(gainControl()))));
     }

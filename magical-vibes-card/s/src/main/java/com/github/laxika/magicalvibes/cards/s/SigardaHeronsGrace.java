@@ -26,7 +26,7 @@ public class SigardaHeronsGrace extends Card {
         addStaticEffect(new GrantControllerKeywordEffect(Keyword.HEXPROOF));
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.HEXPROOF,
-                Subjects.otherCreaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.HUMAN)
         ));
 

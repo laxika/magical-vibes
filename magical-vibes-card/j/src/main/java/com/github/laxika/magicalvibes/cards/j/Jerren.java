@@ -42,8 +42,8 @@ public class Jerren extends Card {
         setBackFaceCard(new OrmendahlTheCorrupter());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), DEATH_REWARD);
-        addTrigger(Triggers.nontokenCreatureDies(
-                        new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
+        addTrigger(Triggers.dies(
+                        new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 DEATH_REWARD);
 

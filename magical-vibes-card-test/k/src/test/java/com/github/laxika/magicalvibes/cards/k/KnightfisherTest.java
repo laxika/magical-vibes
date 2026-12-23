@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.a.AvenFisher;
 import com.github.laxika.magicalvibes.cards.f.FalconerAdept;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -161,5 +162,17 @@ class KnightfisherTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(countPermanents(player1, "Fish")).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({Knightfisher.class, FirdochCore.class})
+    @DisplayName("Another nontoken noncreature Bird you control entering triggers the ability")
+    void noncreatureBirdCreatesFish() {
+        harness.addToBattlefield(player1, new Knightfisher());
+
+        harness.enterBattlefieldAndReturn(player1, new FirdochCore());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Fish");
     }
 }

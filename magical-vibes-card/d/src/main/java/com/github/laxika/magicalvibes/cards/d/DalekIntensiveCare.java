@@ -50,9 +50,7 @@ public class DalekIntensiveCare extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), intensiveCare);
 
         target(new ControlledPermanentPredicateTargetFilter(
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentHasSubtypePredicate(CardSubtype.DALEK))),
+                new PermanentHasSubtypePredicate(CardSubtype.DALEK),
                 "Target must be a Dalek you control"));
         target(TargetFilters.creatureAnOpponentControls())
                 .addTrigger(Triggers.chaosEnsues(),

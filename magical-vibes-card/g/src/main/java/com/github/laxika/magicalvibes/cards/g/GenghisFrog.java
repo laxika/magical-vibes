@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -27,9 +26,7 @@ public class GenghisFrog extends Card {
     public GenghisFrog() {
         addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
-                        new TriggerCondition(Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.MUTANT))),
+                        new TriggerCondition(Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.MUTANT),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(mutagenToken()))));
     }

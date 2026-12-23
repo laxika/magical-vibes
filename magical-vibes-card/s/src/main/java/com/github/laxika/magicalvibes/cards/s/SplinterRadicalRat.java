@@ -25,8 +25,9 @@ public class SplinterRadicalRat extends Card {
         addStaticEffect(new AdditionalTriggeredAbilityEffect(ninjaCreature, null, true, false));
 
         addActivatedAbility(new ActivatedAbility(false, "{1}{U}",
-                List.of(new MakeCreatureUnblockableEffect()),
+                List.of(MakeCreatureUnblockableEffect.targetPermanent(null)),
                 "{1}{U}: Target Ninja can't be blocked this turn.",
-                new PermanentPredicateTargetFilter(ninjaCreature, "Target must be a Ninja creature")));
+                new PermanentPredicateTargetFilter(
+                        new PermanentHasSubtypePredicate(CardSubtype.NINJA), "Target must be a Ninja")));
     }
 }

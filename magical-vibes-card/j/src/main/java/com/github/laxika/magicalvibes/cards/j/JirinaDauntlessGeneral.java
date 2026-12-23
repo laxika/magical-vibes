@@ -41,7 +41,7 @@ public class JirinaDauntlessGeneral extends Card {
                         new SacrificeSelfCost(),
                         new GrantKeywordEffect(
                                 Set.of(Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE),
-                                Subjects.creaturesYouControl(),
+                                Subjects.permanentsYouControl(),
                                 new PermanentHasSubtypePredicate(CardSubtype.HUMAN)
                         )
                 ),

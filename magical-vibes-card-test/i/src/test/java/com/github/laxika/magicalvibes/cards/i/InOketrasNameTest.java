@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
+import com.github.laxika.magicalvibes.cards.m.MishrasFactory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BindingMummy;
 import com.github.laxika.magicalvibes.cards.p.PouncingCheetah;
@@ -109,5 +111,24 @@ class InOketrasNameTest extends BaseCardTest {
             assertThat(PermanentGrants.powerBoostOf(gd, p)).isEqualTo(0);
             assertThat(PermanentGrants.toughnessBoostOf(gd, p)).isEqualTo(0);
         }
+    }
+
+    @Test
+    @CardUsed({InOketrasName.class, MishrasFactory.class, FirdochCore.class})
+    @DisplayName("A noncreature permanent that isn't a Zombie gets no bonus when it becomes a creature")
+    void doesNotBoostNoncreatureNonzombie() {
+        Permanent factory = harness.addToBattlefieldAndReturn(player1, new MishrasFactory());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.setHand(player1, List.of(new InOketrasName()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, factory)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(6);
     }
 }

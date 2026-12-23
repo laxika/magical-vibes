@@ -23,7 +23,7 @@ public class RampageOfTheValkyries extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new CreateTokenEffect("Angel", 4, 4, CardColor.WHITE,
                         List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of()));
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ANGEL),
                         ObjectRelation.YOU_CONTROL),
                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));

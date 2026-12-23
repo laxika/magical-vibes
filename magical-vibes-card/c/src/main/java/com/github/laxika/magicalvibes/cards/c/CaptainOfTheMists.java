@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapOrUntapTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -23,9 +22,7 @@ public class CaptainOfTheMists extends Card {
     public CaptainOfTheMists() {
         // Whenever another Human you control enters, untap this creature.
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
+                        new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new UntapPermanentsEffect(Subjects.source()));
 

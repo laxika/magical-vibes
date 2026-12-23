@@ -36,8 +36,8 @@ public class MillicentRestlessRevenant extends Card {
                                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())))),
                 SPIRIT_TOKEN);
 
-        addTrigger(Triggers.nontokenCreatureDies(
-                        new PermanentHasSubtypePredicate(CardSubtype.SPIRIT),
+        addTrigger(Triggers.dies(
+                        new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 SPIRIT_TOKEN);
     }

@@ -38,8 +38,8 @@ public class HaldirLRienLieutenant extends Card {
                 false,
                 "{5}{G}",
                 List.of(
-                        new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherCreaturesYouControl(), otherElf),
-                        BoostEffect.creaturesYouControl(plusOneCounters, plusOneCounters, otherElf)
+                        new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherPermanentsYouControl(), otherElf),
+                        BoostEffect.permanentsYouControl(plusOneCounters, plusOneCounters, otherElf)
                 ),
                 "{5}{G}: Until end of turn, other Elves you control gain vigilance and get +1/+1 for each "
                         + "+1/+1 counter on Haldir."

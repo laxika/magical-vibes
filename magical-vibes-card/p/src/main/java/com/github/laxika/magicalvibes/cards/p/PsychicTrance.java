@@ -23,7 +23,7 @@ public class PsychicTrance extends Card {
                         List.of(new CounterSpellEffect()),
                         "{T}: Counter target spell."
                 ),
-                Subjects.otherCreaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.WIZARD),
                 Duration.UNTIL_END_OF_TURN
         ));

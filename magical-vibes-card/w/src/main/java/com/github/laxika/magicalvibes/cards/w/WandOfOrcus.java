@@ -33,7 +33,7 @@ public class WandOfOrcus extends Card {
     private SequenceEffect deathtouchGrant() {
         return SequenceEffect.of(
                 new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.triggering()),
-                new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.permanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)));
     }
 }

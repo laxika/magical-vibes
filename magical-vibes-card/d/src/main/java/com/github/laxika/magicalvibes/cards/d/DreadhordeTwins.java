@@ -25,6 +25,6 @@ public class DreadhordeTwins extends Card {
         PermanentPredicate zombieToken = new PermanentAllOfPredicate(List.of(
                 new PermanentIsTokenPredicate(),
                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)));
-        addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl(), zombieToken));
+        addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.permanentsYouControl(), zombieToken));
     }
 }

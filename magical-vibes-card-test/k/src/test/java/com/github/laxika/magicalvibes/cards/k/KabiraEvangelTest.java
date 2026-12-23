@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
@@ -129,5 +130,19 @@ class KabiraEvangelTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "GREEN");
         assertThat(PermanentGrants.protectionColorsOf(gd, findPermanent(player1, "Kabira Evangel"))).isEmpty();
+    }
+
+    @Test
+    @CardUsed({KabiraEvangel.class, FirdochCore.class})
+    @DisplayName("Allies you control that aren't creatures also gain the protection")
+    void protectsNoncreatureAlly() {
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.enterBattlefieldAndReturn(player1, new KabiraEvangel());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+        assertThat(gqs.hasProtectionFrom(gd, core, com.github.laxika.magicalvibes.model.CardColor.RED)).isTrue();
     }
 }

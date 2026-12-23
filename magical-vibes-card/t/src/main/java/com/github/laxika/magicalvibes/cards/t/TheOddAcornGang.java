@@ -45,7 +45,7 @@ public class TheOddAcornGang extends Card {
                         null,
                         ActivationTimingRestriction.SORCERY_SPEED
                 ),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 squirrel));
 
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(squirrel),

@@ -50,7 +50,7 @@ public class JoragaTreespeaker extends Card {
                 new SourceCounterThreshold(5, CounterType.LEVEL),
                 new GrantActivatedAbilityEffect(
                         manaAbility(),
-                        Subjects.creaturesYouControl(),
+                        Subjects.permanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.ELF))));
     }
 

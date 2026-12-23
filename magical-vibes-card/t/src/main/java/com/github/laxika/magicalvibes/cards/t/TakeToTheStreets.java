@@ -15,7 +15,7 @@ public class TakeToTheStreets extends Card {
     public TakeToTheStreets() {
         var citizen = new PermanentHasSubtypePredicate(CardSubtype.CITIZEN);
         addSpellEffect(BoostEffect.creaturesYouControl(2, 2));
-        addSpellEffect(BoostEffect.creaturesYouControl(1, 1, citizen));
-        addSpellEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherCreaturesYouControl(), citizen));
+        addSpellEffect(BoostEffect.permanentsYouControl(1, 1, citizen));
+        addSpellEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(), citizen));
     }
 }

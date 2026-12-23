@@ -33,7 +33,7 @@ public class HarmonicSliver extends Card {
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
                 destroyArtifactOrEnchantment),
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver));
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),

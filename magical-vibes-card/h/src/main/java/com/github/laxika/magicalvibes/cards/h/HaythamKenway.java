@@ -26,7 +26,7 @@ public class HaythamKenway extends Card {
         addStaticEffect(new StaticBoostEffect(2, 2, Subjects.otherCreaturesYouControl(), knights));
         addStaticEffect(new GrantEffectEffect(
                         new ProtectionFromSubtypesEffect(Set.of(CardSubtype.ASSASSIN)),
-                        Subjects.otherCreaturesYouControl(), knights));
+                        Subjects.otherPermanentsYouControl(), knights));
 
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(TargetFilters.creatureAnOpponentControls(), 0, 99)

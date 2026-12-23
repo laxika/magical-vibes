@@ -45,7 +45,7 @@ public class SorinVampireLord extends Card {
                                 "{T}: Gain control of target creature.",
                                 TargetFilters.creature()
                         ),
-                        Subjects.otherCreaturesYouControl(),
+                        Subjects.permanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
                         Duration.UNTIL_END_OF_TURN
                 )),

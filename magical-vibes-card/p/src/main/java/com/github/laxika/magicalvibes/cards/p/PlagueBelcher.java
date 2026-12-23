@@ -24,7 +24,7 @@ public class PlagueBelcher extends Card {
                 new PutCountersEffect(CounterType.MINUS_ONE_MINUS_ONE, 2));
 
         // Whenever another Zombie you control dies, each opponent loses 1 life.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new LoseLifeEffect(1, Subjects.eachOpponent()));

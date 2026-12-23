@@ -8,13 +8,9 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "RIX", collectorNumber = "91")
 public class VoraciousVampire extends Card {
@@ -23,14 +19,11 @@ public class VoraciousVampire extends Card {
         // When this creature enters, target Vampire you control gets +1/+1 and gains menace
         // until end of turn.
         target(new ControlledPermanentPredicateTargetFilter(
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE)
-                )),
-                "Target must be a Vampire creature you control"
+                new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
+                "Target must be a Vampire you control"
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        BoostEffect.target(1, 1),
+                        BoostEffect.targetPermanent(1, 1, null),
                         new GrantKeywordEffect(Keyword.MENACE, Subjects.target()));
     }
 }

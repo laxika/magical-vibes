@@ -41,7 +41,7 @@ public class RakishCrew extends Card {
                 )),
                 false, false, false, 0, Set.of()));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentAnyOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN),
                                 new PermanentHasSubtypePredicate(CardSubtype.MERCENARY),

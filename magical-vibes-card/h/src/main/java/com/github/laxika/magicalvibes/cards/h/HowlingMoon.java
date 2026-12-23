@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,12 +25,10 @@ public class HowlingMoon extends Card {
         // until end of turn.
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
                         new PermanentControlledBySourceControllerPredicate(),
-                        new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WOLF, CardSubtype.WEREWOLF))
-                )),
+                        new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WOLF, CardSubtype.WEREWOLF)))),
                 "Target must be a Wolf or Werewolf you control"
-        )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), BoostEffect.target(2, 2));
+        )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), BoostEffect.targetPermanent(2, 2, null));
 
         // Whenever an opponent casts their second spell each turn, create a 2/2 green Wolf creature
         // token.

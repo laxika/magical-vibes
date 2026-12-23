@@ -22,7 +22,7 @@ public class CosmicSpiderMan extends Card {
                 new GrantKeywordEffect(
                         Set.of(Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.TRAMPLE,
                                 Keyword.LIFELINK, Keyword.HASTE),
-                        Subjects.otherCreaturesYouControl(),
+                        Subjects.otherPermanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.SPIDER)));
     }
 }

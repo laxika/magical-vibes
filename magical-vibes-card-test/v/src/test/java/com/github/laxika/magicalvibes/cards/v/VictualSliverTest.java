@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.c.CravenGiant;
 import com.github.laxika.magicalvibes.cards.c.CrystallineSliver;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -130,5 +132,16 @@ class VictualSliverTest extends BaseCardTest {
         harness.assertLife(player1, 14);
         harness.passBothPriorities();
         harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @CardUsed({VictualSliver.class, FirdochCore.class})
+    @DisplayName("A noncreature Sliver permanent also has the life gain ability")
+    void grantsAbilityToNoncreatureSliver() {
+        addCreatureReady(player1, new VictualSliver());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        // Firdoch Core has two activated abilities of its own.
+        assertThat(gs.getEffectiveActivatedAbilities(gd, core)).hasSize(3);
     }
 }

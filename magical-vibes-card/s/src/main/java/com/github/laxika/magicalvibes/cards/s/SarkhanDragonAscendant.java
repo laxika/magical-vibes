@@ -16,12 +16,9 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "TDM", collectorNumber = "118")
 @CardRegistration(set = "FDC", collectorNumber = "172")
@@ -34,9 +31,7 @@ public class SarkhanDragonAscendant extends Card {
                         new MayEffect(new BeholdEffect(CardSubtype.DRAGON), "Behold a Dragon?")),
                 new ConditionalEffect(HappenedThisWay.beheld(), CreateTokenEffect.ofTreasureToken(1)));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
+                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
                         ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),

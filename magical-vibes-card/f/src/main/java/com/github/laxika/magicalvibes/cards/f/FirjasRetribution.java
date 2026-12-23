@@ -49,14 +49,14 @@ public class FirjasRetribution extends Card {
                                 "Target must be a creature with power less than this creature's power"
                         )
                 ),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 ANGEL,
                 Duration.UNTIL_END_OF_TURN
         ));
 
         addTrigger(Triggers.chapter(3), new GrantKeywordEffect(
                 Keyword.DOUBLE_STRIKE,
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 ANGEL
         ));
     }

@@ -30,10 +30,8 @@ public class SwoopingPteranodon extends Card {
     public SwoopingPteranodon() {
         target(TargetFilters.creatureAnOpponentControls()).addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAllOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
-                                        new PermanentHasKeywordPredicate(Keyword.FLYING))))),
+                                        new PermanentHasKeywordPredicate(Keyword.FLYING))),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(
                         new GainControlOfTargetEffect(Duration.UNTIL_END_OF_TURN),

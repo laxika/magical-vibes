@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -28,9 +27,7 @@ public class RisenReef extends Card {
         // type-changing effect on Risen Reef itself (Conspiracy) does not stop its own trigger.
         addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
-                        new TriggerCondition(Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL))),
+                        new TriggerCondition(Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(
                         new LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect(

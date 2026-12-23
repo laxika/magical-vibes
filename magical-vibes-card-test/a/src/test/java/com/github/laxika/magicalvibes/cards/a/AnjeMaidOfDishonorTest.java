@@ -149,7 +149,7 @@ class AnjeMaidOfDishonorTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Anje, Maid of Dishonor");
-        assertThat(countPermanents(player1, "Blood-Petal Celebrant")).isEqualTo(2);
+        assertThat(countPermanents(player1, "Blood Petal Celebrant")).isEqualTo(2);
         assertThat(countPermanents(player1, "Blood")).isEqualTo(1);
     }
 

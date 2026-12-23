@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -24,14 +23,12 @@ public class VialSmasherGleefulGrenadier extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAnyOfPredicate(List.of(
+                        new PermanentAnyOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN),
                                         new PermanentHasSubtypePredicate(CardSubtype.MERCENARY),
                                         new PermanentHasSubtypePredicate(CardSubtype.PIRATE),
                                         new PermanentHasSubtypePredicate(CardSubtype.ROGUE),
-                                        new PermanentHasSubtypePredicate(CardSubtype.WARLOCK))))),
+                                        new PermanentHasSubtypePredicate(CardSubtype.WARLOCK))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 DealDamageEffect.to(Subjects.targetPlayer(), 1));
     }

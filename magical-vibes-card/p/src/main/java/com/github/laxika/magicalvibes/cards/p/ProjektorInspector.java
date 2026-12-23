@@ -8,12 +8,10 @@ import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "MKM", collectorNumber = "68")
@@ -21,13 +19,10 @@ public class ProjektorInspector extends Card {
 
     public ProjektorInspector() {
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE))),
+                        new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 detectiveLoot());
-        addTrigger(Triggers.turnedFaceUp(new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE, new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE))),
+        addTrigger(Triggers.turnedFaceUp(new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE),
                         ObjectRelation.YOU_CONTROL),
                 detectiveLoot());
     }

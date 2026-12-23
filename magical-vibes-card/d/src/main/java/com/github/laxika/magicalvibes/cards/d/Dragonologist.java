@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -27,7 +30,9 @@ public class Dragonologist extends Card {
                         new CardTypePredicate(CardType.SORCERY),
                         new CardSubtypePredicate(CardSubtype.DRAGON)
                 ))));
-        addStaticEffect(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.otherUntappedCreaturesYouControl(),
-                new PermanentHasSubtypePredicate(CardSubtype.DRAGON)));
+        addStaticEffect(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.permanentsYouControl(),
+                new PermanentAllOfPredicate(List.of(
+                        new PermanentNotPredicate(new PermanentIsTappedPredicate()),
+                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON)))));
     }
 }

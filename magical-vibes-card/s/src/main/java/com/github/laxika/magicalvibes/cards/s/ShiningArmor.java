@@ -10,26 +10,19 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "ELD", collectorNumber = "29")
 public class ShiningArmor extends Card {
 
-    private static final PermanentAllOfPredicate KNIGHT_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
-            new PermanentHasSubtypePredicate(CardSubtype.KNIGHT)
-    ));
+    private static final PermanentHasSubtypePredicate KNIGHT = new PermanentHasSubtypePredicate(CardSubtype.KNIGHT);
 
     public ShiningArmor() {
         // When this Equipment enters, attach it to target Knight you control.
         target(new ControlledPermanentPredicateTargetFilter(
-                KNIGHT_CREATURE,
+                KNIGHT,
                 "Target must be a Knight you control"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS), new AttachSourceEquipmentToTargetCreatureEffect());
 

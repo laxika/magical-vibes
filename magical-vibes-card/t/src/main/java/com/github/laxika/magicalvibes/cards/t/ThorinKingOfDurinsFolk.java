@@ -29,9 +29,7 @@ public class ThorinKingOfDurinsFolk extends Card {
                 CountScope.CONTROLLER);
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DWARF))),
+                        new PermanentHasSubtypePredicate(CardSubtype.DWARF),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 CreateTokenEffect.ofTreasureToken(1));
         addStaticEffect(new DynamicStaticBoostEffect(

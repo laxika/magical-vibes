@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GenghisFrog;
 import com.github.laxika.magicalvibes.cards.i.IceCreamKitty;
 import com.github.laxika.magicalvibes.cards.f.FootNinjas;
@@ -133,5 +134,19 @@ class SplinterRadicalRatTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Mutagen")).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({SplinterRadicalRat.class, FirdochCore.class})
+    @DisplayName("Can make a noncreature Ninja unblockable")
+    void targetsNoncreatureNinja() {
+        addCreatureReady(player1, new SplinterRadicalRat());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, null, core.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
     }
 }

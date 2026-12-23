@@ -13,12 +13,9 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "TMT", collectorNumber = "23")
 public class QuintessentialKatana extends Card {
@@ -32,10 +29,8 @@ public class QuintessentialKatana extends Card {
                         new GainLifeEffect(2))),
                 Subjects.attachedCreature()));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.NINJA))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.NINJA),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
         addActivatedAbility(new EquipActivatedAbility("{2}"));

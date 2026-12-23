@@ -24,7 +24,7 @@ public class BolgEreborsReckoning extends Card {
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.GOBLIN, CardSubtype.ORC)),
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.ANY),
-                BoostEffect.creaturesYouControl(2, 2, otherGoblinOrOrc),
+                BoostEffect.permanentsYouControl(2, 2, otherGoblinOrOrc),
                 BoostEffect.allCreatures(-1, -1,
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
     }

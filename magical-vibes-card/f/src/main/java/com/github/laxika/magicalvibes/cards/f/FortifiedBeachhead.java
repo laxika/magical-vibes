@@ -33,7 +33,7 @@ public class FortifiedBeachhead extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{5}",
-                List.of(BoostEffect.creaturesYouControl(1, 1, soldier)),
+                List.of(BoostEffect.permanentsYouControl(1, 1, soldier)),
                 "{5}, {T}: Soldiers you control get +1/+1 until end of turn."
         ));
     }

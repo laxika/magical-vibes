@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,10 +25,8 @@ public class BrimstoneTrebuchet extends Card {
         ));
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.KNIGHT))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.KNIGHT),
+                        ObjectRelation.YOU_CONTROL),
                 new UntapPermanentsEffect(Subjects.source()));
     }
 }

@@ -147,7 +147,7 @@ class PashalikMonsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A noncreature Goblin can pay the sacrifice cost without a death trigger")
+    @DisplayName("A noncreature Goblin sacrificed for the cost triggers the damage ability")
     void canSacrificeKindredGoblinEnchantment() {
         harness.addToBattlefield(player1, new PashalikMons());
         Permanent shenanigans = harness.addToBattlefieldAndReturn(player1, new BoggartShenanigans());
@@ -156,13 +156,13 @@ class PashalikMonsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, shenanigans.getId());
-        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Boggart Shenanigans");
         harness.assertOnBattlefield(player1, "Pashalik Mons");
         assertThat(findPermanents(player1, "Goblin")).hasSize(2);
-        harness.assertLife(player2, 20);
+        harness.assertLife(player2, 19);
     }
 
     @Test

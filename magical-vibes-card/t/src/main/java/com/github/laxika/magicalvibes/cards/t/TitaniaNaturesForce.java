@@ -35,7 +35,7 @@ public class TitaniaNaturesForce extends Card {
                         CardColor.GREEN, List.of(CardSubtype.ELEMENTAL),
                         Set.of(), Set.of()));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL),
                         ObjectRelation.YOU_CONTROL),
                 new MayEffect(new MillEffect(3, Subjects.you()), "Mill three cards?"));

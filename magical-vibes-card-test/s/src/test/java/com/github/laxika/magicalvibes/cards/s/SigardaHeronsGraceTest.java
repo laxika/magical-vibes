@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.FieryTemper;
@@ -162,5 +163,16 @@ class SigardaHeronsGraceTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Human Soldier")).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Human Soldier"), Keyword.HEXPROOF)).isFalse();
+    }
+
+    @Test
+    @CardUsed({SigardaHeronsGrace.class, FirdochCore.class})
+    @DisplayName("A noncreature Human permanent you control has hexproof")
+    void noncreatureHumanHasHexproof() {
+        harness.addToBattlefield(player1, new SigardaHeronsGrace());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+        assertThat(gqs.hasKeyword(gd, core, Keyword.HEXPROOF)).isTrue();
     }
 }

@@ -43,7 +43,7 @@ public class DownInTheValley extends Card {
 
     private void addBuffChapter(int chapter) {
         addTrigger(Triggers.chapter(chapter),
-                BoostEffect.creaturesYouControl(1, 0, ELVES),
-                new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl(), ELVES));
+                BoostEffect.permanentsYouControl(1, 0, ELVES),
+                new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(), ELVES));
     }
 }

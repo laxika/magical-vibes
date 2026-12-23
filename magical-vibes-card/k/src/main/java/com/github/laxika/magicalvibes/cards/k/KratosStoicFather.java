@@ -24,7 +24,7 @@ public class KratosStoicFather extends Card {
                         new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.GOD))),
                 new ExperienceCountersEffect(1));
 
-        addTrigger(Triggers.creatureDies(new PermanentHasSubtypePredicate(CardSubtype.GOD), ObjectRelation.ANY),
+        addTrigger(Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.GOD), ObjectRelation.ANY),
                 new ExperienceCountersEffect(1));
 
         target(TargetFilters.creature()).addTrigger(Triggers.endStep(ActivePlayer.YOU),

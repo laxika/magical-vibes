@@ -33,7 +33,7 @@ public class TheGreatGoblin extends Card {
                         .withFilter(new PermanentHasAnySubtypePredicate(GOBLIN_ORC_ARMY)),
                 DealDamageEffect.to(Subjects.targetPlayer(), 2));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentAnyOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
                                 new PermanentHasSubtypePredicate(CardSubtype.ORC),

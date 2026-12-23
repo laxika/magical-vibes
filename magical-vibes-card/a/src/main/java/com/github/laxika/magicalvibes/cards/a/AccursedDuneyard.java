@@ -7,9 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
@@ -28,17 +26,15 @@ public class AccursedDuneyard extends Card {
                 List.of(new RegenerateEffect(true)),
                 "{2}, {T}: Regenerate target Shade, Skeleton, Specter, Spirit, Vampire, Wraith, or Zombie.",
                 new PermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasAnySubtypePredicate(Set.of(
-                                        CardSubtype.SHADE,
-                                        CardSubtype.SKELETON,
-                                        CardSubtype.SPECTER,
-                                        CardSubtype.SPIRIT,
-                                        CardSubtype.VAMPIRE,
-                                        CardSubtype.WRAITH,
-                                        CardSubtype.ZOMBIE
-                                )))),
+                        new PermanentHasAnySubtypePredicate(Set.of(
+                                CardSubtype.SHADE,
+                                CardSubtype.SKELETON,
+                                CardSubtype.SPECTER,
+                                CardSubtype.SPIRIT,
+                                CardSubtype.VAMPIRE,
+                                CardSubtype.WRAITH,
+                                CardSubtype.ZOMBIE
+                        )),
                         "Target must be a Shade, Skeleton, Specter, Spirit, Vampire, Wraith, or Zombie"
                 )
         ));

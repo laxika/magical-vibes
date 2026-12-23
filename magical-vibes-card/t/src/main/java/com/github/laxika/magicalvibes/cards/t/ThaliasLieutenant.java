@@ -29,9 +29,7 @@ public class ThaliasLieutenant extends Card {
 
         // Whenever another Human you control enters, put a +1/+1 counter on this creature.
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
+                        new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
     }

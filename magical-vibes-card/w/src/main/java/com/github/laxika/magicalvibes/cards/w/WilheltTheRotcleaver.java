@@ -31,7 +31,7 @@ public class WilheltTheRotcleaver extends Card {
     public WilheltTheRotcleaver() {
         // Whenever another Zombie you control dies, if it didn't have decayed, create a 2/2 black
         // Zombie creature token with decayed.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                                 new PermanentNotPredicate(new PermanentHasKeywordPredicate(Keyword.DECAYED)))),

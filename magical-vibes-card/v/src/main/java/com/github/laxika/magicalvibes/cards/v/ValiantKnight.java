@@ -24,7 +24,7 @@ public class ValiantKnight extends Card {
 
         // Knights you control (including this one) gain double strike until end of turn.
         addActivatedAbility(new ActivatedAbility(false, "{3}{W}{W}",
-                List.of(new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.creaturesYouControl(),
+                List.of(new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.permanentsYouControl(),
                         new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.KNIGHT)))),
                 "{3}{W}{W}: Knights you control gain double strike until end of turn."));
     }

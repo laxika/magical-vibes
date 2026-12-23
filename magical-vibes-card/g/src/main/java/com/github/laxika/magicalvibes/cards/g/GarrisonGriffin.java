@@ -7,22 +7,15 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "ELD", collectorNumber = "305")
 public class GarrisonGriffin extends Card {
 
     public GarrisonGriffin() {
-        PermanentPredicate targetFilter = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentHasSubtypePredicate(CardSubtype.KNIGHT)
-        ));
+        PermanentPredicate targetFilter = new PermanentHasSubtypePredicate(CardSubtype.KNIGHT);
 
         target(new ControlledPermanentPredicateTargetFilter(
                 targetFilter,

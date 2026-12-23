@@ -34,7 +34,7 @@ public class CrosswayTroublemakers extends Card {
                         new PermanentIsAttackingPredicate(),
                         new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE)))));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
                         ObjectRelation.YOU_CONTROL),
                 DEATH_TRIGGER);

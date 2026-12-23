@@ -32,9 +32,7 @@ public class SalvationSwan extends Card {
                 nonFlyingCreatureYouControl,
                 "Target must be a creature you control without flying"
         ), 0, 1).addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.BIRD))),
+                        new PermanentHasSubtypePredicate(CardSubtype.BIRD),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 FlickerEffect.exileTargetReturnAtEndStepWithCounter(CounterType.FLYING));
     }

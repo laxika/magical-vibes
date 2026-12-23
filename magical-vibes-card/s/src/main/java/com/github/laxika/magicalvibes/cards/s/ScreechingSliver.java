@@ -33,7 +33,7 @@ public class ScreechingSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 millAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

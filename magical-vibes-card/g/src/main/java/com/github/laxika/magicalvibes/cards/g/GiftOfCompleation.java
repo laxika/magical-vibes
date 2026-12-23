@@ -20,7 +20,7 @@ public class GiftOfCompleation extends Card {
 
     public GiftOfCompleation() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), incubatorToken());
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN),
                         ObjectRelation.YOU_CONTROL),
                 new SurveilEffect(1));

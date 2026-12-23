@@ -35,10 +35,10 @@ public class RadagastWizardOfWilds extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.BEAST),
                 new PermanentHasSubtypePredicate(CardSubtype.BIRD)));
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.WARD, Subjects.otherCreaturesYouControl(), beastOrBird));
+                Keyword.WARD, Subjects.permanentsYouControl(), beastOrBird));
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
-                UnlessPaysEffect.counterUnlessPays(1)), Subjects.otherCreaturesYouControl(), beastOrBird));
+                UnlessPaysEffect.counterUnlessPays(1)), Subjects.permanentsYouControl(), beastOrBird));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardMinManaValuePredicate(5)),
                 new ChooseOneEffect(List.of(

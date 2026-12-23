@@ -32,9 +32,7 @@ public class TajuruArcher extends Card {
 
         target(new PermanentPredicateTargetFilter(flyingCreature, "Target must be a creature with flying"));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ALLY))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ALLY),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new MayEffect(DealDamageEffect.toTargetCreature(allies, flyingCreature),
                         "Have Tajuru Archer deal damage to target creature with flying?"));

@@ -9,12 +9,9 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "TLA", collectorNumber = "160")
 public class WartimeProtestors extends Card {
@@ -23,9 +20,7 @@ public class WartimeProtestors extends Card {
         // Whenever another Ally you control enters, put a +1/+1 counter on that creature and it
         // gains haste until end of turn.
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ALLY))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ALLY),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(
                         PutCountersEffect.onTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE, 1),

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -33,12 +32,11 @@ public class ManifoldMouse extends Card {
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
 
         target(new PermanentPredicateTargetFilter(new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
                         new PermanentHasSubtypePredicate(CardSubtype.MOUSE),
                         new PermanentControlledBySourceControllerPredicate())),
                 "Target must be a Mouse you control"))
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                        ChooseOneForTargetPermanentEffect.creature(List.of(
+                        new ChooseOneForTargetPermanentEffect(List.of(
                                 new ChooseOneEffect.ChooseOneOption("Double strike",
                                         new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.target())),
                                 new ChooseOneEffect.ChooseOneOption("Trample",

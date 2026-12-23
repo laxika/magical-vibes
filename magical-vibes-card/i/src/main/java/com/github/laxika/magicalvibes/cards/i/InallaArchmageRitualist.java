@@ -43,13 +43,13 @@ public class InallaArchmageRitualist extends Card {
 
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.WIZARD))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 wizardTrigger);
         addTrigger(new TriggerCondition(Triggers.enters(
                                 new PermanentAllOfPredicate(List.of(
-                                        Triggers.NONTOKEN_CREATURE,
+                                        Triggers.NONTOKEN,
                                         new PermanentHasSubtypePredicate(CardSubtype.WIZARD))),
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.COMMAND),

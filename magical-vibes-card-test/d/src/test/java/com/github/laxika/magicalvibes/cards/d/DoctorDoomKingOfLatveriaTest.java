@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MODOK;
@@ -168,5 +169,25 @@ class DoctorDoomKingOfLatveriaTest extends BaseCardTest {
         }
         assertThat(index).as("card '%s' is in hand", cardName).isGreaterThanOrEqualTo(0);
         harness.handleCardChosen(player1, index);
+    }
+
+    @Test
+    @CardUsed({DoctorDoomKingOfLatveria.class, FirdochCore.class})
+    @DisplayName("Can target a noncreature Villain")
+    void targetsNoncreatureVillain() {
+        harness.addToBattlefield(player1, new DoctorDoomKingOfLatveria());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(core.getId());
+        harness.handlePermanentChosen(player1, core.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gqs.hasKeyword(gd, core, Keyword.MENACE)).isTrue();
     }
 }

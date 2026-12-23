@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.s.Shatter;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RiseFromTheGrave;
@@ -179,5 +181,19 @@ class HeadlessRiderTest extends BaseCardTest {
 
         UUID targetId = harness.getPermanentId(targetController, targetName);
         harness.castAndResolveInstant(caster, 0, targetId);
+    }
+
+    @Test
+    @CardUsed({HeadlessRider.class, FirdochCore.class, Shatter.class})
+    @DisplayName("A noncreature Zombie you control dying triggers the ability")
+    void noncreatureZombieDyingCreatesToken() {
+        harness.addToBattlefield(player1, new HeadlessRider());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, core.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Zombie");
     }
 }

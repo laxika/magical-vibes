@@ -8,12 +8,9 @@ import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "TDM", collectorNumber = "75")
 public class CorrodingDragonstorm extends Card {
@@ -24,10 +21,8 @@ public class CorrodingDragonstorm extends Card {
                 new GainLifeEffect(2),
                 new SurveilEffect(2));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
+                        ObjectRelation.YOU_CONTROL),
                 ReturnToHandEffect.self());
     }
 }

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -34,9 +33,7 @@ public class GeralfTheFleshwright extends Card {
                         new CardSubtypePredicate(CardSubtype.ZOMBIE), CountScope.CONTROLLER),
                 new Fixed(-1));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.YOU_CONTROL),
                 PutCountersEffect.onTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE, otherZombiesEnteredThisTurn));
     }

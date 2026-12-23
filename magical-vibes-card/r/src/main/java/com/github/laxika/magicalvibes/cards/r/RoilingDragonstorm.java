@@ -7,12 +7,10 @@ import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "TDM", collectorNumber = "55")
@@ -22,10 +20,8 @@ public class RoilingDragonstorm extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(new DrawCardEffect(2), new DiscardEffect(1, Subjects.you())));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
+                        ObjectRelation.YOU_CONTROL),
                 ReturnToHandEffect.self());
     }
 }

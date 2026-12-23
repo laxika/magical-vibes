@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -24,12 +23,10 @@ public class VinebredBrawler extends Card {
         addStaticEffect(new MustBeBlockedIfAbleEffect());
 
         PermanentPredicate targetFilter = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
                 new PermanentHasSubtypePredicate(CardSubtype.ELF),
                 new PermanentControlledBySourceControllerPredicate(),
-                new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
-        ));
+                new PermanentNotPredicate(new PermanentIsSourceCardPredicate())));
         target(new PermanentPredicateTargetFilter(targetFilter, "Target must be another Elf you control"))
-                .addTrigger(Triggers.attacks(), BoostEffect.target(2, 1, targetFilter));
+                .addTrigger(Triggers.attacks(), BoostEffect.targetPermanent(2, 1, targetFilter));
     }
 }

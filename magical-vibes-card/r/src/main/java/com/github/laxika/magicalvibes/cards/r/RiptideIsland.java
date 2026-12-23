@@ -31,7 +31,7 @@ public class RiptideIsland extends Card {
         PermanentHasSubtypePredicate sliver = new PermanentHasSubtypePredicate(CardSubtype.SLIVER);
         PermanentCount sliverCount = new PermanentCount(sliver, CountScope.CONTROLLER);
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
-                new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl(), sliver),
-                BoostEffect.creaturesYouControl(sliverCount, sliverCount, sliver)));
+                new GrantKeywordEffect(Keyword.HASTE, Subjects.permanentsYouControl(), sliver),
+                BoostEffect.permanentsYouControl(sliverCount, sliverCount, sliver)));
     }
 }

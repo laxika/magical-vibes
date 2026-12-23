@@ -37,8 +37,9 @@ import java.util.stream.Collectors;
  *   <li>{@link BoostEffect.AmountsRead#EACH_BOOSTED}: each creature the subject names, found once (CR 611.2c), the
  *       amounts read once for each with it as their source.</li>
  *   <li>{@link BoostEffect.AmountsRead#SOURCE}: the amounts read from the effect's source, live or as it last existed;
- *       a target subject boosts each of the effect's targets still there (CR 608.2b), any other subject the creatures
- *       it names, found once (CR 611.2c); a mass boost ({@link BoostEffect#isMassBoost()}) logs one summary line.</li>
+ *       a target subject boosts each of the effect's targets still there (CR 608.2b), "[permanents] a player
+ *       controls" each permanent its filter names, any other subject the creatures it names, found once
+ *       (CR 611.2c); a mass boost ({@link BoostEffect#isMassBoost()}) logs one summary line.</li>
  * </ul>
  *
  * <p>A boost "for as long as this remains tapped" does nothing if its source untapped before it resolved
@@ -92,9 +93,12 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
 
         if (!(boost.subject() instanceof PermanentSubject.Target)) {
             // The target and the creatures named with it, or a set, found once as the effect resolves (CR 611.2c).
+            // "Creatures you control" is limited to creatures by its own filter; "Wizards you control" names noncreature
+            // Wizards too, and their bonus applies once they become creatures (CR 109.2, 208.3a).
+            boolean setNamesItsKinds = boost.subject() instanceof PermanentSubject.ControlledBy;
             int count = 0;
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, boost.subject())) {
-                if (gameQueryService.isCreature(gameData, permanent)) {
+                if (setNamesItsKinds || gameQueryService.isCreature(gameData, permanent)) {
                     applyBoost(gameData, entry, permanent, boost, powerBoost, toughnessBoost, !boost.isMassBoost());
                     count++;
                 }
@@ -102,7 +106,7 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
             if (boost.isMassBoost()) {
                 gameLogService.append(gameData, GameLog.builder()
                         .card(entry.getCard())
-                        .text(String.format(" gives %+d/%+d to %d creature(s) %s.", powerBoost, toughnessBoost, count,
+                        .text(String.format(" gives %+d/%+d to %d permanent(s) %s.", powerBoost, toughnessBoost, count,
                                 durationText(boost.duration())))
                         .build());
             }

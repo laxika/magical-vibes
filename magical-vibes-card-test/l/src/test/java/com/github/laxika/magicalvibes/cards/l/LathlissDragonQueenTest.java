@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DragonEgg;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
@@ -184,5 +185,24 @@ class LathlissDragonQueenTest extends BaseCardTest {
         harness.castCreature(player, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({LathlissDragonQueen.class, FirdochCore.class})
+    @DisplayName("A noncreature Dragon gets the bonus, which applies once it becomes a creature")
+    void boostsNoncreatureDragonThatLaterBecomesACreature() {
+        addCreatureReady(player1, new LathlissDragonQueen());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, core)).isEqualTo(4);
     }
 }

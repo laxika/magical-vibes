@@ -46,8 +46,8 @@ public class SummonEsperRamuh extends Card {
         setSagaChapterTargetRequired(1);
 
         addTrigger(Triggers.chapter(2),
-                BoostEffect.creaturesYouControl(1, 0, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)));
+                BoostEffect.permanentsYouControl(1, 0, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)));
         addTrigger(Triggers.chapter(3),
-                BoostEffect.creaturesYouControl(1, 0, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)));
+                BoostEffect.permanentsYouControl(1, 0, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)));
     }
 }

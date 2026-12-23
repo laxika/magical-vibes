@@ -42,7 +42,7 @@ public class DementiaSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 dementiaAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

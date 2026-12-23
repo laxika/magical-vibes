@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,10 +22,8 @@ public class MajesticHeliopterus extends Card {
     public MajesticHeliopterus() {
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
                         new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
-                        new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
-                )),
+                        new PermanentNotPredicate(new PermanentIsSourceCardPredicate()))),
                 "Target must be another Dinosaur you control"
         )).addTrigger(Triggers.attacks(), new GrantKeywordEffect(Keyword.FLYING, Subjects.target()));
     }

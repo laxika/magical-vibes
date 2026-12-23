@@ -26,9 +26,7 @@ public class SwordsmanSharpScoundrel extends Card {
                 "Target must be an Equipment you control"), 0, 1);
         target(TargetFilters.creatureYouControl());
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.VILLAIN))),
+                        new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)));
 

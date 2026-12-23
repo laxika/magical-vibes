@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -22,8 +23,8 @@ public class ScionOfOpulence extends Card {
     private static final CardEffect CREATE_TREASURE = CreateTokenEffect.ofTreasureToken(1);
 
     public ScionOfOpulence() {
-        addTrigger(Triggers.nontokenCreatureDies(
-                        new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
+        addTrigger(Triggers.dies(
+                        new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 CREATE_TREASURE);
 

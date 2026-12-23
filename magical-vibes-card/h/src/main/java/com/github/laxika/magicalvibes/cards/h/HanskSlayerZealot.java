@@ -39,7 +39,7 @@ public class HanskSlayerZealot extends Card {
                 TargetFilters.creature()
         ));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.OPPONENT_CONTROLS),
                 new DrawCardEffect());

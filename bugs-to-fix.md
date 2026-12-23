@@ -477,30 +477,6 @@ chosen".
 
 ---
 
-## 27. Aatchik, Emerald Radian doesn't trigger when a noncreature Insect its controller controls dies
-
-**Found:** 2026-12-22, card review of DFT 187 (Aatchik, Emerald Radian).
-
-Aatchik, Emerald Radian says "Whenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent
-loses 1 life." The ability doesn't say "creature". CR 700.4 defines dies as "is put into a graveyard from the
-battlefield", and CR 308.2 gives kindred permanents creature types, so a noncreature permanent can be an Insect. Firdoch
-Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a). When it is destroyed while
-it isn't a creature, Aatchik should trigger.
-
-The AatchikEmeraldRadian constructor builds the trigger with Triggers.creatureDies(new
-PermanentHasSubtypePredicate(CardSubtype.INSECT), ObjectRelation.ANOTHER_YOU_CONTROL). That factory combines the filter
-with Triggers.CREATURE, so an Insect that isn't a creature as it leaves the battlefield never matches. Aatchik gets no
-counter and the opponent loses no life.
-
-The likely fix is to use Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.INSECT),
-ObjectRelation.ANOTHER_YOU_CONTROL) instead. Other cards that pass a creature type to Triggers.creatureDies should be
-checked against their Oracle text for the same mistake.
-
-The failing test is in AatchikEmeraldRadianTest: "A noncreature Insect you control being put into the graveyard triggers
-Aatchik".
-
----
-
 ## 30. Abandoned Sarcophagus exiles a dying permanent that had lost its cycling ability instead of letting it go to the graveyard
 
 **Found:** 2026-12-22, card review of HOU 158 (Abandoned Sarcophagus).
@@ -1362,28 +1338,6 @@ enchantment". It was not run during the review; the defect was confirmed by read
 
 ---
 
-## 62. Accursed Duneyard can't regenerate a noncreature permanent that has one of the listed creature types
-
-**Found:** 2026-12-22, card review of DRC 20 (Accursed Duneyard).
-
-Accursed Duneyard says "{2}, {T}: Regenerate target Shade, Skeleton, Specter, Spirit, Vampire, Wraith, or Zombie." It
-doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of
-that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred
-Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a
-creature. CR 701.19a lets any permanent be regenerated, not only a creature.
-
-The AccursedDuneyard constructor builds the ability's target filter as a PermanentAllOfPredicate of
-PermanentIsCreaturePredicate and PermanentHasAnySubtypePredicate. A noncreature permanent with a listed type fails the
-first predicate, so activating the ability with it as the target is rejected.
-
-The likely fix is to remove PermanentIsCreaturePredicate and the surrounding PermanentAllOfPredicate from the filter in
-AccursedDuneyard, leaving only PermanentHasAnySubtypePredicate. RegenerateEffect and its handler already accept any
-permanent.
-
-The failing test is in AccursedDuneyardTest: "Can regenerate a noncreature permanent with a listed creature type".
-
----
-
 ## 63. A cast trigger of a card in exile still affects that card after it left exile before the ability resolved
 
 **Found:** 2026-12-22, card review of YWOE 16 (Accident-Prone Apprentice // Amphibian Accident).
@@ -1481,31 +1435,6 @@ The likely fix is to use new DestroyTargetPermanentEffect(Subjects.triggering())
 in agent-docs/ORACLE_TEXT_EFFECT_MAP.md shows the same wrong argument and should be corrected too.
 
 The failing test is in AcidicDaggerTest: "A non-Wall creature the Dagger's ability would destroy can be regenerated".
-
----
-
-## 67. Acidic Sliver and Victual Sliver don't grant their sacrifice ability to noncreature Slivers
-
-**Found:** 2026-12-22, card review of STH 126 (Acidic Sliver).
-
-Acidic Sliver (STH 126) says "All Slivers have '{2}, Sacrifice this permanent: This permanent deals 2 damage to any
-target.'" It doesn't say "Sliver creatures". CR 109.2 says that a description using a subtype without the word "card"
-means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
-Firdoch Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it should have
-the ability even while it isn't a creature.
-
-The AcidicSliver constructor grants the ability with a GrantActivatedAbilityEffect whose subject is
-Subjects.otherCreatures(), filtered by PermanentHasSubtypePredicate(SLIVER), plus a second grant for the source itself.
-Subjects.otherCreatures() requires the permanent to be a creature, so the static GrantActivatedAbilityEffectHandler
-skips a noncreature Sliver. The VictualSliver constructor (STH 131, "All Slivers have '{2}, Sacrifice this permanent:
-You gain 4 life.'") uses the same subject and has the same defect.
-
-The likely fix is to use Subjects.otherPermanents() in place of Subjects.otherCreatures() in both cards, as
-NecroticSliver and HibernationSliver already do. Other Slivers that use Subjects.otherCreatures() or
-Subjects.allCreatures() should be checked against their Oracle text, because some say "Slivers" and others "Sliver
-creatures".
-
-The failing test is in AcidicSliverTest: "A noncreature Sliver permanent also has the damage ability".
 
 ---
 
@@ -1843,37 +1772,6 @@ creature dies" ability such as False Demise's.
 
 The failing test is AdarkarValkyrieTest, "When a targeted melded creature dies, both cards that represented it return".
 It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 81. Adeliz, the Cinder Wind doesn't give +1/+1 to a noncreature Wizard that becomes a creature later in the turn
-
-**Found:** 2026-12-22, card review of DOM 190 (Adeliz, the Cinder Wind).
-
-Adeliz, the Cinder Wind (DOM 190) says "Whenever you cast an instant or sorcery spell, Wizards you control get +1/+1
-until end of turn." It doesn't say "Wizard creatures". CR 109.2 says that a description using a subtype without the word
-"card" means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
-Firdoch Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a Wizard
-even while it isn't a creature. CR 208.3a says that an effect that modifies the power or toughness of a noncreature
-permanent is still created, and does something once that permanent becomes a creature. If Adeliz's ability resolves and
-Firdoch Core then becomes a 4/4 creature that turn, it should be 5/5.
-
-The AdelizTheCinderWind constructor uses BoostEffect.creaturesYouControl(1, 1, PermanentHasSubtypePredicate(WIZARD)),
-whose subject is Subjects.creaturesYouControl() narrowed by the subtype, so a noncreature Wizard is not in the set.
-BoostEffectHandler.resolve also checks gameQueryService.isCreature for every permanent of a subject that isn't a target
-and skips the ones that aren't creatures, so changing the subject alone would not be enough. No boost is created for
-Firdoch Core, and it is only 4/4 after it is animated.
-
-The likely fix is a BoostEffect factory for permanents you control, built on Subjects.permanentsYouControl() narrowed by
-the filter, used by Adeliz, together with removing the isCreature check in BoostEffectHandler.resolve for subjects that
-aren't limited to creatures. The subject's own filter already limits the "creatures you control" boosts. Other cards
-that combine BoostEffect.creaturesYouControl or BoostEffect.allCreatures with a creature subtype, such as Goblin
-Pyromancer, Bladewing the Risen, Ezuri, Renegade Leader, Strength of Night, Summon: Esper Ramuh and Huatli, Dinosaur
-Knight, should be checked against their Oracle text, because some may name only the subtype and others may say
-"creatures".
-
-The failing test is in AdelizTheCinderWindTest: "A noncreature Wizard you control gets the boost, which applies once it
-becomes a creature".
 
 ---
 
@@ -2412,28 +2310,6 @@ creature, including on the stack entries' source snapshots that it updates there
 in PermanentRemovalService that set the last known power as a permanent leaves.
 
 The failing test is in AerieOuphesTest: "Deals no damage if Aerie Ouphes wasn't a creature when it was sacrificed".
-
----
-
-## 107. Aether Charge doesn't trigger when a noncreature Beast its controller controls enters
-
-**Found:** 2026-12-22, card review of ONS 184 (Aether Charge).
-
-Aether Charge says "Whenever a Beast you control enters, you may have it deal 4 damage to target opponent or
-planeswalker." It doesn't say "Beast creature". CR 109.2 says that a description using a subtype without the word "card"
-means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
-Firdoch Core is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so Aether Charge
-should trigger when it enters even though it isn't a creature.
-
-The AetherCharge constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of Triggers.CREATURE
-and PermanentHasSubtypePredicate(CardSubtype.BEAST). A Beast that isn't a creature as it enters fails the first
-predicate, so no ability triggers and no damage can be dealt.
-
-The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.BEAST) as the filter, as WirewoodSavage
-already does for "Whenever a Beast enters". Other cards that combine Triggers.CREATURE with a creature type in
-Triggers.enters should be checked against their Oracle text for the same mistake.
-
-The failing test is in AetherChargeTest: "A noncreature Beast entering under your control triggers Aether Charge".
 
 ---
 

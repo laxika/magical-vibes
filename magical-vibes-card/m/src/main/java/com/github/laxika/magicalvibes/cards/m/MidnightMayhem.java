@@ -21,7 +21,7 @@ public class MidnightMayhem extends Card {
                 3, "Gremlin", 1, 1, CardColor.RED, List.of(CardSubtype.GREMLIN), Set.of(), Set.of()));
         addSpellEffect(new GrantKeywordEffect(
                 Set.of(Keyword.MENACE, Keyword.LIFELINK, Keyword.HASTE),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.GREMLIN)));
     }
 }

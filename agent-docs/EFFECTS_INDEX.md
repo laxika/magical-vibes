@@ -35,7 +35,7 @@ text from steps" in [CARD_IMPLEMENTATION_PLAYBOOK.md](CARD_IMPLEMENTATION_PLAYBO
 | put counters | `PutCountersEffect` (`onSelf`, `onEachYouControl`, `onEach`, `onEachTargetPlayerControls`, `placedByEachController()`, `placedByEachChooser()`, `.evaluatedForEach()`) | `PermanentSubject` (one permanent, a set, `createdThisResolution()`, `returnedThisResolution()`, `thisWay(kind)`) |
 | remove counters | `RemoveCountersEffect` (`fromSelf`, `fromTarget`, `allFromSelf`, `allFrom`, `allFromTarget`) | `PermanentSubject` |
 | damage | `DealDamageEffect` (`toAnyTarget`, `toTargetCreature`, `to(subject, n)`, `toEach`, `toEachTarget`, `toEachCreature`, `eachEvaluatedFor`, riders `dealtBy` (a permanent or card dealer), `andTo`, `excessToControllerInstead()`) | a `Recipient` kind over a `PermanentSubject` or `PlayerSubject`; the dealer `dealtBy(PermanentSubject)` |
-| boost | `BoostEffect` (`self`, `of`, `target`, `each`, `perBoosted`, `creaturesYouControl`, `allCreatures`, `creaturesTargetPlayerControls`) | `PermanentSubject` |
+| boost | `BoostEffect` (`self`, `of`, `target`, `each`, `perBoosted`, `creaturesYouControl`, `permanentsYouControl`, `allCreatures`, `creaturesTargetPlayerControls`) | `PermanentSubject` |
 | keywords | `GrantKeywordEffect(keywords, subject, …, duration)` | `PermanentSubject` |
 | can't be blocked | `MakeCreatureUnblockableEffect` (`self`, `of`, `targetPermanent`, `.byCreaturesYourOpponentsControl()`) | one `PermanentSubject` |
 | goad | `GoadTargetCreatureUntilNextTurnEffect` (`eachCreature`, `creaturesControlledBy`, `creaturesTargetPlayerControls`) | `PermanentSubject` |

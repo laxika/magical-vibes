@@ -26,7 +26,7 @@ public class InterceptorShadowsHound extends Card {
     public InterceptorShadowsHound() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.MENACE,
-                Subjects.otherCreaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)));
 
         addTrigger(new TriggerCondition(Triggers.youAttack(), AbilityZones.GRAVEYARD),

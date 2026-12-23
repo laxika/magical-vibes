@@ -8,13 +8,10 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "RIX", collectorNumber = "9")
 public class ForerunnerOfTheLegion extends Card {
@@ -26,9 +23,7 @@ public class ForerunnerOfTheLegion extends Card {
                 "Search your library for a Vampire card?"));
 
         target(TargetFilters.creature()).addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))),
+                        new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 BoostEffect.target(1, 1));
     }

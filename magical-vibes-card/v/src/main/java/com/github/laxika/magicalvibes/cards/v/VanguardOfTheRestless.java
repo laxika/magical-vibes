@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -19,7 +18,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "SOC", collectorNumber = "16")
@@ -33,9 +31,7 @@ public class VanguardOfTheRestless extends Card {
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.SPIRIT))));
 
         addTrigger(new TriggerCondition(Triggers.enters(
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))),
+                                new PermanentHasSubtypePredicate(CardSubtype.SPIRIT),
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,

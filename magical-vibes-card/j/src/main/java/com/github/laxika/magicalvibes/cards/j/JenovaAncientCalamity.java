@@ -46,7 +46,7 @@ public class JenovaAncientCalamity extends Card {
 
         // "Whenever a Mutant you control dies during your turn" — Jenova herself counts while she is a Mutant.
         CardEffect drawForDyingMutant = new DrawCardEffect(new EventValue());
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.MUTANT),
                         ObjectRelation.YOU_CONTROL).onlyDuringYourTurn(),
                 drawForDyingMutant);

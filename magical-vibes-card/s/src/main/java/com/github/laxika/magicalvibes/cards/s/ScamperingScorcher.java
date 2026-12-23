@@ -22,7 +22,7 @@ public class ScamperingScorcher extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new CreateTokenEffect(2, "Elemental", 1, 1, CardColor.RED,
                         List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()),
-                new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl(),
+                new GrantKeywordEffect(Keyword.HASTE, Subjects.permanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL)));
     }
 }

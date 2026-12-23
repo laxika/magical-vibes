@@ -19,7 +19,7 @@ public class GemhideSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 ManaAbilities.tapForAnyColor(),
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

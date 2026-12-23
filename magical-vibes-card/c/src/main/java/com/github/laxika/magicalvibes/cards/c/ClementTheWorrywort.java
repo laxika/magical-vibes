@@ -53,7 +53,7 @@ public class ClementTheWorrywort extends Card {
                         List.of(new AwardRestrictedManaEffect(
                                 ManaColor.GREEN, 1, new ManaRestriction.CreatureSpells())),
                         "{T}: Add {G}. Spend this mana only to cast a creature spell."),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 frogFilter));
         addStaticEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(
@@ -62,7 +62,7 @@ public class ClementTheWorrywort extends Card {
                         List.of(new AwardRestrictedManaEffect(
                                 ManaColor.BLUE, 1, new ManaRestriction.CreatureSpells())),
                         "{T}: Add {U}. Spend this mana only to cast a creature spell."),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 frogFilter));
     }
 }

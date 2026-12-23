@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -26,9 +25,7 @@ public class LordSkitterSewerKing extends Card {
 
     public LordSkitterSewerKing() {
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.RAT))),
+                        new PermanentHasSubtypePredicate(CardSubtype.RAT),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 ExileCardsEffect.upToOneTargetFromOpponentGraveyard());
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),

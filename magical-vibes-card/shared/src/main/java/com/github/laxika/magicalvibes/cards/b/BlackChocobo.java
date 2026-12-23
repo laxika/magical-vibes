@@ -18,7 +18,7 @@ public class BlackChocobo extends Card {
                 new SearchLibraryEffect(new CardTypePredicate(CardType.LAND),
                         LibrarySearchDestination.BATTLEFIELD_TAPPED));
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                BoostEffect.creaturesYouControl(1, 0,
+                BoostEffect.permanentsYouControl(1, 0,
                         new PermanentHasSubtypePredicate(CardSubtype.BIRD)));
     }
 }

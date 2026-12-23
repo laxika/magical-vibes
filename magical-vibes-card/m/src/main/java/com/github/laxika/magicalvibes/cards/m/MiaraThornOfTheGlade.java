@@ -16,7 +16,7 @@ public class MiaraThornOfTheGlade extends Card {
             .withPrompt("Pay {1} and 1 life to draw a card?");
 
     public MiaraThornOfTheGlade() {
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ELF),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 DRAW_FOR_MANA_AND_LIFE);

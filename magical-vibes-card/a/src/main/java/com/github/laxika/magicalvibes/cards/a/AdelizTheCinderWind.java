@@ -23,6 +23,6 @@ public class AdelizTheCinderWind extends Card {
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
-                BoostEffect.creaturesYouControl(1, 1, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)));
+                BoostEffect.permanentsYouControl(1, 1, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)));
     }
 }

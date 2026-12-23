@@ -32,7 +32,7 @@ public class LordOfTheNazgL extends Card {
 
         // Wraiths you control have protection from Ring-bearers.
         addStaticEffect(new GrantEffectEffect(
-                new ProtectionFromPermanentsMatchingEffect(new PermanentIsRingBearerPredicate()), Subjects.creaturesYouControl(), wraiths));
+                new ProtectionFromPermanentsMatchingEffect(new PermanentIsRingBearerPredicate()), Subjects.permanentsYouControl(), wraiths));
 
         // Whenever you cast an instant or sorcery spell, create a 3/3 black Wraith creature token
         // with menace. Then if you control nine or more Wraiths, set their base P/T to 9/9 until

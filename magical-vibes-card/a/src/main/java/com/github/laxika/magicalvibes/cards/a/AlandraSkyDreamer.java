@@ -27,7 +27,7 @@ public class AlandraSkyDreamer extends Card {
 
         CardsInHand cardsInHand = new CardsInHand(CountScope.CONTROLLER);
         addTrigger(Triggers.youDrawNthCardEachTurn(5),
-                BoostEffect.creaturesYouControl(cardsInHand, cardsInHand,
+                BoostEffect.permanentsYouControl(cardsInHand, cardsInHand,
                         new PermanentAnyOfPredicate(List.of(
                                 new PermanentIsSourcePermanentPredicate(),
                                 new PermanentHasSubtypePredicate(CardSubtype.DRAKE)))));

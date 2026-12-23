@@ -29,9 +29,7 @@ public class GeneralKudroOfDrannith extends Card {
                 new PermanentIsCreaturePredicate(), humanFilter));
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(), humanFilter));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
+                        new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD,
                         null, true, false, false));

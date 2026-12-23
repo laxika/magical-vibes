@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardsAndMayCastSpells
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -21,17 +20,13 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 
-import java.util.List;
-
 @CardRegistration(set = "MSH", collectorNumber = "96")
 public class DoomReignsSupreme extends Card {
 
     public DoomReignsSupreme() {
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.VILLAIN))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
+                        ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new LoseLifeEffect(1, Subjects.eachOpponent()),
                         new GainLifeEffect(1),

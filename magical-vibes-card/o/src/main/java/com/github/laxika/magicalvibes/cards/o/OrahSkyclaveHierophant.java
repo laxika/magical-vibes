@@ -22,7 +22,7 @@ public class OrahSkyclaveHierophant extends Card {
                 .dynamicMaxManaValue(new SourceManaValueMinusOne())
                 .build();
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.CLERIC),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 returnCleric);

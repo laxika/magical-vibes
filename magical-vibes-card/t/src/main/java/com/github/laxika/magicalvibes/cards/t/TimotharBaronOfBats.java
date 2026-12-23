@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenLinkedToCardsExiledThisWayEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
@@ -33,8 +34,8 @@ public class TimotharBaronOfBats extends Card {
 
     public TimotharBaronOfBats() {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessDiscards());
-        addTrigger(Triggers.nontokenCreatureDies(
-                        new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
+        addTrigger(Triggers.dies(
+                        new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 UnlessPaysEffect.youMayPay(AllOfCost.of(new PayManaCost("{1}"),
                                 new ExileCardsCost(Subjects.triggeringCards())),

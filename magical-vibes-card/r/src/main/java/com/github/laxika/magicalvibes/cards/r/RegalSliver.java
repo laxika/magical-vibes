@@ -26,7 +26,7 @@ public class RegalSliver extends Card {
                 new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
                         new ConditionalEffect(new ControllerIsMonarch(),
-                                BoostEffect.creaturesYouControl(1, 1, sliver)),
+                                BoostEffect.permanentsYouControl(1, 1, sliver)),
                         new ConditionalEffect(new NotCondition(new ControllerIsMonarch()),
                                 new BecomeMonarchEffect()))),
                 Subjects.creaturesYouControl(),

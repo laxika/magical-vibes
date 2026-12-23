@@ -21,7 +21,7 @@ public class TemmetNaktamunsWill extends Card {
                         new DiscardEffect(1, Subjects.you())));
 
         addTrigger(Triggers.youDrawCard(),
-                BoostEffect.creaturesYouControl(1, 1,
+                BoostEffect.permanentsYouControl(1, 1,
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)));
     }
 }

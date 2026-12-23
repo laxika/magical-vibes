@@ -15,7 +15,7 @@ public class VultureSchemingScavenger extends Card {
 
     public VultureSchemingScavenger() {
         addTrigger(Triggers.attacks(),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.otherPermanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.VILLAIN)));
     }
 }

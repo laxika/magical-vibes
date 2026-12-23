@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.k.KavuGlider;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -39,7 +40,7 @@ class CoastalDrakeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, drake.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Target must be a Kavu creature");
+                .hasMessageContaining("Target must be a Kavu");
     }
 
     @Test
@@ -131,5 +132,20 @@ class CoastalDrakeTest extends BaseCardTest {
     private void addAbilityMana(Player player) {
         harness.addMana(player, ManaColor.COLORLESS, 1);
         harness.addMana(player, ManaColor.BLUE, 1);
+    }
+
+    @Test
+    @CardUsed({CoastalDrake.class, FirdochCore.class})
+    @DisplayName("Can return a noncreature Kavu")
+    void returnsNoncreatureKavu() {
+        addCreatureReady(player1, new CoastalDrake());
+        Permanent core = harness.addToBattlefieldAndReturn(player2, new FirdochCore());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, null, core.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Firdoch Core");
+        harness.assertInHand(player2, "Firdoch Core");
     }
 }

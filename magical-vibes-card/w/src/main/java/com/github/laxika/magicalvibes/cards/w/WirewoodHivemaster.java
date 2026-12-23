@@ -22,10 +22,8 @@ public class WirewoodHivemaster extends Card {
     public WirewoodHivemaster() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAllOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.ELF),
-                                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
+                                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.ANOTHER),
                 new MayEffect(
                         new CreateTokenEffect("Insect", 1, 1, CardColor.GREEN,

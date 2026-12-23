@@ -29,9 +29,7 @@ public class EarthKingsLieutenant extends Card {
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, otherAllyCreature));
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ALLY))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ALLY),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
     }

@@ -34,7 +34,7 @@ public class SiegeVeteran extends Card {
         )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.SOLDIER),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),

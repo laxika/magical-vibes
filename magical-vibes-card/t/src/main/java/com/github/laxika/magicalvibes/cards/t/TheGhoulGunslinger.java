@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -28,14 +29,13 @@ public class TheGhoulGunslinger extends Card {
             new ConditionalEffect(new TargetPlayerIsController(),
                     CreateTokenEffect.ofTreasureToken(1)));
 
-
     public TheGhoulGunslinger() {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"));
-        addTrigger(Triggers.nontokenCreatureDies(new PermanentAnyOfPredicate(List.of(
+        addTrigger(Triggers.dies(new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentAnyOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
-                                new PermanentHasSubtypePredicate(CardSubtype.MUTANT))),
+                                new PermanentHasSubtypePredicate(CardSubtype.MUTANT))))),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 RAD_AND_TREASURE);
     }

@@ -35,7 +35,7 @@ public class AshcoatOfTheShadowSwarm extends Card {
         var otherRats = new PermanentAllOfPredicate(List.of(
                 rat,
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())));
-        var attackOrBlockBoost = BoostEffect.creaturesYouControl(ratsYouControl, ratsYouControl, otherRats);
+        var attackOrBlockBoost = BoostEffect.permanentsYouControl(ratsYouControl, ratsYouControl, otherRats);
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE, attackOrBlockBoost);
 
         var ratCreatureCard = new CardAllOfPredicate(List.of(

@@ -21,7 +21,7 @@ public class CallTheSpiritDragons extends Card {
                 0,
                 0,
                 Set.of(Keyword.INDESTRUCTIBLE),
-                Subjects.otherCreaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.DRAGON))));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new PutCountersOnDragonOfEachColorEffect());
     }

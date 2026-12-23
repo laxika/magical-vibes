@@ -16,7 +16,7 @@ public class VengefulDead extends Card {
 
     public VengefulDead() {
         // Whenever this creature or another Zombie dies, each opponent loses 1 life.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.THIS_OR_ANOTHER),
                 new LoseLifeEffect(1, Subjects.eachOpponent()));

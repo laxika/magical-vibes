@@ -18,7 +18,7 @@ public class ChandraNovicePyromancer extends Card {
     public ChandraNovicePyromancer() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(BoostEffect.creaturesYouControl(
+                List.of(BoostEffect.permanentsYouControl(
                         2,
                         0,
                         new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL))),

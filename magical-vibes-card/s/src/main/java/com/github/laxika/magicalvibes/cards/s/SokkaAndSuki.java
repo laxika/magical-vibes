@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTarget
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,9 +25,7 @@ public class SokkaAndSuki extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(), Subjects.source()))
                 .addTrigger(Triggers.enters(
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.ALLY))),
+                                new PermanentHasSubtypePredicate(CardSubtype.ALLY),
                                 ObjectRelation.ANOTHER_YOU_CONTROL),
                         AttachSourceEquipmentToTargetCreatureEffect.targetEquipmentToTriggeringOrSource());
 

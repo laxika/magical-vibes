@@ -41,7 +41,7 @@ public class PolukranosEngineOfRuin extends Card {
             REACH_HYDRA.withSimultaneousTokens(List.of(LIFELINK_HYDRA));
 
     public PolukranosEngineOfRuin() {
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.HYDRA),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),

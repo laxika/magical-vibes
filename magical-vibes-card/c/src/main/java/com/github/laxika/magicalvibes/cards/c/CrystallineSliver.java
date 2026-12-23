@@ -16,7 +16,7 @@ public class CrystallineSliver extends Card {
 
     public CrystallineSliver() {
         addStaticEffect(new GrantKeywordEffect(Keyword.SHROUD,
-                Subjects.allCreatures(),
+                Subjects.allPermanents(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
     }
 }

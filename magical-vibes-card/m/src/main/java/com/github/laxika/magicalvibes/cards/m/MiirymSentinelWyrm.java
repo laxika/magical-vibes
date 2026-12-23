@@ -22,7 +22,7 @@ public class MiirymSentinelWyrm extends Card {
         // Whenever another nontoken Dragon you control enters, create a nonlegendary token copy of it.
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 CreateTokenCopyOfTargetPermanentEffect.nonLegendary(List.of(), Set.of(), null, null, Map.of())

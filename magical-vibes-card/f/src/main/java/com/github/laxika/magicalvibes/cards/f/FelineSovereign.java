@@ -30,7 +30,7 @@ public class FelineSovereign extends Card {
 
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(), cats));
         addStaticEffect(new GrantEffectEffect(
-                new ProtectionFromSubtypesEffect(Set.of(CardSubtype.DOG)), Subjects.otherCreaturesYouControl(), cats));
+                new ProtectionFromSubtypesEffect(Set.of(CardSubtype.DOG)), Subjects.otherPermanentsYouControl(), cats));
 
         target(new PermanentPredicateTargetFilter(new PermanentAllOfPredicate(List.of(
                 new PermanentAnyOfPredicate(List.of(

@@ -20,6 +20,6 @@ public class PerimeterSergeant extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
-        addTrigger(Triggers.attacks(), BoostEffect.creaturesYouControl(1, 0, otherHumansFilter));
+        addTrigger(Triggers.attacks(), BoostEffect.permanentsYouControl(1, 0, otherHumansFilter));
     }
 }

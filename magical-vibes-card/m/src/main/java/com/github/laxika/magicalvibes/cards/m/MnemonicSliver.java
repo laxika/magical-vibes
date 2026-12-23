@@ -32,7 +32,7 @@ public class MnemonicSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 drawAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

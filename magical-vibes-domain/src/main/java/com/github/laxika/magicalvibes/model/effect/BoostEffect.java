@@ -30,6 +30,8 @@ import java.util.Set;
  *       gaining keywords ("it and other creatures you control that share a creature type with it each get +2/+0 and
  *       gain undying", "each creature you control attacking a player gets +1/+0 for each creature that player
  *       controls"): only creatures, the set found once as the effect resolves (CR 611.2c);</li>
+ *   <li>{@link #permanentsYouControl} — "Wizards you control get": every permanent of the subtype, a noncreature
+ *       included, whose bonus shows once it becomes a creature (CR 109.2, 208.3a);</li>
  *   <li>{@link #creaturesYouControl} / {@link #allCreatures} / {@link #creaturesTargetPlayerControls} — "creatures you
  *       control get", "all creatures get", "creatures target player controls get", the optional filter narrowing the
  *       set ({@link Subjects#narrowed}); the set is found once as the effect resolves (CR 611.2c), and "those
@@ -188,9 +190,15 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
                 Duration.UNTIL_END_OF_TURN, Set.of(), null, false, UNBOUND_TARGET_GROUP, castTimeXValue);
     }
 
-    /** "Target creature or Vehicle gets +p/+t until end of turn": a permanent target, the filter naming the kinds. */
+    /** "Target creature or Vehicle gets +p/+t until end of turn", "target Wolf": a permanent target, the filter naming the kinds. */
     public static BoostEffect targetPermanent(int powerBoost, int toughnessBoost, PermanentPredicate filter) {
-        return new BoostEffect(new Fixed(powerBoost), new Fixed(toughnessBoost), Subjects.target(), AmountsRead.SOURCE,
+        return targetPermanent(new Fixed(powerBoost), new Fixed(toughnessBoost), filter);
+    }
+
+    /** {@link #targetPermanent(int, int, PermanentPredicate)} with X and Y found once, from the source. */
+    public static BoostEffect targetPermanent(DynamicAmount powerBoost, DynamicAmount toughnessBoost,
+                                              PermanentPredicate filter) {
+        return new BoostEffect(powerBoost, toughnessBoost, Subjects.target(), AmountsRead.SOURCE,
                 Duration.UNTIL_END_OF_TURN, Set.of(), filter, true, UNBOUND_TARGET_GROUP, null);
     }
 
@@ -227,7 +235,7 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
         return creaturesYouControl(new Fixed(powerBoost), new Fixed(toughnessBoost));
     }
 
-    /** "[Filter] creatures you control get +p/+t until end of turn" ("other creatures you control", "Goblins you control"). */
+    /** "[Filter] creatures you control get +p/+t until end of turn" ("other creatures you control", "Goblin creatures you control"). */
     public static BoostEffect creaturesYouControl(int powerBoost, int toughnessBoost, PermanentPredicate filter) {
         return creaturesYouControl(new Fixed(powerBoost), new Fixed(toughnessBoost), filter);
     }
@@ -245,6 +253,22 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
     public static BoostEffect creaturesYouControl(DynamicAmount powerBoost, DynamicAmount toughnessBoost,
                                                   PermanentPredicate filter) {
         return set(Subjects.narrowed(Subjects.creaturesYouControl(), filter), powerBoost, toughnessBoost,
+                Duration.UNTIL_END_OF_TURN);
+    }
+
+    /**
+     * "[Subtype]s you control get +p/+t until end of turn" ("Wizards you control"): the wording without "creatures",
+     * which names each permanent of the subtype (CR 109.2). A noncreature one gets the bonus too, and it applies once
+     * that permanent becomes a creature (CR 208.3a).
+     */
+    public static BoostEffect permanentsYouControl(int powerBoost, int toughnessBoost, PermanentPredicate filter) {
+        return permanentsYouControl(new Fixed(powerBoost), new Fixed(toughnessBoost), filter);
+    }
+
+    /** {@link #permanentsYouControl(int, int, PermanentPredicate)} with X and Y found once, from the source. */
+    public static BoostEffect permanentsYouControl(DynamicAmount powerBoost, DynamicAmount toughnessBoost,
+                                                   PermanentPredicate filter) {
+        return set(Subjects.narrowed(Subjects.permanentsYouControl(), filter), powerBoost, toughnessBoost,
                 Duration.UNTIL_END_OF_TURN);
     }
 
@@ -295,7 +319,7 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
     }
 
     /**
-     * Whether this boost gives one bonus to the creatures a set names ("creatures you control get", "all creatures
+     * Whether this boost gives one bonus to the permanents a set names ("creatures you control get", "all creatures
      * get", "those creatures get" of the attackers), found once as it resolves (CR 611.2c), and logs one summary line.
      */
     public boolean isMassBoost() {

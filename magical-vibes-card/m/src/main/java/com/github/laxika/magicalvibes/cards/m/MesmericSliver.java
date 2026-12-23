@@ -26,7 +26,7 @@ public class MesmericSliver extends Card {
                         ChoosePlayerEffect.opponent(),
                         ScryEffect.fateseal(1, Subjects.playersThisWay(StepKind.CHOOSE))),
                         "You may fateseal 1?")),
-                Subjects.allCreatures(),
+                Subjects.allPermanents(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
     }
 }

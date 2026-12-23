@@ -35,9 +35,7 @@ public class TatsunariToadRider extends Card {
     private static final PermanentPredicate KEIMI = new PermanentAllOfPredicate(List.of(
             new PermanentIsCreaturePredicate(),
             new PermanentNamedPredicate("Keimi")));
-    private static final PermanentPredicate FROG_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
-            new PermanentHasSubtypePredicate(CardSubtype.FROG)));
+    private static final PermanentPredicate FROG = new PermanentHasSubtypePredicate(CardSubtype.FROG);
     private static final PermanentPredicate FLYING_OR_REACH = new PermanentAnyOfPredicate(List.of(
             new PermanentHasKeywordPredicate(Keyword.FLYING),
             new PermanentHasKeywordPredicate(Keyword.REACH)));
@@ -65,6 +63,6 @@ public class TatsunariToadRider extends Card {
                                 FLYING_OR_REACH, "creatures with flying or reach")),
                 "{1}{G/U}: Tatsunari and target Frog you control can't be blocked this turn except by creatures with flying or reach.",
                 new ControlledPermanentPredicateTargetFilter(
-                        FROG_CREATURE, "Target must be a Frog you control")));
+                        FROG, "Target must be a Frog you control")));
     }
 }

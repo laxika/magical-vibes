@@ -20,7 +20,7 @@ public class BlackPantherVanguard extends Card {
     public BlackPantherVanguard() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.HERO))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(

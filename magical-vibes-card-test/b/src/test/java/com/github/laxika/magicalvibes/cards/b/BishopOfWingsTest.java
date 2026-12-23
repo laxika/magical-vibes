@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.Shatter;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.a.ArcaneAdaptation;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
 import com.github.laxika.magicalvibes.cards.m.Murder;
@@ -128,5 +130,24 @@ class BishopOfWingsTest extends BaseCardTest {
 
         UUID targetId = harness.getPermanentId(targetController, targetName);
         harness.castAndResolveInstant(caster, 0, targetId);
+    }
+
+    @Test
+    @CardUsed({BishopOfWings.class, FirdochCore.class, Shatter.class})
+    @DisplayName("A noncreature Angel entering and dying triggers both abilities")
+    void noncreatureAngelTriggersBothAbilities() {
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new BishopOfWings());
+        Permanent core = harness.enterBattlefieldAndReturn(player1, new FirdochCore());
+        harness.passBothPriorities();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(24);
+
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new Shatter()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, core.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getCard().getName().equals("Spirit"));
     }
 }

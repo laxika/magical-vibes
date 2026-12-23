@@ -39,7 +39,7 @@ public class MagmaSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 boostAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

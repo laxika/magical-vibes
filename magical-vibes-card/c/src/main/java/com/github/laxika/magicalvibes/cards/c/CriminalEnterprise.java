@@ -25,7 +25,7 @@ public class CriminalEnterprise extends Card {
                 "Villain", 2, 1, CardColor.BLACK,
                 List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
                         ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(

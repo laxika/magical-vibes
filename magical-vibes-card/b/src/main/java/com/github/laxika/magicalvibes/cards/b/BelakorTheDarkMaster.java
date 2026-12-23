@@ -10,12 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "40K", collectorNumber = "6")
 @CardRegistration(set = "40K", collectorNumber = "172")
@@ -29,9 +26,7 @@ public class BelakorTheDarkMaster extends Card {
                 new LoseLifeEffect(demons, Subjects.you()));
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DEMON))),
+                        new PermanentHasSubtypePredicate(CardSubtype.DEMON),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 DealDamageEffect.toAnyTarget(new SourcePower()).byTriggeringPermanent());
     }

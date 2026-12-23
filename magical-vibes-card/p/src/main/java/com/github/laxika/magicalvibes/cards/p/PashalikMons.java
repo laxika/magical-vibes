@@ -21,7 +21,7 @@ import java.util.Set;
 public class PashalikMons extends Card {
 
     public PashalikMons() {
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 DealDamageEffect.toAnyTarget(1));

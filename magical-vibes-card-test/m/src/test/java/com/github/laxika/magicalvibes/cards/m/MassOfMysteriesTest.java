@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -171,5 +172,24 @@ class MassOfMysteriesTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({MassOfMysteries.class, FirdochCore.class})
+    @DisplayName("Can target a noncreature Elemental")
+    void targetsNoncreatureElemental() {
+        harness.addToBattlefield(player1, new MassOfMysteries());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(core.getId());
+        harness.handlePermanentChosen(player1, core.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
     }
 }

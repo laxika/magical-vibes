@@ -31,7 +31,7 @@ public class RithLiberatedPrimeval extends Card {
         // Other Dragons you control have ward {2}.
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
-                UnlessPaysEffect.counterUnlessPays(2)), Subjects.otherCreaturesYouControl(), dragon));
+                UnlessPaysEffect.counterUnlessPays(2)), Subjects.otherPermanentsYouControl(), dragon));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new OpponentPermanentDealtExcessDamageThisTurn()),
                 new CreateTokenEffect("Dragon", 4, 4, CardColor.RED,

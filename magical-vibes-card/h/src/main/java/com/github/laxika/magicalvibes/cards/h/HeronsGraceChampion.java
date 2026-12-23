@@ -27,7 +27,7 @@ public class HeronsGraceChampion extends Card {
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                BoostEffect.creaturesYouControl(1, 1, otherHumans),
-                new GrantKeywordEffect(Keyword.LIFELINK, Subjects.otherCreaturesYouControl(), otherHumans));
+                BoostEffect.permanentsYouControl(1, 1, otherHumans),
+                new GrantKeywordEffect(Keyword.LIFELINK, Subjects.otherPermanentsYouControl(), otherHumans));
     }
 }

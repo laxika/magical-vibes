@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class LaidToRest extends Card {
 
     public LaidToRest() {
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                         ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect());

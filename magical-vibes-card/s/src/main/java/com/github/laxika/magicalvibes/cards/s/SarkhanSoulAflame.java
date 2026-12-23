@@ -10,12 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "MAT", collectorNumber = "46")
 @CardRegistration(set = "MAT", collectorNumber = "96")
@@ -29,10 +26,8 @@ public class SarkhanSoulAflame extends Card {
         addStaticEffect(new ReduceCastCostForMatchingSpellsEffect(
                 new CardSubtypePredicate(CardSubtype.DRAGON), 1, CostModificationScope.SELF));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(BecomeCopyOfSubjectEffect.of(Subjects.triggering()).untilEndOfTurn()
                         .except(CopyExceptions.named("Sarkhan, Soul Aflame").alsoLegendary()),
                         "Have Sarkhan become a copy of it until end of turn?"));

@@ -26,13 +26,13 @@ public class CauterySliver extends Card {
 
     public CauterySliver() {
         addStaticEffect(new GrantActivatedAbilityEffect(
-                damageAbility(), Subjects.otherCreatures(),
+                damageAbility(), Subjects.otherPermanents(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
         addStaticEffect(new GrantActivatedAbilityEffect(
                 damageAbility(), Subjects.source(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
         addStaticEffect(new GrantActivatedAbilityEffect(
-                preventDamageAbility(), Subjects.otherCreatures(),
+                preventDamageAbility(), Subjects.otherPermanents(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
         addStaticEffect(new GrantActivatedAbilityEffect(
                 preventDamageAbility(), Subjects.source(),

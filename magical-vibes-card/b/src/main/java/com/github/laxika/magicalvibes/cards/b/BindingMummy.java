@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -32,9 +31,7 @@ public class BindingMummy extends Card {
                         new PermanentIsCreaturePredicate())),
                 "Target must be an artifact or creature"));
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new MayEffect(new TapPermanentsEffect(Subjects.target()), "tap target artifact or creature"));
     }

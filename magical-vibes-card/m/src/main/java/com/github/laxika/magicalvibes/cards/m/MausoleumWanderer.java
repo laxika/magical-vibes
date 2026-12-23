@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
@@ -30,9 +29,7 @@ public class MausoleumWanderer extends Card {
         // Whenever another Spirit you control enters, this creature gets +1/+1 until end of turn.
         // ON_ALLY_CREATURE_ENTERS_BATTLEFIELD already excludes the source ("another").
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))),
+                        new PermanentHasSubtypePredicate(CardSubtype.SPIRIT),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 BoostEffect.self(1, 1));
 

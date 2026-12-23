@@ -9,14 +9,11 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "AFC", collectorNumber = "142")
 @CardRegistration(set = "M19", collectorNumber = "160")
@@ -29,9 +26,7 @@ public class SpitFlame extends Card {
         addSpellEffect(DealDamageEffect.toTargetCreature(4));
 
         addTrigger(new TriggerCondition(Triggers.enters(
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
+                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,

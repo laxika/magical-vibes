@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -153,5 +154,20 @@ class InsideSourceTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, detective)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, detective)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, detective, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
+    @CardUsed({InsideSource.class, FirdochCore.class})
+    @DisplayName("Can target a noncreature Detective, which keeps the bonus as it becomes a creature")
+    void boostsNoncreatureDetective() {
+        addCreatureReady(player1, new InsideSource());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.activateAbility(player1, 0, null, core.getId());
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(6);
     }
 }

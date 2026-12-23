@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -32,9 +31,7 @@ public class LossarnachCaptain extends Card {
         target(TargetFilters.creatureAnOpponentControls())
                 .addTriggeredAbility(new TriggeredAbility(List.of(
                                 new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
-                                new TriggerCondition(Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
+                                new TriggerCondition(Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                                         ObjectRelation.ANOTHER_YOU_CONTROL))),
                         TriggerOptions.DEFAULT, List.of(new EffectRegistration(
                                 new TapPermanentsEffect(Subjects.target())))));

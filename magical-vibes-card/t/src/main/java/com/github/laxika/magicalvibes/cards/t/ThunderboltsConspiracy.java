@@ -15,7 +15,7 @@ import java.util.Set;
 public class ThunderboltsConspiracy extends Card {
 
     public ThunderboltsConspiracy() {
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
                         ObjectRelation.YOU_CONTROL),
                 new ReturnDyingCreatureToOwnerBattlefieldEffect(CounterType.FINALITY, 1, CardSubtype.HERO, Set.of()));

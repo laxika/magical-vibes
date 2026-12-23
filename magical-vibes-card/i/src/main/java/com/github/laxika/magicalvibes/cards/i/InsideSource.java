@@ -12,9 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -32,15 +30,12 @@ public class InsideSource extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true, "{3}",
                 List.of(
-                        BoostEffect.target(2, 0),
+                        BoostEffect.targetPermanent(2, 0, null),
                         new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.target())
                 ),
                 "{3}, {T}: Target Detective you control gets +2/+0 and gains vigilance until end of turn. Activate only as a sorcery.",
                 new ControlledPermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE)
-                        )),
+                        new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE),
                         "Target must be a Detective you control"),
                 null, null, ActivationTimingRestriction.SORCERY_SPEED));
     }

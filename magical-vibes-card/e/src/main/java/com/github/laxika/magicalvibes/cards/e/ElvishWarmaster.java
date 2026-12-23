@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
@@ -27,9 +26,7 @@ public class ElvishWarmaster extends Card {
 
     public ElvishWarmaster() {
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ELF))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ELF),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new CreateTokenEffect(
@@ -41,8 +38,8 @@ public class ElvishWarmaster extends Card {
                 false,
                 "{5}{G}{G}",
                 List.of(
-                        BoostEffect.creaturesYouControl(2, 2, elves),
-                        new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.creaturesYouControl(), elves)
+                        BoostEffect.permanentsYouControl(2, 2, elves),
+                        new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.permanentsYouControl(), elves)
                 ),
                 "{5}{G}{G}: Elves you control get +2/+2 and gain deathtouch until end of turn."
         ));

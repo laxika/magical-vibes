@@ -13,7 +13,7 @@ public class InOketrasName extends Card {
 
     public InOketrasName() {
         // Zombies you control get +2/+1 until end of turn.
-        addSpellEffect(BoostEffect.creaturesYouControl(
+        addSpellEffect(BoostEffect.permanentsYouControl(
                 2, 1, new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)
         ));
         // Other creatures you control get +1/+1 until end of turn.

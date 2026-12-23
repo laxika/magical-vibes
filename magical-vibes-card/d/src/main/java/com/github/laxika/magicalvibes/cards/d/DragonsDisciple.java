@@ -36,7 +36,7 @@ public class DragonsDisciple extends Card {
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                         UnlessPaysEffect.counterUnlessPays(1)),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 dragon));
     }
 }

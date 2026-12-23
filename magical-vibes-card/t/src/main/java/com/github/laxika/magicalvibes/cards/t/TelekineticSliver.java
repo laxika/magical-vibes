@@ -28,7 +28,7 @@ public class TelekineticSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 tapAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

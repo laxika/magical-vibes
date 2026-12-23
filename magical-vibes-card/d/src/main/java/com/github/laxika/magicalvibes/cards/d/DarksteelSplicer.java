@@ -35,12 +35,12 @@ public class DarksteelSplicer extends Card {
         addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
                         new TriggerCondition(Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN))),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(golemToken))));
 
         addStaticEffect(new StaticBoostEffect(0, 0, Set.of(Keyword.INDESTRUCTIBLE),
-                Subjects.creaturesYouControl(), new PermanentHasSubtypePredicate(CardSubtype.GOLEM)));
+                Subjects.permanentsYouControl(), new PermanentHasSubtypePredicate(CardSubtype.GOLEM)));
     }
 }

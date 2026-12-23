@@ -30,9 +30,9 @@ public class TriceratonCommander extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
-        addTrigger(Triggers.attacks(), BoostEffect.creaturesYouControl(1, 1, otherDinosaur),
+        addTrigger(Triggers.attacks(), BoostEffect.permanentsYouControl(1, 1, otherDinosaur),
                 new GrantKeywordEffect(
-                Keyword.FLYING, Subjects.otherCreaturesYouControl(), otherDinosaur));
+                Keyword.FLYING, Subjects.otherPermanentsYouControl(), otherDinosaur));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
                 new XValue(), "Dinosaur Soldier", 2, 2, CardColor.WHITE,
                 List.of(CardSubtype.DINOSAUR, CardSubtype.SOLDIER), Set.of(), Set.of()));

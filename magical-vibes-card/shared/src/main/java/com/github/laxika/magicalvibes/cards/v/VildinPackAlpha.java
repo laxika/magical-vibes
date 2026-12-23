@@ -6,14 +6,11 @@ import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTur
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 /**
  * Vildin-Pack Alpha — back face of Geier Reach Bandit.
@@ -26,9 +23,7 @@ public class VildinPackAlpha extends Card {
     public VildinPackAlpha() {
         // Whenever a Werewolf you control enters, you may transform it.
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.WEREWOLF))),
+                        new PermanentHasSubtypePredicate(CardSubtype.WEREWOLF),
                         ObjectRelation.YOU_CONTROL),
                 new MayEffect(new TransformSelfEffect(Subjects.triggering()), "Transform it?"));
 

@@ -52,7 +52,7 @@ public class SyrixCarrierOfTheFlame extends Card {
                         TriggerOptions.DEFAULT.withInterveningIf(new CreatureCardLeftGraveyardThisTurn()),
                         DealDamageEffect.toAnyTargetInGroup(new SourcePower(), 1).dealtBy(Subjects.target(0)));
 
-        addTrigger(new TriggerCondition(Triggers.creatureDies(
+        addTrigger(new TriggerCondition(Triggers.dies(
                                 new PermanentHasSubtypePredicate(CardSubtype.PHOENIX),
                                 ObjectRelation.ANOTHER_YOU_CONTROL),
                         AbilityZones.GRAVEYARD),

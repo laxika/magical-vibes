@@ -51,7 +51,7 @@ public class QuintoriusHistoryChaser extends Card {
                 -4,
                 List.of(new GrantKeywordEffect(
                         Set.of(Keyword.DOUBLE_STRIKE, Keyword.VIGILANCE),
-                        Subjects.otherCreaturesYouControl(),
+                        Subjects.permanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))),
                 "−4: Spirits you control gain double strike and vigilance until end of turn."
         ));

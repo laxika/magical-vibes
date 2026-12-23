@@ -15,7 +15,7 @@ public class LupariShield extends Card {
     public LupariShield() {
         addSpellEffect(new GrantKeywordEffect(
                 Set.of(Keyword.INDESTRUCTIBLE),
-                Subjects.otherCreaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                 Duration.UNTIL_YOUR_NEXT_TURN,
                 null));

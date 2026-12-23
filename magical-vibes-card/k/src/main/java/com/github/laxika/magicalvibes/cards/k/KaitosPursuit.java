@@ -25,7 +25,7 @@ public class KaitosPursuit extends Card {
                 .addSpellEffect(new DiscardEffect(2, Subjects.targetPlayer()))
                 .addSpellEffect(new GrantKeywordEffect(
                         Keyword.MENACE,
-                        Subjects.otherCreaturesYouControl(),
+                        Subjects.permanentsYouControl(),
                         new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.NINJA, CardSubtype.ROGUE))));
     }
 }

@@ -28,12 +28,12 @@ public class ElderfangVenom extends Card {
 
     public ElderfangVenom() {
         addStaticEffect(new StaticBoostEffect(0, 0,
-                Set.of(Keyword.DEATHTOUCH), Subjects.otherCreaturesYouControl(),
+                Set.of(Keyword.DEATHTOUCH), Subjects.creaturesYouControl(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsAttackingPredicate(),
                         new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ELF))))));
 
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ELF),
                         ObjectRelation.YOU_CONTROL),
                 DEATH_TRIGGER);

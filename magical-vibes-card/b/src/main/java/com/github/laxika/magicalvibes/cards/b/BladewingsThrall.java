@@ -13,14 +13,12 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "SCG", collectorNumber = "55")
@@ -33,9 +31,7 @@ public class BladewingsThrall extends Card {
                         new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING), Subjects.source())));
 
         addTrigger(new TriggerCondition(Triggers.enters(
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
+                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
                                 ObjectRelation.ANY),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,

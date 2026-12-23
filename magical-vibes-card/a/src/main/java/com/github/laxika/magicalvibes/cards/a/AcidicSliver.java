@@ -28,7 +28,7 @@ public class AcidicSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 acidicAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

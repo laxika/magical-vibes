@@ -29,7 +29,7 @@ public class MidnightEntourage extends Card {
 
         // Whenever this creature or another Aetherborn you control dies, you draw a card and you
         // lose 1 life.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.AETHERBORN),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 DEATH_TRIGGER);

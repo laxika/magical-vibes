@@ -32,7 +32,7 @@ public class HungryLynx extends Card {
 
         addStaticEffect(new GrantEffectEffect(
                 new ProtectionFromSubtypesEffect(Set.of(CardSubtype.RAT)),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 cats));
 
         setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
@@ -41,7 +41,7 @@ public class HungryLynx extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect("Rat", 1, 1, CardColor.BLACK,
                         List.of(CardSubtype.RAT), Set.of(Keyword.DEATHTOUCH), Set.of()).forController(Subjects.targetPlayer()));
 
-        addTrigger(Triggers.creatureDies(new PermanentHasSubtypePredicate(CardSubtype.RAT), ObjectRelation.ANY),
+        addTrigger(Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.RAT), ObjectRelation.ANY),
                 PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.CAT),
                                 new PermanentControlledBySourceControllerPredicate()))));

@@ -21,7 +21,7 @@ public class StromkirkCondemned extends Card {
                 null,
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        BoostEffect.creaturesYouControl(1, 1,
+                        BoostEffect.permanentsYouControl(1, 1,
                                 new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))
                 ),
                 "Discard a card: Vampires you control get +1/+1 until end of turn. Activate only once each turn.",

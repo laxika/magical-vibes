@@ -16,7 +16,7 @@ import java.util.List;
 public class BelleOfTheBrawl extends Card {
 
     public BelleOfTheBrawl() {
-        addTrigger(Triggers.attacks(), BoostEffect.creaturesYouControl(1, 0,
+        addTrigger(Triggers.attacks(), BoostEffect.permanentsYouControl(1, 0,
                 new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.KNIGHT),
                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate())

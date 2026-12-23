@@ -34,7 +34,7 @@ public class ValleyFloodcaller extends Card {
         addStaticEffect(new GrantFlashToCardTypeEffect(
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))));
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                BoostEffect.creaturesYouControl(1, 1, FLOODCALLER_CREATURES),
+                BoostEffect.permanentsYouControl(1, 1, FLOODCALLER_CREATURES),
                 new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), FLOODCALLER_CREATURES)));
     }
 }

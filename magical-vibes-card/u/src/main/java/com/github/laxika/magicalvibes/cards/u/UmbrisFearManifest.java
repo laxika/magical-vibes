@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -35,11 +34,9 @@ public class UmbrisFearManifest extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAnyOfPredicate(List.of(
+                        new PermanentAnyOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.NIGHTMARE),
-                                        new PermanentHasSubtypePredicate(CardSubtype.HORROR))))),
+                                        new PermanentHasSubtypePredicate(CardSubtype.HORROR))),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new ExileCardsFromTopUntilEffect(Subjects.targetPlayer(), new CardTypePredicate(CardType.LAND)));
     }

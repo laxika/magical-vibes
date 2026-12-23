@@ -35,7 +35,7 @@ public class DiregrafCaptain extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.creatureDies(
+        )).addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new LoseLifeEffect(1, Subjects.targetPlayer()));

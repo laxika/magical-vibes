@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -23,10 +22,8 @@ import java.util.List;
 public class BurningYardTrainer extends Card {
 
     private static final PermanentPredicate ANOTHER_KNIGHT = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
             new PermanentHasSubtypePredicate(CardSubtype.KNIGHT),
-            new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
-    ));
+            new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())));
 
     public BurningYardTrainer() {
         target(new ControlledPermanentPredicateTargetFilter(
@@ -34,7 +31,7 @@ public class BurningYardTrainer extends Card {
                 "Target must be another Knight you control"
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        BoostEffect.target(2, 2, ANOTHER_KNIGHT),
+                        BoostEffect.targetPermanent(2, 2, ANOTHER_KNIGHT),
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target(), ANOTHER_KNIGHT),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.target(), ANOTHER_KNIGHT));
     }

@@ -15,6 +15,6 @@ public class DevilDinosaur extends Card {
     public DevilDinosaur() {
         PermanentHasSubtypePredicate dinosaur = new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR);
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(), dinosaur));
-        addStaticEffect(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.otherCreaturesYouControl(), dinosaur));
+        addStaticEffect(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.otherPermanentsYouControl(), dinosaur));
     }
 }

@@ -22,8 +22,8 @@ public class MoonstoneHarbinger extends Card {
     public MoonstoneHarbinger() {
         PermanentHasSubtypePredicate bats = new PermanentHasSubtypePredicate(CardSubtype.BAT);
         SequenceEffect lifeChangeEffect = SequenceEffect.of(
-                BoostEffect.creaturesYouControl(1, 0, bats),
-                new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.creaturesYouControl(), bats));
+                BoostEffect.permanentsYouControl(1, 0, bats),
+                new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.permanentsYouControl(), bats));
 
         addTrigger(List.of(Triggers.youGainLife(), Triggers.youLoseLife()),
                 TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn())

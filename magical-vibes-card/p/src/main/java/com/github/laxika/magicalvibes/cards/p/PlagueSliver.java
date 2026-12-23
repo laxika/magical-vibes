@@ -19,7 +19,7 @@ public class PlagueSliver extends Card {
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                 DealDamageEffect.to(Subjects.you(), 1)),
-                Subjects.allCreatures(),
+                Subjects.allPermanents(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
     }
 }

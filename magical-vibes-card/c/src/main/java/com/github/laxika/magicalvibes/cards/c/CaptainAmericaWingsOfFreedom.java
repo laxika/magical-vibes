@@ -21,7 +21,7 @@ public class CaptainAmericaWingsOfFreedom extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.HERO),
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
-        addTrigger(Triggers.attacks(), BoostEffect.creaturesYouControl(
+        addTrigger(Triggers.attacks(), BoostEffect.permanentsYouControl(
                 new SourceToughness(), new SourceToughness(), otherHeroes
         ));
     }

@@ -23,7 +23,7 @@ public class KashiTribeElite extends Card {
     public KashiTribeElite() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.SHROUD,
-                Subjects.otherCreaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.SNAKE),
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)

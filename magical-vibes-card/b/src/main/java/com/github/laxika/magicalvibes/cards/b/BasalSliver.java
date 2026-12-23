@@ -28,7 +28,7 @@ public class BasalSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 manaAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

@@ -19,7 +19,7 @@ public class OpalineSliver extends Card {
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpell(),
                 new MayEffect(new DrawCardEffect(), "Draw a card?")),
-                Subjects.allCreatures(),
+                Subjects.allPermanents(),
                 new PermanentHasSubtypePredicate(CardSubtype.SLIVER)));
     }
 }

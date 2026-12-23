@@ -26,7 +26,7 @@ public class MindlashSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 discardAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

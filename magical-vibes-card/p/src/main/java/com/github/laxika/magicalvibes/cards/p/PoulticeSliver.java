@@ -31,7 +31,7 @@ public class PoulticeSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 regenerateAbility,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

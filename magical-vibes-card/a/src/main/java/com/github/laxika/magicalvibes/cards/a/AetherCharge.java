@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "ONS", collectorNumber = "184")
 public class AetherCharge extends Card {
@@ -26,10 +23,8 @@ public class AetherCharge extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent or planeswalker"))
                 .addTrigger(Triggers.enters(
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.BEAST))),
-                                ObjectRelation.ANOTHER_YOU_CONTROL),
+                                new PermanentHasSubtypePredicate(CardSubtype.BEAST),
+                                ObjectRelation.YOU_CONTROL),
                         new MayEffect(
                                 DealDamageEffect.toTargetOpponentOrPlaneswalker(new Fixed(4)).byTriggeringPermanent(),
                                 "Have it deal 4 damage to target opponent or planeswalker?"));

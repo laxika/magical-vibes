@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
@@ -26,15 +25,13 @@ import java.util.Set;
 @CardRegistration(set = "BLB", collectorNumber = "259")
 public class RockfaceVillage extends Card {
 
-    private static final PermanentPredicate KINDRED_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
+    private static final PermanentPredicate KINDRED = new PermanentAllOfPredicate(List.of(
             new PermanentControlledBySourceControllerPredicate(),
             new PermanentHasAnySubtypePredicate(Set.of(
                     CardSubtype.LIZARD,
                     CardSubtype.MOUSE,
                     CardSubtype.OTTER,
-                    CardSubtype.RACCOON))
-    ));
+                    CardSubtype.RACCOON))));
 
     public RockfaceVillage() {
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.COLORLESS));
@@ -48,11 +45,11 @@ public class RockfaceVillage extends Card {
                 true,
                 "{R}",
                 List.of(
-                        BoostEffect.target(1, 0, KINDRED_CREATURE),
+                        BoostEffect.targetPermanent(1, 0, KINDRED),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.target())),
                 "{R}, {T}: Target Lizard, Mouse, Otter, or Raccoon you control gets +1/+0 and gains haste until end of turn. Activate only as a sorcery.",
                 new PermanentPredicateTargetFilter(
-                        KINDRED_CREATURE,
+                        KINDRED,
                         "Target must be a Lizard, Mouse, Otter, or Raccoon you control"),
                 null,
                 null,

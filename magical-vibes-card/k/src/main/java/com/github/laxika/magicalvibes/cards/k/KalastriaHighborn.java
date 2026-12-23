@@ -22,7 +22,7 @@ public class KalastriaHighborn extends Card {
     public KalastriaHighborn() {
         // Whenever this creature or another Vampire you control dies, you may pay {B}. If you do,
         // target player loses 2 life and you gain 2 life.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 DEATH_TRIGGER);

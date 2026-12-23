@@ -26,7 +26,7 @@ public class HamletCaptain extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
-        var boostOtherHumans = BoostEffect.creaturesYouControl(1, 1, otherHumansFilter);
+        var boostOtherHumans = BoostEffect.permanentsYouControl(1, 1, otherHumansFilter);
         addTrigger(List.of(Triggers.attacks(), Triggers.blocks()), TriggerOptions.ONE_OR_MORE, boostOtherHumans);
     }
 }

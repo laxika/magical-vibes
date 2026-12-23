@@ -38,14 +38,12 @@ public class SwordOfTheSqueak extends Card {
                 qualifyingCreatures, qualifyingCreatures, Subjects.attachedCreature()));
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAnyOfPredicate(List.of(
+                        new PermanentAnyOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.HAMSTER),
                                         new PermanentHasSubtypePredicate(CardSubtype.MOUSE),
                                         new PermanentHasSubtypePredicate(CardSubtype.RAT),
-                                        new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL))))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                                        new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL))),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
 

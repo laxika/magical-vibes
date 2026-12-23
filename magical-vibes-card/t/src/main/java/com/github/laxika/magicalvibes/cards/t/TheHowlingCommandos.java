@@ -22,7 +22,7 @@ public class TheHowlingCommandos extends Card {
                 "{5}",
                 List.of(
                         BoostEffect.creaturesYouControl(1, 1),
-                        new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl(),
+                        new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(),
                                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.SOLDIER)))
                 ),
                 "{5}: Creatures you control get +1/+1 until end of turn. Soldiers you control gain vigilance until end of turn."

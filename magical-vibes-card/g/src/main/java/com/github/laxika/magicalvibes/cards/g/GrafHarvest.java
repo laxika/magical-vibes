@@ -20,7 +20,7 @@ public class GrafHarvest extends Card {
 
     public GrafHarvest() {
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.MENACE, Subjects.otherCreaturesYouControl(),
+                Keyword.MENACE, Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)));
         addActivatedAbility(new ActivatedAbility(
                 false, "{3}{B}",

@@ -31,8 +31,8 @@ public class TheArchimandrite extends Card {
                         CardSubtype.MONK));
 
         addTrigger(Triggers.youGainLife(), SequenceEffect.of(
-                BoostEffect.creaturesYouControl(new EventValue(), new Fixed(0), advisorArtificerOrMonk),
-                new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl(),
+                BoostEffect.permanentsYouControl(new EventValue(), new Fixed(0), advisorArtificerOrMonk),
+                new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(),
                         advisorArtificerOrMonk)));
 
         addActivatedAbility(new ActivatedAbility(

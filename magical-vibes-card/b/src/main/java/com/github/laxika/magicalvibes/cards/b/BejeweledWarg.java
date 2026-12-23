@@ -8,9 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -21,9 +19,7 @@ public class BejeweledWarg extends Card {
 
     public BejeweledWarg() {
         var wolfYouControl = new ControlledPermanentPredicateTargetFilter(
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentHasSubtypePredicate(CardSubtype.WOLF))),
+                new PermanentHasSubtypePredicate(CardSubtype.WOLF),
                 "Target must be a Wolf you control");
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

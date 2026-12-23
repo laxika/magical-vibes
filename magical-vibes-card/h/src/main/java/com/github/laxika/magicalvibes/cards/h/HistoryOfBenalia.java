@@ -40,7 +40,7 @@ public class HistoryOfBenalia extends Card {
         ));
 
         // Chapter III: Knights you control get +2/+1 until end of turn
-        addTrigger(Triggers.chapter(3), BoostEffect.creaturesYouControl(
+        addTrigger(Triggers.chapter(3), BoostEffect.permanentsYouControl(
                 2, 1, new PermanentHasSubtypePredicate(CardSubtype.KNIGHT)
         ));
     }

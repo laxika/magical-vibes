@@ -9,9 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 
@@ -31,9 +29,7 @@ public class ValentinaAllegraDeFontaine extends Card {
                 List.of(new DrawDiscardAndConniveEffect(true)),
                 "{T}: Target Hero you control connives. Activate only as a sorcery.",
                 new ControlledPermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.HERO))),
+                        new PermanentHasSubtypePredicate(CardSubtype.HERO),
                         "Target must be a Hero you control"),
                 null,
                 null,

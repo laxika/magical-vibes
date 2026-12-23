@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.FlipUntilLoseEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -26,9 +25,7 @@ public class GoblinAssassin extends Card {
         PlayerSubject tailsPlayers = Subjects.playersFlippedFor(false);
         addTrigger(List.of(
                         Triggers.enters(ObjectRelation.THIS),
-                        Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentHasSubtypePredicate(CardSubtype.GOBLIN))),
+                        Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
                                 ObjectRelation.ANOTHER)),
                 FlipUntilLoseEffect.eachFlips(Subjects.eachPlayer()),
                 ChoosePermanentsEffect.eachChoosesOne(tailsPlayers,

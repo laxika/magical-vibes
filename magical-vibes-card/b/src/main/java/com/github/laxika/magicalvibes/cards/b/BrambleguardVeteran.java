@@ -17,9 +17,9 @@ public class BrambleguardVeteran extends Card {
     public BrambleguardVeteran() {
         addTrigger(Triggers.youCastSpell().expend(4),
                 SequenceEffect.of(
-                        BoostEffect.creaturesYouControl(1, 1,
+                        BoostEffect.permanentsYouControl(1, 1,
                                 new PermanentHasSubtypePredicate(CardSubtype.RACCOON)),
-                        new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl(),
+                        new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(),
                                 new PermanentHasSubtypePredicate(CardSubtype.RACCOON))
                 ));
     }

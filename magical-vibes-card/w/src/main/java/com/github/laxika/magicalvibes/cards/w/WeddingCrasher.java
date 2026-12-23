@@ -15,7 +15,7 @@ public class WeddingCrasher extends Card {
     private static final DrawCardEffect DRAW_CARD = new DrawCardEffect(1);
 
     public WeddingCrasher() {
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentAnyOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.WOLF),
                                 new PermanentHasSubtypePredicate(CardSubtype.WEREWOLF))),

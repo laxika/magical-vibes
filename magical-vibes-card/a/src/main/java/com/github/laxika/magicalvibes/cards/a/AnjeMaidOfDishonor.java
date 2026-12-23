@@ -27,9 +27,7 @@ public class AnjeMaidOfDishonor extends Card {
 
     public AnjeMaidOfDishonor() {
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))),
+                        new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 CreateTokenEffect.ofBloodToken(1));

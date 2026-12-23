@@ -26,7 +26,7 @@ public class ArchghoulOfThraben extends Card {
         //
         // "This creature" counts whatever its types are, so it is its own "when this dies" ability and the
         // Zombie restriction applies only to another creature.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 LOOK);

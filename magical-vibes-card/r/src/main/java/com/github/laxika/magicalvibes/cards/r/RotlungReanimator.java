@@ -13,7 +13,7 @@ public class RotlungReanimator extends Card {
 
     public RotlungReanimator() {
         // Whenever this creature or another Cleric dies, create a 2/2 black Zombie creature token.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.CLERIC),
                         ObjectRelation.THIS_OR_ANOTHER),
                 CreateTokenEffect.blackZombie(1));

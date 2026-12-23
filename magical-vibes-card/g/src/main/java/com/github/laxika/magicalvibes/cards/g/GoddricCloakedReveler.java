@@ -43,7 +43,7 @@ public class GoddricCloakedReveler extends Card {
                         new ActivatedAbility(
                                 false,
                                 "{R}",
-                                List.of(BoostEffect.creaturesYouControl(
+                                List.of(BoostEffect.permanentsYouControl(
                                         1, 0, new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
                                 "{R}: Dragons you control get +1/+0 until end of turn."),
                         Subjects.source())));

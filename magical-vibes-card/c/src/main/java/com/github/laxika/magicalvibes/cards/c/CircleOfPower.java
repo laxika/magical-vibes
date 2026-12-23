@@ -40,7 +40,7 @@ public class CircleOfPower extends Card {
         addSpellEffect(new DrawCardEffect(2));
         addSpellEffect(new LoseLifeEffect(2));
         addSpellEffect(wizardToken);
-        addSpellEffect(BoostEffect.creaturesYouControl(1, 0, wizard));
-        addSpellEffect(new GrantKeywordEffect(Keyword.LIFELINK, Subjects.otherCreaturesYouControl(), wizard));
+        addSpellEffect(BoostEffect.permanentsYouControl(1, 0, wizard));
+        addSpellEffect(new GrantKeywordEffect(Keyword.LIFELINK, Subjects.permanentsYouControl(), wizard));
     }
 }

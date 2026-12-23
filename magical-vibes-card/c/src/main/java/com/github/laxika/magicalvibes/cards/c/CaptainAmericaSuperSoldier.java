@@ -24,7 +24,7 @@ public class CaptainAmericaSuperSoldier extends Card {
                 new GrantControllerKeywordEffect(Keyword.HEXPROOF)));
         addStaticEffect(new ConditionalEffect(
                 new SourceCounterThreshold(1, CounterType.SHIELD),
-                new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.otherPermanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.HERO))));
     }
 }

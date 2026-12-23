@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -20,10 +21,10 @@ public class SkemfarAvenger extends Card {
     public SkemfarAvenger() {
         // Whenever another nontoken Elf or Berserker you control dies, you draw a card and you
         // lose 1 life.
-        addTrigger(Triggers.nontokenCreatureDies(
-                        new PermanentAnyOfPredicate(List.of(
+        addTrigger(Triggers.dies(
+                        new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentAnyOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.ELF),
-                                new PermanentHasSubtypePredicate(CardSubtype.BERSERKER))),
+                                new PermanentHasSubtypePredicate(CardSubtype.BERSERKER))))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(new DrawCardEffect(1), new LoseLifeEffect(1)));
     }

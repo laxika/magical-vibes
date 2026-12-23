@@ -26,18 +26,16 @@ public class TalusPaladin extends Card {
     public TalusPaladin() {
         PermanentHasSubtypePredicate ally = new PermanentHasSubtypePredicate(CardSubtype.ALLY);
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ALLY))),
+                        new PermanentHasSubtypePredicate(CardSubtype.ALLY),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(
                         new MayEffect(SequenceEffect.of(
-                                new GrantKeywordEffect(Keyword.LIFELINK, Subjects.otherCreaturesYouControl(), ally),
+                                new GrantKeywordEffect(Keyword.LIFELINK, Subjects.otherPermanentsYouControl(), ally),
                                 new ConditionalEffect(new SourceMatchesPermanentPredicate(
                                         new PermanentAllOfPredicate(List.of(ally,
                                                 new PermanentControlledBySourceControllerPredicate()))),
                                         new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source()))
-                        ), "Have Ally creatures you control gain lifelink until end of turn?"),
+                        ), "Have Allies you control gain lifelink until end of turn?"),
                         new MayEffect(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                                 "Put a +1/+1 counter on Talus Paladin?")));
     }

@@ -30,7 +30,7 @@ public class RundveltHordemaster extends Card {
                         .mayOnlyCast(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardSubtypePredicate(CardSubtype.GOBLIN))));
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 deathEffect);

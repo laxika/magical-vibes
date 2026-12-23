@@ -28,7 +28,7 @@ public class OmnathLocusOfRage extends Card {
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), new CreateTokenEffect(
                 "Elemental", 5, 5, CardColor.RED, Set.of(CardColor.RED, CardColor.GREEN),
                 List.of(CardSubtype.ELEMENTAL)));
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 DEATH_DAMAGE);

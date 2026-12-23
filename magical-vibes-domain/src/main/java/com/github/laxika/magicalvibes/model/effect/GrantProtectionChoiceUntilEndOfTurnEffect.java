@@ -22,8 +22,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * (Knight of Dawn) — no target is chosen and the grant resolves against the ability's source
  * permanent. Subject {@link Subjects#creaturesYouControl()} is the untargeted mass form (Brave the
  * Elements) — every creature the controller controls that matches {@code filter}, determined on
- * resolution. {@code filter} is only meaningful there; {@code null} means "each creature you
- * control".
+ * resolution; {@code null} means "each creature you control". Subject {@link Subjects#permanentsYouControl()} with a
+ * {@code filter} is the same for wordings that name a subtype alone, noncreature permanents included ("Allies you
+ * control gain protection from the color of your choice", Kabira Evangel). {@code filter} is only meaningful for these
+ * two subjects.
  * Subject {@link Subjects#allCreatures()} is the untargeted global form; it applies the chosen
  * protection to every creature on the battlefield.
  * Subject {@link Subjects#withCreaturesSharingAColor} of the target is the radiance form: the target creature and
@@ -57,8 +59,10 @@ public record GrantProtectionChoiceUntilEndOfTurnEffect(boolean includeArtifacts
                     + "permanentsYouControl(), got "
                     + subject);
         }
-        if (filter != null && !Subjects.creaturesYouControl().equals(subject)) {
-            throw new IllegalArgumentException("A filter is only consulted for creaturesYouControl(), not " + subject);
+        if (filter != null && !Subjects.creaturesYouControl().equals(subject)
+                && !Subjects.permanentsYouControl().equals(subject)) {
+            throw new IllegalArgumentException("A filter is only consulted for creaturesYouControl() and "
+                    + "permanentsYouControl(), not " + subject);
         }
     }
 

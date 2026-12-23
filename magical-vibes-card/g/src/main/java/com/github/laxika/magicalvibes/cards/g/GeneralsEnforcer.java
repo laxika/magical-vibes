@@ -33,7 +33,7 @@ public class GeneralsEnforcer extends Card {
                 0,
                 0,
                 Set.of(Keyword.INDESTRUCTIBLE),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),
                         new PermanentHasSubtypePredicate(CardSubtype.HUMAN)))));

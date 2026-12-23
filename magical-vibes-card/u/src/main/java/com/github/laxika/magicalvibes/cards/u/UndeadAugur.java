@@ -20,7 +20,7 @@ public class UndeadAugur extends Card {
     public UndeadAugur() {
         // Whenever this creature or another Zombie you control dies, you draw a card and you lose
         // 1 life.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(new DrawCardEffect(1), new LoseLifeEffect(1)));

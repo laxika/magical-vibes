@@ -19,7 +19,7 @@ public class Knightfisher extends Card {
     public Knightfisher() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.BIRD))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new CreateTokenEffect("Fish", 1, 1, CardColor.BLUE, List.of(CardSubtype.FISH), Set.of(), Set.of()));

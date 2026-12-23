@@ -32,9 +32,7 @@ public class NoxiousGhoul extends Card {
         // Whenever this creature or another Zombie enters, all non-Zombie creatures get -1/-1 until end of turn.
         addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
-                        new TriggerCondition(Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))),
+                        new TriggerCondition(Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                                 ObjectRelation.ANOTHER))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(debuff))));
     }

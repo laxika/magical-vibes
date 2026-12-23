@@ -43,7 +43,7 @@ public class RoarOfTheFifthPeople extends Card {
 
         addTrigger(Triggers.chapter(4), new GrantKeywordEffect(
                 Set.of(Keyword.DOUBLE_STRIKE, Keyword.TRAMPLE),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR)
         ));
     }

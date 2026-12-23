@@ -32,16 +32,14 @@ public class DragonTempest extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasKeywordPredicate(Keyword.FLYING))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.triggering()));
 
         // Whenever a Dragon you control enters, it deals X damage to any target,
         // where X is the number of Dragons you control.
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
+                        ObjectRelation.YOU_CONTROL),
                 DealDamageEffect.toAnyTarget(new PermanentCount(
                         new PermanentHasSubtypePredicate(CardSubtype.DRAGON), CountScope.CONTROLLER)).byTriggeringPermanent());
     }

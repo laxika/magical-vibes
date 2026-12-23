@@ -8,12 +8,9 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "FRF", collectorNumber = "18")
 public class MarduWoeReaper extends Card {
@@ -22,9 +19,7 @@ public class MarduWoeReaper extends Card {
         // Whenever this creature or another Warrior you control enters, you may exile target
         // creature card from a graveyard. If you do, you gain 1 life.
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.WARRIOR))),
+                        new PermanentHasSubtypePredicate(CardSubtype.WARRIOR),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new MayEffect(
                         new ExileGraveyardCardWithConditionalBonusEffect(

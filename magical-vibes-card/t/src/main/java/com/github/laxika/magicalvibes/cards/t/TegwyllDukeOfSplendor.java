@@ -30,7 +30,7 @@ public class TegwyllDukeOfSplendor extends Card {
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.FAERIE))));
 
         // Whenever another Faerie you control dies, you draw a card and you lose 1 life.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.FAERIE),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 DEATH_TRIGGER);

@@ -39,7 +39,7 @@ public class OgreChitterlord extends Card {
                 ratToken(),
                 new ConditionalEffect(
                         new ControlsPermanentCount(5, rat),
-                        BoostEffect.creaturesYouControl(2, 0, rat))
+                        BoostEffect.permanentsYouControl(2, 0, rat))
         );
     }
 

@@ -28,11 +28,8 @@ public class HuatliDinosaurKnight extends Card {
                 List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2)),
                 "+2: Put two +1/+1 counters on up to one target Dinosaur you control.",
                 new ControlledPermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR)
-                        )),
-                        "Target must be a Dinosaur creature you control"
+                        new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
+                        "Target must be a Dinosaur you control"
                 ),
                 2, null, null,
                 List.of(), 0, 1
@@ -46,11 +43,8 @@ public class HuatliDinosaurKnight extends Card {
                 null, -3, null, null,
                 List.of(
                         new ControlledPermanentPredicateTargetFilter(
-                                new PermanentAllOfPredicate(List.of(
-                                        new PermanentIsCreaturePredicate(),
-                                        new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR)
-                                )),
-                                "First target must be a Dinosaur creature you control"
+                                new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
+                                "First target must be a Dinosaur you control"
                         ),
                         new PermanentPredicateTargetFilter(
                                 new PermanentAllOfPredicate(List.of(
@@ -66,7 +60,7 @@ public class HuatliDinosaurKnight extends Card {
         // −7: Dinosaurs you control get +4/+4 until end of turn.
         addActivatedAbility(new ActivatedAbility(
                 -7,
-                List.of(BoostEffect.creaturesYouControl(4, 4, new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR))),
+                List.of(BoostEffect.permanentsYouControl(4, 4, new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR))),
                 "\u22127: Dinosaurs you control get +4/+4 until end of turn."
         ));
     }

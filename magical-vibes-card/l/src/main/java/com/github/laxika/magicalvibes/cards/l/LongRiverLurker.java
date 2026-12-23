@@ -28,7 +28,7 @@ public class LongRiverLurker extends Card {
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessPays(1)),
-                Subjects.otherCreaturesYouControl(),
+                Subjects.otherPermanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.FROG)));
 
         target(TargetFilters.creatureYouControl())

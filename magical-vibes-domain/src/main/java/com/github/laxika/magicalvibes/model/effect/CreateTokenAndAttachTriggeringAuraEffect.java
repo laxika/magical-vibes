@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 
 /**
  * Ajani's Chosen: "create a 2/2 white Cat creature token. If that enchantment is an Aura, you may
- * attach it to the token." Used with {@code Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL)};
+ * attach it to the token." Used with {@code Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL)};
  * the enters matcher records the entering enchantment as the stack entry's triggering permanent.
  *
  * <p>The token is always created; the move is offered only when the enchantment that triggered the

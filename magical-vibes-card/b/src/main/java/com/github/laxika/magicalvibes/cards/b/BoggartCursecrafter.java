@@ -15,7 +15,7 @@ public class BoggartCursecrafter extends Card {
 
     public BoggartCursecrafter() {
         // Whenever another Goblin you control dies, this creature deals 1 damage to each opponent.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 DealDamageEffect.to(Subjects.eachOpponent(), 1));

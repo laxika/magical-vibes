@@ -28,7 +28,7 @@ public class BrightcapBadger extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 ManaAbilities.tapFor(ManaColor.GREEN),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.FUNGUS, CardSubtype.SAPROLING))));
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
                 "Saproling", 1, 1, CardColor.GREEN,

@@ -17,6 +17,6 @@ public class DinosaurStampede extends Card {
         // Attacking creatures get +2/+0 until end of turn.
         addSpellEffect(BoostEffect.allCreatures(2, 0, new PermanentIsAttackingPredicate()));
         // Dinosaurs you control gain trample until end of turn.
-        addSpellEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl(), new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR)));
+        addSpellEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.permanentsYouControl(), new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR)));
     }
 }

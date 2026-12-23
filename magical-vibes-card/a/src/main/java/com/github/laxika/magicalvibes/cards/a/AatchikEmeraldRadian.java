@@ -37,7 +37,7 @@ public class AatchikEmeraldRadian extends Card {
 
         // Whenever another Insect you control dies, put a +1/+1 counter on Aatchik. Each opponent loses 1 life.
         // One triggered ability with two instructions, so both share one stack entry.
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.INSECT),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(

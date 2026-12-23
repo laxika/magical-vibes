@@ -6,12 +6,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "ZNR", collectorNumber = "222")
 public class ClericOfLifesBond extends Card {
@@ -19,9 +16,7 @@ public class ClericOfLifesBond extends Card {
     public ClericOfLifesBond() {
         // Whenever another Cleric you control enters, you gain 1 life.
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.CLERIC))),
+                        new PermanentHasSubtypePredicate(CardSubtype.CLERIC),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new GainLifeEffect(1));
 

@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class DragonKamisEgg extends Card {
 
     public DragonKamisEgg() {
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.DRAGON),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 CastCardEffect.of(Subjects.exiledCardsAsYouSeeThem(Subjects.you(),

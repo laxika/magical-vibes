@@ -11,9 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -22,9 +20,7 @@ import java.util.Set;
 public class TovolarTheMidnightScourge extends Card {
 
     public TovolarTheMidnightScourge() {
-        var wolfOrWerewolf = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WOLF, CardSubtype.WEREWOLF))));
+        var wolfOrWerewolf = new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WOLF, CardSubtype.WEREWOLF));
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(wolfOrWerewolf),
                 new DrawCardEffect(1));
 
@@ -32,7 +28,7 @@ public class TovolarTheMidnightScourge extends Card {
                 false,
                 "{X}{R}{G}",
                 List.of(
-                        BoostEffect.target(new XValue(), new Fixed(0)),
+                        BoostEffect.targetPermanent(new XValue(), new Fixed(0), null),
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target())
                 ),
                 "{X}{R}{G}: Target Wolf or Werewolf you control gets +X/+0 and gains trample until end of turn.",

@@ -31,10 +31,8 @@ public class SosukesSummons extends Card {
 
         addTrigger(new TriggerCondition(Triggers.enters(
                                 new PermanentAllOfPredicate(List.of(
-                                        Triggers.CREATURE,
-                                        new PermanentAllOfPredicate(List.of(
                                                 new PermanentHasSubtypePredicate(CardSubtype.SNAKE),
-                                                new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
+                                                new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,

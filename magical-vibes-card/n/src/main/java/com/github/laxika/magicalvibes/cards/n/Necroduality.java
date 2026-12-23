@@ -21,9 +21,9 @@ public class Necroduality extends Card {
         // Whenever a nontoken Zombie you control enters, create a token that's a copy of that creature.
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new CreateTokenCopyOfTargetPermanentEffect().ofTriggeringPermanent());
     }
 }

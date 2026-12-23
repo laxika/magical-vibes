@@ -25,7 +25,7 @@ public class CrestedSunmare extends Card {
     public CrestedSunmare() {
         // Other Horses you control have indestructible.
         addStaticEffect(new StaticBoostEffect(0, 0, Set.of(Keyword.INDESTRUCTIBLE),
-                Subjects.otherCreaturesYouControl(), new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.HORSE))));
+                Subjects.otherPermanentsYouControl(), new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.HORSE))));
 
         // At the beginning of each end step, if you gained life this turn, create a 5/5 white Horse creature token.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),

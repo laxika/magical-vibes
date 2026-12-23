@@ -35,7 +35,7 @@ public class FreneticSliver extends Card {
 
         addStaticEffect(new GrantActivatedAbilityEffect(
                 ability,
-                Subjects.otherCreatures(),
+                Subjects.otherPermanents(),
                 sliver
         ));
         addStaticEffect(new GrantActivatedAbilityEffect(

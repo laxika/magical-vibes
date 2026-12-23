@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BraveKinDuo;
 import com.github.laxika.magicalvibes.cards.c.CoruscationMage;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -257,5 +259,21 @@ class RockfaceVillageTest extends BaseCardTest {
 
     private void addVillage() {
         harness.addToBattlefield(player1, new RockfaceVillage());
+    }
+
+    @Test
+    @CardUsed({RockfaceVillage.class, FirdochCore.class})
+    @DisplayName("Can target a noncreature permanent with a listed creature type, which keeps the bonus as it becomes a creature")
+    void boostsNoncreatureRaccoon() {
+        addVillage();
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.activateAbility(player1, 0, 2, null, core.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(5);
     }
 }

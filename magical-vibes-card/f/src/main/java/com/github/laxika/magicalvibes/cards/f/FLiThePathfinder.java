@@ -30,10 +30,8 @@ public class FLiThePathfinder extends Card {
                 new StaticBoostEffect(1, 1, Subjects.creaturesYouControl())));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAllOfPredicate(List.of(
                                         new PermanentHasSubtypePredicate(CardSubtype.DWARF),
-                                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
+                                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new CreateTokenEffect("Dwarf", 2, 2, CardColor.RED, List.of(CardSubtype.DWARF), Set.of(), Set.of()));
     }

@@ -42,9 +42,7 @@ public class TheCurseOfFenric extends Card {
     private static final PermanentPredicate NONTOKEN_CREATURE = new PermanentAllOfPredicate(List.of(
             new PermanentIsCreaturePredicate(),
             new PermanentNotPredicate(new PermanentIsTokenPredicate())));
-    private static final PermanentPredicate MUTANT_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
-            new PermanentHasSubtypePredicate(CardSubtype.MUTANT)));
+    private static final PermanentPredicate MUTANT = new PermanentHasSubtypePredicate(CardSubtype.MUTANT);
     private static final PermanentPredicate FENRIC_CREATURE = new PermanentAllOfPredicate(List.of(
             new PermanentIsCreaturePredicate(),
             new PermanentNamedPredicate("Fenric")));
@@ -75,7 +73,7 @@ public class TheCurseOfFenric extends Card {
         addTrigger(Triggers.chapter(3), new FightTargetsEffect());
         setSagaChapterTargetGroups(3, List.of(
                 new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        MUTANT_CREATURE, "Target must be a Mutant creature"), 1, 1),
+                        MUTANT, "Target must be a Mutant"), 1, 1),
                 new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
                         FENRIC_CREATURE, "Target must be a creature named Fenric"), 1, 1)));
     }

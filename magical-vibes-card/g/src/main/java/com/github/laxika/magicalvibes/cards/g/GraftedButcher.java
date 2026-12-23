@@ -31,7 +31,7 @@ public class GraftedButcher extends Card {
     public GraftedButcher() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new GrantKeywordEffect(
                 Keyword.MENACE,
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.PHYREXIAN))));
 
         addStaticEffect(new StaticBoostEffect(
