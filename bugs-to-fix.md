@@ -18070,3 +18070,29 @@ has changed zones is a new object (CR 400.7).
 
 The failing test is BaronHelmutZemoTest, "Boast still copies an exiled card that left exile before the ability
 resolved". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 661. Barret, Avalanche Leader can't choose an Equipment that is also a Rebel for both targets of its beginning of combat ability
+
+**Found:** 2026-12-23, card review of FIC 79 (Barret, Avalanche Leader).
+
+Barret, Avalanche Leader (FIC 79) says "At the beginning of combat on your turn, attach up to one target Equipment you
+control to target Rebel you control." The ability uses the word "target" in two places, so the same object can be chosen
+once for each of them as long as it fits both (CR 115.3, and CR 601.2c applied to triggered abilities by CR 603.3d).
+With Maskwood Nexus on the battlefield, an unattached Lizard Blades is an Equipment and a creature of every creature
+type, so it is a legal choice for both targets. The ability then resolves without moving it, because an Equipment can't
+equip itself (CR 301.5c, 701.3b), but the choice of targets is legal.
+
+The engine doesn't offer it. ETBTokenTargetService.groupTargets removes every permanent for which targetAlreadyChosen
+returns true, and that method rejects a target chosen for an earlier group unless Card.isAllowSharedTargets() is set.
+The BarretAvalancheLeader constructor declares its two target groups but never sets that flag, so after Lizard Blades is
+chosen as the Equipment it is missing from the Rebel choices.
+
+The likely fix is to call setAllowSharedTargets(true) in the BarretAvalancheLeader constructor, as other cards with
+overlapping target restrictions do. The attachment itself needs no change, because EquipSupport.canAttach already
+refuses to attach a permanent to itself. The documented defect of Auriok Windwalker and Brass Squire is similar, but it
+concerns the separate flag on their activated abilities, so fixing those cards doesn't fix this one.
+
+The failing test is BarretAvalancheLeaderTest, "An Equipment that is also a Rebel can be chosen for both targets and
+does not attach to itself". It has not been run; the defect was confirmed by reading the code.
