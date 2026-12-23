@@ -15,15 +15,15 @@ package com.github.laxika.magicalvibes.model;
  *       and the creatures that crewed it);</li>
  *   <li>the delayed and global triggered abilities that end this turn ({@link Kind#LIST}, so one used in between
  *       is not restored), Stolen Uniform's "when you lose control of that Equipment this turn" ones included, which
- *       {@code GameData.endControlLossDelayedAbilitiesOfThisTurn} ends only after control is recomputed;</li>
- *   <li>the game's turn-history records: the speed, foretell and first-non-draw-step-draw records, the
- *       exiled-card count, and the left-the-graveyard and creature-exile records ({@link Kind#COUNTS} by player
- *       for the counts).</li>
+ *       {@code GameData.endControlLossDelayedAbilitiesOfThisTurn} ends only after control is recomputed.</li>
  * </ul>
  *
  * <p>A "this turn" record read from the turn's rules events ({@code GameData.turnHistory()}) gets no constant either:
  * under sequential phases {@code GameData.endTurnHistoryOf} drops the part of the turn history recorded while the
  * player whose cleanup step it is was active.
+ *
+ * <p>What keeps an ability or a replacement to once each turn (the speed and first-non-draw-step-draw records) lasts
+ * through every cleanup step and is cleared as the next turn begins ({@code GameData.beginTurnRecords}).
  *
  * <p>An effect a resolution makes ("until end of turn", "this turn") never gets a constant or a field here: it is a
  * floating effect with a {@code Duration}, and the duration clock ends it, Runed Terror's per-player cleanup
@@ -46,9 +46,7 @@ public enum EndOfTurnStateField {
     TIMES_REGENERATED(Kind.ADDITIVE),
     TAPPED_PERMANENTS_FOR_ABILITY(Kind.LIST),
     CREATURES_THAT_CREWED(Kind.SET),
-    GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN(Kind.LIST),
-    GAME_PLAYERS_WHOSE_SPEED_ABILITY_TRIGGERED(Kind.SET),
-    GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED(Kind.SET);
+    GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN(Kind.LIST);
 
     /** How a field's value is split between players and recombined. */
     public enum Kind {

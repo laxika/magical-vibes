@@ -3910,8 +3910,6 @@ public class GameData {
                     .stream()
                     .filter(TemporaryGlobalTriggeredAbility::endsThisTurn)
                     .toList();
-            case GAME_PLAYERS_WHOSE_SPEED_ABILITY_TRIGGERED -> playersWhoseSpeedAbilityTriggeredThisTurn;
-            case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED -> firstNonDrawStepDrawReplacementsUsedThisTurn;
             default -> null;
         };
     }
@@ -3925,9 +3923,6 @@ public class GameData {
                             .filter(delayed -> temporaryGlobalTriggeredAbilities.stream()
                                     .noneMatch(listed -> listed == delayed))
                             .forEach(temporaryGlobalTriggeredAbilities::add);
-            case GAME_PLAYERS_WHOSE_SPEED_ABILITY_TRIGGERED -> playersWhoseSpeedAbilityTriggeredThisTurn.addAll((Set<UUID>) value);
-            case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED ->
-                    firstNonDrawStepDrawReplacementsUsedThisTurn.addAll((Set<UUID>) value);
             default -> {
             }
         }
@@ -7613,6 +7608,7 @@ public class GameData {
         departedPermanentSnapshots.clear();
         departedPermanentControllerIds.clear();
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
+        playersWhoseSpeedAbilityTriggeredThisTurn.clear();
         keyedOncePerTurnTriggersFiredThisTurn.clear();
         oncePerCreatureTriggersFiredThisTurn.clear();
         permanentsThatAddedManaWithAbilityThisTurn.clear();
@@ -7661,12 +7657,12 @@ public class GameData {
     }
 
     /**
-     * Clears the "this turn" stores the cleanup step clears (CR 514.2). Under sequential phases the cleanup step puts
+     * Clears the "this turn" stores the cleanup step clears (CR 514.2). What limits an ability or replacement to once
+     * each turn is not one of them: a cleanup step in which players get priority is still part of the turn (CR
+     * 514.3a), so {@link #beginTurnRecords} clears those. Under sequential phases the cleanup step puts
      * back the part of them recorded while another player was active afterwards ({@link #addGameEndOfTurnState}).
      */
     public void clearCleanupStepRecords() {
-        playersWhoseSpeedAbilityTriggeredThisTurn.clear();
-        firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
     }
 

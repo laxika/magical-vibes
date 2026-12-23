@@ -1604,7 +1604,8 @@ class RunedTerrorTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.CLEANUP);
         assertThat(regenerated.getTimesRegeneratedThisTurn()).isZero();
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isFalse();
-        assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).isEmpty();
+        // "Once each turn" (CR 702.179d) lasts until the next turn begins, not until the cleanup step.
+        assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).containsExactly(player2.getId());
         assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD)).isEmpty();

@@ -4480,36 +4480,6 @@ a blue blocker". It has not been run yet.
 
 ---
 
-## 268. A player's speed can increase a second time in the same turn when an opponent loses life during the cleanup step
-
-**Found:** 2026-12-22, card review of DFT 248 (Amonkhet Raceway).
-
-Amonkhet Raceway (DFT 248) has start your engines!, which gives its controller speed. CR 702.179d defines the inherent
-ability of a player with speed: "Whenever one or more opponents lose life during your turn, if your speed is less than
-4, your speed increases by 1. This ability triggers only once each turn." The cleanup step is still part of the turn,
-and CR 514.3a lets triggered abilities be put on the stack and players receive priority during it. If the ability has
-already triggered this turn, life an opponent loses during the cleanup step must not trigger it again.
-
-LifeSupport.increaseActivePlayerSpeedIfEligible enforces the limit with
-GameData.playersWhoseSpeedAbilityTriggeredThisTurn. That set is emptied by GameData.clearCleanupStepRecords, which
-TurnCleanupService calls among the cleanup resets, not when the next turn begins.
-CardChoiceHandlerService.finishDiscardChoice applies those resets as soon as the discard to maximum hand size is
-finished, before the abilities triggered by that discard resolve. With Glint-Horn Buccaneer ("Whenever you discard a
-card, this creature deals 1 damage to each opponent"), the cleanup discard's damage is dealt after the set was cleared,
-while the same player is still active, so the speed ability triggers a second time that turn. Every card that uses speed
-is affected. This is separate from the missing additional cleanup step in entry 57: adding that step would not restore
-the cleared marker.
-
-The likely fix is to clear playersWhoseSpeedAbilityTriggeredThisTurn in GameData.beginTurnRecords, with the other
-once-per-turn records, instead of in clearCleanupStepRecords. The sequential phases of Runed Terror save and restore
-this set through EndOfTurnStateField.GAME_PLAYERS_WHOSE_SPEED_ABILITY_TRIGGERED, so that handling has to be adjusted
-with it.
-
-The failing test is AmonkhetRacewayTest, "Speed that already increased this turn does not increase again when an
-opponent loses life in the cleanup step". It has not been run yet; the expected failure comes from reading the code.
-
----
-
 ## 277. Anafenza, the Foremost exiles a creature card that a static effect had made a noncreature permanent, because its types are read after it has left the battlefield
 
 **Found:** 2026-12-22, card review of KTK 163 (Anafenza, the Foremost).
