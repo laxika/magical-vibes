@@ -302,6 +302,7 @@ public class CastAnnouncer {
             case ADVENTURE -> builder.adventure(true);
             case BACK_FACE -> builder.xValue(1);
             case PROTOTYPED -> builder.prototyped(true);
+            case FACE_DOWN -> builder.castFaceDown(true);
             case CARD, TRANSFORMED -> { }
             case FIRST_HALF, SECOND_HALF -> throw new IllegalArgumentException("A split card's half is a mode");
         }
@@ -321,6 +322,8 @@ public class CastAnnouncer {
             case FIRST_HALF -> splitHalf(card, 0);
             case SECOND_HALF -> splitHalf(card, 1);
             case PROTOTYPED -> PrototypeCast.prototypedCharacteristics(card);
+            case FACE_DOWN -> card.getMorphCost() == null ? null
+                    : CastingPermissionService.faceDownSpellCharacteristics(card);
             case TRANSFORMED -> transformedCharacteristics(card);
         };
     }

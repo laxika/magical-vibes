@@ -209,6 +209,9 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.flashback())) {
+            if (Boolean.TRUE.equals(request.morph())) {
+                refuseStepwise(stepwise, "A face-down cast");
+            }
             gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(request.cardIndex())
                     .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
                     .costPayments(request.costPayments())
@@ -217,6 +220,7 @@ public class PlayCardRequestDispatchService {
                     .damageAssignments(request.damageAssignments())
                     .convokeCreatureIds(request.convokeCreatureIds()).costChoices(costChoices(request))
                     .prototyped(Boolean.TRUE.equals(request.prototyped()))
+                    .castFaceDown(Boolean.TRUE.equals(request.morph()))
                     .openSteps(openSteps(stepwise, false)).build());
             return;
         }

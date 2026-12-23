@@ -179,6 +179,16 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     }]);
   });
 
+  it('casts a graveyard card face down with a play request naming its permission', () => {
+    const { service, sent } = makeService();
+    const faceDown: CastPermissionView = { id: 'play', label: 'Agenda', manaCost: '{3}', faceDown: true };
+    service.castFromGraveyard(4, card({ castPermissions: [faceDown] }));
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([{
+      type: MessageType.PLAY_CARD, cardIndex: 4, flashback: true, targetId: null, castPermissionId: 'play', morph: true
+    }]);
+  });
+
   it('casts a graveyard card through its only permission', () => {
     const { service, sent } = makeService();
     service.castFromGraveyard(5, card());

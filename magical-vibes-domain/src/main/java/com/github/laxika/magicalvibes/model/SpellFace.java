@@ -30,7 +30,9 @@ public enum SpellFace {
      * (CR 712.8a): a defeated Siege's "you may cast it transformed" (CR 310.12b). Only an effect that names it casts a
      * card this way, so it is never among {@link #CASTABLE}.
      */
-    TRANSFORMED;
+    TRANSFORMED,
+    /** A card with morph or disguise cast face down, which a cast its player begins names and is never asked (CR 702.37c). */
+    FACE_DOWN;
 
     /** The faces a card may be cast as when an effect doesn't name {@link #TRANSFORMED}. */
     public static final Set<SpellFace> CASTABLE = Collections.unmodifiableSet(EnumSet.range(CARD, PROTOTYPED));

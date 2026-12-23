@@ -1306,6 +1306,19 @@ class PlayCardRequestDispatchServiceTest {
         verifyNoMoreInteractions(gameService);
     }
 
+    @Test
+    @DisplayName("A graveyard cast face down is passed on, and can't be begun step by step")
+    void faceDownChoicePassedThroughGraveyardCast() {
+        PlayCardRequest request = PlayCardRequest.forCard(2).flashback(true).morph(true).build();
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(2).castFaceDown(true).build());
+        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player, request))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
     private static final Set<CastStep> EVERY_STEP = EnumSet.allOf(CastStep.class);
     private static final Set<CastStep> EVERY_STEP_BUT_FACE = EnumSet.complementOf(EnumSet.of(CastStep.FACE));
 

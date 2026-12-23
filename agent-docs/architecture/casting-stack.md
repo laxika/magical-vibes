@@ -69,6 +69,11 @@ Why: each free-cast route copied part of the stamps, so a spell cast by cascade 
 Owner: `SpellCastingService` (`playCardInternalOnce`, `playCardInternalImpl` and the phase methods), `CastContext`, `CastCostScope`.
 Why: one 3,200-line method with 38 parameters and five cast-scoped `GameData` fields, each with its own reset (refactors entry 76).
 
+### A graveyard cast face down is a cast through the same permission (CR 702.37c)
+A card with morph or disguise in a graveyard is cast face down with `CastRequest.castFaceDown` on the flashback route (`flashback` and `morph` on the wire, never step by step). `SpellFace.FACE_DOWN` gives its characteristics: the permissions of `CastingPermissionService.graveyardCastPermissions` are judged by them, even for a land card, and only one that has the mana cost paid (`graveyardPermissionPaysManaCost`) lets the {3} be paid rather than it (CR 118.9a). `CastLegality` lists it as `CastOption.Face.FACE_DOWN`; the view lists it as a `CastPermissionView` with `faceDown`.
+Owner: `SpellCastingService.castFromGraveyard`, `CastLegality.graveyardFaceDownCastAvailable`.
+Why: the graveyard route ignored the face-down choice, so such a card could only be cast face up.
+
 ### A prototyped cast is a face, not an alternative cost (CR 702.160a, 719.3)
 Prototype is a choice of characteristics, not an alternative cost: `Card.addPrototype` adds a `PrototypeCast` casting option, a cast names it with `CastRequest.prototyped` (or is asked it as `SpellFace.PROTOTYPED` in the face step), and `PrototypeCast.prototypedCharacteristics` is the spell's card from `SpellCastingService.castOrigin` on, in every zone, so permissions, bans, costs and free casts judge the prototype mana cost, color, power and toughness alone. The card itself keeps its normal characteristics (`physicalSourceCard`). A resolution cast that lists its faces adds it with `CastAnnouncer.addPrototyped`; `CastLegality` lists it as `CastOption.Face.PROTOTYPED`; `CardView.prototyped` is the view the client offers it from. Tests cast it with `harness.castPrototyped`.
 Owner: `PrototypeCast`, `SpellFace.PROTOTYPED`, `CastRequest.prototyped`.

@@ -15,9 +15,15 @@ import java.util.List;
  *                 {@code PERMISSION} key, its part counted within this way); empty when it has none to name
  * @param paysManaCost whether this way has the card's mana cost paid, so that the cast may name one of the card's
  *                     alternative costs instead ({@link CardView#alternativeCosts}, CR 118.9a)
+ * @param faceDown whether this way casts the card face down for {@code manaCost}, sent with {@code morph} (CR 702.37c)
  */
 public record CastPermissionView(String id, String label, String manaCost, List<CostPartView> parts,
-                                 boolean paysManaCost) {
+                                 boolean paysManaCost, boolean faceDown) {
+
+    public CastPermissionView(String id, String label, String manaCost, List<CostPartView> parts,
+                              boolean paysManaCost) {
+        this(id, label, manaCost, parts, paysManaCost, false);
+    }
 
     public CastPermissionView(String id, String label, String manaCost, List<CostPartView> parts) {
         this(id, label, manaCost, parts, false);

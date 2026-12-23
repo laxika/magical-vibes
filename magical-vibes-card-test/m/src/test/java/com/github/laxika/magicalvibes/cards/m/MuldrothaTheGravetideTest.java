@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
@@ -27,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MuldrothaTheGravetide.class, Forest.class, GrizzlyBears.class, DarksteelRelic.class,
         Levitation.class, LightningBolt.class, StoneGolem.class, AzusaLostButSeeking.class,
-        DeepFreeze.class, KarnScionOfUrza.class, RaffCapashenShipsMage.class, HelmOfTheHost.class})
+        DeepFreeze.class, KarnScionOfUrza.class, RaffCapashenShipsMage.class, HelmOfTheHost.class, ZoeticCavern.class})
 class MuldrothaTheGravetideTest extends BaseCardTest {
 
     @Test
@@ -610,5 +613,24 @@ class MuldrothaTheGravetideTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(2);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A morph land cast face down from the graveyard uses the creature permission of the turn")
+    void faceDownCastUsesTheCreatureSlot() {
+        Permanent muldrotha = harness.addToBattlefieldAndReturn(player1, new MuldrothaTheGravetide());
+        harness.setGraveyard(player1, List.of(new ZoeticCavern(), new GrizzlyBears()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).castFaceDown(true).build());
+        harness.passBothPriorities();
+
+        assertThat(gd.permanentTypesCastFromGraveyardThisTurn.get(muldrotha.getId()))
+                .containsExactly(CardType.CREATURE);
+        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0)).isInstanceOf(IllegalStateException.class);
     }
 }

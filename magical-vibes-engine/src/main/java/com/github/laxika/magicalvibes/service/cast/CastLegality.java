@@ -1092,7 +1092,8 @@ public class CastLegality {
      * listed once for each permission it may be cast through ({@link CastingPermissionService#graveyardCastPermissions},
      * each named by its id as a cast announces it, CR 601.2b, 118.9a) when that way of casting it is available
      * ({@link #graveyardCastAvailable}). Its faces are the card itself, each half of a split card cast as a half
-     * (CR 709.3a), its Adventure (CR 716.3a) and a modal double-faced card's back face (CR 712.8c).
+     * (CR 709.3a), its Adventure (CR 716.3a), a modal double-faced card's back face (CR 712.8c), the card prototyped
+     * (CR 719.3a) and a morph or disguise card face down ({@link #graveyardFaceDownCastAvailable}, CR 702.37c).
      */
     private List<CastOption> graveyardCasts(GameData gameData, UUID playerId, ManaPool pool) {
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
@@ -1128,8 +1129,69 @@ public class CastLegality {
                     }
                 }
             }
+            if (graveyardCard.getMorphCost() == null) {
+                continue;
+            }
+            Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(graveyardCard);
+            for (GraveyardCastPermission permission : castingPermissionService.graveyardCastPermissions(
+                    gameData, playerId, faceDown)) {
+                if (graveyardFaceDownCastAvailable(gameData, playerId, graveyard, graveyardCard, faceDown, permission,
+                        pool)) {
+                    options.add(new CastOption(Zone.GRAVEYARD, playerId, graveyardCard.getId(), i,
+                            CastOption.Face.FACE_DOWN,
+                            new CastOption.Route.GraveyardPermission(permission.id()), false));
+                }
+            }
         }
         return List.copyOf(options);
+    }
+
+    /**
+     * Whether {@code playerId} could cast {@code graveyardCard} face down from their {@code graveyard} through
+     * {@code permission} now with {@code pool} paying for it, judged by {@code faceDown}, its face-down characteristics
+     * alone (CR 702.37c): the permission has the mana cost paid, so that the {3} may be paid rather than it
+     * (CR 118.9a), with its other costs; the spell may be cast from there, nothing prohibits it and now is a time it
+     * may be cast.
+     */
+    private boolean graveyardFaceDownCastAvailable(GameData gameData, UUID playerId, List<Card> graveyard,
+                                                   Card graveyardCard, Card faceDown,
+                                                   GraveyardCastPermission permission, ManaPool pool) {
+        if (permission.kind() == GraveyardCastPermission.Kind.ADVENTURE
+                || !castingPermissionService.graveyardPermissionPaysManaCost(gameData, playerId, faceDown, permission)
+                || !gameQueryService.canCastSpellFromZone(gameData, faceDown, Zone.GRAVEYARD, playerId)
+                || refusal(gameData, new CastCandidate(playerId, faceDown, Zone.GRAVEYARD)) != null
+                || !graveyardTimingAllows(gameData, playerId, faceDown, false)) {
+            return false;
+        }
+        CastingPermissionService.FilteredGraveyardPermission filtered = castingPermissionService
+                .filteredGraveyardPermission(gameData, playerId, faceDown, permission).orElse(null);
+        ManaPool paymentPool = filtered != null && filtered.permission().requiresLifeLossAbilityMana()
+                ? pool.lifeLossAbilityManaPool() : pool;
+        return graveyardPermissionCostsPayable(gameData, playerId, graveyard, graveyardCard, permission, filtered)
+                && faceDownCastAffordable(gameData, playerId, graveyardCard, faceDown, Zone.GRAVEYARD, paymentPool);
+    }
+
+    /**
+     * Whether what {@code permission} (its filtered form {@code filtered}, or {@code null}) has a cast of
+     * {@code graveyardCard} from {@code graveyard} pay beside its mana can be: the discard jump-start and retrace add
+     * (CR 702.133a, 702.81a), the other graveyard cards it exiles and a filtered permission's additional costs.
+     */
+    private boolean graveyardPermissionCostsPayable(GameData gameData, UUID playerId, List<Card> graveyard,
+                                                    Card graveyardCard, GraveyardCastPermission permission,
+                                                    CastingPermissionService.FilteredGraveyardPermission filtered) {
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        if (permission.kind() == GraveyardCastPermission.Kind.JUMP_START && hand.isEmpty()
+                || permission.kind() == GraveyardCastPermission.Kind.RETRACE
+                && hand.stream().noneMatch(handCard -> handCard.hasType(CardType.LAND))) {
+            return false;
+        }
+        long otherGraveyardCards = graveyard.stream().filter(other -> other != graveyardCard).count();
+        int exiled = filtered != null ? filtered.permission().additionalGraveyardExileCount()
+                : permission.kind() == GraveyardCastPermission.Kind.CARD_PERMISSION
+                ? gameData.graveyardCardCastPermission(graveyardCard.getId(), playerId)
+                .map(GameData.GraveyardCardCastPermission::additionalGraveyardExileCount).orElse(0) : 0;
+        return otherGraveyardCards >= exiled && (filtered == null
+                || canPayFilteredGraveyardPermissionCosts(gameData, playerId, filtered.permission().additionalCosts()));
     }
 
     /** The land faces of {@code card}, in a graveyard, that could be played: its front face, or a modal back face. */
@@ -1239,10 +1301,7 @@ public class CastLegality {
                                              CastingPermissionService.FilteredGraveyardPermission filtered,
                                              ManaPool pool) {
         GraveyardCastPermission.Kind kind = permission.kind();
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        if (kind == GraveyardCastPermission.Kind.JUMP_START && hand.isEmpty()
-                || kind == GraveyardCastPermission.Kind.RETRACE
-                && hand.stream().noneMatch(handCard -> handCard.hasType(CardType.LAND))) {
+        if (!graveyardPermissionCostsPayable(gameData, playerId, graveyard, graveyardCard, permission, filtered)) {
             return false;
         }
         Optional<FlashbackCast> flashback = kind == GraveyardCastPermission.Kind.FLASHBACK
@@ -1350,17 +1409,6 @@ public class CastLegality {
             return false;
         }
 
-        long otherGraveyardCards = graveyard.stream().filter(other -> other != graveyardCard).count();
-        if (filtered != null && otherGraveyardCards < filtered.permission().additionalGraveyardExileCount()) {
-            return false;
-        }
-        if (kind == GraveyardCastPermission.Kind.CARD_PERMISSION) {
-            int escapeExileCount = gameData.graveyardCardCastPermission(card.getId(), playerId)
-                    .map(GameData.GraveyardCardCastPermission::additionalGraveyardExileCount).orElse(0);
-            if (otherGraveyardCards < escapeExileCount) {
-                return false;
-            }
-        }
         if (flashback.isPresent()
                 && !castingCostService.canPayFlashbackPermanentCosts(gameData, playerId, flashback.get())) {
             return false;
@@ -1384,11 +1432,7 @@ public class CastLegality {
         }
         // Aftermath / flashback halves may carry additional cast costs (e.g. Finish's sacrifice a creature) on the
         // cast half, not the parent split card.
-        if (!castingCostService.canPayAdditionalSpellCostsFromGraveyard(gameData, playerId, castHalf)) {
-            return false;
-        }
-        return filtered == null
-                || canPayFilteredGraveyardPermissionCosts(gameData, playerId, filtered.permission().additionalCosts());
+        return castingCostService.canPayAdditionalSpellCostsFromGraveyard(gameData, playerId, castHalf);
     }
 
     /**

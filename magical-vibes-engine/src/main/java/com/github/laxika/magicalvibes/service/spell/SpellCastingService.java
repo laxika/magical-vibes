@@ -9917,23 +9917,26 @@ public class SpellCastingService {
      */
     private CastRequest graveyardAdventureRequest(GameData gameData, UUID playerId, Card card, CastRequest request) {
         Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
-        if (request.adventure() || adventure == null) {
+        if (request.adventure() || request.castFaceDown() || adventure == null) {
             return request;
         }
         String announcedId = gameData.announcedCastPermissionId;
         boolean adventureCast = announcedId != null
                 ? GraveyardCastPermission.Kind.ADVENTURE.id().equals(announcedId)
-                : graveyardCastPermissionsFor(gameData, playerId, card, false).isEmpty()
-                && !graveyardCastPermissionsFor(gameData, playerId, adventure, true).isEmpty();
+                : graveyardCastPermissionsFor(gameData, playerId, card, SpellFace.CARD).isEmpty()
+                && !graveyardCastPermissionsFor(gameData, playerId, adventure, SpellFace.ADVENTURE).isEmpty();
         return adventureCast ? request.toBuilder().adventure(true).build() : request;
     }
 
     /**
-     * What {@code card}, in a graveyard, is cast as by {@code request}: its Adventure (CR 716.3a), prototyped
-     * (CR 719.3a), a modal double-faced card's back face when X = 1 selects it (CR 712.8c), or itself. An aftermath half
+     * What {@code card}, in a graveyard, is cast as by {@code request}: face down (CR 702.37c), its Adventure
+     * (CR 716.3a), prototyped (CR 719.3a), a modal double-faced card's back face when X = 1 selects it (CR 712.8c), or itself. An aftermath half
      * is cast through the card's flashback, which the card itself has, so its permission is the card's.
      */
     private static SpellFace graveyardSpellFace(Card card, CastRequest request) {
+        if (request.castFaceDown()) {
+            return SpellFace.FACE_DOWN;
+        }
         if (request.adventure()) {
             return SpellFace.ADVENTURE;
         }
@@ -9970,12 +9973,17 @@ public class SpellCastingService {
 
     /**
      * The permissions that let {@code playerId} cast {@code face}, a graveyard card's characteristics, from there: all
-     * of them for its Adventure ({@code adventure}), and for any other face those that don't cast only the Adventure.
+     * of them for its Adventure, and for any other face those that don't cast only the Adventure. A cast face down pays
+     * {3} rather than the mana cost, so only a permission that has the mana cost paid lets it be made (CR 118.9a,
+     * 702.37c).
      */
     private List<GraveyardCastPermission> graveyardCastPermissionsFor(GameData gameData, UUID playerId, Card face,
-                                                                      boolean adventure) {
+                                                                      SpellFace castAs) {
         return castingPermissionService.graveyardCastPermissions(gameData, playerId, face).stream()
-                .filter(permission -> adventure || permission.kind() != GraveyardCastPermission.Kind.ADVENTURE)
+                .filter(permission -> castAs == SpellFace.ADVENTURE
+                        || permission.kind() != GraveyardCastPermission.Kind.ADVENTURE)
+                .filter(permission -> castAs != SpellFace.FACE_DOWN || castingPermissionService
+                        .graveyardPermissionPaysManaCost(gameData, playerId, face, permission))
                 .toList();
     }
 
@@ -9985,23 +9993,28 @@ public class SpellCastingService {
      * ({@link GameData#announcedCastPermissionId}; a permanent type it chooses for a slot names the permanent's
      * "cast a permanent spell of each type" permission, Muldrotha's), else the only one that applies. A cast that names
      * none when several apply is refused before anything is paid, as the player chooses which one they use and only one
-     * alternative cost can apply (CR 601.2b, 118.9a). A land isn't cast: it is played ({@link #playGraveyardLand}).
+     * alternative cost can apply (CR 601.2b, 118.9a). A land isn't cast, except face down: it is played
+     * ({@link #playGraveyardLand}).
      */
     private GraveyardCastPermission graveyardCastPermission(GameData gameData, UUID playerId, Card card,
                                                             CastRequest request) {
-        if (card.hasType(CardType.LAND)) {
+        if (card.hasType(CardType.LAND) && !request.castFaceDown()) {
             throw new IllegalStateException("Card cannot be cast from graveyard");
+        }
+        if (request.castFaceDown() && request.adventure()) {
+            throw new IllegalStateException("A face-down spell can't be cast as an Adventure");
         }
         if (gameData.castSourcePlayerId != null) {
             throw new IllegalStateException("Already playing a card from another zone");
         }
         Card face = graveyardPermissionFace(gameData, card, request);
         if (face == null) {
-            throw new IllegalStateException(request.prototyped() ? "Card can't be cast prototyped"
+            throw new IllegalStateException(request.castFaceDown() ? "Card cannot be cast face down"
+                    : request.prototyped() ? "Card can't be cast prototyped"
                     : "Card does not have a castable Adventure face");
         }
         List<GraveyardCastPermission> permissions = graveyardCastPermissionsFor(gameData, playerId, face,
-                request.adventure());
+                graveyardSpellFace(card, request));
         String namedId = gameData.announcedCastPermissionId;
         if (request.chosenGraveyardType() != null) {
             String slotId = GraveyardCastPermission.Kind.PERMANENT_CAST.id();
@@ -10082,7 +10095,8 @@ public class SpellCastingService {
      * CastingPermissionService#graveyardCastSource}). A cast through a permission that pays the mana cost may pay
      * another alternative cost the card has rather than it ({@link GameQueryService#graveyardAlternativeCosts}: its
      * printed one, Dream Halls' discard) when the cast announces it, and a card with bestow cast at a single target
-     * that way is cast bestowed ({@link HandAlternativeCost.Source#BESTOW}).
+     * that way is cast bestowed ({@link HandAlternativeCost.Source#BESTOW}). A face-down cast pays the card's own {3}
+     * ({@link HandAlternativeCost#PRINTED_ID}, CR 702.37c).
      */
     private void castFromGraveyard(GameData gameData, Player player, UUID ownerId, Card card,
                                    GraveyardCastPermission permission, CastRequest request) {
@@ -10114,6 +10128,9 @@ public class SpellCastingService {
                     && ownGraveyardCastOption(gameData, playerId, card)
                     .map(option -> ownGraveyardCastManaCost(gameData, card, option)).isPresent()
                     ? HandAlternativeCost.Source.GRAVEYARD_CAST.id() : null;
+            if (request.castFaceDown()) {
+                permissionCostId = HandAlternativeCost.PRINTED_ID;
+            }
             boolean namesAnotherCost = previousAnnouncement != null && !previousAnnouncement.equals(permissionCostId);
             if (namesAnotherCost && (permissionCostId != null || grantsEscape(source))) {
                 // Only one alternative cost applies to a spell (CR 118.9a).
@@ -10229,7 +10246,7 @@ public class SpellCastingService {
      * Checks, while {@code card} is still in {@code source}'s graveyard, that its caster {@code playerId} may cast it
      * from there through the permission {@code source} names (CR 601.3): spells can be cast from graveyards, this card
      * can, and the permission still lets it be cast, judged for a bestowed cast with the Aura spell's characteristics
-     * alone (CR 702.103d).
+     * alone (CR 702.103d), and for a face-down one with its face-down characteristics (CR 702.37c).
      */
     private void checkGraveyardCastPermission(GameData gameData, UUID playerId, CastSource.Graveyard source,
                                               Card card) {
@@ -11531,7 +11548,7 @@ public class SpellCastingService {
         }
         if (kind == GraveyardCastPermission.Kind.PERMANENT_CAST) {
             return new GraveyardCastUse(source, card, kind, null, 0, List.of(), List.of(), List.of(), List.of(),
-                    List.of(), null, permanentTypeSlot(gameData, source, card, request.chosenGraveyardType()), null);
+                    List.of(), null, permanentTypeSlot(gameData, source, face, request.chosenGraveyardType()), null);
         }
         if (kind == GraveyardCastPermission.Kind.FILTERED_PERMISSION) {
             return checkFilteredPermissionCosts(gameData, player, source, card, face, xValue, request);
@@ -15502,7 +15519,10 @@ public class SpellCastingService {
         if (source == null) {
             return gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue);
         }
-        List<HandAlternativeCost> costs = new ArrayList<>(source instanceof CastSource.Graveyard
+        // A face-down cast from a graveyard, whose permission was judged by its face-down characteristics, pays the
+        // card's own {3} (CR 702.37c).
+        List<HandAlternativeCost> costs = new ArrayList<>(source instanceof CastSource.Graveyard graveyardSource
+                && graveyardSource.face() != SpellFace.FACE_DOWN
                 ? gameQueryService.graveyardAlternativeCosts(gameData, playerId, card, xValue)
                 : gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue, source.zone()));
         if (card == null) {

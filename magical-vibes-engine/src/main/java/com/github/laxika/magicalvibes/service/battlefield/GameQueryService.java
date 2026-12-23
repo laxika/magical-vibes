@@ -2288,7 +2288,8 @@ public class GameQueryService {
     /**
      * The {@link #handAlternativeCosts} {@code card} can be cast for from a graveyard through a permission that has its
      * mana cost paid (CR 118.9): not warp, which casts the card only from a hand (CR 702.185a), plot, which casts
-     * nothing, nor the {3} of a face-down cast, which the permission would have to judge by other characteristics.
+     * nothing, nor the {3} of a face-down cast, which is a cast of its own, its permission judged by other
+     * characteristics (CR 702.37c).
      */
     public List<HandAlternativeCost> graveyardAlternativeCosts(GameData gameData, UUID playerId, Card card,
                                                                Integer xValue) {

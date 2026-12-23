@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.r.Recoil;
 import com.github.laxika.magicalvibes.cards.z.Zap;
+import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({YawgmothsAgenda.class, AgonizingDemise.class, Mountain.class,
-        YavimayaBarbarian.class, Zap.class, Recoil.class, Firebolt.class})
+        YavimayaBarbarian.class, Zap.class, Recoil.class, Firebolt.class, ZoeticCavern.class})
 class YawgmothsAgendaTest extends BaseCardTest {
 
     @Test
@@ -391,5 +393,53 @@ class YawgmothsAgendaTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Firebolt");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Firebolt"));
+    }
+
+    @Test
+    @DisplayName("Controller may cast a card with morph face down from their graveyard for {3}, even a land card")
+    void castsMorphCardFaceDownFromGraveyard() {
+        harness.addToBattlefield(player1, new YawgmothsAgenda());
+        harness.setGraveyard(player1, List.of(new ZoeticCavern()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(harness.publishedGameState(player1).playableFlashbackIndices()).containsExactly(0);
+        assertThat(harness.publishedGameState(player1).graveyards().getFirst().getFirst().castPermissions())
+                .singleElement().satisfies(cast -> {
+                    assertThat(cast.faceDown()).isTrue();
+                    assertThat(cast.manaCost()).isEqualTo("{3}");
+                });
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).castFaceDown(true).build());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        Permanent creature = gd.playerBattlefields.get(player1.getId()).getLast();
+        assertThat(creature.isFaceDown()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A card without morph can't be cast face down from the graveyard, nor one with morph for less than {3}")
+    void faceDownGraveyardCastNeedsMorphAndItsCost() {
+        harness.addToBattlefield(player1, new YawgmothsAgenda());
+        harness.setGraveyard(player1, List.of(new YavimayaBarbarian(), new ZoeticCavern()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(harness.publishedGameState(player1).playableFlashbackIndices()).doesNotContain(1);
+        for (int index = 0; index < 2; index++) {
+            CastRequest faceDown = CastRequest.forCard(index).castFaceDown(true).build();
+            assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, faceDown))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
     }
 }

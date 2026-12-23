@@ -112,6 +112,8 @@ export interface PlayCardMessage {
   fromExileCardId?: string;
   fromLibraryTop?: boolean;
   morph?: boolean;
+  flashback?: boolean;
+  castPermissionId?: string;
   foretell?: boolean;
   alternateCost?: boolean;
   prototyped?: boolean;
@@ -461,6 +463,8 @@ export interface CastPermissionView {
   parts?: CostPartView[];
   /** Whether this way has the card's mana cost paid, so the cast may name one of the card's alternative costs. */
   paysManaCost?: boolean;
+  /** Whether this way casts the card face down, sent with `morph` in a `PlayCardMessage` (CR 702.37c). */
+  faceDown?: boolean;
 }
 
 /** One alternative cost a hand card can be cast for, and what the player collects to pay it. */

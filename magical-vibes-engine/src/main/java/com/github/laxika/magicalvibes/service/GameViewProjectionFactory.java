@@ -549,21 +549,45 @@ public class GameViewProjectionFactory {
     /**
      * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it now
      * ({@link #withGraveyardCastPermissions}), and, when they may cast it prototyped, the view of it cast that way with
-     * its own (CR 719.3a). {@code availableRoutes} are the permission ids of the card's graveyard options by face.
+     * its own (CR 719.3a); each way they may cast it face down is listed among its permissions (CR 702.37c).
+     * {@code availableRoutes} are the permission ids of the card's graveyard options by face.
      */
     private CardView withGraveyardCasts(GameData data, UUID viewerId, Card card, CardView view,
                                         Map<CastOption.Face, Set<String>> availableRoutes) {
         Set<String> cardRoutes = new HashSet<>();
         availableRoutes.forEach((face, routes) -> {
-            if (face != CastOption.Face.PROTOTYPED) {
+            if (face != CastOption.Face.PROTOTYPED && face != CastOption.Face.FACE_DOWN) {
                 cardRoutes.addAll(routes);
             }
         });
-        CardView cardView = withGraveyardCastPermissions(data, viewerId, card, view, cardRoutes);
+        List<CastPermissionView> faceDownCasts = faceDownGraveyardCasts(data, viewerId, card,
+                availableRoutes.getOrDefault(CastOption.Face.FACE_DOWN, Set.of()));
+        CardView cardView = withGraveyardCastPermissions(data, viewerId, card, view, cardRoutes,
+                !faceDownCasts.isEmpty());
+        if (!faceDownCasts.isEmpty()) {
+            List<CastPermissionView> casts = new ArrayList<>(
+                    cardView.castPermissions() == null ? List.of() : cardView.castPermissions());
+            casts.addAll(faceDownCasts);
+            cardView = cardView.toBuilder().castPermissions(casts).build();
+        }
         Set<String> prototypedRoutes = availableRoutes.getOrDefault(CastOption.Face.PROTOTYPED, Set.of());
         return prototypedRoutes.isEmpty() ? cardView : withPrototyped(card, cardView, prototyped ->
                 withGraveyardCastPermissions(data, viewerId, prototyped, cardViewFactory.create(prototyped),
-                        prototypedRoutes));
+                        prototypedRoutes, false));
+    }
+
+    /** The ways the viewer may cast {@code card} from their graveyard face down for {3} now, {@code routes} their ids. */
+    private List<CastPermissionView> faceDownGraveyardCasts(GameData data, UUID viewerId, Card card,
+                                                            Set<String> routes) {
+        if (routes.isEmpty()) {
+            return List.of();
+        }
+        Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(card);
+        return castingPermissionService.graveyardCastPermissions(data, viewerId, faceDown).stream()
+                .filter(permission -> routes.contains(permission.id()))
+                .map(permission -> new CastPermissionView(permission.id(), permission.label(), "{3}",
+                        permissionParts(data, viewerId, faceDown, permission), false, true))
+                .toList();
     }
 
     /**
@@ -572,12 +596,13 @@ public class GameViewProjectionFactory {
      * ({@code availableRoutes}, the permission ids of the card's graveyard options). When more than one permission
      * applies to the card the cast must name one, so the available ones are listed even if only one of them is, each
      * with the costs of it the cast names objects for ({@link CastPermissionView#parts}); when only one applies and it
-     * is available, a cast that names none uses it, and its costs are the view's {@link CardView#costParts}. Either
+     * is available, a cast that names none uses it, and its costs are the view's {@link CardView#costParts}, unless
+     * {@code listOnlyPermission} has it listed beside other ways to cast the card. Either
      * way, when one of them has the card's mana cost paid, the alternative costs the card may be cast for instead are
      * listed too ({@link CardView#alternativeCosts}), and the costs of the card's own additional and optional costs follow ({@link #withOptionalCostParts}).
      */
     private CardView withGraveyardCastPermissions(GameData data, UUID viewerId, Card card, CardView view,
-                                                  Set<String> availableRoutes) {
+                                                  Set<String> availableRoutes, boolean listOnlyPermission) {
         List<GraveyardCastPermission> permissions =
                 castingPermissionService.graveyardCastPermissions(data, viewerId, card);
         List<GraveyardCastPermission> available = permissions.stream()
@@ -593,7 +618,7 @@ public class GameViewProjectionFactory {
             view = withAlternativeCosts(data, viewerId, List.of(card), view,
                     cast -> gameQueryService.graveyardAlternativeCosts(data, viewerId, cast, null));
         }
-        if (permissions.size() == 1) {
+        if (permissions.size() == 1 && !listOnlyPermission) {
             return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view.toBuilder()
                     .costParts(permissionParts(data, viewerId, card, permissions.getFirst()))
                     .build());

@@ -125,11 +125,12 @@ export class CastChoiceService {
       ? [...graveyardWays(card, { prototyped: false }, ''),
         ...graveyardWays(card.prototyped, { prototyped: true }, 'Prototype: ')]
       : graveyardWays(card, {}, '');
-    if (ways.length > 1 && card) {
+    if (card && ways.length > 0) {
       this.wayChoice.set({ cardName: card.name, ways });
+      if (ways.length === 1) this.chooseWay(ways[0]);
       return;
     }
-    this.begin(ways[0]?.begin ?? {});
+    this.begin({});
   }
 
   chooseWay(way: CastWay): void {
@@ -337,6 +338,9 @@ function graveyardWays(card: Card, fields: Partial<CastWayFields>, prefix: strin
   }
   return permissions.flatMap(permission => {
     const through = { ...fields, castPermissionId: permission.id };
+    if (permission.faceDown) {
+      return [{ label: `Cast face down, ${permissionLabel(permission)}`, play: { ...through, morph: true } }];
+    }
     return [
       { label: prefix + permissionLabel(permission), begin: through },
       ...(permission.paysManaCost ? alternativeCostWays(card, through, `${prefix}${permission.label}, `) : [])
