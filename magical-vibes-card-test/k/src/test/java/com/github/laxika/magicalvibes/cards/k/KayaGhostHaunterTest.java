@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.cards.b.BlindHunter;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -186,5 +187,28 @@ class KayaGhostHaunterTest extends BaseCardTest {
 
     private int battlefieldIndex(Player player, Permanent permanent) {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Each card of a merged Kaya haunts the creature and returns when it leaves")
+    void eachCardOfAMergedKayaHaunts() {
+        Permanent kaya = addReadyKaya(player1);
+        GrizzlyBears component = new GrizzlyBears();
+        component.setOwnerId(player1.getId());
+        kaya.getMutatedComponentCards().addAll(List.of(kaya.getOriginalCard(), component));
+        Permanent haunted = addReadyCreature(player2);
+
+        harness.activateAbility(player1, battlefieldIndex(player1, kaya), 0, haunted.getId());
+        resolveStack();
+
+        assertThat(gd.hauntingCardToPermanentId)
+                .containsEntry(kaya.getOriginalCard().getId(), haunted.getId())
+                .containsEntry(component.getId(), haunted.getId());
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, haunted));
+
+        harness.assertOnBattlefield(player1, "Kaya, Ghost Haunter");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 }
