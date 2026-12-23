@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MODOK;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -128,10 +130,11 @@ class ValentinaAllegraDeFontaineTest extends BaseCardTest {
 
     @Test
     @CardUsed({ValentinaAllegraDeFontaine.class, FountainOfYouth.class})
-    @DisplayName("Another Villain you control that isn't a creature is a Hero too")
+    @DisplayName("A kindred Villain you control that isn't a creature is a Hero too")
     void makesNoncreatureVillainAHero() {
         addCreatureReady(player1, new ValentinaAllegraDeFontaine());
         Permanent villain = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
+        TestCards.mutableCard(villain).setAdditionalTypes(Set.of(CardType.KINDRED));
         TestCards.mutableCard(villain).setSubtypes(List.of(CardSubtype.VILLAIN));
 
         assertThat(gqs.hasEffectiveSubtype(gd, villain, CardSubtype.HERO)).isTrue();
