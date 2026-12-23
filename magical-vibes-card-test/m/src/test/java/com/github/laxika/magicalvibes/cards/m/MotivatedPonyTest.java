@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.f.Food;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.y.YgraEaterOfAll;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -97,6 +99,21 @@ class MotivatedPonyTest extends BaseCardTest {
 
         assertThat(pony.isTapped()).isFalse();
         assertThat(pony.isAttacking()).isTrue();
+        assertThat(gqs.getEffectivePower(gd, pony)).isEqualTo(6);
+        assertThat(gqs.getEffectiveToughness(gd, pony)).isEqualTo(6);
+    }
+
+    @Test
+    @CardUsed({MotivatedPony.class, YgraEaterOfAll.class})
+    @DisplayName("Counts itself when it entered as a Food this turn")
+    void countsItsOwnEntryAsAFood() {
+        harness.addToBattlefield(player1, new YgraEaterOfAll());
+        Permanent pony = harness.enterBattlefieldAndReturn(player1, new MotivatedPony());
+
+        declareAttackers(List.of(1));
+        resolveAllTriggers();
+
+        assertThat(pony.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, pony)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, pony)).isEqualTo(6);
     }

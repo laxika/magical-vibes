@@ -3,9 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesOfSubtypeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +27,7 @@ public class AvengersAssemble extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AnyOf(List.of(
                                 new AttackedWithCreaturesOfSubtypeThisTurn(1, CardSubtype.HERO),
-                                new AnotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.HERO))))),
+                                new PermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.HERO), 1)))),
                 new DrawCardEffect(1));
     }
 }
