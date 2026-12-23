@@ -11,9 +11,9 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCastBySourceControllerThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentCastFromZonePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentWasCastPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -26,10 +26,8 @@ public class AlexWilderRunaway extends Card {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.NONTOKEN,
-                                        new PermanentWasCastPredicate(),
-                                        new PermanentNotPredicate(new PermanentCastFromZonePredicate(Zone.HAND)))))),
+                                new PermanentCastBySourceControllerThisTurnPredicate(),
+                                new PermanentNotPredicate(new PermanentCastFromZonePredicate(Zone.HAND)))),
                         ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         BoostEffect.of(Subjects.triggering(), 2, 0),

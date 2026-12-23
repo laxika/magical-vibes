@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCastBySourceControllerThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentCastFromZonePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -40,9 +41,10 @@ public class ChainerNightmareAdept extends Card {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
-                                new PermanentAllOfPredicate(List.of(
-                                        Triggers.NONTOKEN,
-                                        new PermanentNotPredicate(new PermanentCastFromZonePredicate(Zone.HAND)))))),
+                                Triggers.NONTOKEN,
+                                new PermanentNotPredicate(new PermanentAllOfPredicate(List.of(
+                                        new PermanentCastBySourceControllerThisTurnPredicate(),
+                                        new PermanentCastFromZonePredicate(Zone.HAND)))))),
                         ObjectRelation.YOU_CONTROL),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.triggering(), Duration.UNTIL_YOUR_NEXT_TURN));
     }

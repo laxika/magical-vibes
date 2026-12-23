@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.g.GatherSpecimens;
 import com.github.laxika.magicalvibes.cards.a.AbundantHarvest;
 import com.github.laxika.magicalvibes.cards.d.DeepwoodDenizen;
 import com.github.laxika.magicalvibes.cards.d.DreyKeeper;
@@ -22,8 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ChainerNightmareAdept.class, AbundantHarvest.class, DeepwoodDenizen.class,
-        DreyKeeper.class, KalonianBehemoth.class})
+@CardUsed({ChainerNightmareAdept.class, AbundantHarvest.class, DeepwoodDenizen.class, DreyKeeper.class,
+        KalonianBehemoth.class, GatherSpecimens.class})
 class ChainerNightmareAdeptTest extends BaseCardTest {
 
     @Test
@@ -266,5 +267,21 @@ class ChainerNightmareAdeptTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({ChainerNightmareAdept.class, GatherSpecimens.class, DeepwoodDenizen.class})
+    @DisplayName("A creature an opponent cast from their hand that enters under your control gains haste")
+    void creatureAnOpponentCastFromHandGainsHaste() {
+        harness.addToBattlefield(player1, new ChainerNightmareAdept());
+        harness.castFromHand(player1, new GatherSpecimens(), "{3}{U}{U}{U}");
+        harness.passBothPriorities();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromHand(player2, new DeepwoodDenizen(), "{2}{G}");
+        resolveAllTriggers();
+
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Deepwood Denizen"), Keyword.HASTE)).isTrue();
     }
 }

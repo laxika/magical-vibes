@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentCastFromZonePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCastBySourceControllerThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentEnteredOrCastFromZonePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentWasCastPredicate;
@@ -41,7 +41,7 @@ public class PrizedAmalgam extends Card {
                                         new PermanentNotPredicate(new PermanentWasCastPredicate()))),
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentCastFromZonePredicate(Zone.GRAVEYARD),
-                                        new PermanentControlledBySourceControllerPredicate())))))),
+                                        new PermanentCastBySourceControllerThisTurnPredicate())))))),
                         ObjectRelation.YOU_OWN),
                 AbilityZones.GRAVEYARD), TriggerOptions.DEFAULT,
                 RegisterDelayedStepTriggerEffect.aboutCardAtNext(
