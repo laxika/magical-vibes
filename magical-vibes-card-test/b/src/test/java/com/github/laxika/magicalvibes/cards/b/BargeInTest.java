@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.Gingerbrute;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.cards.y.YouthfulKnight;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -18,8 +19,24 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BargeIn.class, YouthfulKnight.class, Gingerbrute.class})
+@CardUsed({BargeIn.class, YouthfulKnight.class, Gingerbrute.class, WoodlandChangeling.class})
 class BargeInTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("An attacking changeling is a Human, so it is pumped but does not gain trample")
+    void attackingChangelingDoesNotGainTrample() {
+        Permanent changeling = addAttacker(player1, player2, new WoodlandChangeling());
+        Permanent nonHuman = addAttacker(player1, player2, new Gingerbrute());
+        harness.setHand(player1, List.of(new BargeIn()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.castAndResolveInstant(player1, 0, changeling.getId());
+
+        assertThat(gqs.getEffectivePower(gd, changeling)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, changeling)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, changeling, Keyword.TRAMPLE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, nonHuman, Keyword.TRAMPLE)).isTrue();
+    }
 
     @Test
     @DisplayName("Pumps the target and grants trample to attacking non-Humans")
@@ -41,6 +58,7 @@ class BargeInTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can pump an opponent's attacking Human and gives trample to their other attackers")
     void canPumpAnOpponentsAttackingHumanAndGrantTrampleToOtherAttackers() {
         Permanent human = addAttacker(player2, player1, new YouthfulKnight());
         Permanent nonHuman = addAttacker(player2, player1, new Gingerbrute());
@@ -61,6 +79,7 @@ class BargeInTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a creature that is not attacking")
     void rejectsNonAttackingCreature() {
         Permanent idle = addCreatureReady(player1, new Gingerbrute());
         harness.setHand(player1, List.of(new BargeIn()));
@@ -72,6 +91,7 @@ class BargeInTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Grants no trample when its target has left the battlefield")
     void doesNotGrantTrampleWhenTheOnlyTargetLeavesTheBattlefield() {
         Permanent target = addAttacker(player1, player2, new YouthfulKnight());
         Permanent other = addAttacker(player1, player2, new Gingerbrute());
@@ -88,6 +108,7 @@ class BargeInTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when its target is no longer attacking")
     void doesNotResolveWhenTheTargetStopsAttacking() {
         Permanent target = addAttacker(player1, player2, new Gingerbrute());
         Permanent other = addAttacker(player1, player2, new Gingerbrute());
@@ -106,6 +127,7 @@ class BargeInTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bonuses last until end of turn and do not reach creatures that attack later")
     void bonusesExpireAtEndOfTurnAndDoNotApplyToLaterAttackers() {
         Permanent target = addAttacker(player1, player2, new Gingerbrute());
         Permanent laterAttacker = addCreatureReady(player1, new Gingerbrute());
