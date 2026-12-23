@@ -9606,7 +9606,13 @@ public class SpellCastingService {
     // --- Play from exile ---
 
     public boolean canPlayLandForMadness(GameData gameData, UUID playerId, Card card) {
-        return castingPermissionService.canPlayLandForMadness(gameData, playerId, card);
+        return canPlayLandDuringResolution(gameData, playerId, card, Zone.EXILE);
+    }
+
+    /** Whether a resolving effect that lets {@code playerId} play the land {@code card} from {@code zone} may do so. */
+    public boolean canPlayLandDuringResolution(GameData gameData, UUID playerId, Card card, Zone zone) {
+        return castingPermissionService.canPlayLandForMadness(gameData, playerId, card)
+                && !landPlayLegality.cantEnterFrom(gameData, card, zone);
     }
 
     /** Plays a land discarded with madness, whose alternate timing ignores normal land timing. */
@@ -9628,7 +9634,8 @@ public class SpellCastingService {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null
                 || !castingPermissionService.canPlayLandForMadness(
-                gameData, player.getId(), exiledEntry.card())) {
+                gameData, player.getId(), exiledEntry.card())
+                || landPlayLegality.cantEnterFrom(gameData, exiledEntry.card(), Zone.EXILE)) {
             return false;
         }
 

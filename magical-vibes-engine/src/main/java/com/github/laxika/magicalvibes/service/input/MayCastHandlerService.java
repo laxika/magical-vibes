@@ -867,7 +867,8 @@ public class MayCastHandlerService {
 
         // Playing a land needs the player's own turn and a land play left (CR 305.2b, 305.3).
         if (allowLand && cardToPlay.hasType(CardType.LAND)
-                && !spellCastingService.canPlayLandForMadness(gameData, player.getId(), cardToPlay)) {
+                && !spellCastingService.canPlayLandDuringResolution(
+                gameData, player.getId(), cardToPlay, Zone.GRAVEYARD)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be played right now and remains in the graveyard."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

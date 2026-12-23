@@ -1275,7 +1275,7 @@ class MayCastHandlerServiceTest {
             Card land = createLand("Forest");
             when(gameQueryService.findCardInGraveyardById(gd, land.getId())).thenReturn(land);
             when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(PLAYER1_ID);
-            when(spellCastingService.canPlayLandForMadness(gd, PLAYER1_ID, land)).thenReturn(true);
+            when(spellCastingService.canPlayLandDuringResolution(gd, PLAYER1_ID, land, Zone.GRAVEYARD)).thenReturn(true);
 
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(land),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);

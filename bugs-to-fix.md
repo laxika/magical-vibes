@@ -9056,40 +9056,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 612. A land can be played from exile while Bad Wolf Bay stops cards from entering from exile, and its enters ability triggers although it stays in exile
-
-**Found:** 2026-12-23, card review of WHO 569 (Bad Wolf Bay).
-
-Bad Wolf Bay (WHO 569) says "When chaos ensues, cards can't enter from exile this turn. Then planeswalk." To play a
-land, a player puts that land onto the battlefield from the zone it was in (CR 116.2a), and a "can't" effect takes
-precedence over an effect that allows something (CR 101.2). So for the rest of the turn a land in exile that a player
-has permission to play, for example one exiled by Reckless Impulse, can't be played. In any case, enters-the-battlefield
-abilities trigger only when a permanent enters the battlefield (CR 603.6a). No official ruling covers the land play
-itself.
-
-The engine accepts the play. LandPlayLegality.zoneRefusal asks GameQueryService.isCardBlockedFromEnteringFromZone for a
-land played from a library, but for a land played from exile it only asks for a play permission.
-SpellCastingService.playLandFromExile then uses up the exile play permission and removes the card from exile.
-BattlefieldPlacementService.keepCardThatCantEnterFromExile refuses the entry and puts the card back into exile, now
-without its permission. playLandFromExile doesn't notice this. It treats the land as entered because no interaction is
-waiting, calls processLandETBEffects and reports the land as played. EtbTriggerService.putOwnEntryAbilities adds the
-card's printed enters abilities even when there is no entering permanent, so Temple of Malice's scry ability goes on the
-stack while the Temple is still in exile. SpellCastingService.playLandFromExileDuringResolution, used for madness and
-for plays during a resolution, has the same code after the placement. Creatures and other permanents returned from exile
-aren't affected in this way, because AsEntersInteractionService.handleCreatureEnteredBattlefield checks that the
-permanent is on the battlefield.
-
-The likely fix is to refuse the play in the EXILE case of LandPlayLegality.zoneRefusal when
-isCardBlockedFromEnteringFromZone is true for Zone.EXILE, as the LIBRARY case does, and to make
-playLandFromExileDuringResolution return false in the same situation before it commits the play. As a safeguard, both
-methods should run the enters abilities and report the land play only when the permanent is on the battlefield or its
-entry is waiting on a choice.
-
-The failing test is in BadWolfBayTest: "After chaos, a land can't be played from exile and its enters ability doesn't
-trigger". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 613. Badgermole Cub adds {G} when a creature is tapped for a mana ability that produces no mana
 
 **Found:** 2026-12-23, card review of TLA 167 (Badgermole Cub).

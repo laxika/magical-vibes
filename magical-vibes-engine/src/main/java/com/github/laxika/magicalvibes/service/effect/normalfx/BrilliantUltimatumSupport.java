@@ -156,6 +156,12 @@ public class BrilliantUltimatumSupport {
             return;
         }
 
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.EXILE)) {
+            gameLogService.append(gameData, GameLog.cardThen(card,
+                    " can't enter the battlefield from exile and stays exiled."));
+            return;
+        }
+
         gameData.removeFromExile(card.getId());
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromExile(true);

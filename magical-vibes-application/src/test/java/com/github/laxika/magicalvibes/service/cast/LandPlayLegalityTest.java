@@ -299,4 +299,18 @@ class LandPlayLegalityTest {
             assertThat(legality.refusal(gd, new CastCandidate(playerId, land, Zone.EXILE), new ManaPool())).isNull();
         }
     }
+
+    @Test
+    @DisplayName("Refuses a land that can't enter the battlefield from the zone it would be played from, judging the card there")
+    void refusesLandThatCantEnterFromItsZone() {
+        Card inExile = new Card();
+        inExile.setName("Front Face");
+        gd.addToExile(playerId, inExile);
+        Card backFace = inExile.createRuntimeCopyWithFace(land);
+        lenient().when(gameQueryService.isCardBlockedFromEnteringFromZone(gd, inExile, Zone.EXILE)).thenReturn(true);
+
+        assertThat(legality.cantEnterFrom(gd, backFace, Zone.EXILE)).isTrue();
+        assertThat(refusal(backFace, Zone.EXILE))
+                .isEqualTo("Card is not playable: it cannot enter the battlefield from exile");
+    }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.cast;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -16,6 +17,8 @@ import com.github.laxika.magicalvibes.service.spell.NotEnoughManaException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -47,6 +50,8 @@ public class LandPlayLegality {
     private static final GameText NOT_NOW_FROM_EXILE = GameText.plain("Cannot play a land from exile now");
     private static final GameText CANT_ENTER_FROM_LIBRARY =
             GameText.plain("Card is not playable: it cannot enter the battlefield from a library");
+    private static final GameText CANT_ENTER_FROM_EXILE =
+            GameText.plain("Card is not playable: it cannot enter the battlefield from exile");
     private static final GameText NO_LIBRARY_PERMISSION =
             GameText.plain("Card is not playable: no effect allowing play of lands from library top");
     private static final String NOT_ENOUGH_MANA = "Not enough mana to play land";
@@ -130,24 +135,51 @@ public class LandPlayLegality {
      * Why the zone {@code land} is in doesn't let {@code playerId} play it from there, or {@code null} when it does: a
      * restriction on playing lands from the hand or the graveyard, a card barred in the hand, no permission to play it
      * from a graveyard, exile, outside the game or the top of a library, or a card that can't enter the battlefield
-     * from a library. {@code ownHand} says whether a hand is the player's own or another player's they play from.
+     * from that zone. {@code ownHand} says whether a hand is the player's own or another player's they play from.
      */
     private GameText zoneRefusal(GameData gameData, UUID playerId, Card land, Zone zone, boolean ownHand) {
         return switch (zone) {
             case HAND -> castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId, ownHand)
                     || castingPermissionService.isCardPlayRestrictedInHand(gameData, playerId, land)
+                    || cantEnterFrom(gameData, land, zone)
                     ? NOT_PLAYABLE : null;
             case GRAVEYARD -> castingPermissionService.isLandPlayFromGraveyardRestricted(gameData, playerId)
+                    || cantEnterFrom(gameData, land, zone)
                     || !hasGraveyardPermission(gameData, playerId, land) ? NOT_PLAYABLE_FROM_GRAVEYARD : null;
-            case EXILE -> castingPermissionService.exileLandPlayPermitted(gameData, playerId, land)
+            case EXILE -> cantEnterFrom(gameData, land, zone) ? CANT_ENTER_FROM_EXILE
+                    : castingPermissionService.exileLandPlayPermitted(gameData, playerId, land)
                     ? null : NO_EXILE_PERMISSION;
             case OUTSIDE_GAME -> gameData.mayPlayFromOutsideGame(land.getId()) ? null : NO_OUTSIDE_GAME_PERMISSION;
-            case LIBRARY -> gameQueryService.isCardBlockedFromEnteringFromZone(gameData, land, Zone.LIBRARY)
+            case LIBRARY -> cantEnterFrom(gameData, land, zone)
                     ? CANT_ENTER_FROM_LIBRARY
                     : castingPermissionService.hasLibraryTopLandPlayPermission(gameData, playerId, land)
                     ? null : NO_LIBRARY_PERMISSION;
             default -> NOT_PLAYABLE;
         };
+    }
+
+    /**
+     * Whether {@code land} can't enter the battlefield from {@code zone}. The card is judged as it exists in that zone,
+     * so a double-faced card played as its back face by its front face.
+     */
+    public boolean cantEnterFrom(GameData gameData, Card land, Zone zone) {
+        Card card = switch (zone) {
+            case GRAVEYARD -> gameQueryService.findCardInGraveyardById(gameData, land.getId());
+            case EXILE -> {
+                ExiledCardEntry exiled = gameData.findExiledCard(land.getId());
+                yield exiled == null ? null : exiled.card();
+            }
+            case HAND -> cardIn(gameData.playerHands, land);
+            case LIBRARY -> cardIn(gameData.playerDecks, land);
+            default -> null;
+        };
+        return gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card == null ? land : card, zone);
+    }
+
+    private static Card cardIn(Map<UUID, List<Card>> zone, Card land) {
+        return zone.values().stream().flatMap(List::stream)
+                .filter(card -> card.getId().equals(land.getId()))
+                .findFirst().orElse(null);
     }
 
     /**

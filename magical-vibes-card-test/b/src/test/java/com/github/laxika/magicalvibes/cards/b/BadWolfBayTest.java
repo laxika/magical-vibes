@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.m.Madlands;
+import com.github.laxika.magicalvibes.cards.r.RavensCrime;
 import com.github.laxika.magicalvibes.cards.g.GhostlyFlicker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -29,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BadWolfBay.class, GrizzlyBears.class, Panopticon.class, GhostlyFlicker.class, Island.class,
-        RecklessImpulse.class, TempleOfMalice.class})
+        RecklessImpulse.class, TempleOfMalice.class, RavensCrime.class, Madlands.class})
 class BadWolfBayTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -208,5 +210,28 @@ class BadWolfBayTest extends BaseCardTest {
     private void triggerBeginningOfCombat() {
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleBeginningOfCombatTriggers(gd));
+    }
+
+    @Test
+    @DisplayName("After chaos, a land discarded with madness can't be played and goes to the graveyard")
+    void afterChaosMadnessLandCantBePlayed() {
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of());
+        harness.inMutationScope(() -> planar.chaos(gd));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new RavensCrime(), new Madlands()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castAndResolveSorcery(player1, 0, player1.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player1, "Madlands");
+        harness.assertInGraveyard(player1, "Madlands");
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
     }
 }
