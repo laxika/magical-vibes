@@ -5,7 +5,11 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Peek;
+import com.github.laxika.magicalvibes.cards.t.TidingsOfWar;
+import com.github.laxika.magicalvibes.cards.w.WitchsOven;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AlhammarretsArchive.class, BardKingOfDale.class, BladeSplicer.class, Forest.class, GrizzlyBears.class, Island.class, Peek.class})
+@CardUsed({AlhammarretsArchive.class, BardKingOfDale.class, BilboFellowConspirator.class, BladeSplicer.class,
+        Forest.class, GrizzlyBears.class, Island.class, Peek.class, TidingsOfWar.class, WitchsOven.class})
 class BardKingOfDaleTest extends BaseCardTest {
 
     @Test
@@ -140,6 +145,42 @@ class BardKingOfDaleTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({BardKingOfDale.class, TidingsOfWar.class})
+    @DisplayName("Amassing with no Army creates two Armies, and the one without counters dies")
+    void doublesArmyTokenButOnlyOneGetsCounters() {
+        harness.addToBattlefield(player1, new BardKingOfDale());
+        harness.setHand(player1, List.of(new TidingsOfWar()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        List<Permanent> armies = List.copyOf(findPermanents(player1, "Goblin Army"));
+        assertThat(armies).hasSize(2);
+        Permanent chosen = armies.get(1);
+        harness.handlePermanentChosen(player1, chosen.getId());
+
+        assertThat(findPermanents(player1, "Goblin Army")).containsExactly(chosen);
+        assertThat(chosen.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({BardKingOfDale.class, BilboFellowConspirator.class, GrizzlyBears.class, WitchsOven.class})
+    @DisplayName("Creating a Food with Bilbo, Fellow Conspirator makes two Foods and two Treasures")
+    void doublesEachKindOfTokenInTheEvent() {
+        harness.addToBattlefield(player1, new WitchsOven());
+        harness.addToBattlefield(player1, new BardKingOfDale());
+        harness.addToBattlefield(player1, new BilboFellowConspirator());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Grizzly Bears"));
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Food")).hasSize(2);
+        assertThat(findPermanents(player1, "Treasure")).hasSize(2);
     }
 
     @Test
