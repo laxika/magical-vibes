@@ -3634,8 +3634,7 @@ public class GameQueryService {
             return permanent.getMeldComponentCards().stream().mapToInt(gameData::manaValueOf).sum();
         }
         Card original = permanent.getOriginalCard();
-        if (permanent.isTransformed() && original.getBackFaceCard() != null
-                && original.getBackFaceCard().hasName(permanent.getCard().getName())) {
+        if (showsOwnNonmodalBackFace(permanent)) {
             return gameData.manaValueOf(original);
         }
         Card card = permanent.getCard();
@@ -3647,6 +3646,16 @@ public class GameQueryService {
         return gameData.manaValueOf(card, original != null ? original.getId() : card.getId());
     }
 
+    /**
+     * Whether {@code permanent} has the back face of its own nonmodal double-faced card up, whose mana value is the front
+     * face's (CR 202.3b). A modal double-faced card's back face has a mana cost of its own.
+     */
+    private static boolean showsOwnNonmodalBackFace(Permanent permanent) {
+        Card original = permanent.getOriginalCard();
+        return permanent.isTransformed() && original.getBackFaceCard() != null && !original.isModalDoubleFaced()
+                && original.getBackFaceCard().hasName(permanent.getCard().getName());
+    }
+
     private static int printedPermanentManaValue(Permanent permanent) {
         if (permanent.getMeldComponentCards().stream().anyMatch(component ->
                 component.getBackFaceCard() != null
@@ -3654,8 +3663,7 @@ public class GameQueryService {
             return permanent.getMeldComponentCards().stream().mapToInt(Card::getManaValue).sum();
         }
         Card original = permanent.getOriginalCard();
-        if (permanent.isTransformed() && original.getBackFaceCard() != null
-                && original.getBackFaceCard().hasName(permanent.getCard().getName())) {
+        if (showsOwnNonmodalBackFace(permanent)) {
             return original.getManaValue();
         }
         return permanent.getCard().getManaValue();

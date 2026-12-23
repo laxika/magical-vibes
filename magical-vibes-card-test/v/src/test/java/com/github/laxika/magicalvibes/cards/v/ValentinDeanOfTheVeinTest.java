@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -216,4 +217,17 @@ class ValentinDeanOfTheVeinTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
     }
 
+
+    @Test
+    @DisplayName("Cast as Lisette, the permanent has the mana value of Lisette's own mana cost")
+    void lisetteHasItsOwnManaValue() {
+        harness.setHand(player1, List.of(new ValentinDeanOfTheVein()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.castCreature(player1, 0, 1);
+        harness.passBothPriorities();
+
+        Permanent lisette = findPermanent(player1, "Lisette, Dean of the Root");
+        assertThat(gqs.getPermanentManaValue(gd, lisette)).isEqualTo(4);
+        assertThat(gqs.getPermanentManaValue(null, lisette)).isEqualTo(4);
+    }
 }
