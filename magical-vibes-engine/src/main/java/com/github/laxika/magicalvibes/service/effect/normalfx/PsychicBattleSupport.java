@@ -8,14 +8,12 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.MultiSpellTargetLegality;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -39,7 +37,6 @@ public class PsychicBattleSupport {
 
     private final TargetLegalityService targetLegalityService;
     private final PlayerInputService playerInputService;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final GameQueryService gameQueryService;
 
     public StackEntry findTargetEntry(GameData gameData, UUID cardId) {
@@ -65,20 +62,9 @@ public class PsychicBattleSupport {
         return null;
     }
 
+    /** The entry's targets, once each, in the order they were chosen ({@link StackEntry#targetSlots}). */
     public List<UUID> targetIds(StackEntry entry) {
-        List<UUID> ids = new ArrayList<>();
-        if (entry.getTargetId() != null) {
-            ids.add(entry.getTargetId());
-        }
-        if (!entry.getTargetIds().isEmpty()) {
-            ids.addAll(entry.getDeclaredTargetIds());
-        } else if (!entry.getTargetCardIds().isEmpty()) {
-            List<UUID> cardIds = entry.getTargetCardIds();
-            // A graveyard-targeting spell mirrors its first target in both targetId and targetCardIds.
-            boolean mirrorsTargetId = entry.getTargetId() != null && entry.getTargetId().equals(cardIds.getFirst());
-            ids.addAll(mirrorsTargetId ? cardIds.subList(1, cardIds.size()) : cardIds);
-        }
-        return ids;
+        return entry.targetSlots().stream().map(entry::targetAt).toList();
     }
 
     /**
@@ -91,7 +77,7 @@ public class PsychicBattleSupport {
 
     /**
      * The legal new targets for the target at {@code targetIndex}, one step of a "choose new targets" sequence that
-     * started with {@code startTargets} ({@code null} when this step starts it). For a target-group spell a target is
+     * started with {@code startTargets} ({@code null} when this step starts it). For a spell or a division a target is
      * offered only when the later targets can still be kept or changed so that the changes leave the targets legal
      * together (CR 115.7d).
      */
@@ -104,7 +90,7 @@ public class PsychicBattleSupport {
 
         Set<UUID> candidates = collectCandidates(gameData, entry);
         List<UUID> valid = gameQueryService.withQueryScope(gameData, () -> {
-            GroupRetarget groupRetarget = usesTargetGroups(entry)
+            GroupRetarget groupRetarget = judgesTargetsTogether(entry)
                     ? groupRetarget(gameData, entry, chosen, startTargets, candidates)
                     : null;
             List<UUID> legal = new ArrayList<>();
@@ -114,7 +100,7 @@ public class PsychicBattleSupport {
                 }
                 if (groupRetarget != null
                         ? groupRetarget.offers(targetIndex, candidate)
-                        : isLegalReplacement(gameData, entry, targetIndex, candidate)) {
+                        : isLegalReplacement(gameData, entry, candidate)) {
                     legal.add(candidate);
                 }
             }
@@ -124,9 +110,24 @@ public class PsychicBattleSupport {
     }
 
     /**
+     * The targets the entry's only target may be: its current target when it is still legal, and each legal new one.
+     */
+    public List<UUID> legalTargetsIncludingCurrent(GameData gameData, StackEntry entry) {
+        List<UUID> current = targetIds(entry);
+        if (current.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> legal = new ArrayList<>(collectLegalAlternatives(gameData, entry, 0));
+        if (targetLegalityService.isLegalNewTarget(gameData, entry, 0, current.getFirst())) {
+            legal.addFirst(current.getFirst());
+        }
+        return legal;
+    }
+
+    /**
      * The new targets for the next position of a "change the targets" list (CR 115.7a), whose earlier positions
      * already hold {@code replacements}: each target changes to another legal target, or none changes. For a
-     * target-group spell a target is offered only when every later target can change too and the new targets are
+     * spell or a division a target is offered only when every later target can change too and the new targets are
      * legal together; otherwise each position is judged on its own, apart from targets already chosen for the list.
      */
     public List<UUID> collectAllChangeAlternatives(GameData gameData, StackEntry entry, List<UUID> replacements) {
@@ -135,7 +136,7 @@ public class PsychicBattleSupport {
         if (index >= start.size()) {
             return List.of();
         }
-        if (!usesTargetGroups(entry)) {
+        if (!judgesTargetsTogether(entry)) {
             return collectLegalAlternatives(gameData, entry, index).stream()
                     .filter(id -> !replacements.contains(id))
                     .toList();
@@ -153,14 +154,14 @@ public class PsychicBattleSupport {
 
     /**
      * Whether the target at {@code targetIndex} can't stay because the changes already made to earlier targets of a
-     * target-group spell, since the sequence started with {@code startTargets} ({@code null}: the targets as they
+     * spell or division, since the sequence started with {@code startTargets} ({@code null}: the targets as they
      * stand), need it changed: to keep the targets distinct (CR 115.3), as in the second half of a swap, or to meet
      * a constraint between the targets that an earlier change broke (CR 115.7d). Choosing new targets one position
      * at a time passes through such a list; the choice at this position then has to change the target. A target
      * with no legal new target stays.
      */
     public boolean mustChangeTarget(GameData gameData, StackEntry entry, int targetIndex, List<UUID> startTargets) {
-        if (!usesTargetGroups(entry)) {
+        if (!judgesTargetsTogether(entry)) {
             return false;
         }
         List<UUID> current = targetIds(entry);
@@ -229,33 +230,7 @@ public class PsychicBattleSupport {
     }
 
     public void replaceTarget(StackEntry entry, int targetIndex, UUID targetId) {
-        if (!entry.getDamageAssignments().isEmpty()) {
-            UUID original = targetIds(entry).get(targetIndex);
-            Integer amount = entry.getDamageAssignments().remove(original);
-            if (amount != null) entry.getDamageAssignments().put(targetId, amount);
-        }
-        if (entry.getTargetId() != null) {
-            if (targetIndex == 0) {
-                if (entry.getTargetIds().isEmpty() && !entry.getTargetCardIds().isEmpty()
-                        && entry.getTargetId().equals(entry.getTargetCardIds().getFirst())) {
-                    entry.replaceTargetCardIdAt(0, targetId);
-                }
-                entry.setTargetId(targetId);
-                return;
-            }
-            int flatIndex = targetIndex - 1;
-            if (!entry.getTargetIds().isEmpty()) {
-                entry.replaceTargetIdAt(flatIndex, targetId);
-            } else {
-                entry.replaceTargetCardIdAt(flatIndex, targetId);
-            }
-            return;
-        }
-        if (!entry.getTargetIds().isEmpty()) {
-            entry.replaceTargetIdAt(targetIndex, targetId);
-        } else {
-            entry.replaceTargetCardIdAt(targetIndex, targetId);
-        }
+        entry.replaceTargetAt(entry.targetSlots().get(targetIndex), targetId);
     }
 
     /**
@@ -324,9 +299,15 @@ public class PsychicBattleSupport {
         return false;
     }
 
-    private Set<UUID> collectCandidates(GameData gameData, StackEntry entry) {
+    /**
+     * Everything one of the entry's targets might be changed to, before each is judged at its own position: the objects
+     * of every zone its targets are in or its effects name one in.
+     */
+    static Set<UUID> collectCandidates(GameData gameData, StackEntry entry) {
         Set<UUID> candidates = new LinkedHashSet<>();
-        if (entry.getTargetZone() == Zone.STACK) {
+        Zone zone = entry.getTargetZone();
+        List<StackEntry.TargetSlot> slots = entry.targetSlots();
+        if (zone == Zone.STACK || namesTarget(entry, TargetPredicate.Kind.SPELL)) {
             for (StackEntry stackEntry : gameData.stack) {
                 if (!entry.isIdentifiedBy(stackEntry.getTargetableId())) {
                     candidates.add(stackEntry.getTargetableId());
@@ -336,30 +317,43 @@ public class PsychicBattleSupport {
             if (resolving != null && !entry.isIdentifiedBy(resolving.getTargetableId())) {
                 candidates.add(resolving.getTargetableId());
             }
-        } else if (entry.getTargetZone() == Zone.GRAVEYARD) {
+        }
+        if (zone == Zone.GRAVEYARD || !entry.getTargetCardIds().isEmpty()
+                || namesTarget(entry, TargetPredicate.Kind.GRAVEYARD_CARD)) {
             for (UUID playerId : gameData.orderedPlayerIds) {
                 gameData.playerGraveyards.getOrDefault(playerId, List.of())
                         .forEach(card -> candidates.add(card.getId()));
             }
-        } else {
+        }
+        if (zone == Zone.EXILE || namesTarget(entry, TargetPredicate.Kind.EXILED_CARD)) {
+            gameData.exiledCards.forEach(exiled -> candidates.add(exiled.card().getId()));
+        }
+        boolean onlyTargetElsewhere = slots.size() <= 1
+                && (zone == Zone.STACK || zone == Zone.GRAVEYARD || zone == Zone.EXILE);
+        if (!onlyTargetElsewhere) {
             gameData.forEachPermanent((playerId, permanent) -> candidates.add(permanent.getId()));
             candidates.addAll(gameData.orderedPlayerIds);
         }
         return candidates;
     }
 
+    /** Whether a spell's effects name a target of {@code kind}; an ability's targets are all in its target zone. */
+    private static boolean namesTarget(StackEntry entry, TargetPredicate.Kind kind) {
+        return !isAbility(entry)
+                && entry.getEffectsToResolve().stream().anyMatch(effect -> effect.targetSpec().admits(kind));
+    }
+
+    private static boolean isAbility(StackEntry entry) {
+        return entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
+                || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY;
+    }
+
     /**
-     * Whether new targets for {@code entry} are judged per target group position by {@link GroupRetarget}: a
-     * spell whose targets are a target-group list, rather than an ability, a divided-damage spell or a spell with
-     * a separately stored primary target.
+     * Whether new targets for {@code entry} are judged with its other targets by {@link GroupRetarget}: every spell's
+     * are, and an ability's when it divides damage among them. The targets of any other ability are each judged alone.
      */
-    public boolean usesTargetGroups(StackEntry entry) {
-        return entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY
-                && dividedDamage(entry) == null
-                && !entry.getTargetIds().isEmpty()
-                && entry.getTargetId() == null
-                && !entry.getCard().getTargetGroups().isEmpty();
+    private boolean judgesTargetsTogether(StackEntry entry) {
+        return !isAbility(entry) || dividedDamage(entry) != null;
     }
 
     private com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect dividedDamage(StackEntry entry) {
@@ -373,7 +367,7 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * The per-position judge of new targets for a target-group spell whose targets are {@code current} after the
+     * The per-position judge of new targets for a spell or division whose targets are {@code current} after the
      * changes made since the sequence started with {@code startTargets} ({@code null}: {@code current}). A start of
      * another length (the spell's targets changed some other way meanwhile) is not comparable, so the current
      * targets stand in for it.
@@ -385,69 +379,37 @@ public class PsychicBattleSupport {
     }
 
     private MultiSpellTargetLegality groupLegality(GameData gameData, StackEntry entry, int targetCount) {
-        boolean onStack = entry.getTargetZone() == Zone.STACK;
-        return targetLegalityService.multiSpellTargetLegality(gameData, entry.getCard(), targetCount,
-                entry.getControllerId(), onStack ? 0 : entry.getXValue(), entry.isKicked(), onStack);
+        if (isAbility(entry)) {
+            // The targets of one division are different (CR 115.3).
+            return new MultiSpellTargetLegality(
+                    (position, target) -> isLegalReplacement(gameData, entry, target), targets -> true,
+                    new int[targetCount]);
+        }
+        return targetLegalityService.newTargetLegality(gameData, entry);
     }
 
-    private boolean isLegalReplacement(GameData gameData, StackEntry entry, int targetIndex, UUID candidate) {
+    /** Whether {@code candidate} is a legal new target for one of the ability's targets. */
+    private boolean isLegalReplacement(GameData gameData, StackEntry entry, UUID candidate) {
         var divided = dividedDamage(entry);
-        if (divided != null) {
-            var targetedDamage = new com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect(
-                    divided.totalDamage(), divided.orderedAmounts(), divided.mode(), divided.targetRestriction(),
-                    divided.maxTargets(), divided.canTargetPlayers(), divided.damagedCreaturesCantBlock(), false,
-                    divided.tapDamagedCreatures(), divided.damagedPlayersCantCastNoncreatureSpells(),
-                    divided.canTargetPlaneswalkers());
-            List<CardEffect> effects = List.of(targetedDamage);
-            var ability = new com.github.laxika.magicalvibes.model.ActivatedAbility(false, null,
-                    effects, "retarget", entry.getTargetFilter());
-            try {
-                targetLegalityService.validateActivatedAbilityTargeting(gameData, entry.getControllerId(),
-                        ability, effects, candidate, entry.getTargetZone(), entry.getCard(), entry.getXValue());
-                return true;
-            } catch (IllegalStateException ignored) {
-                return false;
-            }
+        List<CardEffect> effects = divided == null ? List.copyOf(entry.getEffectsToResolve())
+                : List.of(new com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect(
+                        divided.totalDamage(), divided.orderedAmounts(), divided.mode(), divided.targetRestriction(),
+                        divided.maxTargets(), divided.canTargetPlayers(), divided.damagedCreaturesCantBlock(), false,
+                        divided.tapDamagedCreatures(), divided.damagedPlayersCantCastNoncreatureSpells(),
+                        divided.canTargetPlaneswalkers()));
+        var ability = new com.github.laxika.magicalvibes.model.ActivatedAbility(false, null, effects, "retarget",
+                entry.getTargetFilter());
+        try {
+            targetLegalityService.validateActivatedAbilityTargeting(gameData, entry.getControllerId(), ability, effects,
+                    candidate, entry.getTargetZone(), entry.getCard(), entry.getXValue());
+            return true;
+        } catch (IllegalStateException ignored) {
+            return false;
         }
-        if (entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
-            var ability = new com.github.laxika.magicalvibes.model.ActivatedAbility(false, null,
-                    List.copyOf(entry.getEffectsToResolve()), "retarget", entry.getTargetFilter());
-            try {
-                targetLegalityService.validateActivatedAbilityTargeting(gameData, entry.getControllerId(),
-                        ability, entry.getEffectsToResolve(), candidate, entry.getTargetZone(),
-                        entry.getCard(), entry.getXValue());
-                return true;
-            } catch (IllegalStateException ignored) {
-                return false;
-            }
-        }
-        if (entry.getTargetZone() == Zone.STACK) {
-            return targetLegalityService.checkSpellTargetOnStack(
-                    gameData, candidate, entry.getTargetFilter() != null
-                            ? entry.getTargetFilter() : entry.getCard().getTargetFilter(),
-                    entry.getControllerId()).isEmpty();
-        }
-        if (entry.getTargetZone() == Zone.GRAVEYARD) {
-            return targetLegalityService.checkGraveyardRetargetCandidate(
-                    gameData, entry.getCard(), candidate, entry.getControllerId()).isEmpty();
-        }
-        if (entry.getTargetFilter() != null) {
-            var permanent = gameQueryService.findPermanentById(gameData, candidate);
-            if (permanent == null && entry.getTargetFilter() instanceof PermanentPredicateTargetFilter) {
-                return false;
-            }
-            if (permanent != null && predicateEvaluationService.checkTargetFilter(
-                    entry.getTargetFilter(), permanent, FilterContext.of(gameData)).isPresent()) {
-                return false;
-            }
-        }
-        return targetLegalityService.checkSpellTargeting(
-                gameData, entry.getCard(), candidate, null, entry.getControllerId()).isEmpty();
     }
 
     /**
-     * Choosing new targets for a target-group spell one position at a time (CR 115.7d, 707.10c). The sequence
+     * Choosing new targets for a spell or division one position at a time (CR 115.7d, 707.10c). The sequence
      * started with {@code start}; the positions before the one being chosen are settled, each kept or changed. Each
      * later position either keeps its target, which stays even if it has become illegal, or changes to a target legal
      * at that position on its own. A list is acceptable when it is the start, or when its targets are distinct where

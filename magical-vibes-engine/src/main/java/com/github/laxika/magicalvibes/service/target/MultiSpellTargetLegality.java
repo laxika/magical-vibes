@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * A target-group spell's target legality split for choosing new targets (CR 115.7d, 707.10c): whether one
+ * A spell's or division's target legality split for choosing new targets (CR 115.7d, 707.10c): whether one
  * position accepts a target on its own, which positions must hold different targets (CR 115.3), and whether a
  * list meets the constraints between positions. An unchanged target stays even if it has become illegal, so a
  * caller judges only the changed positions with {@link #allowsAt}, and with {@link #allowsChanged} only the
@@ -17,9 +17,9 @@ import java.util.stream.IntStream;
  *
  * <p>A constraint between positions is either judged pair by pair ({@link #allowsPair}: shared or different types,
  * names, mana values, toughness or controllers, and the constraints relating each later target to the first), or on
- * the whole list (target counts, type quotas, a total mana value, a target for each opponent).</p>
+ * the whole list (type quotas, a total mana value, a target for each opponent).</p>
  *
- * <p>Built by {@link TargetLegalityService#multiSpellTargetLegality} for one game state; it reads the live game, so
+ * <p>Built by {@link TargetLegalityService#newTargetLegality} for one game state; it reads the live game, so
  * it is not kept across changes to it.</p>
  */
 public final class MultiSpellTargetLegality {
@@ -66,8 +66,8 @@ public final class MultiSpellTargetLegality {
     }
 
     /**
-     * Whether {@code targetIds} meets every constraint between positions: the target count, distinct targets where
-     * they must differ and the spell's multi-target constraint. Each position's own legality is not checked.
+     * Whether {@code targetIds} meets every constraint between positions: distinct targets where they must differ
+     * and the spell's multi-target constraint. Each position's own legality is not checked.
      */
     public boolean allowsTogether(List<UUID> targetIds) {
         return allowsChanged(targetIds, IntStream.range(0, targetIds.size()).boxed().collect(Collectors.toSet()));
@@ -75,8 +75,9 @@ public final class MultiSpellTargetLegality {
 
     /**
      * Whether {@code targetIds}, in which the positions in {@code changed} hold new targets, can be the spell's
-     * targets (CR 115.7d): the constraints judged on the whole list must hold, and a pairwise constraint must hold
-     * for every pair with a changed position. Pairs of unchanged targets may stay as they are, even if they break it.
+     * targets (CR 115.7d): the constraints judged on the whole list must hold, and distinctness (CR 115.3) and a
+     * pairwise constraint must hold for every pair with a changed position. Pairs of unchanged
+     * targets may stay as they are, even if they break it.
      */
     public boolean allowsChanged(List<UUID> targetIds, Set<Integer> changed) {
         if (!wholeList.test(targetIds)) {
@@ -85,7 +86,8 @@ public final class MultiSpellTargetLegality {
         for (int second = 1; second < targetIds.size(); second++) {
             for (int first = 0; first < second; first++) {
                 if ((changed.contains(first) || changed.contains(second))
-                        && !allowsPair(first, targetIds.get(first), second, targetIds.get(second))) {
+                        && (mustDiffer(first, second) && targetIds.get(first).equals(targetIds.get(second))
+                        || !allowsPair(first, targetIds.get(first), second, targetIds.get(second)))) {
                     return false;
                 }
             }
@@ -107,5 +109,9 @@ public final class MultiSpellTargetLegality {
      */
     public int distinctScope(int position) {
         return position < distinctScopes.length ? distinctScopes[position] : NO_DISTINCT_SCOPE;
+    }
+
+    private boolean mustDiffer(int first, int second) {
+        return distinctScope(first) != NO_DISTINCT_SCOPE && distinctScope(first) == distinctScope(second);
     }
 }

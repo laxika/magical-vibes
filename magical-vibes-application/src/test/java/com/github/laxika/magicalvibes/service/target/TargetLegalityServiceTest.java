@@ -113,6 +113,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -2029,8 +2030,17 @@ class TargetLegalityServiceTest {
     }
 
     @Nested
-    @DisplayName("multiSpellTargetLegality")
-    class MultiSpellTargetLegalitySplit {
+    @DisplayName("newTargetLegality")
+    class NewTargetLegality {
+
+        private MultiSpellTargetLegality legality(Card spell, int targetCount) {
+            List<UUID> targets = new ArrayList<>();
+            for (int i = 0; i < targetCount; i++) {
+                targets.add(UUID.randomUUID());
+            }
+            return sut.newTargetLegality(gd, new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id,
+                    spell.getName(), spell.getCastingCostsAndSpellEffects(), 0, targets));
+        }
 
         private Card anyTargetSpell(int maxTargets) {
             Card card = new Card();
@@ -2061,8 +2071,7 @@ class TargetLegalityServiceTest {
             Permanent other = addPermanent(player2Id, createCreature("Other", CardColor.GREEN));
             when(gameQueryService.isCreature(gd, bear)).thenReturn(true);
 
-            MultiSpellTargetLegality legality =
-                    sut.multiSpellTargetLegality(gd, spell, 2, player1Id, 0, false, false);
+            MultiSpellTargetLegality legality = legality(spell, 2);
 
             assertThat(legality.allowsAt(1, bear.getId())).isTrue();
             assertThat(legality.allowsAt(0, UUID.randomUUID())).isFalse();
@@ -2080,8 +2089,7 @@ class TargetLegalityServiceTest {
             Permanent wolf = addPermanent(player2Id, createCreature("Wolf", CardColor.GREEN));
             Permanent thirdBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
 
-            MultiSpellTargetLegality legality =
-                    sut.multiSpellTargetLegality(gd, spell, 3, player1Id, 0, false, false);
+            MultiSpellTargetLegality legality = legality(spell, 3);
 
             assertThat(legality.allowsTogether(List.of(bear.getId(), otherBear.getId(), wolf.getId()))).isFalse();
             assertThat(legality.allowsChanged(List.of(bear.getId(), otherBear.getId(), wolf.getId()), Set.of(2)))
@@ -2091,10 +2099,34 @@ class TargetLegalityServiceTest {
         }
 
         @Test
+        @DisplayName("Judges a graveyard target from the stack entry's effects, in the graveyard they name")
+        void judgesGraveyardTargetFromTheEntry() {
+            Card spell = new Card();
+            spell.setName("Disentomb");
+            spell.setType(CardType.SORCERY);
+            CardEffect effect = ReturnCardFromGraveyardEffect.builder()
+                    .destination(GraveyardChoiceDestination.HAND)
+                    .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
+                    .targetGraveyard(true)
+                    .build();
+            Card current = createCreature("Current", CardColor.GREEN);
+            Card candidate = createCreature("Candidate", CardColor.GREEN);
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Disentomb",
+                    List.of(effect), current.getId(), Zone.GRAVEYARD);
+            when(gameQueryService.findCardInGraveyardById(gd, candidate.getId())).thenReturn(candidate);
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+
+            assertThat(sut.isLegalNewTarget(gd, entry, 0, candidate.getId())).isTrue();
+            when(targetValidationService.checkEffectTargets(eq(List.of(effect)), any(), anyBoolean()))
+                    .thenReturn(Optional.of(GameText.plain("wrong graveyard")));
+            assertThat(sut.isLegalNewTarget(gd, entry, 0, candidate.getId())).isFalse();
+            assertThat(sut.isLegalNewTarget(gd, entry, 0, UUID.randomUUID())).isFalse();
+        }
+
+        @Test
         @DisplayName("Puts every position of a spell without shared targets in one distinct scope")
         void oneScopeWithoutSharedTargets() {
-            MultiSpellTargetLegality legality =
-                    sut.multiSpellTargetLegality(gd, twoGroupSpell(false), 3, player1Id, 0, false, false);
+            MultiSpellTargetLegality legality = legality(twoGroupSpell(false), 3);
 
             assertThat(List.of(legality.distinctScope(0), legality.distinctScope(1), legality.distinctScope(2)))
                     .containsOnly(0);
@@ -2103,8 +2135,7 @@ class TargetLegalityServiceTest {
         @Test
         @DisplayName("Gives each target group its own distinct scope when targets may be shared across groups")
         void scopePerGroupWithSharedTargets() {
-            MultiSpellTargetLegality legality =
-                    sut.multiSpellTargetLegality(gd, twoGroupSpell(true), 3, player1Id, 0, false, false);
+            MultiSpellTargetLegality legality = legality(twoGroupSpell(true), 3);
 
             assertThat(legality.distinctScope(0)).isEqualTo(legality.distinctScope(1));
             assertThat(legality.distinctScope(2)).isNotEqualTo(legality.distinctScope(0))
@@ -3502,10 +3533,6 @@ class TargetLegalityServiceTest {
         }
     }
 
-    // =========================================================================
-    // validateGraveyardRetargetCandidate
-    // =========================================================================
-
     @Nested
     @DisplayName("fitsAtMostOneInstantAndOneSorcery")
     class FitsAtMostOneInstantAndOneSorcery {
@@ -3548,93 +3575,6 @@ class TargetLegalityServiceTest {
 
             assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(first.getId(), second.getId()))).isFalse();
             assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(creature.getId()))).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("validateGraveyardRetargetCandidate")
-    class ValidateGraveyardRetargetCandidate {
-
-        @Test
-        @DisplayName("throws when card is not in any graveyard")
-        void throwsWhenCardNotInGraveyard() {
-            Card spellCard = new Card();
-            spellCard.setName("Raise Dead");
-            spellCard.setType(CardType.SORCERY);
-
-            UUID candidateId = UUID.randomUUID();
-            when(gameQueryService.findCardInGraveyardById(gd, candidateId)).thenReturn(null);
-
-            assertThatThrownBy(() -> sut.validateGraveyardRetargetCandidate(gd, spellCard, candidateId, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not in any graveyard");
-        }
-
-        @Test
-        @DisplayName("passes when scope is ALL_GRAVEYARDS and card is in any graveyard")
-        void passesWhenAllGraveyardsScope() {
-            Card spellCard = new Card();
-            spellCard.setName("Raise Dead");
-            spellCard.setType(CardType.SORCERY);
-            spellCard.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                    .targetGraveyard(true)
-                    .build());
-
-            Card graveyardCard = createCreature("Grizzly Bears", CardColor.GREEN);
-            UUID candidateId = graveyardCard.getId();
-            gd.playerGraveyards.get(player2Id).add(graveyardCard);
-
-            when(gameQueryService.findCardInGraveyardById(gd, candidateId)).thenReturn(graveyardCard);
-
-            sut.validateGraveyardRetargetCandidate(gd, spellCard, candidateId, player1Id);
-        }
-
-        @Test
-        @DisplayName("throws when scope is CONTROLLERS_GRAVEYARD and card is in opponent's graveyard")
-        void throwsWhenNotInControllersGraveyard() {
-            Card spellCard = new Card();
-            spellCard.setName("Disentomb");
-            spellCard.setType(CardType.SORCERY);
-            spellCard.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                    .targetGraveyard(true)
-                    .build());
-
-            Card opponentCard = createCreature("Serra Angel", CardColor.WHITE);
-            UUID candidateId = opponentCard.getId();
-            // Card is in opponent's graveyard (player2), but controller is player1
-            gd.playerGraveyards.get(player2Id).add(opponentCard);
-
-            when(gameQueryService.findCardInGraveyardById(gd, candidateId)).thenReturn(opponentCard);
-
-            assertThatThrownBy(() -> sut.validateGraveyardRetargetCandidate(gd, spellCard, candidateId, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not in controller's graveyard");
-        }
-
-        @Test
-        @DisplayName("passes when scope is CONTROLLERS_GRAVEYARD and card is in controller's graveyard")
-        void passesWhenInControllersGraveyard() {
-            Card spellCard = new Card();
-            spellCard.setName("Disentomb");
-            spellCard.setType(CardType.SORCERY);
-            spellCard.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                    .targetGraveyard(true)
-                    .build());
-
-            Card controllerCard = createCreature("Grizzly Bears", CardColor.GREEN);
-            UUID candidateId = controllerCard.getId();
-            // Card is in controller's graveyard (player1)
-            gd.playerGraveyards.get(player1Id).add(controllerCard);
-
-            when(gameQueryService.findCardInGraveyardById(gd, candidateId)).thenReturn(controllerCard);
-
-            sut.validateGraveyardRetargetCandidate(gd, spellCard, candidateId, player1Id);
         }
     }
 

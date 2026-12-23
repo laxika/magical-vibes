@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.j.JayaBallard;
@@ -270,5 +273,36 @@ class GoblinBarrageTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Spellbook");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A kicked copy may change its creature target and its player target, each to its own kind")
+    void kickedCopyChangesEachTargetToItsOwnKind() {
+        UUID artifactId = harness.addToBattlefieldAndReturn(player1, new Spellbook()).getId();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent piker = harness.addToBattlefieldAndReturn(player2, new GoblinPiker());
+        GoblinBarrage barrage = new GoblinBarrage();
+        harness.setHand(player1, List.of(barrage, new Twincast()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castKickedSorceryWithSacrifice(player1, 0, bears.getId(), player2.getId(), artifactId);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, barrage.getId());
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(piker.getId());
+        harness.handlePermanentChosen(player1, piker.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(player1.getId());
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Goblin Piker");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertLife(player1, 16);
+        harness.assertLife(player2, 20);
     }
 }

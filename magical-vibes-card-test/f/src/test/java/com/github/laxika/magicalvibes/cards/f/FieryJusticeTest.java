@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBarbarians;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
@@ -185,5 +188,35 @@ class FieryJusticeTest extends BaseCardTest {
 
         harness.assertLife(player2, 3);
         assertThat(gd.gameResult).isNull();
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @org.junit.jupiter.api.DisplayName("A copy's damage may be given a new target while its opponent target stays apart from the division")
+    void copyChangesADamageTargetOnly() {
+        Permanent barbarians = harness.addToBattlefieldAndReturn(player2, new BalduvianBarbarians());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new BalduvianBears());
+        FieryJustice justice = new FieryJustice();
+        harness.setHand(player1, List.of(justice, new Twincast()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.addMana(player1, ManaColor.WHITE, 5);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castSorcery(player1, 0, player2.getId(), Map.of(barbarians.getId(), 5));
+        harness.castAndResolveInstant(player1, 0, justice.getId());
+
+        // The only opponent is targeted already, so only the damage target can change.
+        harness.handleMayAbilityChosen(player1, true);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validIds()).contains(bears.getId(), player1.getId(), player2.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        StackEntry copy = gd.stack.getLast();
+        assertThat(copy.getTargetId()).isEqualTo(player2.getId());
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player2, "Balduvian Bears");
+        harness.assertOnBattlefield(player2, "Balduvian Barbarians");
+        harness.assertLife(player2, 25);
     }
 }

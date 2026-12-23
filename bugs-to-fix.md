@@ -2163,36 +2163,6 @@ blocking the equipped creature".
 
 ---
 
-## 128. Choosing new targets for a single-target spell with X in its target restriction treats X as 0
-
-**Found:** 2026-12-22, card review of C15 9 (Aethersnatch).
-
-Aethersnatch gains control of target spell and lets its new controller choose new targets for it. Any new target must be
-legal (CR 115.7d), and while a spell is on the stack the X in its mana cost equals the value announced for it (CR
-107.3a). When Repeal ("Return target nonland permanent with mana value X to its owner's hand") is cast with X = 2 and
-Aethersnatch takes control of it, the new target may therefore be any other nonland permanent with mana value 2.
-
-The engine judges the new target with X = 0. MayCopyHandlerService.handleRedirectRetargetChoice hands the choice to
-PsychicBattleSupport.beginPermanentChoice, which collects the legal targets through collectLegalAlternatives. A spell
-with one target keeps it in targetId, so usesTargetGroups is false and isLegalReplacement decides. For a spell that
-targets a permanent or player, that method ends in the TargetLegalityService.checkSpellTargeting overload that takes no
-X and passes a fixed 0, although the stack entry holds the right value. With only mana value 2 permanents available
-nothing is offered and Repeal keeps its original target. A permanent with mana value 0 would be offered although it is
-illegal, and Repeal would then not resolve. Killing Glare's "creature with power X or less" goes through the same check,
-and so do the other effects that let a player choose new targets this way, such as Commandeer, Redirect and Deflecting
-Swat.
-
-The likely fix is to pass entry.getXValue() from isLegalReplacement into a checkSpellTargeting overload that accepts it,
-and to add the X to the FilterContext used there for the entry's own target filter. The branch of the same method for
-spells that target a spell on the stack also leaves X out, so a restriction such as Spell Blast's should be corrected
-with it. Spells whose targets are a target-group list already pass their X through groupLegality. This is a different
-code path from the entry about copied abilities, which concerns ValidTargetService.computeValidTargetsForAbility.
-
-The failing test is AethersnatchTest, "A new target for a controlled spell with X must be legal for the X it was cast
-with". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 129. Aetherspouts asks the owners of attacking creatures in battlefield order instead of starting with the active player
 
 **Found:** 2026-12-22, card review of M15 44 (Aetherspouts).
@@ -2385,37 +2355,6 @@ setEnteredFromGraveyardOwnerId(graveyardOwnerId) on the permanent it creates, be
 
 The failing test is AgadeemOccultistTest, "The creature it puts onto the battlefield counts as having entered from a
 graveyard". It has not been run yet.
-
----
-
-## 138. A copy of a spell whose graveyard targets were chosen through the multi-card graveyard choice can't be given new graveyard targets
-
-**Found:** 2026-12-22, card review of ZNR 90 (Agadeem's Awakening // Agadeem, the Undercrypt).
-
-Agadeem's Awakening (ZNR 90) targets any number of creature cards in its controller's graveyard that each have a
-different mana value X or less. When Twincast copies it, the copy's controller may choose new targets for the copy (CR
-707.10c), and any other creature card that meets the restriction is a legal new target. With X = 2, a copy of a spell
-that targets Grizzly Bears can target Elvish Mystic in the same graveyard instead.
-
-The engine never offers that card. GraveyardChoiceHandlerService builds the spell's stack entry from the chosen cards
-with a null target zone, unless the spell also has a counter target. GameData.ChosenGraveyardTargets carries that null
-zone into the real cast, and CopySupport.createCopyStackEntry copies it. With one target,
-MayCopyHandlerService.handleCopySpellRetargetChoice treats a null zone as the battlefield. It checks only players and
-permanents, finds none legal, reports that no valid targets are available, and the copy keeps its original target. With
-two or more targets, PsychicBattleSupport.collectCandidates also reads the zone and gathers permanents and players
-instead of graveyard cards. For this card, isLegalReplacement then judges the raw ChooseOneEffect on the card, for which
-TargetLegalityService.checkSpellTargeting skips the target type check, so permanents and players may even be offered as
-new targets.
-
-The likely fix is to record Zone.GRAVEYARD as the target zone of a spell whose only targets are the chosen graveyard
-cards, or to have both retarget paths recognise an entry whose targets are all in targetCardIds as targeting graveyard
-cards. The new targets must then be judged against the chosen mode's effects on the stack entry rather than the card's
-raw ChooseOneEffect. That check has to use the effect's filter, the graveyard it names, the entry's X and the spell's
-constraint between targets. TargetLegalityService.checkGraveyardRetargetCandidate currently passes no X and reads the
-effects from the card. Entries 86 and 128 cover a wrong X in other retarget paths and don't cover this missing zone.
-
-The failing test is AgadeemsAwakeningTest, "A copy can be given a different creature card in the graveyard as its new
-target". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -3760,33 +3699,6 @@ been run yet.
 
 ---
 
-## 218. A copy of All Suns' Dawn can be given a new target that isn't the color of the target it replaces
-
-**Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
-
-All Suns' Dawn (5DN 81) says "For each color, return up to one target card of that color from your graveyard to your
-hand." Its official ruling says the color each target must be is chosen as the target is chosen. A copy of a spell
-copies the decisions made for it (CR 707.10), and a new target chosen for the copy must be legal (CR 707.10c). So when
-Twincast copies the spell, a card targeted as the white card can be changed only to another white card.
-
-The engine offers cards of any color. With one target, MayCopyHandlerService.handleCopySpellRetargetChoice validates
-each candidate with TargetLegalityService.validateEffectTargetInZone. That uses only the target specification of
-ReturnUpToOneCardOfEachColorFromGraveyardToHandEffect, which names the controller's graveyard and no color, so even a
-colorless card is offered. With two or more targets, PsychicBattleSupport uses
-TargetLegalityService.multiSpellTargetLegality. For the AT_MOST_ONE_PER_COLOR constraint,
-validateSpellTargetLayoutPosition checks only that the card is in the controller's graveyard, and
-validateSpellTargetLayoutConstraints checks only that the whole list can be assigned to different colors in some way.
-The copy keeps the original's target group sizes, so a new target of the wrong color stays in the old color's group. The
-resolution check then finds it illegal and it isn't returned.
-
-The likely fix is to judge each new target against the filter of the target group its position belongs to, using the
-stack entry's target group sizes, in both retarget paths.
-
-The failing test is in AllSunsDawnTest: "A copy's white target can be changed only to another white card". It covers the
-path with one target. It has not been run yet.
-
----
-
 ## 219. The caster of All Suns' Dawn can't choose which color a multicolored card is targeted as
 
 **Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
@@ -4349,57 +4261,6 @@ ability, so the record that entry 16 asks for would serve both handlers.
 
 The failing test is in AmaliaBenavidesAguirreTest: "The player who last controlled Amalia explores when she was stolen
 and died before the trigger resolves".
-
----
-
-## 252. A copy of a modal spell whose only chosen mode targets a spell can't be given a new target
-
-**Found:** 2026-12-22, card review of SPM 25 (Amazing Acrobatics).
-
-Amazing Acrobatics (SPM 25) says "Choose one or both — Counter target spell; Tap one or two target creatures." When
-Twincast (SOK 60) copies it with only the counter mode chosen, the copy's controller may choose new targets for the
-copy, and any other spell on the stack is a legal new target (CR 707.10c).
-
-The engine asks whether to choose a new target, but on a yes it reports that no valid targets are available and the copy
-keeps its original target. MayCopyHandlerService.handleCopySpellRetargetChoice decides whether the copy targets a spell
-with EffectResolution.needsSpellTarget(copiedCard), which reads the card's own spell effects. For a modal spell these
-still hold the unresolved ChooseOneEffect, whose target spec is NONE, so the check is false. The next branch reads the
-stack entry's unwrapped effects, but EffectResolution.needsTarget doesn't count spell targets, so the list of valid
-targets stays empty. Every modal spell cast with a single target, a spell on the stack, takes this path.
-
-The likely fix is to call needsSpellTarget with copyEntry.getEffectsToResolve(), as the branch for other targets already
-does, and to use the chosen mode's stack target filter. MayCopyHandlerService.handleRedirectRetargetChoice makes the
-same check on the card in its path for effects that must change all targets or choose them anew, and should be corrected
-with it.
-
-The failing test is AmazingAcrobaticsTest, "A copy with only the counter mode can choose a different spell to counter".
-It has not been run yet; the defect was found by reading the code.
-
----
-
-## 253. Choosing new targets for a spell that targets both a spell and a permanent offers only spells for the permanent target
-
-**Found:** 2026-12-22, card review of SPM 25 (Amazing Acrobatics).
-
-Amazing Acrobatics (SPM 25) cast with both modes targets a spell and one or two creatures. When Twincast (SOK 60) copies
-it, the copy's controller may leave the spell target unchanged and choose another creature to tap. A new target must be
-legal for the target it replaces (CR 707.10c, 115.7d), so only creatures may be offered for the creature targets.
-
-The engine offers spells on the stack for the creature target and refuses creatures. SpellCastingService builds the
-stack entry of such a spell with the spell as targetId, the permanents in targetIds and the target zone STACK for the
-whole entry. PsychicBattleSupport.collectCandidates reads that one zone and gathers only stack objects for every target
-position. PsychicBattleSupport.usesTargetGroups is false because targetId is set, so isLegalReplacement judges each
-position by the STACK zone too, with the card's first target filter, which is null for the counter mode. A spell
-therefore passes as a new target for the creature position. If it is chosen, that part of the copy does nothing. The
-same code handles new targets for the original spell, and other spells that target both a spell and a permanent, such as
-Lost in the Mist, are stored the same way.
-
-The likely fix is to judge each position by its own target group when the primary target is stored separately: stack
-objects for the group bound to the spell-targeting effect, and permanents or players checked against the group's own
-filter for the others. collectCandidates should gather candidates of both kinds for such an entry.
-
-The failing test is AmazingAcrobaticsTest, "A copy with both modes can keep its spell target and choose a different
-creature to tap". It has not been run yet; the defect was found by reading the code.
 
 ---
 
@@ -6204,39 +6065,6 @@ token owner it also derives from puttingPlayerId should keep its present meaning
 The failing tests are ArboriaTest, "A player who returned an opponent's creature to the battlefield under its owner's
 control can be attacked" and "A player whose creature an opponent returned to the battlefield during their last turn
 can't be attacked". They were added in the card review and have not been run there.
-
----
-
-## 377. Choosing new targets for a divided-damage spell can pick a target it already has, and part of the damage is lost
-
-**Found:** 2026-12-22, card review of KTK 97 (Arc Lightning).
-
-Arc Lightning deals 3 damage divided as you choose among one, two, or three targets. When Howl of the Horde copies it,
-the copy's controller may choose new targets for the copy. The same target can't be chosen multiple times for one
-instance of the word "target", also when choosing new targets (CR 115.3). Only the final set of targets is evaluated, so
-two targets may be swapped (CR 115.7e), and the original division can't be changed (CR 115.7f).
-
-The engine offers a player or permanent that is already another target of the spell, even when no legal final set of
-targets contains that change. PsychicBattleSupport.usesTargetGroups returns false for a divided-damage spell, so
-collectLegalAlternatives judges each candidate with isLegalReplacement instead of GroupRetarget. The divided-damage
-branch of isLegalReplacement only checks that the candidate is a legal target on its own and never compares it with the
-spell's other targets. mustChangeTarget also returns false for such a spell, so nothing makes the player change the
-second target afterwards.
-
-The damage is then wrong too. PsychicBattleSupport.replaceTarget moves the old target's share with a put into the
-division map, which is keyed by target, so it overwrites the share the new target already had. With 2 damage divided to
-a creature and 1 to the opponent, changing the creature to the opponent leaves the opponent targeted twice with a single
-share of 2, and the third point of damage is lost. A legal swap of the two targets loses a share the same way, because
-the first step overwrites the second target's amount before it is moved.
-
-The likely fix is to judge new targets of a divided-damage spell on the whole list, as GroupRetarget does for
-target-group spells, requiring distinct targets in the final set and forcing the second half of a swap. The division
-should be kept by target position while the sequence runs, and the map rebuilt from the final targets. The same code
-serves other effects that choose new targets one at a time and every spell with damage divided as its controller
-chooses, such as Forked Bolt and Pyrotechnics.
-
-The failing test is in ArcLightningTest: "A copy can't be given a player it already targets as the new target for
-another part of its damage". It was added without being run.
 
 ---
 

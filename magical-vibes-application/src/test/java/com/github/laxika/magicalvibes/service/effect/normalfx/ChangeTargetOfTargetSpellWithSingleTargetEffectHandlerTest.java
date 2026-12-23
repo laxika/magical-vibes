@@ -80,17 +80,11 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
         gd.playerGraveyards.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
 
-        // Default: all check methods return valid (empty = no error)
-        lenient().when(targetLegalityService.checkSpellTargeting(any(), any(), any(), any(), any(), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                .thenReturn(Optional.empty());
-        lenient().when(targetLegalityService.checkGraveyardRetargetCandidate(any(), any(), any(), any()))
-                .thenReturn(Optional.empty());
-        lenient().when(targetLegalityService.checkSpellTargetOnStack(any(), any(), any(), any()))
-                .thenReturn(Optional.empty());
+        // Default: every candidate is a legal new target
+        lenient().when(targetLegalityService.isLegalNewTarget(any(), any(), anyInt(), any())).thenReturn(true);
         changeTargetWithSingleTargetHandler = new ChangeTargetOfTargetSpellWithSingleTargetEffectHandler(
                 gameQueryService, gameLogService, playerInputService, targetRedirectionSupport,
-                new PsychicBattleSupport(targetLegalityService, playerInputService,
-                        predicateEvaluationService, gameQueryService));
+                new PsychicBattleSupport(targetLegalityService, playerInputService, gameQueryService));
 
     }
 
@@ -221,8 +215,8 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 StackEntry entry = redirectWithSingleTargetEntry(redirectCard, player1Id, targetSpellCard.getId());
 
                 // All candidates fail validation
-                when(targetLegalityService.checkSpellTargeting(any(), any(), any(), isNull(), any(), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of(GameText.plain("illegal target")));
+                when(targetLegalityService.isLegalNewTarget(any(), any(), anyInt(), any()))
+                        .thenReturn(false);
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
@@ -246,10 +240,10 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 StackEntry entry = redirectWithSingleTargetEntry(redirectCard, player1Id, targetSpellCard.getId());
 
                 // player IDs fail validation (not legal targets for this spell)
-                lenient().when(targetLegalityService.checkSpellTargeting(eq(gd), eq(targetSpellCard), eq(player1Id), isNull(), eq(player2Id), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of(GameText.plain("illegal")));
-                lenient().when(targetLegalityService.checkSpellTargeting(eq(gd), eq(targetSpellCard), eq(player2Id), isNull(), eq(player2Id), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of(GameText.plain("illegal")));
+                lenient().when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(player1Id)))
+                        .thenReturn(false);
+                lenient().when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(player2Id)))
+                        .thenReturn(false);
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
@@ -280,10 +274,10 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 StackEntry entry = redirectWithSingleTargetEntry(redirectCard, player1Id, targetSpellCard.getId());
 
                 // Player IDs also fail validation
-                when(targetLegalityService.checkSpellTargeting(eq(gd), eq(targetSpellCard), eq(player1Id), isNull(), eq(player2Id), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of(GameText.plain("illegal")));
-                when(targetLegalityService.checkSpellTargeting(eq(gd), eq(targetSpellCard), eq(player2Id), isNull(), eq(player2Id), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of(GameText.plain("illegal")));
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(player1Id)))
+                        .thenReturn(false);
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(player2Id)))
+                        .thenReturn(false);
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
@@ -304,8 +298,8 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 StackEntry entry = redirectWithSingleTargetEntry(redirectCard, player1Id, targetSpellCard.getId());
 
                 // player2Id fails, player1Id passes (default: Optional.empty() = legal)
-                lenient().when(targetLegalityService.checkSpellTargeting(eq(gd), eq(targetSpellCard), eq(player2Id), isNull(), eq(player2Id), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of(GameText.plain("illegal")));
+                lenient().when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(player2Id)))
+                        .thenReturn(false);
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
@@ -442,7 +436,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Excludes invalid candidates on the stack via checkSpellTargetOnStack")
+            @DisplayName("Excludes spells on the stack that are not legal new targets")
             void excludesInvalidStackCandidates() {
                 Card redirectCard = createCard("Deflection");
                 Card counterspellCard = createCard("Counterspell");
@@ -472,8 +466,8 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 StackEntry entry = redirectWithSingleTargetEntry(redirectCard, player1Id, counterspellCard.getId());
 
                 // Lightning Bolt fails spell-target validation
-                when(targetLegalityService.checkSpellTargetOnStack(eq(gd), eq(invalidSpell.getId()), any(), eq(player2Id)))
-                        .thenReturn(Optional.of("not a valid spell target"));
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(invalidSpell.getId())))
+                        .thenReturn(false);
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
@@ -598,9 +592,8 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 StackEntry entry = redirectWithSingleTargetEntry(redirectCard, player1Id, graveyardSpellCard.getId());
 
                 // Opponent's graveyard card fails validation (controller scope)
-                when(targetLegalityService.checkGraveyardRetargetCandidate(
-                                eq(gd), eq(graveyardSpellCard), eq(cardInOpponentGraveyard.getId()), eq(player2Id)))
-                        .thenReturn(Optional.of(GameText.plain("not in controller's graveyard")));
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(cardInOpponentGraveyard.getId())))
+                        .thenReturn(false);
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
@@ -282,5 +283,31 @@ class ArcLightningTest extends BaseCardTest {
 
         assertThat(grizzly.getMarkedDamage()).isEqualTo(2);
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy's two targets can be swapped, and each part of the damage goes to its new target")
+    void copySwapsTargetsKeepingTheDivision() {
+        Permanent grizzly = harness.addToBattlefieldAndReturn(player2, new AlpineGrizzly());
+        ArcLightning arc = new ArcLightning();
+        harness.setHand(player1, List.of(arc, new Twincast()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        Map<java.util.UUID, Integer> division = new java.util.LinkedHashMap<>();
+        division.put(grizzly.getId(), 2);
+        division.put(player2.getId(), 1);
+        harness.castSorcery(player1, 0, division);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, arc.getId());
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        // The creature is the opponent's old target now, so the second target has to change.
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, grizzly.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(grizzly.getMarkedDamage()).isEqualTo(1);
     }
 }

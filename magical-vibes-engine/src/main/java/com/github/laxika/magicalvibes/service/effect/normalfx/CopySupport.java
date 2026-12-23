@@ -434,7 +434,8 @@ public class CopySupport {
                 damageAssignments,
                 targetZone,
                 targetCardIds,
-                sourceTargetIds
+                // The parts of a division are the copy's targets as they are the original's.
+                source.isTargetIdsFromAssignments() ? null : sourceTargetIds
         );
         if (source.getTargetingCard() != source.getCard()) {
             copy.setCastCard(copyCard.createRuntimeCopyWithFace(source.getTargetingCard()));
@@ -466,6 +467,11 @@ public class CopySupport {
         copy.setTargetFilter(source.getTargetFilter());
         copy.setTargetGroupSizes(List.copyOf(source.getTargetGroupSizes()));
         copy.setPrimaryTargetStoredSeparately(source.isPrimaryTargetStoredSeparately());
+        copy.setMultiTargetConstraint(source.getMultiTargetConstraint());
+        if (targetCardIds != null && targetCardIds.equals(source.getTargetCardIds())) {
+            copy.setTargetCardIdsByEffect(source.getTargetCardIdsByEffect());
+            copy.setTargetCardGroupSizes(List.copyOf(source.getTargetCardGroupSizes()));
+        }
         copy.setNonTargeting(source.isNonTargeting());
         copy.setDamageSourceCard(source.getDamageSourceCard());
         copy.setKicked(source.isKicked());

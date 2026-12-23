@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
@@ -433,5 +434,32 @@ class MemorysJourneyTest extends BaseCardTest {
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(entry -> entry.startsWith(player2Name + " shuffles")
                         && entry.contains("from graveyard into their library"));
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy's new target cards must be in the target player's graveyard")
+    void copyChoosesCardsOfTheTargetPlayersGraveyard() {
+        Card original = new AbbeyGriffin();
+        Card sameGraveyard = new BumpInTheNight();
+        Card otherGraveyard = new BumpInTheNight();
+        harness.setGraveyard(player1, List.of(original, sameGraveyard));
+        harness.setGraveyard(player2, List.of(otherGraveyard));
+        MemorysJourney journey = new MemorysJourney();
+        harness.setHand(player1, List.of(journey, new Twincast()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castInstant(player1, 0, player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(original.getId()));
+        harness.castAndResolveInstant(player1, 0, journey.getId());
+
+        // Keeping the player, the card may only be another of that player's.
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(sameGraveyard.getId());
+        harness.handlePermanentChosen(player1, sameGraveyard.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(original).doesNotContain(sameGraveyard);
     }
 }

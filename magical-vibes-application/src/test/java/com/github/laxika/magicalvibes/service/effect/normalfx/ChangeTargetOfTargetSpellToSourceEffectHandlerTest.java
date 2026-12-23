@@ -81,13 +81,8 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
         gd.playerGraveyards.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
 
-        // Default: all check methods return valid (empty = no error)
-        lenient().when(targetLegalityService.checkSpellTargeting(any(), any(), any(), any(), any(), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                .thenReturn(Optional.empty());
-        lenient().when(targetLegalityService.checkGraveyardRetargetCandidate(any(), any(), any(), any()))
-                .thenReturn(Optional.empty());
-        lenient().when(targetLegalityService.checkSpellTargetOnStack(any(), any(), any(), any()))
-                .thenReturn(Optional.empty());
+        // Default: every candidate is a legal new target
+        lenient().when(targetLegalityService.isLegalNewTarget(any(), any(), anyInt(), any())).thenReturn(true);
         changeTargetToSourceHandler = new ChangeTargetOfTargetSpellToSourceEffectHandler(
                 gameQueryService, gameLogService, targetRedirectionSupport, playerInputService,
                 new SubjectResolutionService(gameQueryService, predicateEvaluationService, targetLegalityService));
@@ -265,9 +260,8 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
                 StackEntry entry = redirectToSourceEntry(redirectCard, player1Id, targetSpellCard.getId(), sourcePermanent.getId());
 
                 when(gameQueryService.findPermanentById(gd, sourcePermanent.getId())).thenReturn(sourcePermanent);
-                when(targetLegalityService.checkSpellTargeting(
-                                eq(gd), eq(targetSpellCard), eq(sourcePermanent.getId()), isNull(), eq(player2Id), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of(GameText.plain("illegal target")));
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(sourcePermanent.getId())))
+                        .thenReturn(false);
 
                 changeTargetToSourceHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellToSourceEffect());
 
@@ -302,7 +296,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Uses checkSpellTargetOnStack when target spell needs spell target")
+            @DisplayName("Keeps a spell target when the source is not a legal one")
             void usesSpellTargetCheckWhenTargetSpellNeedsSpellTarget() {
                 Card redirectCard = createCard("Spellskite");
                 Card counterspellCard = createCard("Counterspell");
@@ -327,8 +321,8 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
 
                 when(gameQueryService.findPermanentById(gd, sourcePermanent.getId())).thenReturn(sourcePermanent);
                 // Source permanent is not a valid spell target
-                when(targetLegalityService.checkSpellTargetOnStack(eq(gd), eq(sourcePermanent.getId()), any(), eq(player2Id)))
-                        .thenReturn(Optional.of("not a spell"));
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(sourcePermanent.getId())))
+                        .thenReturn(false);
 
                 changeTargetToSourceHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellToSourceEffect());
 
@@ -338,7 +332,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Uses checkGraveyardRetargetCandidate when target spell targets graveyard")
+            @DisplayName("Keeps a graveyard target when the source is not a legal one")
             void usesGraveyardCheckWhenTargetSpellTargetsGraveyard() {
                 Card redirectCard = createCard("Spellskite");
                 Card graveyardSpellCard = createCard("Raise Dead");
@@ -366,8 +360,8 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
 
                 when(gameQueryService.findPermanentById(gd, sourcePermanent.getId())).thenReturn(sourcePermanent);
                 // Source permanent is not a valid graveyard target
-                when(targetLegalityService.checkGraveyardRetargetCandidate(eq(gd), eq(graveyardSpellCard), eq(sourcePermanent.getId()), eq(player2Id)))
-                        .thenReturn(Optional.of(GameText.plain("not in graveyard")));
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(sourcePermanent.getId())))
+                        .thenReturn(false);
 
                 changeTargetToSourceHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellToSourceEffect());
 

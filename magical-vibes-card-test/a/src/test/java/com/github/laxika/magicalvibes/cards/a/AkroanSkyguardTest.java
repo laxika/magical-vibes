@@ -162,9 +162,9 @@ class AkroanSkyguardTest extends BaseCardTest {
         MortalsResolve resolve = new MortalsResolve();
         harness.setHand(player1, List.of(resolve, new Twincast()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.addMana(player1, ManaColor.BLUE, 2);
-
         harness.castInstant(player1, 0, shieldmate.getId());
+
+        harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, resolve.getId());
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, skyguard.getId());
@@ -187,9 +187,9 @@ class AkroanSkyguardTest extends BaseCardTest {
         MortalsResolve resolve = new MortalsResolve();
         harness.setHand(player1, List.of(resolve, new Redirect()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.addMana(player1, ManaColor.BLUE, 2);
-
         harness.castInstant(player1, 0, shieldmate.getId());
+
+        harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, resolve.getId());
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, skyguard.getId());

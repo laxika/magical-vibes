@@ -101,8 +101,7 @@ class PsychicBattleSupportTest {
      */
     private void legality(List<Set<UUID>> allowed, Predicate<List<UUID>> extra) {
         int[] scopes = new int[allowed.size()];
-        when(targetLegalityService.multiSpellTargetLegality(eq(gd), any(), eq(allowed.size()), eq(player1Id),
-                anyInt(), anyBoolean(), eq(false)))
+        when(targetLegalityService.newTargetLegality(eq(gd), any()))
                 .thenReturn(new MultiSpellTargetLegality(
                         (position, target) -> allowed.get(position).contains(target),
                         targets -> new HashSet<>(targets).size() == targets.size() && extra.test(targets),
@@ -377,8 +376,7 @@ class PsychicBattleSupportTest {
      * every target must differ, and no two targets may form one of the {@code clashes}.
      */
     private void pairLegality(List<Set<UUID>> allowed, Set<Set<UUID>> clashes) {
-        when(targetLegalityService.multiSpellTargetLegality(eq(gd), any(), eq(allowed.size()), eq(player1Id),
-                anyInt(), anyBoolean(), eq(false)))
+        when(targetLegalityService.newTargetLegality(eq(gd), any()))
                 .thenReturn(new MultiSpellTargetLegality(
                         (position, target) -> allowed.get(position).contains(target),
                         targets -> new HashSet<>(targets).size() == targets.size(),

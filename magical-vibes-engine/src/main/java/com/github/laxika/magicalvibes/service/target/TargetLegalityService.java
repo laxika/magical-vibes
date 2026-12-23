@@ -50,6 +50,7 @@ import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffe
 import com.github.laxika.magicalvibes.model.effect.TargetColorMode;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -1570,13 +1571,22 @@ public class TargetLegalityService {
                                                  boolean needsTarget, int xValue, boolean kicked,
                                                  boolean castForMadnessCost, boolean giftPromised,
                                                  boolean teamworkCostPaid) {
-        if (targetId != null && chosenBeforePayment(gameData, List.of(targetId))) {
-            return Optional.empty();
-        }
         TargetFilter effectiveTargetFilter = targetFilterForCast(
                 card.getTargetFilter(kicked), kicked, giftPromised, teamworkCostPaid);
         effectiveTargetFilter = TextChangeTransformer.transformTargetFilter(
                 effectiveTargetFilter, TextChangeTransformer.globalColorWordReplacements(gameData));
+        return checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId, needsTarget,
+                xValue, kicked, castForMadnessCost, effectiveTargetFilter);
+    }
+
+    /** As above, with the restriction the spell puts on this target ({@code null}: none but its effects'). */
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                                 UUID targetId, Zone targetZone, UUID controllerId,
+                                                 boolean needsTarget, int xValue, boolean kicked,
+                                                 boolean castForMadnessCost, TargetFilter effectiveTargetFilter) {
+        if (targetId != null && chosenBeforePayment(gameData, List.of(targetId))) {
+            return Optional.empty();
+        }
         if (effectiveTargetFilter instanceof StackEntryPredicateTargetFilter) {
             return checkSpellTargetOnStack(gameData, targetId, effectiveTargetFilter,
                     controllerId, null, xValue, kicked).map(GameText::plain);
@@ -2473,49 +2483,325 @@ public class TargetLegalityService {
     }
 
     /**
-     * The legality of a target-group spell's targets split for choosing new targets (CR 115.7d, 707.10c): an
-     * unchanged target stays even if it has become illegal, so each changed position is judged on its own
-     * ({@link MultiSpellTargetLegality#allowsAt}) and the list only by the constraints between positions
-     * ({@link MultiSpellTargetLegality#allowsChanged}). A card's {@link MultiTargetConstraint} that holds pair by pair
-     * is judged per pair, so a change is held only to the pairs it takes part in; the rest is judged on the whole
-     * list. Together they are what {@link #validateMultiSpellTargets} (or, with {@code targetsOnStack},
-     * {@link #validateMultiSpellTargetsOnStack}) checks for {@code targetCount} targets.
+     * The legality of a spell's targets, each and together, split for choosing new targets for it (CR 115.7d, 707.10c):
+     * an unchanged target stays even if it has become illegal, so each changed position is judged on its own
+     * ({@link #isLegalNewTarget}) and the list only by the constraints between positions
+     * ({@link MultiSpellTargetLegality#allowsChanged}). Positions are {@link StackEntry#targetSlots}. A
+     * {@link MultiTargetConstraint} that holds pair by pair is judged per pair, so a change is held only to the pairs it
+     * takes part in; the rest is judged on the whole list. A target stored apart from the lists belongs to another
+     * instance of the word "target", so no constraint ties it to the others (CR 115.3).
      */
-    public MultiSpellTargetLegality multiSpellTargetLegality(GameData gameData, Card card, int targetCount,
-                                                             UUID controllerId, int xValue, boolean kicked,
-                                                             boolean targetsOnStack) {
-        if (targetsOnStack) {
-            List<TargetFilter> filters = card.getMultiTargetFilters(kicked);
-            int[] scopes = new int[targetCount];
-            java.util.Arrays.fill(scopes, card.isAllowSharedTargets() ? MultiSpellTargetLegality.NO_DISTINCT_SCOPE : 0);
-            return new MultiSpellTargetLegality(
-                    (position, targetId) -> position < filters.size() && passes(gameData, () ->
-                            validateSpellTargetOnStack(gameData, targetId, filters.get(position), controllerId,
-                                    0, kicked, false)),
-                    targetIds -> passes(gameData, () ->
-                            validateMultiSpellStackTargetCounts(card, targetIds, kicked, false)),
-                    scopes);
-        }
-        List<CardEffect> selectedEffects = card.getCastingCostsAndSpellEffects();
-        List<TargetGroup> targetGroups = spellTargetGroups(card, 0, selectedEffects, false);
-        SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetCount, controllerId, xValue, kicked,
-                0, selectedEffects, null, false);
-        MultiTargetConstraint constraint = card.getMultiTargetConstraint();
+    public MultiSpellTargetLegality newTargetLegality(GameData gameData, StackEntry entry) {
+        List<StackEntry.TargetSlot> slots = entry.targetSlots();
+        int listStart = !slots.isEmpty() && slots.getFirst().store() == StackEntry.TargetStore.PRIMARY ? 1 : 0;
+        MultiTargetConstraint constraint = multiTargetConstraintForResolution(entry);
         ConstraintPairs pairs = constraintPairs(constraint);
         return new MultiSpellTargetLegality(
-                (position, targetId) -> position < layout.perPositionGroups().size() && passes(gameData, () ->
-                        validateSpellTargetLayoutPosition(gameData, card, layout, position, targetId)),
-                targetIds -> passes(gameData, () -> {
-                    validateSpellTargetGroupCounts(gameData, card, targetGroups, targetIds, controllerId, xValue,
-                            kicked, null, false);
-                    validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds,
-                            pairs == ConstraintPairs.NONE);
-                }),
-                (first, firstTarget, second, secondTarget) -> pairs == ConstraintPairs.NONE
-                        || (pairs == ConstraintPairs.WITH_FIRST_TARGET && first != 0)
+                (position, targetId) -> isLegalNewTarget(gameData, entry, position, targetId),
+                targetIds -> passes(gameData, () -> validateNewTargetsTogether(gameData, entry, slots, targetIds,
+                        listStart, pairs == ConstraintPairs.NONE ? constraint : null)),
+                (first, firstTarget, second, secondTarget) -> pairs == ConstraintPairs.NONE || first < listStart
+                        || (pairs == ConstraintPairs.WITH_FIRST_TARGET && first != listStart)
                         || passes(gameData, () -> validateMultiTargetConstraint(
                                 gameData, constraint, List.of(firstTarget, secondTarget))),
-                distinctTargetScopes(card, targetGroups, targetCount));
+                distinctTargetScopes(gameData, entry, slots, constraint));
+    }
+
+    /**
+     * The constraints on {@code targetIds}, the entry's targets with some changed, that are judged on the whole list:
+     * the card's constraints between its target groups, {@code constraint} when it isn't pairwise, and those the
+     * effects put on the graveyard cards they target.
+     */
+    private void validateNewTargetsTogether(GameData gameData, StackEntry entry, List<StackEntry.TargetSlot> slots,
+                                            List<UUID> targetIds, int listStart, MultiTargetConstraint constraint) {
+        List<UUID> flatTargetIds = new ArrayList<>();
+        List<UUID> graveyardCardIds = new ArrayList<>();
+        for (int i = 0; i < targetIds.size(); i++) {
+            if (slots.get(i).store() == StackEntry.TargetStore.FLAT) {
+                flatTargetIds.add(targetIds.get(i));
+            }
+            if (gameQueryService.findCardInGraveyardById(gameData, targetIds.get(i)) != null) {
+                graveyardCardIds.add(targetIds.get(i));
+            }
+        }
+        Card card = entry.getTargetingCard();
+        int firstFlatGroup = entry.isPrimaryTargetStoredSeparately() ? 1 : 0;
+        if (card != null && !flatTargetIds.isEmpty() && !entry.isTargetIdsFromAssignments()) {
+            List<TargetGroup> groups = spellTargetGroups(card, firstFlatGroup, entry.getEffectsToResolve(), false)
+                    .stream().filter(group -> entry.isTargetGroupActive(group.getIndex())).toList();
+            SpellTargetLayout layout = spellTargetLayout(card, groups, flatTargetIds.size(), entry.getControllerId(),
+                    entry.getXValue(), entry.isKicked(), firstFlatGroup, entry.getEffectsToResolve(),
+                    entry.getTargetGroupSizes().size() < card.getTargetGroups().size()
+                            ? null : entry.getTargetGroupSizes(), entry.isGiftPromised());
+            if (layout.perPositionGroups().size() == flatTargetIds.size()) {
+                validateSpellTargetLayoutConstraints(gameData, card, layout, flatTargetIds, false);
+            }
+        }
+        if (constraint != MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
+            validateMultiTargetConstraint(gameData, constraint, targetIds.subList(listStart, targetIds.size()));
+        }
+        validateNewGraveyardTargetsTogether(gameData, entry, targetIds, graveyardCardIds);
+    }
+
+    private void validateNewGraveyardTargetsTogether(GameData gameData, StackEntry entry, List<UUID> targetIds,
+                                                     List<UUID> graveyardCardIds) {
+        if (graveyardCardIds.isEmpty()) {
+            return;
+        }
+        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(entry.getEffectsToResolve());
+        if (targets != null && targets.maxTotalPower() != null
+                && totalGraveyardCardPower(gameData, graveyardCardIds) > targets.maxTotalPower()) {
+            throw new IllegalStateException("Target cards' total power cannot exceed " + targets.maxTotalPower());
+        }
+        boolean singleGraveyard = targets != null && targets.singleGraveyard();
+        for (CardEffect effect : entry.getEffectsToResolve()) {
+            if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnTargets) {
+                singleGraveyard |= returnTargets.singleGraveyard();
+                if (returnTargets.hasTotalManaValueCap() && graveyardCardIds.stream()
+                        .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
+                        .mapToInt(gameData::manaValueOf).sum() > returnTargets.maxTotalManaValue()) {
+                    throw new IllegalStateException("The total mana value of the targets cannot exceed "
+                            + returnTargets.maxTotalManaValue());
+                }
+            }
+            // "Target player shuffles up to three target cards from their graveyard": the cards are that player's.
+            if (effect instanceof TargetedGraveyardCardsEffect fromPlayer && fromPlayer.targetPlayer()
+                    && graveyardCardIds.stream().anyMatch(id -> !targetIds.contains(
+                    gameQueryService.findGraveyardOwnerById(gameData, id)))) {
+                throw new IllegalStateException("Target cards must be in the target player's graveyard");
+            }
+        }
+        if (singleGraveyard) {
+            validateMultiTargetConstraint(gameData, MultiTargetConstraint.SINGLE_GRAVEYARD, graveyardCardIds);
+        }
+    }
+
+    /**
+     * Whether {@code candidateId} is a legal new target for the spell {@code entry} at {@code position} of its targets
+     * ({@link StackEntry#targetSlots}), apart from its other targets (CR 115.7, 707.10c). It is judged from the stack
+     * entry, not the card: by the effects of the chosen modes, that target's own restriction, and the X, kicker, gift
+     * and other choices the spell was cast with. A spell that has no target yet is judged as having one to choose.
+     */
+    public boolean isLegalNewTarget(GameData gameData, StackEntry entry, int position, UUID candidateId) {
+        if (candidateId == null || entry.isIdentifiedBy(candidateId)) {
+            return false;
+        }
+        List<StackEntry.TargetSlot> slots = entry.targetSlots();
+        StackEntry.TargetSlot slot = position < slots.size() ? slots.get(position)
+                : new StackEntry.TargetSlot(StackEntry.TargetStore.PRIMARY, 0);
+        return gameQueryService.withQueryScope(gameData, () -> {
+            try {
+                return switch (slot.store()) {
+                    case PRIMARY -> isLegalNewPrimaryTarget(gameData, entry, slots.size(), candidateId);
+                    case FLAT -> isLegalNewFlatTarget(gameData, entry, slot.index(), candidateId);
+                    case CARD -> isLegalNewCardTarget(gameData, entry, slot.index(), candidateId);
+                };
+            } catch (IllegalStateException illegal) {
+                return false;
+            }
+        });
+    }
+
+    private boolean isLegalNewPrimaryTarget(GameData gameData, StackEntry entry, int targetCount, UUID candidateId) {
+        List<CardEffect> effects = primaryTargetEffects(gameData, entry, targetCount);
+        TargetFilter filter = primaryTargetFilter(gameData, entry);
+        if (targetsStack(gameData, entry, effects)) {
+            return checkSpellTargetOnStack(gameData, candidateId,
+                    targetFilterForCast(stackTargetFilter(entry, filter), entry.isKicked(), entry.isGiftPromised(),
+                            entry.isTeamworkCostPaid()),
+                    entry.getControllerId(), entry.getSourcePermanentSnapshot(), entry.getXValue(), false,
+                    entry.getGainLink()).isEmpty();
+        }
+        if (entry.getTargetZone() == Zone.GRAVEYARD) {
+            return isTargetableGraveyardCard(gameData, entry, candidateId, effects)
+                    && (effects.stream().anyMatch(effect ->
+                            effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
+                    ? isPrimaryTargetLegalOnResolution(gameData, entry, candidateId)
+                    : isTargetCardLegal(gameData, entry, candidateId, -1, effects));
+        }
+        if (entry.getTargetZone() == Zone.EXILE || entry.getTargetZone() == Zone.HAND) {
+            return isPrimaryTargetLegalOnResolution(gameData, entry, candidateId);
+        }
+        if (violatesOpponentChosenTargetControl(gameData, entry, candidateId)) {
+            return false;
+        }
+        Card card = entry.getTargetingCard();
+        if (filter == null && card.isAura()) {
+            filter = card.getTargetFilter(entry.isKicked());
+        }
+        return checkSpellTargeting(gameData, card, effects, candidateId, entry.getTargetZone(),
+                entry.getControllerId(), true, entry.getXValue(), entry.isKicked(), entry.isMadness(),
+                targetFilterForCast(filter, entry.isKicked(), entry.isGiftPromised(), entry.isTeamworkCostPaid()))
+                .isEmpty();
+    }
+
+    /** Whether the entry's first target is, or is to be, a spell or ability on the stack. */
+    private boolean targetsStack(GameData gameData, StackEntry entry, List<CardEffect> effects) {
+        return entry.getTargetZone() == Zone.STACK
+                || entry.getTargetZone() == null && EffectResolution.needsSpellTarget(effects)
+                && (entry.getTargetId() == null || findAnyEntryOnStack(gameData, entry.getTargetId()) != null);
+    }
+
+    /** The restriction on a target that is a spell: {@code filter}, else that of the group whose effects target one. */
+    private TargetFilter stackTargetFilter(StackEntry entry, TargetFilter filter) {
+        if (filter instanceof StackEntryPredicateTargetFilter) {
+            return filter;
+        }
+        Card card = entry.getTargetingCard();
+        return card.getTargetGroups().stream()
+                .filter(group -> entry.getEffectsToResolve().stream()
+                        .anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex())))
+                .map(group -> group.getFilter(entry.isKicked()))
+                .filter(StackEntryPredicateTargetFilter.class::isInstance)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * The effects that name the target stored apart from the entry's {@code targetCount} targets: those of its own
+     * group, or those that no other target's group or division holds. A permanent spell with no effect of its own is
+     * judged by its card's (an Aura's enchant target).
+     */
+    private List<CardEffect> primaryTargetEffects(GameData gameData, StackEntry entry, int targetCount) {
+        Card card = entry.getTargetingCard();
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        if (targetCount > 1 && entry.isTargetIdsFromAssignments()) {
+            effects = effects.stream().filter(effect -> !EffectResolution.distributesAmountsAmongTargets(effect)).toList();
+        } else if (targetCount > 1 && !card.getTargetGroups().isEmpty()) {
+            List<CardEffect> ownGroup = effects.stream()
+                    .filter(effect -> card.isEffectBoundToTargetGroup(effect, 0)).toList();
+            if (entry.isPrimaryTargetStoredSeparately() && !ownGroup.isEmpty()) {
+                return ownGroup;
+            }
+            Set<Integer> otherGroups = new HashSet<>();
+            for (int i = 0; i < entry.getDeclaredTargetIds().size(); i++) {
+                otherGroups.add(targetGroupForDeclaredPosition(gameData, entry, i));
+            }
+            effects = effects.stream().filter(effect -> card.getEffectTargetIndex(effect) < 0
+                    || !otherGroups.contains(card.getEffectTargetIndex(effect))).toList();
+        }
+        return effects.stream().allMatch(effect -> effect.targetSpec().equals(TargetSpec.NONE))
+                ? card.getCastingCostsAndSpellEffects() : effects;
+    }
+
+    private boolean isLegalNewFlatTarget(GameData gameData, StackEntry entry, int index, UUID candidateId) {
+        List<UUID> targetIds = entry.getDeclaredTargetIds();
+        TargetFilter filter = targetFilterForCast(
+                targetFiltersForDeclaredPositions(gameData, entry, targetIds.size()).get(index),
+                entry.isKicked(), entry.isGiftPromised(), entry.isTeamworkCostPaid());
+        List<CardEffect> effects = flatTargetEffects(gameData, entry, index);
+
+        if (findAnyEntryOnStack(gameData, candidateId) != null) {
+            boolean targetsSpells = declaredTargetPositionTargetsSpell(gameData, entry, index)
+                    || entry.getTargetZone() == Zone.STACK && entry.getTargetId() == null
+                    && entry.getTargetingCard().getTargetGroups().isEmpty();
+            return targetsSpells && checkSpellTargetOnStack(gameData, candidateId,
+                    filter instanceof StackEntryPredicateTargetFilter ? filter : null, entry.getControllerId(),
+                    entry.getSourcePermanentSnapshot(), entry.getXValue(), false, entry.getGainLink()).isEmpty();
+        }
+        if (gameQueryService.findCardInGraveyardById(gameData, candidateId) != null) {
+            if (!isTargetableGraveyardCard(gameData, entry, candidateId, effects)) {
+                return false;
+            }
+            if (filter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
+                validateGraveyardCardTarget(gameData, entry.getCard(), graveyardFilter, candidateId,
+                        entry.getControllerId(), entry.getXValue(), entry.getGainLink());
+                return true;
+            }
+            return filter == null && (entry.getTargetCardIds().contains(targetIds.get(index))
+                    || effects.stream().anyMatch(effect ->
+                    effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)))
+                    && isTargetCardLegal(gameData, entry, candidateId, -1, effects);
+        }
+        if (exileTargetExists(gameData, entry, candidateId)) {
+            if (filter instanceof ExiledCardPredicateTargetFilter exiledFilter) {
+                validateExiledCardTarget(gameData, entry.getCard(), effects, exiledFilter, candidateId,
+                        entry.getControllerId(), entry.getXValue(), entry.getGainLink());
+                return true;
+            }
+            List<CardEffect> exiledTargetEffects = exiledCardTargetEffectsForDeclaredPosition(gameData, entry, index);
+            return filter == null && !exiledTargetEffects.isEmpty()
+                    && isExiledCardLegalOnResolution(gameData, entry, candidateId, exiledTargetEffects);
+        }
+        return isBattlefieldTargetLegalOnResolution(gameData, entry, candidateId, filter)
+                && assignmentTargetMatchesRestriction(gameData, entry, candidateId)
+                && battlefieldTargetFits(gameData, entry, candidateId, filter, effects);
+    }
+
+    /** The effects that name the flat target at {@code index}: the division's, or its group's, else all of them. */
+    private List<CardEffect> flatTargetEffects(GameData gameData, StackEntry entry, int index) {
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        List<CardEffect> bound;
+        if (entry.isTargetIdsFromAssignments()) {
+            bound = effects.stream().filter(EffectResolution::distributesAmountsAmongTargets).toList();
+        } else {
+            int group = targetGroupForDeclaredPosition(gameData, entry, index);
+            bound = group < 0 ? List.of() : effects.stream()
+                    .filter(effect -> entry.getTargetingCard().isEffectBoundToTargetGroup(effect, group)).toList();
+        }
+        return bound.isEmpty() ? effects : bound;
+    }
+
+    /**
+     * Whether a permanent or player is a kind of target {@code filter} and {@code effects} name, and one those effects
+     * accept. A target no effect names is described by the filter alone.
+     */
+    private boolean battlefieldTargetFits(GameData gameData, StackEntry entry, UUID candidateId, TargetFilter filter,
+                                          List<CardEffect> effects) {
+        boolean player = gameData.playerIds.contains(candidateId);
+        boolean filterAllows = player ? targetFilterAllowsPlayer(filter) : targetFilterAllowsPermanent(filter);
+        if (filter != null && !filterAllows) {
+            return false;
+        }
+        TargetPredicate.Kind kind = player ? TargetPredicate.Kind.PLAYER : TargetPredicate.Kind.PERMANENT;
+        List<CardEffect> naming = effects.stream().filter(effect -> effect.targetSpec().admits(kind)).toList();
+        if (naming.isEmpty()) {
+            return filterAllows;
+        }
+        return targetValidationService.checkEffectTargets(naming,
+                new TargetValidationContext(gameData, candidateId, null, castFaceCard(entry), entry.getXValue(),
+                        entry.getControllerId(), null)).isEmpty();
+    }
+
+    /** Whether {@code cardId} is a card in a graveyard the entry's controller may target, for {@code effects}. */
+    private boolean isTargetableGraveyardCard(GameData gameData, StackEntry entry, UUID cardId,
+                                              List<CardEffect> effects) {
+        Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
+        return card != null && gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                && !gameQueryService.isLandCardTargetRestricted(gameData, card, entry.getControllerId())
+                && matchesUndeclaredGraveyardTarget(gameData, entry, card, effects);
+    }
+
+    private boolean isLegalNewCardTarget(GameData gameData, StackEntry entry, int index, UUID candidateId) {
+        UUID current = entry.getTargetCardIds().get(index);
+        List<CardEffect> naming = entry.getEffectsToResolve().stream()
+                .filter(effect -> entry.getTargetCardIdsForEffect(effect).contains(current)).toList();
+        List<CardEffect> effects = naming.isEmpty() ? entry.getEffectsToResolve() : naming;
+        if (!isTargetableGraveyardCard(gameData, entry, candidateId, effects)) {
+            return false;
+        }
+        GraveyardCardPredicateTargetFilter groupFilter = graveyardGroupFilter(entry, index);
+        if (groupFilter != null) {
+            validateGraveyardCardTarget(gameData, entry.getCard(), groupFilter, candidateId, entry.getControllerId(),
+                    entry.getXValue(), entry.getGainLink());
+        }
+        return isTargetCardLegal(gameData, entry, candidateId, index, effects);
+    }
+
+    /** The restriction of the graveyard target group that holds the card at {@code index} of the target cards. */
+    private GraveyardCardPredicateTargetFilter graveyardGroupFilter(StackEntry entry, int index) {
+        Card card = entry.getTargetingCard();
+        int offset = 0;
+        for (TargetGroup group : card.getTargetGroups()) {
+            if (group.getFilter(entry.isKicked()) instanceof GraveyardCardPredicateTargetFilter filter
+                    && entry.isTargetGroupActive(group.getIndex())) {
+                int size = entry.isKicked() ? group.getKickedMaxTargets() : group.getMaxTargets();
+                if (index - offset < size) {
+                    return filter;
+                }
+                offset += size;
+            }
+        }
+        return null;
     }
 
     /** Which pairs of targets a {@link MultiTargetConstraint} is judged on, when it holds pair by pair. */
@@ -2562,32 +2848,31 @@ public class TargetLegalityService {
     }
 
     /**
-     * Which positions must hold different targets, as {@link #validateMultiTargetCount} enforces it for a list
-     * laid out over {@code targetGroups} (CR 115.3): one scope for every position, one per target group (or per
-     * shared distinct scope) when the card allows shared targets across groups, or none at all.
+     * Which of the entry's targets must be different, as {@link #validateMultiTargetCount} enforces it as the targets are
+     * chosen (CR 115.3): one scope for every position, one per target group (or per shared distinct scope) when the card
+     * allows shared targets across groups, or none at all. The parts of a division are one instance of "target".
      */
-    private int[] distinctTargetScopes(Card card, List<TargetGroup> targetGroups, int targetCount) {
-        int[] scopes = new int[targetCount];
-        MultiTargetConstraint constraint = card.getMultiTargetConstraint();
+    private int[] distinctTargetScopes(GameData gameData, StackEntry entry, List<StackEntry.TargetSlot> slots,
+                                       MultiTargetConstraint constraint) {
+        Card card = entry.getTargetingCard();
+        int[] scopes = new int[slots.size()];
         boolean sharedWithinGroup = constraint
                 == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER
                 || constraint
                 == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND;
-        if (constraint == MultiTargetConstraint.DISTINCT_TARGETS || !card.isAllowSharedTargets()
-                || (!sharedWithinGroup && targetGroups.size() <= 1)) {
-            return scopes;
-        }
-        java.util.Arrays.fill(scopes, MultiSpellTargetLegality.NO_DISTINCT_SCOPE);
-        if (sharedWithinGroup) {
-            return scopes;
-        }
-        int consumed = 0;
-        for (int groupIndex = 0; groupIndex < targetGroups.size() && consumed < targetCount; groupIndex++) {
-            TargetGroup group = targetGroups.get(groupIndex);
-            int groupSize = Math.min(group.getMaxTargets(), targetCount - consumed);
-            int scope = group.getDistinctScope() >= 0 ? 2 * group.getDistinctScope() : 2 * groupIndex + 1;
-            java.util.Arrays.fill(scopes, consumed, consumed + groupSize, scope);
-            consumed += groupSize;
+        boolean oneScope = constraint == MultiTargetConstraint.DISTINCT_TARGETS || !card.isAllowSharedTargets()
+                || entry.isTargetIdsFromAssignments()
+                || (!sharedWithinGroup && card.getTargetGroups().size() <= 1);
+        for (int i = 0; i < scopes.length; i++) {
+            StackEntry.TargetSlot slot = slots.get(i);
+            if (slot.store() == StackEntry.TargetStore.PRIMARY || (!oneScope && sharedWithinGroup)) {
+                scopes[i] = MultiSpellTargetLegality.NO_DISTINCT_SCOPE;
+            } else if (!oneScope && slot.store() == StackEntry.TargetStore.FLAT) {
+                int groupIndex = targetGroupForDeclaredPosition(gameData, entry, slot.index());
+                TargetGroup group = groupIndex < 0 ? null : card.getTargetGroups().get(groupIndex);
+                scopes[i] = group != null && group.getDistinctScope() >= 0
+                        ? 2 * group.getDistinctScope() + 2 : 2 * groupIndex + 3;
+            }
         }
         return scopes;
     }
@@ -4533,17 +4818,26 @@ public class TargetLegalityService {
     }
 
     private boolean isTargetCardLegalOnResolution(GameData gameData, StackEntry entry, UUID cardId) {
+        return isTargetCardLegal(gameData, entry, cardId, entry.getTargetCardIds().indexOf(cardId),
+                entry.getEffectsToResolve());
+    }
+
+    /**
+     * Whether the graveyard card {@code cardId} is legal at {@code position} of the entry's target cards ({@code -1}: no
+     * particular one) for {@code effects}, those of the entry's that name it.
+     */
+    private boolean isTargetCardLegal(GameData gameData, StackEntry entry, UUID cardId, int position,
+                                      List<CardEffect> effects) {
         Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
         if (card != null) {
             if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
                 return false;
             }
-            int position = entry.getTargetCardIds().indexOf(cardId);
             if (position >= 0) {
                 // A positional graveyard target group (Pulsemage Advocate's first three targets) is legal while its
                 // own card is still in a graveyard, regardless of what the other groups' effects want. The scope was
                 // enforced when the target was chosen; a card in a graveyard can't change owner.
-                for (CardEffect candidate : entry.getEffectsToResolve()) {
+                for (CardEffect candidate : effects) {
                     if (candidate instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets
                             && position < returnTargets.targetGroups().size()) {
                         return returnTargets.filter() == null || predicateEvaluationService.matchesCardPredicate(
@@ -4552,7 +4846,7 @@ public class TargetLegalityService {
                 }
             }
             List<ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect> chosenTypeEffects =
-                    entry.getEffectsToResolve().stream()
+                    effects.stream()
                             .filter(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::isInstance)
                             .map(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::cast)
                             .toList();
@@ -4567,7 +4861,7 @@ public class TargetLegalityService {
 
             // "Target card with the same name as that spell" (Harness the Storm) is checked against the entry's
             // triggering spell, the live spell or as it last existed on the stack (CR 608.2h).
-            List<CardEffect> declarativeGraveyardEffects = entry.getEffectsToResolve().stream()
+            List<CardEffect> declarativeGraveyardEffects = effects.stream()
                     .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
                     .map(effect -> effect instanceof CastCardEffect cast
                             && cast.cards() instanceof CardSubject.TargetCard target && target.filter() != null
@@ -4591,7 +4885,7 @@ public class TargetLegalityService {
             // "Target cards in graveyards" named by the spell's steps: still in a graveyard of the subject's scope and
             // still matching its filter.
             CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(
-                    entry.getEffectsToResolve());
+                    effects);
             if (targets == null) {
                 return true;
             }
@@ -4608,10 +4902,41 @@ public class TargetLegalityService {
             return false;
         }
 
-        return entry.getEffectsToResolve().stream()
+        return effects.stream()
                 .filter(BattlefieldAndGraveyardCardChoosingEffect.class::isInstance)
                 .map(BattlefieldAndGraveyardCardChoosingEffect.class::cast)
                 .anyMatch(effect -> isMixedZoneBattlefieldTargetLegal(gameData, entry, permanent, effect));
+    }
+
+    /**
+     * Whether {@code card} fits those of {@code effects} that choose their target cards without declaring them in their
+     * target spec: cards of the target player's graveyard, or of the controller's returned to their hand.
+     */
+    private boolean matchesUndeclaredGraveyardTarget(GameData gameData, StackEntry entry, Card card,
+                                                     List<CardEffect> effects) {
+        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
+        for (CardEffect effect : effects) {
+            if (effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) {
+                continue;
+            }
+            CardPredicate filter;
+            if (effect instanceof TargetedGraveyardCardsEffect targets) {
+                filter = targets.filter();
+            } else if (effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets) {
+                if (!returnTargets.returnToOwnersHand() && !entry.getControllerId().equals(ownerId)) {
+                    return false;
+                }
+                filter = returnTargets.filter();
+            } else {
+                continue;
+            }
+            if (filter != null && !predicateEvaluationService.matchesCardPredicate(card, filter,
+                    entry.getCard().getId(), gameData, ownerId, null, null, entry.getXValue(),
+                    entry.getSourcePermanentSnapshot(), null, entry.getGainLink())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean isMixedZoneBattlefieldTargetLegal(GameData gameData, StackEntry entry,
@@ -5889,37 +6214,6 @@ public class TargetLegalityService {
             return predicateAdmitsAbilityTarget(not.predicate());
         }
         return false;
-    }
-
-    public Optional<GameText> checkGraveyardRetargetCandidate(GameData gameData, Card spellCard, UUID candidateTargetId, UUID spellControllerId) {
-        if (gameQueryService.findCardInGraveyardById(gameData, candidateTargetId) == null) {
-            return Optional.of(GameText.plain("Target card is not in any graveyard"));
-        }
-        ReturnCardFromGraveyardEffect graveyardEffect = spellCard.getSpellEffects()
-                .stream()
-                .filter(e -> e instanceof ReturnCardFromGraveyardEffect)
-                .findFirst()
-                .map(e -> (ReturnCardFromGraveyardEffect) e)
-                .orElse(null);
-        if (graveyardEffect != null && graveyardEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
-            boolean inControllersGraveyard = gameData.playerGraveyards
-                    .getOrDefault(spellControllerId, List.of())
-                    .stream()
-                    .anyMatch(c -> c.getId().equals(candidateTargetId));
-            if (!inControllersGraveyard) {
-                return Optional.of(GameText.plain("Target card is not in controller's graveyard"));
-            }
-        }
-        Optional<GameText> effectReason = targetValidationService.checkEffectTargets(spellCard.getCastingCostsAndSpellEffects(),
-                new TargetValidationContext(gameData, candidateTargetId, Zone.GRAVEYARD, spellCard));
-        if (effectReason.isPresent()) return effectReason;
-
-        return Optional.empty();
-    }
-
-    public void validateGraveyardRetargetCandidate(GameData gameData, Card spellCard, UUID candidateTargetId, UUID spellControllerId) {
-        checkGraveyardRetargetCandidate(gameData, spellCard, candidateTargetId, spellControllerId)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public boolean matchesStackEntryPredicate(GameData gameData, StackEntry stackEntry, StackEntryPredicate predicate, UUID controllerId) {

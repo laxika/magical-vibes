@@ -344,4 +344,36 @@ class AgadeemsAwakeningTest extends BaseCardTest {
             assertThat(entry.getXValue()).isEqualTo(3);
         });
     }
+
+    @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy's new target must be in its controller's graveyard and leave the mana values different")
+    void copyWithTwoTargetsKeepsManaValuesDifferent() {
+        Card bears = new GrizzlyBears();
+        Card mystic = new ElvishMystic();
+        Card otherMystic = new ElvishMystic();
+        Card opponentsMystic = new ElvishMystic();
+        AgadeemsAwakening awakening = new AgadeemsAwakening();
+        harness.setGraveyard(player1, List.of(bears, mystic, otherMystic));
+        harness.setGraveyard(player2, List.of(opponentsMystic));
+        harness.setHand(player1, List.of(awakening, new Twincast()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castModalSorceryWithModesForX(player1, 0, 1, new int[]{0}, 2, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), mystic.getId()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, awakening.getId());
+
+        // Two Mystics would have the same mana value, so Grizzly Bears can be changed only by a swap; decline that.
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(otherMystic.getId());
+        harness.handlePermanentChosen(player1, otherMystic.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getId())
+                .containsExactlyInAnyOrder(bears.getId(), otherMystic.getId());
+    }
 }

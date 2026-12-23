@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TargetGroup;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -173,7 +172,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         if (retarget.replacementTargets() != null) {
             List<UUID> replacements = new ArrayList<>(retarget.replacementTargets());
             replacements.add(permanentId);
-            int targetCount = targetSpell.getDeclaredTargetIds().size();
+            int targetCount = psychicBattleSupport.targetIds(targetSpell).size();
             if (replacements.size() < targetCount) {
                 List<UUID> candidates = psychicBattleSupport.collectAllChangeAlternatives(
                         gameData, targetSpell, replacements);
@@ -202,14 +201,10 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         } else if (retarget.targetIndex() != null) {
             psychicBattleSupport.replaceTarget(targetSpell, retarget.targetIndex(), permanentId);
         } else {
-            UUID previousTargetId = targetSpell.getTargetId();
-            targetSpell.setTargetId(permanentId);
-            // A spell with declared target groups also keeps the target in its flat target list.
-            targetSpell.replaceTargetReferences(previousTargetId, permanentId);
-            if (targetSpell.getTargetCardIds() != null && !targetSpell.getTargetCardIds().isEmpty()
-                    && (targetSpell.getTargetZone() == Zone.GRAVEYARD
-                    || targetSpell.getTargetCardIds().contains(previousTargetId))) {
-                targetSpell.setTargetCardIds(List.of(permanentId));
+            if (targetSpell.targetSlots().isEmpty()) {
+                targetSpell.setTargetId(permanentId);
+            } else {
+                psychicBattleSupport.replaceTarget(targetSpell, 0, permanentId);
             }
         }
         GameText.ObjectRef spell = FaceDownVisibility.ref(gameData, targetSpell);

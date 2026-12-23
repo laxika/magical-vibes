@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.s.SilverchaseFox;
@@ -284,5 +286,36 @@ class LostInTheMistTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "One-Eyed Scarecrow");
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Silverchase Fox");
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy may return another permanent, never a player or a spell")
+    void copyMayReturnAnotherPermanent() {
+        SilverchaseFox spell = new SilverchaseFox();
+        UUID scarecrowId = harness.addToBattlefieldAndReturn(player1, new OneEyedScarecrow()).getId();
+        UUID otherId = harness.addToBattlefieldAndReturn(player2, new OneEyedScarecrow()).getId();
+        harness.setHand(player1, List.of(spell, new Twincast()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        LostInTheMist lost = new LostInTheMist();
+        harness.setHand(player2, List.of(lost));
+        harness.addMana(player2, ManaColor.BLUE, 5);
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, spell.getId(), scarecrowId);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, lost.getId());
+
+        // First the spell it counters, then the permanent it returns.
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(otherId);
+        harness.handlePermanentChosen(player1, otherId);
+        harness.passBothPriorities();
+
+        harness.assertInHand(player2, "One-Eyed Scarecrow");
+        harness.assertOnBattlefield(player1, "One-Eyed Scarecrow");
+        harness.assertInGraveyard(player1, "Silverchase Fox");
     }
 }

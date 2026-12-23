@@ -274,4 +274,34 @@ class AllSunsDawnTest extends BaseCardTest {
                 .contains(otherWhiteCard.getId())
                 .doesNotContain(blueCard.getId(), colorlessCard.getId());
     }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("Each of a copy's targets can be changed only to a card of its own color")
+    void copyWithTwoTargetsKeepsEachColor() {
+        Card whiteCard = new AuriokChampion();
+        Card otherWhiteCard = new AuriokChampion();
+        Card blueCard = new SerumVisions();
+        Card otherBlueCard = new SerumVisions();
+        Card allSunsDawn = new AllSunsDawn();
+        harness.setGraveyard(player1, List.of(whiteCard, otherWhiteCard, blueCard, otherBlueCard));
+        harness.setHand(player1, List.of(allSunsDawn, new Twincast()));
+        addMana();
+        harness.castSorcery(player1, 0, List.of(whiteCard.getId(), blueCard.getId()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, allSunsDawn.getId());
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(otherWhiteCard.getId());
+        harness.handlePermanentChosen(player1, otherWhiteCard.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(otherBlueCard.getId());
+        harness.handlePermanentChosen(player1, otherBlueCard.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(otherWhiteCard, otherBlueCard)
+                .doesNotContain(whiteCard, blueCard);
+    }
 }

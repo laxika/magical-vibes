@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.y;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.cards.a.ArvadTheCursed;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.k.KarnScionOfUrza;
@@ -347,5 +349,37 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Primordial Wurm");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c instanceof YawgmothsVileOffering);
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy may choose another graveyard card and another permanent, each for its own target")
+    void copyChoosesEachTargetInItsOwnZone() {
+        Card first = new PrimordialWurm();
+        Card second = new PrimordialWurm();
+        harness.addToBattlefield(player1, new ArvadTheCursed());
+        UUID arvadId = harness.getPermanentId(player1, "Arvad the Cursed");
+        UUID wurmId = harness.addToBattlefieldAndReturn(player2, new PrimordialWurm()).getId();
+        harness.setGraveyard(player1, List.of(first, second));
+        YawgmothsVileOffering offering = new YawgmothsVileOffering();
+        harness.setHand(player1, List.of(offering, new Twincast()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.castSorcery(player1, 0, first.getId(), List.of(wurmId));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, offering.getId());
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(second.getId());
+        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(arvadId);
+        harness.handlePermanentChosen(player1, arvadId);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getId()).containsExactly(second.getId());
+        harness.assertOnBattlefield(player2, "Primordial Wurm");
     }
 }

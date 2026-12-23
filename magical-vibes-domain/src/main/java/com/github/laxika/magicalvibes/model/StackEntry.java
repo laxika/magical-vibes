@@ -205,6 +205,12 @@ public class StackEntry {
     @Setter private com.github.laxika.magicalvibes.model.planar.PlanarObject sourcePlanarObject;
     private Map<UUID, Integer> damageAssignments;
     /**
+     * Each flat target's share of {@link #damageAssignments} by position ({@code null}: that target has none), kept once
+     * a target was replaced: the division stays with the position it was announced for, also while a swap of two
+     * targets holds one of them twice (CR 115.7f). Empty until then.
+     */
+    private List<Integer> targetShares = List.of();
+    /**
      * Whether this triggered ability announced its targets and division after it was put on the stack, before any
      * player received priority (CR 601.2d, 603.3d), also when it chose no target ("any number of targets" may be none):
      * set by {@link #announceDamageAssignments}, so the division isn't asked again.
@@ -1702,6 +1708,7 @@ public class StackEntry {
         this.targetCardGroupSizes = source.targetCardGroupSizes.isEmpty()
                 ? List.of() : new ArrayList<>(source.targetCardGroupSizes);
         this.targetCardIdsByEffect = copyTargetCardIdsByEffect(source.targetCardIdsByEffect);
+        this.targetShares = source.targetShares.isEmpty() ? List.of() : new ArrayList<>(source.targetShares);
         this.targetFilter = source.targetFilter;
         this.removedPermanentControllers.putAll(source.removedPermanentControllers);
         this.requiredTargetControllerId = source.requiredTargetControllerId;
@@ -2394,6 +2401,7 @@ public class StackEntry {
         this.targetId = null;
         this.targetZone = null;
         this.targetIds = List.of();
+        this.targetShares = List.of();
         this.targetCardIds = List.of();
         this.targetFilters = List.of();
         this.targetFilter = null;
@@ -2851,6 +2859,7 @@ public class StackEntry {
      */
     public void announceDamageAssignments(Map<UUID, Integer> assignments) {
         this.damageAssignments = new LinkedHashMap<>(assignments);
+        this.targetShares = List.of();
         this.targetIds = assignmentTargetIds(this.damageAssignments);
         this.targetIdsFromAssignments = !this.targetIds.isEmpty();
         this.illegalTargetIndices.clear();
@@ -2869,6 +2878,7 @@ public class StackEntry {
         this.targetIdsFromAssignments = chosen.targetIdsFromAssignments;
         this.primaryTargetStoredSeparately = chosen.primaryTargetStoredSeparately;
         this.damageAssignments = chosen.damageAssignments;
+        this.targetShares = chosen.targetShares;
         this.targetCardIds = chosen.targetCardIds;
         this.targetGroupSizes = chosen.targetGroupSizes;
         this.multiTargetConstraint = chosen.multiTargetConstraint;
@@ -2877,6 +2887,7 @@ public class StackEntry {
 
     public void setDeclaredTargetIds(List<UUID> targetIds) {
         this.targetIds = targetIds == null ? List.of() : List.copyOf(targetIds);
+        this.targetShares = List.of();
         this.targetIdsFromAssignments = false;
         this.illegalTargetIndices.clear();
     }
@@ -2887,27 +2898,180 @@ public class StackEntry {
         }
     }
 
+    /** Where one of this entry's targets is kept: its own field, the flat target list or the graveyard card list. */
+    public enum TargetStore {
+        PRIMARY,
+        FLAT,
+        CARD
+    }
+
+    /** One of this entry's targets: the store that keeps it and its index there. */
+    public record TargetSlot(TargetStore store, int index) {
+    }
+
+    /**
+     * Where each of this entry's targets is kept, once each and in the order they were chosen: the target stored apart
+     * from the lists, the flat list, then the graveyard cards the flat list doesn't name. A first target that
+     * {@link #targetId} only mirrors from a list has its slot in that list.
+     */
+    public List<TargetSlot> targetSlots() {
+        List<TargetSlot> slots = new ArrayList<>();
+        if (targetId != null && !isPrimaryTargetMirrored()) {
+            slots.add(new TargetSlot(TargetStore.PRIMARY, 0));
+        }
+        for (int i = 0; i < targetIds.size(); i++) {
+            slots.add(new TargetSlot(TargetStore.FLAT, i));
+        }
+        for (int i = 0; i < targetCardIds.size(); i++) {
+            UUID cardId = targetCardIds.get(i);
+            if (targetIds.isEmpty() || !targetIds.contains(cardId) && !cardId.equals(targetId)) {
+                slots.add(new TargetSlot(TargetStore.CARD, i));
+            }
+        }
+        return slots;
+    }
+
+    private boolean isPrimaryTargetMirrored() {
+        if (primaryTargetStoredSeparately) {
+            return false;
+        }
+        return targetIds.isEmpty() ? !targetCardIds.isEmpty() && targetId.equals(targetCardIds.getFirst())
+                : targetIds.contains(targetId);
+    }
+
+    /** The target {@code slot} keeps. */
+    public UUID targetAt(TargetSlot slot) {
+        return switch (slot.store()) {
+            case PRIMARY -> targetId;
+            case FLAT -> targetIds.get(slot.index());
+            case CARD -> targetCardIds.get(slot.index());
+        };
+    }
+
+    /**
+     * Changes the target {@code slot} keeps to {@code newTargetId} everywhere this entry records it. Its share of a
+     * division stays with the target's position.
+     */
+    public void replaceTargetAt(TargetSlot slot, UUID newTargetId) {
+        UUID previous = targetAt(slot);
+        switch (slot.store()) {
+            case PRIMARY -> {
+                targetId = newTargetId;
+                targetGraveyardEntryVersion = -1;
+                if (damageAssignments.containsKey(previous) && !targetIds.contains(previous)) {
+                    damageAssignments.merge(newTargetId, damageAssignments.remove(previous), Integer::sum);
+                }
+                if (!targetCardIds.isEmpty() && targetCardIds.getFirst().equals(previous)) {
+                    replaceTargetCardIdAt(0, newTargetId);
+                }
+            }
+            case FLAT -> {
+                boolean mirrored = targetId != null && isPrimaryTargetMirrored()
+                        && targetIds.indexOf(targetId) == slot.index();
+                int cardIndex = cardIndexOfFlatTarget(slot.index());
+                replaceTargetIdAt(slot.index(), newTargetId);
+                if (cardIndex >= 0) {
+                    replaceTargetCardIdAt(cardIndex, newTargetId);
+                }
+                if (mirrored) {
+                    targetId = newTargetId;
+                }
+            }
+            case CARD -> {
+                boolean mirrored = targetId != null && isPrimaryTargetMirrored() && slot.index() == 0;
+                replaceTargetCardIdAt(slot.index(), newTargetId);
+                if (mirrored) {
+                    targetId = newTargetId;
+                    targetGraveyardEntryVersion = -1;
+                }
+            }
+        }
+    }
+
+    /**
+     * The index in {@link #targetCardIds} that also records the flat target at {@code flatIndex}, or -1: the graveyard
+     * cards among the flat targets are kept there in the same order, after a card stored as the primary target.
+     */
+    private int cardIndexOfFlatTarget(int flatIndex) {
+        int cardIndex = targetId != null && !isPrimaryTargetMirrored() && !targetCardIds.isEmpty()
+                && targetCardIds.getFirst().equals(targetId) ? 1 : 0;
+        for (int i = 0; i <= flatIndex && cardIndex < targetCardIds.size(); i++) {
+            if (targetIds.get(i).equals(targetCardIds.get(cardIndex))) {
+                if (i == flatIndex) {
+                    return cardIndex;
+                }
+                cardIndex++;
+            }
+        }
+        return -1;
+    }
+
     public void replaceTargetIdAt(int targetIndex, UUID targetId) {
         if (targetIndex < 0 || targetIndex >= targetIds.size()) {
             throw new IllegalArgumentException("Invalid target index");
         }
         List<UUID> updated = new ArrayList<>(targetIds);
-        UUID previousTarget = updated.set(targetIndex, targetId);
-        if (damageAssignments.containsKey(previousTarget)) {
-            int assignedDamage = damageAssignments.remove(previousTarget);
-            damageAssignments.merge(targetId, assignedDamage, Integer::sum);
+        updated.set(targetIndex, targetId);
+        if (!damageAssignments.isEmpty()) {
+            reassignShares(updated);
         }
         targetIds = List.copyOf(updated);
         illegalTargetIndices.remove(targetIndex);
+    }
+
+    /** Rebuilds the division for the flat targets {@code updated}, each position keeping its share. */
+    private void reassignShares(List<UUID> updated) {
+        if (targetShares.size() != targetIds.size()) {
+            Map<UUID, Integer> unassigned = new HashMap<>(damageAssignments);
+            targetShares = new ArrayList<>();
+            targetIds.forEach(id -> targetShares.add(unassigned.remove(id)));
+        }
+        Map<UUID, Integer> division = new LinkedHashMap<>(damageAssignments);
+        targetIds.forEach(division::remove);
+        for (int i = 0; i < updated.size(); i++) {
+            if (targetShares.get(i) != null) {
+                division.merge(updated.get(i), targetShares.get(i), Integer::sum);
+            }
+        }
+        damageAssignments = division;
     }
 
     public void replaceTargetCardIdAt(int targetIndex, UUID targetId) {
         if (targetIndex < 0 || targetIndex >= targetCardIds.size()) {
             throw new IllegalArgumentException("Invalid target index");
         }
+        targetCardIdsByEffect = replaceTargetCardIdByEffect(targetIndex, targetId);
         List<UUID> updated = new ArrayList<>(targetCardIds);
         updated.set(targetIndex, targetId);
         targetCardIds = List.copyOf(updated);
+    }
+
+    /**
+     * {@link #targetCardIdsByEffect} with the card at {@code targetIndex} of the whole list replaced: in each effect's
+     * list that is the whole list, else in the one whose part of the list, the parts following the effects' order,
+     * holds that position.
+     */
+    private Map<CardEffect, List<UUID>> replaceTargetCardIdByEffect(int targetIndex, UUID newCardId) {
+        if (targetCardIdsByEffect.isEmpty()) {
+            return targetCardIdsByEffect;
+        }
+        IdentityHashMap<CardEffect, List<UUID>> updated = new IdentityHashMap<>(targetCardIdsByEffect);
+        int offset = 0;
+        for (CardEffect effect : effectsToResolve) {
+            List<UUID> cardIds = targetCardIdsByEffect.get(effect);
+            if (cardIds == null) {
+                continue;
+            }
+            boolean wholeList = cardIds.equals(targetCardIds);
+            int index = wholeList ? targetIndex : targetIndex - offset;
+            if (index >= 0 && index < cardIds.size()) {
+                List<UUID> replaced = new ArrayList<>(cardIds);
+                replaced.set(index, newCardId);
+                updated.put(effect, List.copyOf(replaced));
+            }
+            offset += wholeList ? 0 : cardIds.size();
+        }
+        return Collections.unmodifiableMap(updated);
     }
 
     /**
