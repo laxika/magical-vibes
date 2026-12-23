@@ -10805,17 +10805,21 @@ public class SpellCastingService {
         int modeEncoding = request.xValue();
         Card face = libraryTopFace(physicalCard, castFaceDown, request.adventure(), modeEncoding);
         if (face.hasType(CardType.LAND)) {
+            if (gameData.announcedCastPermissionId != null) {
+                throw new IllegalStateException("Only a cast names a cast permission");
+            }
             playLandFromLibraryTop(gameData, player, library, libraryOwnerId, physicalCard, face, modeEncoding);
             return;
         }
-        if (!castFaceDown && !request.adventure()
+        if (!castFaceDown && !request.adventure() && gameData.announcedCastPermissionId == null
                 && castingPermissionService.canPlotNonlandCardsFromTopOfLibrary(gameData, playerId, face)) {
             plotFromLibraryTop(gameData, player, library, face);
             return;
         }
+        String permissionId = libraryTopPermissionId(gameData, playerId, face, request);
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         try {
-            castFromSource(gameData, playerId, new CastSource.LibraryTop(libraryOwnerId), () -> {
+            castFromSource(gameData, playerId, new CastSource.LibraryTop(libraryOwnerId, permissionId), () -> {
                 if (gameData.announcedAlternativeCostId == null) {
                     // A face-down cast pays the card's own face-down cost; a cast only a "pay life rather than its
                     // mana cost" permission allows names that permission's cost (CR 601.2b, 118.9a).
@@ -10828,6 +10832,36 @@ public class SpellCastingService {
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
         }
+    }
+
+    /**
+     * The id of the permission a cast of {@code face} from the top of a library uses
+     * ({@link CastingPermissionService#topLibraryCastPermissions}): the one its caster named, which must let it be
+     * cast, else the default for the cost it names. {@code null} for a free play of that card and when none applies,
+     * which the cast then refuses.
+     */
+    private String libraryTopPermissionId(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        String namedId = gameData.announcedCastPermissionId;
+        if (namedId != null) {
+            if (castingPermissionService.topLibraryCastPermissions(gameData, playerId, face, null).stream()
+                    .noneMatch(permission -> namedId.equals(permission.id()))) {
+                throw new IllegalStateException("That permission doesn't let the card be cast from the library");
+            }
+            return namedId;
+        }
+        if (!request.castFaceDown() && gameData.announcedAlternativeCostId == null
+                && castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face)) {
+            return null;
+        }
+        boolean payingLife = HandAlternativeCost.Source.PERMISSION_LIFE.id()
+                .equals(gameData.announcedAlternativeCostId);
+        ManaCost manaCost = gameData.manaCostOf(face);
+        String forChosenX = manaCost == null || !manaCost.hasX() ? null
+                : castingPermissionService.defaultTopLibraryCastPermissionId(gameData, playerId, face, payingLife,
+                request.xValue());
+        return forChosenX != null ? forChosenX
+                : castingPermissionService.defaultTopLibraryCastPermissionId(gameData, playerId, face, payingLife,
+                null);
     }
 
     /**

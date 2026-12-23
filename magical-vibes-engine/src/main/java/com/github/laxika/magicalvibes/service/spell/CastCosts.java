@@ -935,7 +935,7 @@ public class CastCosts {
     public List<PayableCost> permissionCosts(GameData gameData, UUID playerId, Card face, CastSource source) {
         return switch (source) {
             case CastSource.Graveyard graveyard -> graveyardPermissionCosts(gameData, playerId, graveyard);
-            case CastSource.LibraryTop ignored -> libraryTopPermissionCosts(gameData, playerId, face);
+            case CastSource.LibraryTop top -> libraryTopPermissionCosts(gameData, playerId, face, top.permissionId());
             case CastSource.Exile exile -> parts(castingPermissionService
                     .findAdditionalCounterCostFromSource(gameData, playerId, exile.cardId(), face).orElse(0) > 0
                     ? List.of(new CounterRemoval()) : List.of());
@@ -1150,14 +1150,15 @@ public class CastCosts {
                 .filter(card -> card.getId().equals(source.cardId())).findFirst().orElse(null);
     }
 
-    private List<PayableCost> libraryTopPermissionCosts(GameData gameData, UUID playerId, Card face) {
+    private List<PayableCost> libraryTopPermissionCosts(GameData gameData, UUID playerId, Card face,
+                                                        String permissionId) {
         if (face == null) {
             return List.of();
         }
         List<Object> costs = new ArrayList<>(castingPermissionService.findTopLibraryAdditionalCosts(
-                gameData, playerId, face));
+                gameData, playerId, face, permissionId));
         if (costs.stream().noneMatch(RemoveCountersFromControlledCreaturesCastingCost.class::isInstance)
-                && castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(gameData, playerId, face)
+                && castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(gameData, playerId, face, permissionId)
                 .orElse(0) > 0) {
             costs.add(new CounterRemoval());
         }

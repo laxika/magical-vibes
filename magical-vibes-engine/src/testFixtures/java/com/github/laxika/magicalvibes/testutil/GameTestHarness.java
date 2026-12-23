@@ -989,9 +989,14 @@ public class GameTestHarness {
         castFromGraveyardThrough(castPermissionId, () -> castFromGraveyard(player, graveyardCardIndex));
     }
 
+    /** Runs {@code cast}, a library-top cast, announcing that it uses the permission with the id {@code permissionId}. */
+    public void castThrough(String permissionId, Runnable cast) {
+        gameService.castThroughPermission(gameData, permissionId, cast);
+    }
+
     /** Runs {@code cast}, a graveyard cast, announcing that it uses the permission with the id {@code castPermissionId}. */
     public void castFromGraveyardThrough(String castPermissionId, Runnable cast) {
-        gameService.castThroughGraveyardPermission(gameData, castPermissionId, cast);
+        gameService.castThroughPermission(gameData, castPermissionId, cast);
     }
 
     /**

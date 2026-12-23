@@ -8069,8 +8069,9 @@ public class GameData {
         return HandAlternativeCost.MANA_COST_ID.equals(announcedAlternativeCostId);
     }
     /**
-     * While set, the graveyard cast in progress uses the permission with this {@link GraveyardCastPermission#id()}:
-     * the one its caster announced (CR 601.2b, 118.9a). Set only around a cast request.
+     * While set, the cast in progress uses the permission with this id, the one its caster announced (CR 601.2b,
+     * 118.9a): a graveyard cast's {@link GraveyardCastPermission#id()}, or the
+     * {@link CastSource.LibraryTop#permissionId()} of a cast from the top of a library. Set only around a cast request.
      */
     public String announcedCastPermissionId;
     /**

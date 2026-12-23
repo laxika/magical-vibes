@@ -107,6 +107,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -1145,7 +1146,7 @@ public class CastingPermissionService {
      */
     public boolean hasTopLibraryFlashGrant(GameData gameData, UUID playerId, Card card) {
         if (card.hasType(CardType.LAND)) return false;
-        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId, null)) {
             if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
                     && allow.grantsFlash()
                     && matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
@@ -1719,9 +1720,10 @@ public class CastingPermissionService {
      * controller (CR 311.4, 901.6), or a floating copy a resolution gave them ({@code source} {@code null} for both;
      * "until end of turn, you may play cards from the top of your library" is
      * {@link com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect} over the permission records).
-     * Which libraries it opens is its {@link #libraryOwners()}.
+     * Which libraries it opens is its {@link #libraryOwners()}. {@code id} is what a cast names it by and
+     * {@code sourceName} the object it comes from.
      */
-    private record LibraryTopGrant(Permanent source, CardEffect effect) {
+    private record LibraryTopGrant(Permanent source, CardEffect effect, String id, String sourceName) {
 
         /** Whose libraries the permission opens: a once-each-turn shared permission opens only its holder's. */
         PlayerSubject libraryOwners() {
@@ -1752,14 +1754,15 @@ public class CastingPermissionService {
         List<LibraryTopGrant> grants = new ArrayList<>();
         for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPlayer(playerId,
                 AllowCastFromTopOfLibraryEffect.class, PlayLandsFromTopOfLibraryEffect.class)) {
-            grants.add(new LibraryTopGrant(null, fe.effect()));
+            grants.add(new LibraryTopGrant(null, fe.effect(), fe.id().toString(), fe.sourceCardName()));
         }
         if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, playerId)) {
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
                     if (effect instanceof AllowCastFromTopOfLibraryEffect
                             || effect instanceof PlayLandsFromTopOfLibraryEffect) {
-                        grants.add(new LibraryTopGrant(null, effect));
+                        grants.add(new LibraryTopGrant(null, effect, grantId(grants, planar.getId()),
+                                planar.getCard().getName()));
                     }
                 }
             }
@@ -1774,11 +1777,32 @@ public class CastingPermissionService {
                 if (resolved instanceof AllowCastFromTopOfLibraryEffect
                         || resolved instanceof PlayLandsFromTopOfLibraryEffect
                         || resolved instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect) {
-                    grants.add(new LibraryTopGrant(perm, resolved));
+                    grants.add(new LibraryTopGrant(perm, resolved, grantId(grants, perm.getId()), perm.getCard().getName()));
                 }
             }
         }
         return grants;
+    }
+
+    /** The id of the next permission of the object {@code objectId}: the object's own id, numbered from its second on. */
+    private static String grantId(List<LibraryTopGrant> grants, UUID objectId) {
+        long earlier = grants.stream().filter(grant -> grant.id().startsWith(objectId.toString())).count();
+        return earlier == 0 ? objectId.toString() : objectId + "-" + (earlier + 1);
+    }
+
+    /**
+     * The permissions a cast from the top of a library by {@code playerId} may use: every one of
+     * {@link #libraryTopGrants}, or only the one with the id {@code permissionId}, or, when that is {@code null}, the
+     * one the cast in progress uses ({@link CastSource.LibraryTop#permissionId()}).
+     */
+    private List<LibraryTopGrant> libraryTopCastGrants(GameData gameData, UUID playerId, String permissionId) {
+        String usedId = permissionId != null ? permissionId : usedLibraryTopPermissionId(gameData, playerId);
+        List<LibraryTopGrant> grants = libraryTopGrants(gameData, playerId);
+        return usedId == null ? grants : grants.stream().filter(grant -> usedId.equals(grant.id())).toList();
+    }
+
+    private static String usedLibraryTopPermissionId(GameData gameData, UUID playerId) {
+        return gameData.castSourceOf(playerId) instanceof CastSource.LibraryTop top ? top.permissionId() : null;
     }
 
     private static boolean isOncePerTurnCastPermissionUsed(GameData gameData, LibraryTopGrant grant,
@@ -1793,10 +1817,16 @@ public class CastingPermissionService {
         return findOncePerTurnTopLibraryPermissionSource(gameData, playerId, card).isPresent();
     }
 
-    /** Finds an unused shared top-library permission that matches a land. */
+    /**
+     * Finds the unused shared top-library permission a play of the land {@code card} uses up: none when a permission
+     * without a limit lets it be played.
+     */
     public Optional<UUID> findOncePerTurnTopLibraryPermissionSource(GameData gameData, UUID playerId,
                                                                     Card card) {
         if (!card.hasType(CardType.LAND) || !ownLibraryTopPermissionCovers(gameData, playerId, card)) {
+            return Optional.empty();
+        }
+        if (hasMatchingLandTopLibraryPermission(gameData, playerId, card, playerId)) {
             return Optional.empty();
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -2487,7 +2517,8 @@ public class CastingPermissionService {
 
     /**
      * Returns whether the current top card has a temporary free-play permission from the library. A permission whose
-     * card is no longer the top card is gone: it ends as this finds that out.
+     * card is no longer the top card is gone: it ends as this finds that out. A cast in progress that uses another
+     * permission ({@link CastSource.LibraryTop#permissionId()}) doesn't use this one.
      */
     public boolean hasLibraryTopCardFreePlayPermission(GameData gameData, UUID playerId, Card card) {
         List<Card> deck = gameData.playerDecks.get(playerId);
@@ -2498,7 +2529,7 @@ public class CastingPermissionService {
             if (deck == null || deck.isEmpty() || !permittedId.equals(deck.getFirst().getId())) {
                 gameData.endFloatingEffect(fe);
             } else if (permittedId.equals(card.getId())) {
-                granted = true;
+                granted = usedLibraryTopPermissionId(gameData, playerId) == null;
             }
         }
         return granted;
@@ -2658,7 +2689,7 @@ public class CastingPermissionService {
         if (card.hasType(CardType.LAND) || libraryTopOwnerOf(gameData, card) == null) {
             return false;
         }
-        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId, null)) {
             if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
                     && allow.manaAsThoughAnyColor()
                     && matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
@@ -2832,7 +2863,7 @@ public class CastingPermissionService {
     public boolean canCastFromTopOfLibraryByPayingLifeEqualToManaValue(
             GameData gameData, UUID playerId, Card card) {
         if (card.hasType(CardType.LAND)) return false;
-        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId, null)) {
             if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
                     && allow.paysLifeEqualToManaValue()
                     && matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
@@ -2857,8 +2888,13 @@ public class CastingPermissionService {
                 || findTopLibraryCastPermissionInternal(gameData, playerId, card, xValue) != null;
     }
 
+    /** The id of the permission a card's own ability gives to cast it from the top of its player's library. */
+    private static final String OWN_LIBRARY_TOP_PERMISSION_ID = "own";
+
     private boolean hasSourceCardTopLibraryCastPermission(GameData gameData, UUID playerId, Card card) {
         if (card == null || card.hasType(CardType.LAND)) return false;
+        String usedId = usedLibraryTopPermissionId(gameData, playerId);
+        if (usedId != null && !usedId.equals(OWN_LIBRARY_TOP_PERMISSION_ID)) return false;
         List<Card> deck = gameData.playerDecks.get(playerId);
         return deck != null && !deck.isEmpty()
                 && deck.getFirst().getId().equals(card.getId())
@@ -2908,60 +2944,152 @@ public class CastingPermissionService {
 
     private TopLibraryCastPermission findTopLibraryCastPermissionInternal(
             GameData gameData, UUID playerId, Card card, Integer xValue) {
-        if (card.hasType(CardType.LAND)) return null;
+        return defaultPermission(gameData, playerId, card,
+                topLibraryCastPermissions(gameData, playerId, card, xValue).stream()
+                        .filter(permission -> !permission.paysLife()).toList());
+    }
+
+    /**
+     * Every permission that lets {@code playerId} cast {@code card} from the top of a library now, its additional costs
+     * payable: each is a permission of its own, a once-each-turn one used up separately, and the cast uses the one its
+     * caster names by its {@link TopLibraryCastPermission#id()}. Only the one the cast in progress uses, while it uses
+     * one. A free play of that very card is not among them ({@link #hasLibraryTopCardFreePlayPermission}).
+     */
+    public List<TopLibraryCastPermission> topLibraryCastPermissions(GameData gameData, UUID playerId, Card card,
+                                                                    Integer xValue) {
+        if (card.hasType(CardType.LAND)) {
+            return List.of();
+        }
         boolean onOwnLibrary = ownLibraryTopPermissionCovers(gameData, playerId, card);
-        TopLibraryCastPermission oncePerTurnFallback = null;
-        TopLibraryCastPermission sharedLandAndCastFallback = null;
-        TopLibraryCastPermission unlimitedFallback = null;
-        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+        List<TopLibraryCastPermission> permissions = new ArrayList<>();
+        if (hasSourceCardTopLibraryCastPermission(gameData, playerId, card)) {
+            permissions.add(new TopLibraryCastPermission(OWN_LIBRARY_TOP_PERMISSION_ID, null, card.getName(), false, 0,
+                    false, Set.of(), false, false, false, List.of()));
+        }
+        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId, null)) {
             if (grant.effect() instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect permission
                     && onOwnLibrary
                     && !gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(grant.sourceId())
                     && predicateEvaluationService.matchesCardPredicate(
                     card, permission.filter(), grant.sourceCardId(), gameData, playerId)) {
-                sharedLandAndCastFallback = new TopLibraryCastPermission(
-                        grant.sourceId(), true, 0, true);
-                continue;
-            }
-            if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
-                    && allow.alternativeCost() == null
+                permissions.add(new TopLibraryCastPermission(grant.id(), grant.sourceId(), grant.sourceName(), true, 0,
+                        true, Set.of(), false, false, false, List.of()));
+            } else if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
                     && matchesTopLibraryPermission(gameData, playerId, grant, card, allow, xValue)
-                    && canPayTopLibraryAdditionalCosts(gameData, playerId, allow)) {
-                if (grant.source() == null) {
-                    // A permission a resolution gave the player is used before any permanent's.
-                    return new TopLibraryCastPermission(null, false, allow.enterWithCounterCount(), false,
-                            allow.grantedKeywords());
-                }
-                if (!allow.oncePerTurn()
-                        && (unlimitedFallback == null || !allow.grantedKeywords().isEmpty()
-                        || unlimitedFallback.grantedKeywords().isEmpty())) {
-                    unlimitedFallback = new TopLibraryCastPermission(
-                            grant.sourceId(), false, allow.enterWithCounterCount(), false,
-                            allow.grantedKeywords());
-                }
-                if (!gameData.oncePerTurnLibraryCastPermissionsUsedThisTurn.contains(grant.sourceId())
-                        && oncePerTurnFallback == null) {
-                    oncePerTurnFallback = new TopLibraryCastPermission(
-                            grant.sourceId(), true, allow.enterWithCounterCount(), false);
-                }
+                    && !isOncePerTurnCastPermissionUsed(gameData, grant, allow)
+                    && canPayTopLibraryAdditionalCosts(gameData, playerId, allow)
+                    && (allow.alternativeCost() == null || allow.paysLifeEqualToManaValue())) {
+                permissions.add(new TopLibraryCastPermission(grant.id(), grant.sourceId(), grant.sourceName(),
+                        allow.oncePerTurn() && grant.source() != null, allow.enterWithCounterCount(), false,
+                        allow.grantedKeywords(), allow.paysLifeEqualToManaValue(), allow.grantsFlash(),
+                        allow.manaAsThoughAnyColor(), allow.additionalCosts()));
             }
         }
-        return sharedLandAndCastFallback != null ? sharedLandAndCastFallback
-                : unlimitedFallback != null ? unlimitedFallback : oncePerTurnFallback;
+        return permissions;
     }
 
     /**
-     * A normal-cost permission to cast a spell from the top of a library: the permanent that grants it ({@code null}
-     * for one an effect or plane gave), whether it is once each turn and shared with land plays, how many more counters
-     * a creature spell cast with it enters with and the keywords it gives the spell.
+     * The id of the permission a cast of {@code card} from the top of a library that names none uses, or {@code null}
+     * when none lets it be cast: with {@code payingLife} one to pay life equal to its mana value rather than its mana
+     * cost, otherwise one to pay its costs, or, with none of those, that life. Among several,
+     * {@link #defaultPermission} picks.
      */
-    public record TopLibraryCastPermission(UUID permanentId, boolean oncePerTurn,
-                                                  int enterWithCounterCount,
-                                                  boolean sharedLandAndCast,
-                                                  Set<Keyword> grantedKeywords) {
-        TopLibraryCastPermission(UUID permanentId, boolean oncePerTurn, int enterWithCounterCount,
-                                       boolean sharedLandAndCast) {
-            this(permanentId, oncePerTurn, enterWithCounterCount, sharedLandAndCast, Set.of());
+    public String defaultTopLibraryCastPermissionId(GameData gameData, UUID playerId, Card card, boolean payingLife,
+                                                    Integer xValue) {
+        List<TopLibraryCastPermission> permissions = topLibraryCastPermissions(gameData, playerId, card, xValue);
+        List<TopLibraryCastPermission> forCosts = payingLife ? List.of()
+                : permissions.stream().filter(permission -> !permission.paysLife()).toList();
+        TopLibraryCastPermission permission = defaultPermission(gameData, playerId, card, !forCosts.isEmpty() ? forCosts
+                : permissions.stream().filter(TopLibraryCastPermission::paysLife).toList());
+        return permission == null ? null : permission.id();
+    }
+
+    /**
+     * The permissions to cast {@code card} from the top of a library for its costs that its player has a reason to
+     * choose among: none that a permission without a limit or an additional cost makes pointless, and one of several
+     * alike.
+     */
+    public List<TopLibraryCastPermission> topLibraryCastPermissionChoices(GameData gameData, UUID playerId, Card card) {
+        List<TopLibraryCastPermission> choices = new ArrayList<>();
+        usableNow(gameData, playerId, card, topLibraryCastPermissions(gameData, playerId, card, null).stream()
+                .filter(permission -> !permission.paysLife()).toList()).stream()
+                .sorted(DEFAULT_PERMISSION_FIRST)
+                .filter(permission -> choices.stream().noneMatch(choice -> choice.makesPointless(permission)))
+                .forEach(choices::add);
+        return choices;
+    }
+
+    /**
+     * The permission a cast that names none of {@code permissions} uses, {@code null} when there is none: one it can
+     * use now, that costs nothing more, then one that isn't used up, then one that isn't also for a land play.
+     */
+    private TopLibraryCastPermission defaultPermission(GameData gameData, UUID playerId, Card card,
+                                                       List<TopLibraryCastPermission> permissions) {
+        return usableNow(gameData, playerId, card, permissions).stream().min(DEFAULT_PERMISSION_FIRST).orElse(null);
+    }
+
+    /**
+     * Those of {@code permissions} that let {@code card} be cast at this time: only the ones that let it be cast as
+     * though it had flash when nothing else does. All of them when there is no choice to make.
+     */
+    private List<TopLibraryCastPermission> usableNow(GameData gameData, UUID playerId, Card card,
+                                                     List<TopLibraryCastPermission> permissions) {
+        List<TopLibraryCastPermission> withFlash =
+                permissions.stream().filter(TopLibraryCastPermission::grantsFlash).toList();
+        if (withFlash.isEmpty() || withFlash.size() == permissions.size()) {
+            return permissions;
+        }
+        boolean mainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
+                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
+        boolean castableWithoutIt = canCastWithTiming(gameData, playerId, card,
+                playerId.equals(gameData.activePlayerId), mainPhase, gameData.stack.isEmpty())
+                && !flashTimingRequiresAlternateCast(gameData, playerId, card);
+        return castableWithoutIt ? permissions : withFlash;
+    }
+
+    private static final Comparator<TopLibraryCastPermission> DEFAULT_PERMISSION_FIRST =
+            Comparator.<TopLibraryCastPermission>comparingInt(permission -> permission.additionalCosts().size())
+                    .thenComparing(TopLibraryCastPermission::oncePerTurn)
+                    .thenComparing(TopLibraryCastPermission::sharedLandAndCast)
+                    .thenComparing(permission -> !permission.benefitsSpell())
+                    .thenComparing(permission -> permission.permanentId() != null);
+
+    /**
+     * A permission to cast a spell from the top of a library ({@link #topLibraryCastPermissions}).
+     *
+     * @param id                    the identity a cast names it by
+     * @param permanentId           the permanent that grants it, {@code null} for one an effect or plane gave or the
+     *                              card's own
+     * @param sourceName            the name of the object it comes from
+     * @param oncePerTurn           whether it is used up for the turn by a cast
+     * @param enterWithCounterCount how many more counters a creature spell cast with it enters with
+     * @param sharedLandAndCast     whether a land play uses it up too
+     * @param grantedKeywords       the keywords it gives the spell
+     * @param paysLife              whether the spell is cast for life equal to its mana value, not its mana cost
+     * @param grantsFlash           whether the spell may be cast as though it had flash
+     * @param manaAsThoughAnyColor  whether mana may be spent on the spell as though it were mana of any color
+     * @param additionalCosts       what the cast pays besides the spell's own costs
+     */
+    public record TopLibraryCastPermission(String id, UUID permanentId, String sourceName, boolean oncePerTurn,
+                                           int enterWithCounterCount, boolean sharedLandAndCast,
+                                           Set<Keyword> grantedKeywords, boolean paysLife, boolean grantsFlash,
+                                           boolean manaAsThoughAnyColor, List<CastingCost> additionalCosts) {
+
+        /** Whether a spell cast with it gets more than leave to be cast. */
+        boolean benefitsSpell() {
+            return enterWithCounterCount > 0 || !grantedKeywords.isEmpty() || manaAsThoughAnyColor;
+        }
+
+        /** Whether nobody able to use this one has a reason to use {@code other}. */
+        boolean makesPointless(TopLibraryCastPermission other) {
+            return !oncePerTurn && additionalCosts.isEmpty()
+                    && enterWithCounterCount >= other.enterWithCounterCount
+                    && grantedKeywords.containsAll(other.grantedKeywords)
+                    && (manaAsThoughAnyColor || !other.manaAsThoughAnyColor)
+                    || !oncePerTurn && !other.oncePerTurn && additionalCosts.equals(other.additionalCosts)
+                    && enterWithCounterCount == other.enterWithCounterCount
+                    && grantedKeywords.equals(other.grantedKeywords)
+                    && manaAsThoughAnyColor == other.manaAsThoughAnyColor;
         }
     }
 
@@ -2972,11 +3100,22 @@ public class CastingPermissionService {
      */
     public OptionalInt findAdditionalCounterCostFromTopOfLibrary(GameData gameData, UUID playerId,
                                                                   Card card) {
+        return findAdditionalCounterCostFromTopOfLibrary(gameData, playerId, card, null);
+    }
+
+    /**
+     * {@link #findAdditionalCounterCostFromTopOfLibrary(GameData, UUID, Card)} of the permission with the id
+     * {@code permissionId}; with {@code null}, of the one the cast in progress uses, else of the one a cast that names
+     * none would use, else the lowest there is.
+     */
+    public OptionalInt findAdditionalCounterCostFromTopOfLibrary(GameData gameData, UUID playerId, Card card,
+                                                                 String permissionId) {
         if (card.hasType(CardType.LAND)) {
             return OptionalInt.empty();
         }
         OptionalInt lowestCounterCost = OptionalInt.empty();
-        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId,
+                costPermissionId(gameData, playerId, card, permissionId))) {
             if (!(grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow)
                     || allow.alternativeCost() != null
                     || !matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
@@ -2992,6 +3131,14 @@ public class CastingPermissionService {
             }
         }
         return lowestCounterCost;
+    }
+
+    private String costPermissionId(GameData gameData, UUID playerId, Card card, String permissionId) {
+        if (permissionId != null || usedLibraryTopPermissionId(gameData, playerId) != null) {
+            return permissionId;
+        }
+        TopLibraryCastPermission permission = findTopLibraryCastPermissionInternal(gameData, playerId, card, null);
+        return permission == null ? null : permission.id();
     }
 
     private boolean canPayTopLibraryAdditionalCosts(GameData gameData, UUID playerId,
@@ -3021,10 +3168,20 @@ public class CastingPermissionService {
 
     /** Returns the additional casting costs imposed by the selected top-library permission. */
     public List<CastingCost> findTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card) {
+        return findTopLibraryAdditionalCosts(gameData, playerId, card, null);
+    }
+
+    /**
+     * The additional costs of the permission with the id {@code permissionId}; with {@code null}, of the one the cast
+     * in progress uses, else of the one a cast that names none would use.
+     */
+    public List<CastingCost> findTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card,
+                                                           String permissionId) {
         if (card.hasType(CardType.LAND)) {
             return List.of();
         }
-        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId,
+                costPermissionId(gameData, playerId, card, permissionId))) {
             if (!(grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow)
                     || allow.alternativeCost() != null
                     || !matchesTopLibraryPermission(gameData, playerId, grant, card, allow)

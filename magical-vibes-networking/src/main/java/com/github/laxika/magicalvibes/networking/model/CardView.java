@@ -46,7 +46,7 @@ import java.util.UUID;
  * @param additionalCostAlternatives the ways to pay a card's "[A] or [B]" additional cast cost that isn't a
  *                                   life-or-mana one, in Oracle order, with what pays each now; set on a card in its
  *                                   viewer's hand only, empty on every other view
- * @param castPermissions the ways a card in its viewer's graveyard can be cast, each under the id the cast request
+ * @param castPermissions the ways a card in its viewer's graveyard, or on top of a library, can be cast, each under the id the cast request
  *                        names it by, when there is more than one to choose among; empty on every other view
  * @param repeatableCostOptions the mana payments of a cost the card may pay any number of times (multikicker,
  *                              offspring, squad) that the client offers as the card is cast, merged by mana cost; empty

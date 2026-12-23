@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.model.CastPermissionView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -298,5 +299,60 @@ class AssembleThePlayersTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Thinking Cap");
+    }
+
+    @Test
+    @DisplayName("The player chooses which permanent's permission a cast uses, and only that one is used up")
+    void castUsesTheNamedPermission() {
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        Permanent doctor = harness.addToBattlefieldAndReturn(player1, new TheFourthDoctor());
+        harness.setLibrary(player1, List.of(new Memnite(), new ThinkingCap()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards().getFirst().castPermissions())
+                .extracting(CastPermissionView::label)
+                .containsExactlyInAnyOrder("Assemble the Players", "The Fourth Doctor");
+
+        harness.castThrough(doctor.getId().toString(), () -> harness.castFromLibraryTop(player1));
+        resolveAllTriggers();
+        harness.assertOnBattlefield(player1, "Memnite");
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1)).isInstanceOf(IllegalStateException.class);
+
+        // Assemble the Players' own permission is still there for another creature.
+        harness.setLibrary(player1, List.of(new Memnite()));
+        harness.castFromLibraryTop(player1);
+        resolveAllTriggers();
+        assertThat(countPermanents(player1, "Memnite")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A cast can't name a permission that doesn't cover the card")
+    void namedPermissionMustCoverTheCard() {
+        Permanent assemble = harness.addToBattlefieldAndReturn(player1, new AssembleThePlayers());
+        harness.addToBattlefield(player1, new TheFourthDoctor());
+        ThinkingCap cap = new ThinkingCap();
+        harness.setLibrary(player1, List.of(cap));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castThrough(assemble.getId().toString(),
+                () -> harness.castFromLibraryTop(player1)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("doesn't let the card be cast");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(cap);
+    }
+
+    @Test
+    @DisplayName("Two copies each let one creature be cast from the top each turn")
+    void eachCopyGivesItsOwnPermission() {
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        harness.addToBattlefield(player1, new AssembleThePlayers());
+        harness.setLibrary(player1, List.of(new Memnite(), new Memnite(), new Memnite()));
+
+        harness.castAndResolveFromLibraryTop(player1);
+        harness.castAndResolveFromLibraryTop(player1);
+
+        assertThat(countPermanents(player1, "Memnite")).isEqualTo(2);
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1)).isInstanceOf(IllegalStateException.class);
     }
 }

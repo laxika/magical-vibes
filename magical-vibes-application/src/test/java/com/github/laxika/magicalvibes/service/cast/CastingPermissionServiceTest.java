@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.HarmonizeCast;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -552,6 +553,54 @@ class CastingPermissionServiceTest {
                     .thenReturn(true);
 
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, goblin)).isTrue();
+        }
+
+        @Test
+        @DisplayName("lists one top-library permission for each source, and none an unlimited one makes pointless")
+        void listsOnePermissionPerSource() {
+            Permanent first = libraryTopSource(true);
+            Permanent second = libraryTopSource(true);
+            Card creature = new Card();
+            creature.setType(CardType.CREATURE);
+
+            assertThat(svc.topLibraryCastPermissionChoices(gd, player1Id, creature))
+                    .extracting(CastingPermissionService.TopLibraryCastPermission::id)
+                    .containsExactly(first.getId().toString(), second.getId().toString());
+
+            Permanent unlimited = libraryTopSource(false);
+
+            assertThat(svc.topLibraryCastPermissions(gd, player1Id, creature, null)).hasSize(3);
+            assertThat(svc.topLibraryCastPermissionChoices(gd, player1Id, creature))
+                    .extracting(CastingPermissionService.TopLibraryCastPermission::permanentId)
+                    .containsExactly(unlimited.getId());
+            assertThat(svc.defaultTopLibraryCastPermissionId(gd, player1Id, creature, false, null))
+                    .isEqualTo(unlimited.getId().toString());
+        }
+
+        @Test
+        @DisplayName("a cast in progress reads only the top-library permission it uses")
+        void castInProgressUsesOnlyItsPermission() {
+            Permanent used = libraryTopSource(true);
+            Permanent other = libraryTopSource(true);
+            Card creature = new Card();
+            creature.setType(CardType.CREATURE);
+            gd.castSource = new CastSource.LibraryTop(player1Id, other.getId().toString());
+            gd.castSourcePlayerId = player1Id;
+
+            assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature)).contains(other.getId());
+            svc.markTopLibraryCastPermissionUsed(gd, player1Id, creature);
+
+            assertThat(gd.oncePerTurnLibraryCastPermissionsUsedThisTurn)
+                    .contains(other.getId()).doesNotContain(used.getId());
+        }
+
+        private Permanent libraryTopSource(boolean oncePerTurn) {
+            Card card = new Card();
+            card.addStaticEffect(new AllowCastFromTopOfLibraryEffect(Set.of(CardType.CREATURE), false, null,
+                    oncePerTurn));
+            Permanent source = new Permanent(card);
+            gd.playerBattlefields.get(player1Id).add(source);
+            return source;
         }
 
         @Test

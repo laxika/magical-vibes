@@ -184,8 +184,16 @@ public sealed interface CastSource {
     /**
      * The top card of {@code libraryOwnerId}'s library, which another player's library may be when a permission opens
      * it (Windriddle Palaces, Xanathar, Guild Kingpin).
+     *
+     * @param permissionId the id of the one permission the cast uses, when several may let the card be cast (each is a
+     *                     permission of its own, used up separately), or {@code null} for a cast that uses none of them
+     *                     (a free play of that card) or hasn't said which
      */
-    record LibraryTop(UUID libraryOwnerId) implements CastSource {
+    record LibraryTop(UUID libraryOwnerId, String permissionId) implements CastSource {
+        public LibraryTop(UUID libraryOwnerId) {
+            this(libraryOwnerId, null);
+        }
+
         public LibraryTop {
             Objects.requireNonNull(libraryOwnerId, "libraryOwnerId");
         }

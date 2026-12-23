@@ -107,16 +107,18 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (request.castPermissionId() != null) {
+            // A cast from the top of a library names the permission it uses, which the cast checks.
             // A graveyard cast names its permission whichever route it takes: a flashback-flagged cast, an Adventure
             // cast from a graveyard, or one paying a discard rather than its mana cost; a land played from there is
             // not cast (CR 601.2b, 118.9a, 116.2a).
             boolean graveyardCast = Boolean.TRUE.equals(request.fromGraveyard())
                     && (Boolean.TRUE.equals(request.adventure()) || namesGrantedDiscard(request))
                     || Boolean.TRUE.equals(request.flashback()) && !Boolean.TRUE.equals(request.adventure());
-            if (!graveyardCast) {
-                throw new IllegalArgumentException("Only a cast from a graveyard names a cast permission");
+            if (!graveyardCast && !Boolean.TRUE.equals(request.fromLibraryTop())) {
+                throw new IllegalArgumentException(
+                        "Only a cast from a graveyard or the top of a library names a cast permission");
             }
-            gameService.castThroughGraveyardPermission(gameData, request.castPermissionId(),
+            gameService.castThroughPermission(gameData, request.castPermissionId(),
                     () -> dispatch(gameData, player, request.withoutCastPermission(), stepwise));
             return;
         }

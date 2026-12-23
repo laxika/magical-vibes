@@ -84,12 +84,33 @@ export class CastChoiceService {
     this.offer(card, origin, false);
   }
 
-  /** Casts the top card of a library, the viewer's own or the one `card.libraryOwnerId` names. */
+  /**
+   * Casts the top card of a library, the viewer's own or the one `card.libraryOwnerId` names, asking first which
+   * permission it uses when several are listed (each may be used up separately). Life paid rather than its mana cost
+   * is a permission of its own, so it is asked beside them.
+   */
   castFromLibraryTop(card: Card): void {
     const origin: CastWayFields = { cardIndex: 0, fromLibraryTop: true };
     if (card.libraryOwnerId) origin.libraryOwnerId = card.libraryOwnerId;
     if (card.castAsAdventure) origin.adventure = true;
-    this.offer(card, origin, false);
+    const permissions = card.castPermissions ?? [];
+    if (permissions.length < 2) {
+      this.offer(card, origin, false);
+      return;
+    }
+    this.origin = origin;
+    const isLife = (option: AlternativeCostView) => option.id === 'permission-life';
+    const costs = card.alternativeCosts ?? [];
+    const cast: Card = { ...card, castPermissions: [], alternativeCosts: costs.filter(option => !isLife(option)) };
+    this.wayChoice.set({
+      cardName: card.name,
+      ways: [
+        ...permissions.map(permission => ({
+          label: permissionLabel(permission), face: { card: cast, fields: { castPermissionId: permission.id } }
+        })),
+        ...alternativeCostWays({ ...card, alternativeCosts: costs.filter(isLife) }, {}, '')
+      ]
+    });
   }
 
   /**
@@ -225,7 +246,7 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: bo
         ways.push({ label: `Plot${option.manaCost ? ' ' + option.manaCost : ''}`, play: { plot: true } });
       }
     } else if (option.id === PRINTED_ALTERNATIVE_ID && card.keywords?.includes('MORPH')) {
-      ways.push({ label: alternativeCostText(option), play: { alternateCost: true, morph: true, alternativeCostId: option.id } });
+      ways.push({ label: alternativeCostText(option), play: { ...fields, alternateCost: true, morph: true, alternativeCostId: option.id } });
     } else {
       ways.push({ label: alternativeCostText(option), begin: { ...fields, alternativeCostId: option.id } });
     }
@@ -234,7 +255,7 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: bo
     if (card.keywords?.includes('PLOT')) {
       if (ownHand) ways.push({ label: `Plot${card.alternateCostManaCost ? ' ' + card.alternateCostManaCost : ''}`, play: { plot: true } });
     } else if (card.keywords?.includes('MORPH')) {
-      ways.push({ label: 'Cast face down', play: { alternateCost: true, morph: true } });
+      ways.push({ label: 'Cast face down', play: { ...fields, alternateCost: true, morph: true } });
     } else {
       ways.push({ label: 'Pay its alternative cost', begin: { ...fields, alternateCost: true } });
     }

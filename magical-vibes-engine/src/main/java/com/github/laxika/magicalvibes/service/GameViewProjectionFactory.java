@@ -1061,7 +1061,8 @@ public class GameViewProjectionFactory {
      * {@code view} with the cost choices of {@code viewCard} it offers for a cast of {@code face} from the top of
      * {@code libraryOwnerId}'s library (face down when {@code castFaceDown}): its "[A] or [B]" additional costs, its
      * free cast, the alternative costs a permission to pay its mana cost leaves it (CR 118.9a), the counters and the
-     * other costs the permission it is cast through takes when it is cast for mana, and its optional costs.
+     * other costs the permission it is cast through takes when it is cast for mana (or, when its player has several to
+     * choose among, each permission with its costs), and its optional costs.
      * {@code viewCard} is the card the view shows: the top card itself, whose view offers each face's cost choices, or
      * its face-down characteristics or Adventure.
      */
@@ -1084,7 +1085,16 @@ public class GameViewProjectionFactory {
             topCardView = withAlternativeCosts(gameData, playerId, castableFaces(viewCard), topCardView,
                     alternativeFace -> libraryTopAlternativeCosts(gameData, playerId, alternativeFace));
         }
-        if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
+        List<CastingPermissionService.TopLibraryCastPermission> permissions = freeTopPlay ? List.of()
+                : castingPermissionService.topLibraryCastPermissionChoices(gameData, playerId, face);
+        if (permissions.size() > 1) {
+            topCardView = topCardView.toBuilder().castPermissions(permissions.stream()
+                    .map(permission -> new CastPermissionView(permission.id(), permission.sourceName(), null,
+                            costParts(gameData, playerId, face, CastCosts.CastChoices.offering(null,
+                                    new CastSource.LibraryTop(libraryOwnerId, permission.id())),
+                                    CostKey.Group.PERMISSION), true))
+                    .toList()).build();
+        } else if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
             int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(
                     gameData, playerId, face).orElse(0);
             if (counterCost > 0) {

@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.a.AncientDen;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -63,6 +65,31 @@ class TheFourthDoctorTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(mindStone);
         assertThat(countPermanents(player1, "Food")).isOne();
+    }
+
+    @Test
+    @CardUsed({TheFourthDoctor.class, FutureSight.class, AncientDen.class, MindStone.class})
+    @DisplayName("A land played or spell cast that Future Sight allows too leaves the once each turn permission unused")
+    void unlimitedPermissionIsUsedFirst() {
+        harness.addToBattlefield(player1, new TheFourthDoctor());
+        Permanent futureSight = harness.addToBattlefieldAndReturn(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new AncientDen(), new MindStone(), new MindStone(), new MindStone()));
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.castFromLibraryTop(player1);
+        resolveAllTriggers();
+        // Nothing to choose: Future Sight's permission is never used up.
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards().getFirst().castPermissions())
+                .isEmpty();
+        harness.castFromLibraryTop(player1);
+        resolveAllTriggers();
+        gd.playerBattlefields.get(player1.getId()).remove(futureSight);
+
+        harness.castFromLibraryTop(player1);
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Mind Stone")).isEqualTo(2);
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

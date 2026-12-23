@@ -345,7 +345,7 @@ export interface Card {
    *  granted by a permanent or an effect), each sent back as {@code alternativeCostId} to name the one paid; a cast
    *  pays only the one it names. */
   alternativeCosts?: AlternativeCostView[];
-  /** The ways a card in the viewer's graveyard can be cast, when there is more than one to choose among, each sent
+  /** The ways a card in the viewer's graveyard, or on top of a library, can be cast, when there is more than one to choose among, each sent
    *  back as {@code castPermissionId} to name the one used. */
   castPermissions?: CastPermissionView[];
   /** The mana payments of a cost the card may pay any number of times (multikicker, offspring, squad), each sent

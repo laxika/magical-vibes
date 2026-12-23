@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -603,14 +604,27 @@ class PlayCardRequestDispatchServiceTest {
         dispatchService.dispatch(gameData, player, namingCastPermission(1, true, "emblem"));
 
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
-        verify(gameService).castThroughGraveyardPermission(eq(gameData), eq("emblem"), cast.capture());
+        verify(gameService).castThroughPermission(eq(gameData), eq("emblem"), cast.capture());
         cast.getValue().run();
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(1).build());
         verifyNoMoreInteractions(gameService);
     }
 
     @Test
-    @DisplayName("A named graveyard cast permission is refused for a cast that isn't from a graveyard")
+    @DisplayName("A cast from the top of a library may name the permission it uses")
+    void libraryTopCastNamesItsPermission() {
+        dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(0).fromLibraryTop(true)
+                .castPermissionId("permission").build());
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castThroughPermission(eq(gameData), eq("permission"), cast.capture());
+        cast.getValue().run();
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), any(CastRequest.class));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A named cast permission is refused for a cast from hand")
     void namedCastPermissionIsRefusedOutsideTheGraveyard() {
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, namingCastPermission(0, null, "emblem")))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -624,7 +638,7 @@ class PlayCardRequestDispatchServiceTest {
                 .castPermissionId("play-permission").build());
 
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
-        verify(gameService).castThroughGraveyardPermission(eq(gameData), eq("play-permission"), cast.capture());
+        verify(gameService).castThroughPermission(eq(gameData), eq("play-permission"), cast.capture());
         cast.getValue().run();
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(1).targetIds(List.of())
                 .costChoices(CastCostChoices.NONE).adventure(true).build());

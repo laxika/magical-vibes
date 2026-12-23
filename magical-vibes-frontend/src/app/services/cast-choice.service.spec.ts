@@ -197,6 +197,16 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true, libraryOwnerId: 'opp' }]);
   });
 
+  it('asks which permission a library-top cast uses when several are listed', () => {
+    const { service, sent } = makeService();
+    service.castFromLibraryTop(card({ castPermissions: [
+      { id: 'a', label: 'Assemble the Players', manaCost: null }, { id: 'b', label: 'The Fourth Doctor', manaCost: null }
+    ] }));
+    expect(service.wayChoice()!.ways.map(way => way.label)).toEqual(['Assemble the Players', 'The Fourth Doctor']);
+    service.chooseWay(service.wayChoice()!.ways[0]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true, castPermissionId: 'a' }]);
+  });
+
   it('casts a library-top card face down with a play request naming its library', () => {
     const { service, sent } = makeService();
     service.castFromLibraryTop(card({ keywords: ['MORPH'], alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')] }));
