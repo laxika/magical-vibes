@@ -3668,36 +3668,6 @@ library". It was not run during the review; the defect was confirmed by reading 
 
 ---
 
-## 181. A colored cost increase is charged on a morph card cast face down because it is judged by the face-up card
-
-**Found:** 2026-12-22, card review of INV 1 (Alabaster Leech).
-
-Alabaster Leech says "White spells you cast cost {W} more to cast." A card cast with morph is turned face down before it
-is put onto the stack, and only effects that would apply to an object with the face-down characteristics apply to
-casting it (CR 708.4, 702.37c). A face-down spell is colorless, so Daru Healer cast face down by a player who controls
-Alabaster Leech costs {3}.
-
-The engine charges {3}{W}. When SpellCastingService validates and pays the morph cost, it passes the real white card to
-CastingCostService.applyColoredManaCostReductions. That method builds its CostModificationContext from the card it is
-given, so CardColorPredicate sees a white spell and IncreaseSpellCostEffectHandler.coloredManaCostIncrease adds {W}. The
-generic part is already right: getCastCostModifierForFaceDownSpell uses
-CastingPermissionService.faceDownSpellCharacteristics, which is why Gloom's {3} isn't charged on a face-down white card.
-
-The same call with the face-up card is made in CastingCostService.canPayAlternateHandCastFrom, so a player with exactly
-three mana isn't offered the cast, in the face-down branch of CastLegality.libraryTopRouteAffordable, and in
-SpellCastingService.computeSpellManaPaymentInternal for face-down casts from other zones. Colored cost reductions go
-through the same method and are judged by the wrong characteristics too. This was found by reading the code; the test
-has not been run.
-
-The likely fix is to give applyColoredManaCostReductions the face-down characteristics whenever the spell is cast face
-down, for example with a castFaceDown parameter that substitutes faceDownSpellCharacteristics as
-getCastCostModifierFromCurrentState does, and to pass it from each of those callers.
-
-The failing test is in AlabasterLeechTest: "A white morph card cast face down is a colorless spell, so it doesn't cost
-{W} more".
-
----
-
 ## 182. Abilities and spells limited to "before attackers are declared" become usable again in an additional upkeep or draw step after the turn's first combat
 
 **Found:** 2026-12-22, card review of P02 5 (Alaborn Veteran).
@@ -5825,33 +5795,6 @@ The failing test is in AngelTest: "Angel is a token, not a card, so it can't be 
 
 ---
 
-## 293. A creature cast face down is refused when a "can't cast spells" restriction matches its face-up characteristics
-
-**Found:** 2026-12-22, card review of YMID 1 (Angel of Eternal Dawn).
-
-Angel of Eternal Dawn says "Your opponents can't cast spells with mana value greater than the number of turns they have
-begun." CR 708.4 and 702.37c say that prohibitions on casting a face-down spell are applied to its face-down
-characteristics and not to the face-up card's. A face-down spell has no mana cost, so its mana value is 0 (CR 202.3a).
-An opponent who has begun one turn may therefore cast Bloodstoke Howler ({5}{R}) face down for {3}.
-
-The engine refuses that cast. SpellCastingService.chooseCastFace correctly passes
-CastingPermissionService.faceDownSpellCharacteristics to CastLegality.check, which allows it. At the end of
-SpellCastingService.chooseModesAndAdditionalCosts the restrictions are then checked a second time with the chosen X.
-That check passes prepared.card(), which for a morph cast is still the face-up card, to
-CastingPermissionService.isOpponentsSpellMatchingPredicateRestricted, isSpellRestrictedByResolvedFilter and
-isSpellCastingRestrictedByMostRecentSpell. The Angel's predicate sees mana value 6 and the cast fails with "Card is not
-playable". Other cards that use OpponentsCantCastSpellsMatchingPredicateEffect go through the same check, such as Iona,
-Shield of Emeria and Llawan, Cephalid Empress, as do resolved spell-filter restrictions and Mana Maze's color
-restriction.
-
-The likely fix is to pass the face-down characteristics to all three calls in that second check when
-face.castingFaceDown() is true, as chooseCastFace already does.
-
-The failing test is AngelOfEternalDawnTest, "An opponent may cast an expensive creature face down because a face-down
-spell has mana value 0".
-
----
-
 ## 297. Angel of Salvation's divided prevention still protects a targeted player who has become an illegal target
 
 **Found:** 2026-12-22, card review of FUT 1 (Angel of Salvation).
@@ -7323,33 +7266,6 @@ differs from its controller, and to keep the check that the spell isn't a copy.
 The failing tests are ApproachOfTheSecondSunTest, "A second Approach cast from an opponent's hand does not win the game"
 and "Gaining control of an opponent's Approach does not win for a player who cast two others". They have not been run
 yet.
-
----
-
-## 359. A morph or disguise creature cast face up for a granted evoke cost isn't sacrificed when it enters
-
-**Found:** 2026-12-22, card review of YECL 4 (Aquatic Subtlety).
-
-Aquatic Subtlety (YECL 4) makes blue creature cards in hand perpetually gain "Evoke—Exile a blue card from your hand."
-Evoke includes the triggered ability "When this permanent enters, if its evoke cost was paid, its controller sacrifices
-it" (CR 702.74a). A blue creature card with morph, such as Aphetto Alchemist, can be cast face up for the granted evoke
-cost, and it must then be sacrificed after it enters.
-
-The engine lets the player exile the blue card and cast the creature face up, but the creature stays on the battlefield.
-SpellCastingService.chooseCastFace correctly treats the cast as face up, because the cost paid isn't the card's printed
-one, and SpellCastingService.prepareSpell adds SacrificeSelfIfEvokedEffect to the spell. SpellCastingService.stampCast
-then sets StackEntry.evoked only when card.getMorphCost() is null. That condition is meant to leave out face-down casts,
-but it leaves out every card that has morph or disguise. ResolvedPermanentSpellEntrySupport copies the false flag to the
-permanent, so SacrificeSelfIfEvokedEffect finds that the evoke cost wasn't paid and the ability doesn't trigger. The
-evoke that a permanent grants, as Ashling, the Limitless does, goes through the same condition.
-
-The likely fix is to test whether the spell is being cast face down (cast.castingFaceDown()) in stampCast instead of
-whether the card has a morph cost. The mana payment code in the same class, in the alternative cost validation and in
-computeAlternateCastingManaPayment, also uses card.getMorphCost() to mean a face-down cast. It should be checked at the
-same time for granted evoke costs that contain mana.
-
-The failing test is AquaticSubtletyTest, "A blue morph creature cast face up for granted Evoke is sacrificed when it
-enters". It has not been run; the defect was found by reading the code.
 
 ---
 

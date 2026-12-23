@@ -2769,7 +2769,8 @@ public class CastingCostService {
                                              AlternateHandCast altCast, boolean printed, int additionalGenericCost,
                                              ManaPool pool) {
         return canPayAlternateHandCastFrom(gameData, playerId, card, altCast, printed, additionalGenericCost,
-                pool, spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card)));
+                pool, spellContext(gameData, playerId, pool, printed && card.getMorphCost() != null
+                        ? ManaSpendRules.faceDownSpell(card) : new ManaPaidFor.Spell(card)));
     }
 
     private boolean canPayAlternateHandCastFrom(GameData gameData, UUID playerId, Card card,
@@ -2891,7 +2892,9 @@ public class CastingCostService {
             boolean plot = printed && card.getKeywords().contains(Keyword.PLOT);
             ManaCost cost = plot
                     ? printedAlternativeCost
-                    : applyColoredManaCostReductions(gameData, playerId, card, printedAlternativeCost);
+                    : applyColoredManaCostReductions(gameData, playerId, printed && card.getMorphCost() != null
+                            ? CastingPermissionService.faceDownSpellCharacteristics(card) : card,
+                            printedAlternativeCost);
             if (altCast.reduceManaBySacrificedManaCost() && sacCost.isPresent() && battlefield != null
                     && sacCost.get().count() == 1) {
                 return battlefield.stream()

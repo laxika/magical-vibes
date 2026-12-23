@@ -4200,12 +4200,14 @@ public class SpellCastingService {
                     damageAssignments == null ? Map.of() : damageAssignments,
                     validatedDividedDamage != null ? validatedDividedDamage : castTimeDividedDamage);
         }
+        // A prohibition is judged by a face-down spell's face-down characteristics (CR 708.4).
+        Card restrictedCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
         if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
-                gameData, playerId, card, effectiveXValue)
+                gameData, playerId, restrictedCard, effectiveXValue)
                 || castingPermissionService.isSpellRestrictedByResolvedFilter(
-                gameData, playerId, card, effectiveXValue)
+                gameData, playerId, restrictedCard, effectiveXValue)
                 || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
-                gameData, card, effectiveXValue)) {
+                gameData, restrictedCard, effectiveXValue)) {
             throw new IllegalStateException("Card is not playable");
         }
         return new SpellChoices(extraTargetCount, perTargetCost, hasXCost, perTargetManaCost, filteredSpellEffects,
@@ -4984,6 +4986,7 @@ public class SpellCastingService {
         boolean usingWarpAlternativeCost = alternative.usingWarpAlternativeCost();
         SourceCastUse sourceUse = face.sourceUse();
         boolean sourceFreePlay = face.sourceFreePlay();
+        boolean castingFaceDown = face.castingFaceDown();
         final Card card = prepared.card();
         AlternateHandCast alternateHandCast = prepared.alternateHandCast();
         int perTargetCost = choices.perTargetCost();
@@ -5177,25 +5180,27 @@ public class SpellCastingService {
             if (manaCost.isPresent()) {
                 ManaPool pool = gameData.playerManaPools.get(playerId);
                 ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                        gameData, playerId, card, new ManaCost(manaCost.get().manaCost()
-                                + handAlternativeCostManaSuffix),
+                        gameData, playerId, castingFaceDown
+                                ? CastingPermissionService.faceDownSpellCharacteristics(card) : card,
+                        new ManaCost(manaCost.get().manaCost() + handAlternativeCostManaSuffix),
                         castTargetIds);
                 if (cost.hasX() && effectiveXValue < 0) {
                     throw new IllegalStateException("X value cannot be negative");
                 }
                 ManaCost sacrificedManaCost = computeSacrificedManaCost(
                         gameData, altCast, alternativeObjects.sacrifices());
-                int faceDownCostReduction = card.getMorphCost() != null
-                        ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card) : 0;
+                int faceDownCostReduction = castingFaceDown
+                        ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card,
+                                castSourceZone) : 0;
                 // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
                 // modifier would apply the real card's reductions on top of it.
-                int alternateCostModifier = card.getMorphCost() != null ? handAlternativeCostTargetIncrease
+                int alternateCostModifier = castingFaceDown ? handAlternativeCostTargetIncrease
                         : alternativeManaCostModifier(gameData, playerId, card, altCast,
                                 manaCost.get().manaCost() + handAlternativeCostManaSuffix,
                                 cost, effectiveXValue, handAlternativeCostTargetIncrease,
                                 computeEmergeManaReduction(gameData, altCast, alternativeObjects.sacrifices()),
                                 sacrificedManaCost);
-                ManaSpendContext context = spellContext(gameData, playerId, card.getMorphCost() != null
+                ManaSpendContext context = spellContext(gameData, playerId, castingFaceDown
                         ? ManaSpendRules.faceDownSpell(card)
                         : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue));
                 boolean canPay = altCast.reduceManaBySacrificedManaCost()
@@ -6680,8 +6685,8 @@ public class SpellCastingService {
             payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,
                     alternativeObjects.graveyardExiles());
         } else {
-            webSlingingReturnedCreatureManaValue = payAlternateCastingCost(gameData, player, card, alternateHandCast,
-                    castUsingWebSlinging, alternativeObjects, handCostIndex, resolvedXValue, kicked,
+            webSlingingReturnedCreatureManaValue = payAlternateCastingCost(gameData, player, card, castingFaceDown,
+                    alternateHandCast, castUsingWebSlinging, alternativeObjects, handCostIndex, resolvedXValue, kicked,
                     handAlternativeCostTargetIncrease,
                     handAlternativeCostManaSuffix);
         }
@@ -8040,7 +8045,7 @@ public class SpellCastingService {
         if (permanentSpell && cast.usingAlternateCost() && !cast.usingBestowCost()
                 && !cast.usingGrantedBlitz()
                 && (!cast.payingUnprintedAlternativeCost() || cast.chosenAlternativeCost().evoke())
-                && !cast.usingCollectEvidenceAlternativeCost() && card.getMorphCost() == null) {
+                && !cast.usingCollectEvidenceAlternativeCost() && !cast.castingFaceDown()) {
             entry.setEvoked(true);
             // Prowl (CR 702.75): flag the entry so a creature's "if its prowl cost was paid" ETB
             // trigger can gate on it. Only set for actual prowl alternate casts.
@@ -15305,11 +15310,12 @@ public class SpellCastingService {
      * Pays {@code alternateHandCast} rather than {@code card}'s mana cost. When the cast is one using web-slinging
      * ({@code castUsingWebSlinging}: the card's own, or one a permanent gives it, CR 702.188a), returns the mana value
      * of the creature it returns, as that creature last existed on the battlefield, for "the mana value of the returned
-     * creature" (Scarlet Spider); otherwise {@code null}. {@code targetCostIncrease} is the generic mana the chosen
+     * creature" (Scarlet Spider); otherwise {@code null}. A spell {@code castingFaceDown} is priced by its face-down
+     * characteristics (CR 708.4). {@code targetCostIncrease} is the generic mana the chosen
      * targets add to it and {@code escalateManaSuffix} the other mana added to it, a "for each target beyond the first"
      * mana cost included (CR 601.2f).
      */
-    private Integer payAlternateCastingCost(GameData gameData, Player player, Card card,
+    private Integer payAlternateCastingCost(GameData gameData, Player player, Card card, boolean castingFaceDown,
                                             AlternateHandCast alternateHandCast, boolean castUsingWebSlinging,
                                             AlternativeCostObjects objects, int spellCardIndex, int xValue,
                                             boolean kicked, int targetCostIncrease, String escalateManaSuffix) {
@@ -15317,7 +15323,7 @@ public class SpellCastingService {
                 ? returnedPermanentManaValue(gameData, player.getId(), alternateHandCast, objects.returns())
                 : null;
         gameData.addSpellCastManaSpent(card.getId(),
-                computeAlternateCastingManaPayment(gameData, player, card, alternateHandCast, objects,
+                computeAlternateCastingManaPayment(gameData, player, card, castingFaceDown, alternateHandCast, objects,
                         spellCardIndex, xValue, kicked, targetCostIncrease, escalateManaSuffix));
         return returnedCreatureManaValue;
     }
@@ -15766,7 +15772,8 @@ public class SpellCastingService {
     }
 
     private int computeAlternateCastingManaPayment(GameData gameData, Player player, Card card,
-                                                   AlternateHandCast altCast, AlternativeCostObjects objects,
+                                                   boolean castingFaceDown, AlternateHandCast altCast,
+                                                   AlternativeCostObjects objects,
                                                    int spellCardIndex, int xValue, boolean kicked,
                                                    int targetCostIncrease, String escalateManaSuffix) {
         List<UUID> sacrificePermanentIds = objects.sacrifices();
@@ -15774,8 +15781,6 @@ public class SpellCastingService {
             throw new IllegalStateException("Card does not have an alternate casting cost");
         }
         UUID playerId = player.getId();
-        int faceDownCostModifier = card.getMorphCost() == null ? 0
-                : castingCostService.getCastCostModifier(gameData, playerId, card, xValue, true);
 
         // Snapshot emerge reduction before sacrifice (creature must still be on the battlefield
         // when its mana value is read — CR 702.119a).
@@ -15931,15 +15936,16 @@ public class SpellCastingService {
         int before = pool.getTotalAllMana();
         String paidManaCost = manaCostOpt.get().manaCost()
                 + (escalateManaSuffix == null ? "" : escalateManaSuffix);
-        ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                gameData, playerId, card, new ManaCost(paidManaCost));
+        ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId,
+                castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card,
+                new ManaCost(paidManaCost));
         // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
         // modifier would apply the real card's reductions on top of it. The chosen targets' cost changes apply to the
         // alternative cost too (CR 601.2f).
-        int alternateCostModifier = card.getMorphCost() != null ? targetCostIncrease
+        int alternateCostModifier = castingFaceDown ? targetCostIncrease
                 : alternativeManaCostModifier(gameData, playerId, card, altCast, paidManaCost, cost, xValue,
                         targetCostIncrease, emergeReduction, sacrificedManaCost);
-        ManaSpendContext context = spellContext(gameData, playerId, card.getMorphCost() != null
+        ManaSpendContext context = spellContext(gameData, playerId, castingFaceDown
                 ? ManaSpendRules.faceDownSpell(card)
                 : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), xValue));
         if (altCast.reduceManaBySacrificedManaCost()) {
@@ -15950,8 +15956,9 @@ public class SpellCastingService {
                 keepUnusedReduction(gameData, cost.reducedBy(sacrificedManaCost), 0, alternateCostModifier);
             }
         } else {
-            int faceDownCostReduction = card.getMorphCost() != null
-                    ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card) : 0;
+            int faceDownCostReduction = castingFaceDown
+                    ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card,
+                            gameData.castingSourceZone(playerId)) : 0;
             int costArgument = alternateCostXArgument(cost, xValue, emergeReduction) + faceDownCostReduction
                     + alternateCostModifier;
             if (manaCostOpt.get().treasureManaOnly()) {
@@ -15964,7 +15971,7 @@ public class SpellCastingService {
         int manaSpent = before - pool.getTotalAllMana();
         String payment = player.getUsername() + " pays " + manaCostOpt.get().manaCost() + " for ";
         // CR 708.4: a morph card cast for this cost is face down already, though not on the stack yet.
-        gameLogService.append(gameData, card.getMorphCost() != null
+        gameLogService.append(gameData, castingFaceDown
                 ? GameLog.text(payment + StackEntry.FACE_DOWN_SPELL + ".")
                 : GameLog.textCardText(payment, card, "."));
         return manaSpent;

@@ -2416,6 +2416,26 @@ class CastingCostServiceTest {
             assertThat(svc.getCastCostModifier(gd, player1Id, enchantmentCreature)).isEqualTo(3);
             assertThat(svc.getCastCostModifierForFaceDownSpell(gd, player1Id, enchantmentCreature)).isEqualTo(1);
         }
+
+        @Test
+        @DisplayName("A colored cost increase for its face-up characteristics doesn't apply to a card cast face down for {3}")
+        void coloredIncreaseJudgedByFaceDownCharacteristics() {
+            Card enchantmentTax = new Card();
+            enchantmentTax.addStaticEffect(new IncreaseSpellCostEffect(
+                    new CardTypePredicate(CardType.ENCHANTMENT), "{W}", CostModificationScope.OPPONENT));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(enchantmentTax));
+            evaluateCardTypePredicates();
+            Card enchantmentCreature = new Card();
+            enchantmentCreature.setType(CardType.ENCHANTMENT);
+            enchantmentCreature.setAdditionalTypes(Set.of(CardType.CREATURE));
+            enchantmentCreature.addMorph("{3}{G}");
+            when(gameQueryService.handAlternativeCosts(gd, player1Id, enchantmentCreature, null))
+                    .thenReturn(List.of(HandAlternativeCost.printed(
+                            new AlternateHandCast(List.of(new ManaCastingCost("{3}"))))));
+            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 3);
+
+            assertThat(svc.canPayAlternateHandCast(gd, player1Id, enchantmentCreature)).isTrue();
+        }
     }
 
     @Nested
