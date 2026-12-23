@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -82,9 +83,14 @@ public class TurnSupport {
         }
     }
 
+    /**
+     * Ends the combat phase the game is in, if any, as an effect ends it (CR 725.1d, 725.2d): the "until end of combat"
+     * effects end, and mana kept until end of combat empties with the pool from then on (CR 500.5).
+     */
     public void clearCombatState(GameData gameData) {
         gameData.rulesEvents.occur(new TurnEvent.StepEnded(TurnStep.END_OF_COMBAT, gameData.activePlayerId));
         combatService.clearCombatState(gameData);
+        gameData.playerManaPools.values().forEach(ManaPool::clearCombatMana);
     }
 
     public void endCombatPhase(GameData gameData) {
@@ -104,6 +110,9 @@ public class TurnSupport {
         if (gameData.currentExtraTurnSequence != null) {
             gameData.endDelayedAbilitiesOfExtraTurn(gameData.currentExtraTurnSequence);
         }
+        // The current phase ends before the cleanup step begins (CR 725.1d), so unspent mana empties (CR 500.5).
+        turnCleanupService.drainManaPools(gameData);
+        gameData.revertableManaActivations.clear();
         gameData.currentStep = TurnStep.CLEANUP;
         creatureControlService.reconcileControl(gameData);
         gameData.endControlLossDelayedAbilitiesOfThisTurn();

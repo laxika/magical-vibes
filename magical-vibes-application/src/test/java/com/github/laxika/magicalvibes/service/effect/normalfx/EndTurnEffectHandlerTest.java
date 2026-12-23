@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -316,4 +319,19 @@ class EndTurnEffectHandlerTest {
                 verify(exileService).exileCard(gd, player2Id, enchantment);
                 verify(exileService).exileCard(gd, player1Id, artifact);
             }
+
+    @Test
+    @DisplayName("Ending the combat phase or the turn ends the duration of mana kept until end of combat, then drains the pools")
+    void combatManaIsLostWhenAnEffectEndsTheCombatPhase() {
+        ManaPool pool = new ManaPool();
+        pool.addManaUntilEndOfCombat(ManaColor.RED, 6);
+        gd.playerManaPools.put(player1Id, pool);
+
+        turnSupport.clearCombatState(gd);
+        turnSupport.skipToCleanupStep(gd);
+
+        assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isZero();
+        assertThat(pool.get(ManaColor.RED, ManaExpiry.STEP)).isEqualTo(6);
+        verify(turnCleanupService).drainManaPools(gd);
+    }
 }

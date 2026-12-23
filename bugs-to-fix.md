@@ -9263,32 +9263,6 @@ after its owner's Annex is destroyed".
 
 ---
 
-## 559. Mana that lasts until end of combat is not lost when an effect ends the combat phase or the turn.
-
-**Found:** 2026-12-23, card review of TLE 112 (Avatar Roku, Firebender).
-
-Avatar Roku, Firebender (TLE 112) says "Whenever a player attacks, add six {R}. Until end of combat, you don't lose this
-mana as steps end." When Mandate of Peace ends the combat phase, effects that last until end of combat expire (CR
-725.2d), and unspent mana empties as the phase ends (CR 500.5). When Time Stop ends the turn during combat, the current
-phase ends as well (CR 725.1d). In both cases the mana must be gone.
-
-The engine keeps it. This mana is stored with ManaExpiry.END_OF_COMBAT, and ManaPool.clearCombatMana is what makes it
-drainable. The only production caller is TurnProgressionService.advanceStep, when the current step is END_OF_COMBAT.
-TurnSupport.endCombatPhase calls clearCombatState and then TurnCleanupService.drainManaPools without clearing the combat
-expiry, so the drain skips the mana and it stays available in the postcombat main phase. EndTurnEffectHandler.resolve
-calls TurnSupport.clearCombatState and skipToCleanupStep, and the cleanup resets only call ManaPool.clearPersistentMana,
-which covers END_OF_TURN mana. The combat mana therefore survives into the next turn, until some later end of combat
-step ends. Every card using AwardManaUntilEndOfCombatEffect is affected, including the firebending cards.
-
-The likely fix is for TurnSupport.clearCombatState, which both paths call, to call clearCombatMana on every player's
-mana pool, so the drain that follows removes the mana. The end the turn path should also drain the pools as the current
-phase ends, before the cleanup step begins.
-
-The failing tests are in AvatarRokuFirebenderTest: "The attack mana is lost when an effect ends the combat phase" and
-"The attack mana does not last into the next turn when an effect ends the turn during combat".
-
----
-
 ## 560. Avatar of Woe's cost reduction doesn't count a graveyard card that is a creature card only because of an effect, such as Grist
 
 **Found:** 2026-12-23, card review of PCY 56 (Avatar of Woe).
