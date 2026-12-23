@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.ControllerExperienceCounters;
 import com.github.laxika.magicalvibes.model.effect.AirbendTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExperienceCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -32,7 +33,7 @@ public class AangAirbendingMaster extends Card {
         ));
         target(new PermanentPredicateTargetFilter(anotherCreature,
                 "Target must be another creature"))
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new AirbendTargetPermanentEffect());
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), AirbendTargetPermanentEffect.targeting(TargetPredicates.creature()));
 
         addTrigger(Triggers.leavesBattlefieldWithoutDying(Triggers.CREATURE, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new ExperienceCountersEffect(1));

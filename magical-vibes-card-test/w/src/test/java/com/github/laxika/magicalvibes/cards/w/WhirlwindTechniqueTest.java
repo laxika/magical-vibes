@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.e.EarthbendingLesson;
 import com.github.laxika.magicalvibes.cards.a.AvatarAang;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WhirlwindTechnique.class, Forest.class, GrizzlyBears.class, AvatarAang.class})
+@CardUsed({EarthbendingLesson.class, WhirlwindTechnique.class, Forest.class, GrizzlyBears.class, AvatarAang.class})
 class WhirlwindTechniqueTest extends BaseCardTest {
 
     @Test
@@ -170,5 +171,26 @@ class WhirlwindTechniqueTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
+    }
+
+    @Test
+    @DisplayName("Can airbend a land that is also a creature")
+    void canAirbendLandCreature() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(new EarthbendingLesson()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.castAndResolveSorcery(player1, 0, 0, land.getId());
+
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new WhirlwindTechnique()));
+        addMana();
+        harness.castAndResolveInstant(player1, 0, List.of(player2.getId(), land.getId()));
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+
+        Permanent returned = findPermanent(player1, "Forest");
+        assertThat(returned.getId()).isNotEqualTo(land.getId());
+        assertThat(returned.isTapped()).isTrue();
     }
 }

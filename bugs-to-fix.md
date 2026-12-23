@@ -1093,32 +1093,6 @@ planeswalker card". It was not run during the review; the defect was confirmed b
 
 ---
 
-## 160. Airbender's Reversal can't airbend a land creature you control
-
-**Found:** 2026-12-22, card review of TLA 7 (Airbender's Reversal).
-
-Airbender's Reversal (TLA 7) has the mode "Airbend target creature you control." Nothing in it excludes lands, so a land
-that is also a creature, such as one animated by earthbend (CR 701.66a), is a legal target (CR 601.2c). The card's
-official rulings also cover the case: a land exiled this way can't be played from exile, and a land animated by
-earthbend returns to the battlefield tapped when it is exiled.
-
-The engine rejects the target as the spell is cast. The AirbendersReversal constructor pairs
-TargetFilters.creatureYouControl() with the no-argument AirbendTargetPermanentEffect, which is written for "airbend
-target nonland permanent" and declares a TargetSpec with a not-a-land predicate.
-TargetLegalityService.checkSpellTargeting first applies the mode's filter, which the land creature passes, and then
-calls TargetValidationService.checkEffectTargets. Its validateSpec applies the effect's own nonland restriction and
-refuses the target. The same check runs again as the spell resolves, so a creature that became a land in response would
-also wrongly be an illegal target.
-
-The likely fix is to use AirbendTargetPermanentEffect.targeting(TargetPredicates.creature()) in the airbend mode and
-keep the creatureYouControl filter. AirbendTargetPermanentEffectHandler already withholds the cast permission from an
-exiled land card, so it needs no change.
-
-The failing test is AirbendersReversalTest, "The airbend mode can target an earthbent land creature, which then returns
-tapped". It was not run during the review; the defect was found by reading the code.
-
----
-
 ## 163. An activated ability that distributes counters accepts targets that are assigned no counters, or no division at all
 
 **Found:** 2026-12-22, card review of DMU 192 (Ajani, Sleeper Agent).

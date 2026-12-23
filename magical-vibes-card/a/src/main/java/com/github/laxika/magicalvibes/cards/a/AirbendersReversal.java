@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AirbendTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -20,7 +21,7 @@ public class AirbendersReversal extends Card {
                         TargetFilters.attackingCreature()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Airbend target creature you control",
-                        new AirbendTargetPermanentEffect(),
+                        AirbendTargetPermanentEffect.targeting(TargetPredicates.creature()),
                         TargetFilters.creatureYouControl())
         )));
     }

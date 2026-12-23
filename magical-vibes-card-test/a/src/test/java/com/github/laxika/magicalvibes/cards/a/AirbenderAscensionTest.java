@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.e.EarthbendingLesson;
 import com.github.laxika.magicalvibes.cards.t.TurtleDuck;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AirbenderAscension.class, TurtleDuck.class, Island.class})
+@CardUsed({Forest.class, EarthbendingLesson.class, AirbenderAscension.class, TurtleDuck.class, Island.class})
 class AirbenderAscensionTest extends BaseCardTest {
 
     @Test
@@ -265,5 +267,21 @@ class AirbenderAscensionTest extends BaseCardTest {
 
     private Permanent addAscension() {
         return harness.addToBattlefieldAndReturn(player1, new AirbenderAscension());
+    }
+
+    @Test
+    @DisplayName("Can airbend a land that is also a creature")
+    void canAirbendLandCreature() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(new EarthbendingLesson()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.castAndResolveSorcery(player1, 0, 0, land.getId());
+
+        castAscension(land.getId());
+        resolveAllTriggers();
+
+        Permanent returned = findPermanent(player1, "Forest");
+        assertThat(returned.getId()).isNotEqualTo(land.getId());
+        assertThat(returned.isTapped()).isTrue();
     }
 }
