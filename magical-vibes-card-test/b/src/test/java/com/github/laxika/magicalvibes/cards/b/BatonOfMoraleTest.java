@@ -3,12 +3,16 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.p.PaleBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -124,6 +128,61 @@ class BatonOfMoraleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.BANDING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A creature given banding can attack in a band with one creature without banding")
+    void grantedBandingCanFormBand() {
+        harness.addToBattlefield(player1, new BatonOfMorale());
+        Permanent banding = addCreatureReady(player1, new PaleBears());
+        Permanent nonBanding = addCreatureReady(player1, new PaleBears());
+        addCreatureReady(player2, new PaleBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, banding.getId());
+        harness.passBothPriorities();
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player1, List.of(1, 2), null, List.of(List.of(1, 2)));
+
+        assertThat(banding.getBandId()).isNotNull();
+        assertThat(nonBanding.getBandId()).isEqualTo(banding.getBandId());
+    }
+
+    @Test
+    @DisplayName("Banding given to a creature that is already blocking lets the defending player assign the attacker's damage")
+    void bandingGrantedAfterBlocksLetsDefenderAssignDamage() {
+        Permanent attacker = addCreatureReady(player1, new PaleBears());
+        attacker.setAttacking(true);
+        Permanent banding = addCreatureReady(player2, new PaleBears());
+        Permanent nonBanding = addCreatureReady(player2, new PaleBears());
+        for (Permanent blocker : List.of(banding, nonBanding)) {
+            blocker.setBlocking(true);
+            blocker.addBlockingTarget(0);
+            blocker.addBlockingTargetId(attacker.getId());
+        }
+        harness.addToBattlefield(player2, new BatonOfMorale());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player2, 2, null, banding.getId());
+        harness.passBothPriorities();
+        resolveCombat();
+
+        PendingInteraction.CombatDamageAssignment prompt =
+                gd.interaction.activeInteraction(PendingInteraction.CombatDamageAssignment.class);
+        assertThat(prompt).isNotNull();
+        assertThat(prompt.playerId()).isEqualTo(player2.getId());
+
+        harness.handleCombatDamageAssigned(player2, 0, Map.of(nonBanding.getId(), 2));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(banding).doesNotContain(nonBanding);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
     }
 
     @Test
