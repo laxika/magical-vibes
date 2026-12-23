@@ -470,6 +470,9 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   `eachCounter()` and the limit. A placement entry (`eventRecord`,
   `countersPutRecord`) records the creature as triggering permanent, the placer as triggering player,
   `StackEntry.eventCounterType` and the count as event value (`PutSameCountersOnSourceEffect`).
+  Counters are put on a permanent through `PermanentCounterSupport`; code that has to write them itself (combat damage,
+  a damage replacement, an entry, a Saga's lore counters) calls `announceCountersPut` once for each permanent and placing
+  player, which raises every placement event and the history record, and never picks single events by hand.
 - Counters removed from a permanent: `Permanent.setCounterCount` notes every decrease, and the removal reports it once it
   is complete with `GameData.reportCountersRemoved(permanent)`, one `CounterChangeEvent.removed` naming the permanent,
   its controller and how many of each kind came off (`removedCount(kind)`); a permanent that had none removed reports

@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.cards.CardScanner;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -165,9 +163,6 @@ public class MeldWithNamedCreatureEffectHandler implements NormalEffectHandlerBe
             melded.tap();
             melded.setAttacking(true);
             melded.setAttackTarget(source.getAttackTarget());
-        }
-        if (meldResult.hasType(CardType.PLANESWALKER) && meldResult.getLoyalty() != null) {
-            melded.setCounterCount(CounterType.LOYALTY, meldResult.getLoyalty());
         }
 
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, melded);

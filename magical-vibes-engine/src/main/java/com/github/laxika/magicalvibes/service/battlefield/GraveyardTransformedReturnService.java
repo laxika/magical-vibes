@@ -94,7 +94,7 @@ public class GraveyardTransformedReturnService {
             permanent.tap();
         }
         if (enteringCounterCount > 0) {
-            permanent.setCounterCount(enteringCounterType, enteringCounterCount);
+            permanent.enterWithCounters(enteringCounterType, enteringCounterCount);
         }
         if (attachmentTargetId != null) {
             permanent.setAttachedTo(attachmentTargetId);

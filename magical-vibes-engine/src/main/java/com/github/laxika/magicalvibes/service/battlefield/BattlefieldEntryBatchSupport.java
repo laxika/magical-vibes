@@ -585,14 +585,8 @@ public class BattlefieldEntryBatchSupport {
         var as = candidate.entering();
         if (as == null) return;
         UUID controllerId = candidate.controllerId();
-        if (as.counter() != null && as.counterCount() > 0
-                && !gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
-            int counters = gameQueryService.replaceCounters(gameData, permanent, controllerId,
-                    as.counter(), as.counterCount(), controllerId);
-            if (counters > 0) {
-                permanent.setCounterCount(as.counter(), permanent.getCounterCount(as.counter()) + counters);
-                permanent.setCounterTimestamp(as.counter(), gameData.nextTimestamp());
-            }
+        if (as.counter() != null && as.counterCount() > 0) {
+            instructEntryCounters(permanent, as.counter(), as.counterCount());
         }
         for (CardEffect grant : as.grants()) {
             gameData.addEffectOnPermanent(candidate.card().getName(), permanent.getId(), controllerId, grant,
@@ -616,11 +610,18 @@ public class BattlefieldEntryBatchSupport {
                     && !entersAs(gameData, permanent, controllerId, counter.ifEntersAs())) {
                 continue;
             }
-            Integer printedLoyalty = permanent.getCard().getLoyalty();
-            // An additional loyalty counter adds to the loyalty it enters with for its printed number (CR 306.5b).
-            permanent.enterWithCounters(counter.counter(), counter.counter() == CounterType.LOYALTY
-                    && printedLoyalty != null ? printedLoyalty + counter.count() : counter.count());
+            instructEntryCounters(permanent, counter.counter(), counter.count());
         }
+    }
+
+    /**
+     * Instructs {@code permanent} to enter with {@code count} more {@code type} counters. Additional loyalty counters
+     * add to the loyalty it enters with for its printed number (CR 306.5b).
+     */
+    private static void instructEntryCounters(Permanent permanent, CounterType type, int count) {
+        Integer printedLoyalty = permanent.getCard().getLoyalty();
+        permanent.enterWithCounters(type,
+                type == CounterType.LOYALTY && printedLoyalty != null ? printedLoyalty + count : count);
     }
 
     /** Whether {@code permanent} enters as a permanent of the type {@code type}. */

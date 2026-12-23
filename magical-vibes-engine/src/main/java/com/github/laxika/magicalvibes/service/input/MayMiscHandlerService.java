@@ -713,7 +713,7 @@ public class MayMiscHandlerService {
         hand.removeIf(handCard -> handCard.getId().equals(card.getId()));
         Permanent permanent = new Permanent(card);
         permanent.setSummoningSick(false);
-        permanent.setCounterCount(CounterType.LUCK, 1);
+        permanent.enterWithCounters(CounterType.LUCK, 1);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent);
 
         if (hand.isEmpty()) {

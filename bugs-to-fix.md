@@ -8287,39 +8287,6 @@ can be cast by a player who can't pay life".
 
 ---
 
-## 332. A creature that enters with +1/+1 counters doesn't trigger its own "whenever you put a +1/+1 counter on a creature" ability, such as Ant-Man, Colony Commander's
-
-**Found:** 2026-12-22, card review of MSH 201 (Ant-Man, Colony Commander).
-
-Ant-Man, Colony Commander (MSH 201) says "Whenever you put a +1/+1 counter on a creature, create a 1/1 green Insect
-creature token. This ability triggers only once each turn." Counters being put on an object includes counters it is
-given as it enters the battlefield (CR 122.6), and unless the effect names another player, the object's controller puts
-them on it (CR 122.6a). Ant-Man is himself a creature and his ability doesn't say "another". If he enters while his
-controller has Renata, Called to the Hunt ("Each other creature you control enters with an additional +1/+1 counter on
-it"), his controller has put a +1/+1 counter on a creature, so his ability must trigger (CR 603.2) and create an Insect.
-
-The engine gives him the counter but the ability doesn't trigger. BattlefieldPlacementService.completePlacement calls
-PermanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent before it adds the entering permanent to
-its controller's battlefield. That method raises the PLUS_ONE_ON_CONTROLLED_PERMANENT event through RulesEventLog.occur,
-which is matched at once. CounterTriggers.plusOneOnControlledPermanent and plusOneOnControlled then look for watching
-abilities only among the permanents in playerBattlefields, where the entering creature is still missing. Watchers that
-were already on the battlefield do see the placement. The later event in completePlacement, PLUS_ONE_PLACED, is raised
-after the permanent has been added, but it doesn't cover this family of abilities.
-
-The same event serves the "on a creature you control" and "on a permanent you control" wordings, so other cards whose
-own ability includes themselves, such as Earth Kingdom General and Shalai and Hallar, go through the same code and miss
-their own entry counters.
-
-The likely fix is to raise the PLUS_ONE_ON_CONTROLLED_PERMANENT event for entry counters after the permanent has been
-added to the battlefield, next to the other entry counter events in completePlacement, both for the counters its
-controller puts and for those other players put. The turn history record and the first-placement check made by the same
-method must keep giving the same answers, and abilities worded "another" must still leave out their own source.
-
-The failing test is in AntManColonyCommanderTest: "Ant-Man entering with a +1/+1 counter triggers his own Insect
-ability".
-
----
-
 ## 333. Triggered abilities can't target a creature that only can't be the target of spells
 
 **Found:** 2026-12-22, card review of 5ED 72 (Anti-Magic Aura).
@@ -9360,38 +9327,6 @@ untap restriction itself should stay as it is.
 
 The failing test is ArbalestEliteTest, "The ability doesn't exert the Elite, so it doesn't trigger "whenever you exert a
 creature"".
-
----
-
-## 374. Counters that an effect putting a card onto the battlefield gives it as it enters, such as Arbiter of the Ideal's manifestation counter, don't trigger "whenever you put one or more counters on a permanent" abilities
-
-**Found:** 2026-12-22, card review of BNG 31 (Arbiter of the Ideal).
-
-Arbiter of the Ideal (BNG 31) says "you may put it onto the battlefield with a manifestation counter on it." Counters
-given to an object as it enters the battlefield count as counters being put on it (CR 122.6), and its controller puts
-them there unless the effect specifies another player (CR 122.6a). With All Will Be One on the battlefield ("Whenever
-you put one or more counters on a permanent or player, this enchantment deals that much damage to target opponent,
-creature an opponent controls, or planeswalker an opponent controls"), putting a card onto the battlefield with Arbiter
-of the Ideal must therefore trigger it for 1 damage (CR 603.2).
-
-The engine puts the counter on the permanent but nothing triggers. BattlefieldEntryBatchSupport.applyEnteringAs writes
-the counter of PutCardsOntoBattlefieldEffect.withCounters directly with Permanent.setCounterCount, before it hands the
-permanent to BattlefieldPlacementService. The placement code then takes its countersBeforeEntry snapshot from the
-permanent's current counters, so the counter is counted as one it already had. In completePlacement the difference
-between the counters after and before entry is zero, so CounterChangeEvent.Kind.YOU_PUT_COUNTERS, the permanent's own
-placement event and the record in the turn's counter history are all skipped. Every card using
-PutCardsOntoBattlefieldEffect.withCounters takes this path. For +1/+1 counters, as on Heart-Shaped Herb, a fallback in
-completePlacement still raises the +1/+1 counter events, but with a count of 1 instead of the number actually put, and
-YOU_PUT_COUNTERS is still missing.
-
-The likely fix is for applyEnteringAs to give the counters with Permanent.enterWithCounters, as it already does for the
-effect's additional entry counters. BattlefieldPlacementService then puts them on together with the other entry
-counters, applies the replacements and prohibitions once, and raises the placement events. The direct call to
-GameQueryService.replaceCounters and the direct write in applyEnteringAs must then be dropped so that Doubling Season
-doesn't apply twice. Face-down entries and the counter's timestamp should be checked when switching.
-
-The failing test is ArbiterOfTheIdealTest, "The manifestation counter triggers an ability watching for counters you put
-on a permanent (CR 122.6)". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
