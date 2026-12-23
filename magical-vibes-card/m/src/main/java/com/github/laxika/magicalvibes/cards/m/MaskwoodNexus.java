@@ -5,9 +5,12 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -21,7 +24,9 @@ import java.util.Set;
 public class MaskwoodNexus extends Card {
 
     public MaskwoodNexus() {
-        addStaticEffect(new GrantAllCreatureTypesToOwnCreaturesEffect());
+        addStaticEffect(GrantAllCreatureTypesToOwnCreaturesEffect.withCards(Subjects.creaturesYouControl(),
+                Subjects.cardsOutsideTheBattlefield(Subjects.you(), Subjects.you(),
+                        new CardTypePredicate(CardType.CREATURE))));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

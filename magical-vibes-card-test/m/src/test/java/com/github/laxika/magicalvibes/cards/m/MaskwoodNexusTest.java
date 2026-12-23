@@ -125,4 +125,14 @@ class MaskwoodNexusTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, token, CardSubtype.DRAGON)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, token, CardSubtype.GOBLIN)).isTrue();
     }
+
+    @Test
+    @DisplayName("A Maskwood Nexus that is a creature is itself every creature type")
+    void animatedNexusIsEveryCreatureType() {
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        Permanent nexus = harness.addToBattlefieldAndReturn(player1, new MaskwoodNexus());
+
+        assertThat(gqs.isCreature(gd, nexus)).isTrue();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, nexus)).containsAll(CardSubtype.creatureTypes());
+    }
 }

@@ -897,36 +897,6 @@ would enter from exile". It was not run during the review; the defect was confir
 
 ---
 
-## 263. An Equipment or Aura that makes only the attached creature every creature type also gives every creature type to its controller's creature cards outside the battlefield
-
-**Found:** 2026-12-22, card review of MH1 219 (Amorphous Axe).
-
-Amorphous Axe says "Equipped creature gets +3/+0 and is every creature type." The equipped creature is the creature the
-Equipment is attached to (CR 301.5a), so the effect must not change creature cards in a hand, library, graveyard or
-exile, or creature spells. With the Axe on the battlefield, a Mother Bear card in its controller's library is still only
-a Bear, and Goblin Matron can't find it.
-
-GameQueryService.computeGrantedSubtypesForOwnedCreatureCard(GameData, UUID, Card) handles
-GrantAllCreatureTypesToOwnCreaturesEffect as an all-zone grant. It skips the effect only when its subject is
-PermanentSubject.Source or when it has a filter. Amorphous Axe uses Subjects.attachedCreature() with no filter, so the
-method adds every creature type to each creature card of the Axe's controller, even while the Axe is unattached.
-GameQueryService.cardHasSubtype and getCardSubtypes read that result, so library searches, graveyard targets and other
-card predicates accept the wrong cards, and GameViewProjectionFactory shows the extra types to the players. The layer
-system applies the effect correctly on the battlefield.
-
-Runed Stalactite, Stalactite Dagger and Arachnoform use the same effect with the same subject and have the same problem.
-The all-zone branch is meant for Maskwood Nexus, whose text does cover creature cards its controller owns that aren't on
-the battlefield.
-
-The likely fix is to apply that branch only to a grant that explicitly reaches outside the battlefield, for example by
-the subject Maskwood Nexus uses or by a separate reach on the effect like the one GrantSubtypeEffect has, and to make
-the first loop that collects granting permanents use the same check.
-
-The failing test is AmorphousAxeTest, "Creature cards in the library don't become every creature type while the Axe is
-on the battlefield". It was written from reading the code and had not been run when this was reported.
-
----
-
 ## 277. Anafenza, the Foremost exiles a creature card that a static effect had made a noncreature permanent, because its types are read after it has left the battlefield
 
 **Found:** 2026-12-22, card review of KTK 163 (Anafenza, the Foremost).

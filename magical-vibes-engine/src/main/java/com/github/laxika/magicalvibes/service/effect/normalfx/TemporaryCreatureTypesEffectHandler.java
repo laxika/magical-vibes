@@ -39,7 +39,7 @@ public class TemporaryCreatureTypesEffectHandler implements NormalEffectHandlerB
             // controls").
             subject = grant.subject();
             applied = new GrantAllCreatureTypesToOwnCreaturesEffect(Subjects.target(), grant.filter(),
-                    grant.duration());
+                    grant.duration(), null);
         }
         for (Permanent target : subjectResolutionService.permanents(gameData, entry, effect, subject)) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),

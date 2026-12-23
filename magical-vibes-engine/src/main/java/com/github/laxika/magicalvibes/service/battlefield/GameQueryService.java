@@ -1806,9 +1806,9 @@ public class GameQueryService {
      * Computes the creature subtypes granted to the creature card {@code card} of {@code ownerId} outside the
      * battlefield, applied in timestamp order (CR 613.7) so a later "is the chosen type" (Conspiracy) replaces the
      * types an earlier grant added: Arcane Adaptation-style {@link GrantChosenSubtypeToOwnCreaturesEffect#affectsAllZones()}
-     * grants and {@link GrantAllCreatureTypesToOwnCreaturesEffect} on the owner's battlefield, and each fixed
-     * {@link GrantSubtypeEffect} whose reach past the battlefield ({@link GrantSubtypeEffect#cards()}) names the card
-     * (Roshan, Hidden Magister), wherever its source is. With no {@code card} a grant's reach is judged by player only
+     * grants on the owner's battlefield, and each fixed {@link GrantSubtypeEffect} (Roshan, Hidden Magister) and
+     * {@link GrantAllCreatureTypesToOwnCreaturesEffect} (Maskwood Nexus) whose reach past the battlefield names the
+     * card, wherever its source is. With no {@code card} a grant's reach is judged by player only
      * ({@link SubjectResolutionService#namesCardsOf}).
      */
     public List<CardSubtype> computeGrantedSubtypesForOwnedCreatureCard(GameData gameData, UUID ownerId, Card card) {
@@ -1822,11 +1822,15 @@ public class GameQueryService {
             for (Permanent perm : battlefield) {
                 boolean grants = false;
                 for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (owners && (effect instanceof GrantChosenSubtypeToOwnCreaturesEffect grant && grant.affectsAllZones()
-                            || effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect)
-                            || asTextChangedReachingGrant(gameData, perm, effect) instanceof GrantSubtypeEffect grant
+                    if (owners && effect instanceof GrantChosenSubtypeToOwnCreaturesEffect chosen
+                            && chosen.affectsAllZones()
+                            || effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect all
                             && namesCreatureCardOutsideTheBattlefield(gameData, perm, controllerId, ownerId, card,
-                            grant, located)) {
+                            all.cards(), located)
+                            || asTextChangedReachingGrant(gameData, perm, effect) instanceof GrantSubtypeEffect grant
+                            && isCreatureTypeGrant(grant)
+                            && namesCreatureCardOutsideTheBattlefield(gameData, perm, controllerId, ownerId, card,
+                            grant.cards(), located)) {
                         grants = true;
                         break;
                     }
@@ -1850,18 +1854,18 @@ public class GameQueryService {
                     if (chosen != null && !result.contains(chosen)) {
                         result.add(chosen);
                     }
-                } else if (owners && effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
-                        && !(grant.subject() instanceof PermanentSubject.Source)
-                        && grant.filter() == null) {
-                    for (CardSubtype subtype : CardSubtype.values()) {
-                        if (isCreatureSubtype(subtype) && !result.contains(subtype)) {
+                } else if (effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
+                        && namesCreatureCardOutsideTheBattlefield(gameData, perm, source.controllerId(), ownerId,
+                        card, grant.cards(), located)) {
+                    for (CardSubtype subtype : CardSubtype.creatureTypes()) {
+                        if (!result.contains(subtype)) {
                             result.add(subtype);
                         }
                     }
                 } else if (asTextChangedReachingGrant(gameData, perm, effect) instanceof GrantSubtypeEffect grant
-                        && !result.contains(grant.subtype())
+                        && isCreatureTypeGrant(grant) && !result.contains(grant.subtype())
                         && namesCreatureCardOutsideTheBattlefield(gameData, perm, source.controllerId(), ownerId,
-                        card, grant, located)) {
+                        card, grant.cards(), located)) {
                     result.add(grant.subtype());
                 }
             }
@@ -1883,24 +1887,29 @@ public class GameQueryService {
     private record SubtypeGrantSource(Permanent permanent, UUID controllerId) {
     }
 
+    private boolean isCreatureTypeGrant(GrantSubtypeEffect grant) {
+        return grant.subtype() != null && isCreatureSubtype(grant.subtype());
+    }
+
     /**
-     * Whether {@code grant} of {@code source} adds its fixed creature subtype to {@code card} outside the battlefield
-     * ({@link GrantSubtypeEffect#cards()}), or, with no card, to the cards of {@code ownerId}; {@code located} caches
-     * where the card is.
+     * Whether {@code cards}, the reach past the battlefield of a creature type grant of {@code source}
+     * ({@link GrantSubtypeEffect#cards()}, {@link GrantAllCreatureTypesToOwnCreaturesEffect#cards()}), names
+     * {@code card}, or, with no card, the cards of {@code ownerId}; {@code located} caches where the card is.
+     * {@code false} for a grant without such a reach.
      */
     private boolean namesCreatureCardOutsideTheBattlefield(GameData gameData, Permanent source, UUID controllerId,
-                                                          UUID ownerId, Card card, GrantSubtypeEffect grant,
+                                                          UUID ownerId, Card card, CardSubject cards,
                                                           OutsideCard[] located) {
-        if (grant.cards() == null || grant.subtype() == null || !isCreatureSubtype(grant.subtype())) {
+        if (cards == null) {
             return false;
         }
         if (card == null) {
-            return SubjectResolutionService.namesCardsOf(source, controllerId, ownerId, grant.cards());
+            return SubjectResolutionService.namesCardsOf(source, controllerId, ownerId, cards);
         }
         if (located[0] == null) {
             located[0] = locateOutsideTheBattlefield(gameData, card, ownerId);
         }
-        return namesOutsideTheBattlefield(gameData, source, controllerId, card, located[0], grant.cards());
+        return namesOutsideTheBattlefield(gameData, source, controllerId, card, located[0], cards);
     }
 
     /**
