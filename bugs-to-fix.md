@@ -2957,33 +2957,6 @@ Altered Ego". It was not run during the review; the defect was confirmed by read
 
 ---
 
-## 248. A creature spell with an enter-as-a-copy ability is still offered the copy when an effect such as Humility has removed its abilities
-
-**Found:** 2026-12-22, card review of INR 228 (Altered Ego).
-
-Altered Ego (INR 228) says "You may have this creature enter as a copy of any creature on the battlefield, except it
-enters with X additional +1/+1 counters on it." This is a replacement effect (CR 614.1c). CR 614.12 says to determine
-which such effects apply by checking the characteristics of the permanent as it would exist on the battlefield,
-including continuous effects that already exist and would apply to it. With Humility on the battlefield Altered Ego
-would have no abilities there, so it must enter as itself, a 1/1 without counters, and no choice is offered. The same
-applies to Clone and similar creatures.
-
-The engine offers the copy anyway when the creature is cast. StackResolutionService.resolveCreatureSpell calls
-CloneService.prepareCloneReplacementEffect, which looks for a CopyPermanentOnEnterEffect among the card's static effects
-and never checks whether the entering permanent has lost its printed abilities. If the player accepts, the creature
-becomes a copy and gets the X counters. CloneService.beginEntryCopyChoice, used for permanents put onto the battlefield
-by an effect, does check GameQueryService.hasLostPrintedAbilitiesAsEntering and is correct.
-
-The likely fix is to make the same hasLostPrintedAbilitiesAsEntering check in the cast path before the choice is
-prepared, using the player the creature will enter under. The other direct callers of prepareCloneReplacementEffect, and
-the repeated call in completeCloneEntry for a copy that gained another copy ability, need the same check. The spell must
-then continue through normal resolution and enter as itself.
-
-The failing test is in AlteredEgoTest: "Cast while Humility removes its abilities, it enters as itself without a copy
-choice or counters". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 255. A creature equipped by an artifact that became an Equipment through an effect, such as Bludgeon Brawl's, is not treated as modified
 
 **Found:** 2026-12-22, card review of NEO 133 (Ambitious Assault).

@@ -184,6 +184,16 @@ public class CloneService {
         return ids;
     }
 
+    /**
+     * Whether {@code card} would have none of its printed abilities as it would exist on the battlefield, so its
+     * "enter as a copy" doesn't apply (CR 614.12: Clone cast while Humility is on the battlefield).
+     */
+    private boolean entersWithoutPrintedAbilities(GameData gameData, UUID controllerId, Card card) {
+        Permanent entering = new Permanent(card);
+        return gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData,
+                battlefieldPlacementService.resolveEnteringController(gameData, controllerId, entering), entering);
+    }
+
     private boolean hasEntryCopyReplacement(GameData gameData, UUID controllerId, Card card) {
         return findCopyEffect(gameData, controllerId, card) != null || findGraveyardCopyEffect(card) != null;
     }
@@ -241,7 +251,7 @@ public class CloneService {
     private boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
                                                   int xValue, int filterXValue, boolean landPlay) {
         CopyPermanentOnEnterEffect copyEffect = findCopyEffect(gameData, controllerId, card);
-        if (copyEffect == null) return false;
+        if (copyEffect == null || entersWithoutPrintedAbilities(gameData, controllerId, card)) return false;
 
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceControllerId(controllerId)
@@ -333,7 +343,8 @@ public class CloneService {
                                                      CopyCreatureCardInGraveyardOnEnterEffect copyEffect,
                                                      int xValue) {
         int requiredCards = copyEffect.exileTwoAndAddOtherPowerCounters() ? 2 : 1;
-        if (copyCandidates(gameData, controllerId, copyEffect).size() < requiredCards) {
+        if (copyCandidates(gameData, controllerId, copyEffect).size() < requiredCards
+                || entersWithoutPrintedAbilities(gameData, controllerId, card)) {
             return false;
         }
 
