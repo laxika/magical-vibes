@@ -146,7 +146,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                     : entry.getTargetCardIds().isEmpty() ? null : entry.getTargetCardIds().getFirst();
             Card card = gameQueryService.findCardInGraveyardById(gameData, graveyardTargetId);
             if (card != null && (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)
-                    || card.isAura() && !hasLegalAuraAttachment(gameData, card, entry.getControllerId()))) {
+                    || auraAttachmentService.hasNothingToEnchant(gameData, card, entry.getControllerId()))) {
                 insertElseEffect(entry, e);
                 return;
             }
@@ -600,16 +600,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             }
         }
         return null;
-    }
-
-    private boolean hasLegalAuraAttachment(GameData gameData, Card aura, UUID controllerId) {
-        for (var battlefield : gameData.playerBattlefields.values()) {
-            for (var permanent : battlefield) {
-                if (auraAttachmentService.canEnchant(gameData, aura, controllerId, permanent)) return true;
-            }
-        }
-        return aura.isEnchantPlayer() && gameData.orderedPlayerIds.stream()
-                .anyMatch(playerId -> auraAttachmentService.canEnchantPlayer(gameData, aura, controllerId, playerId));
     }
 
     /**

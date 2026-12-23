@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -57,6 +58,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
     private final LibraryRevealSupport libraryRevealSupport;
+    private final AuraAttachmentService auraAttachmentService;
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
@@ -190,6 +192,10 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, choosePredicate, sourceCardId, gameData, controllerId,
                         entry.getSourcePermanentId(), null, null, entry.getSourcePermanentSnapshot()))
+                // An Aura that could enchant nothing can't be put onto the battlefield (CR 303.4g), so it can't be
+                // chosen (CR 608.2d), unless it may go to the hand instead or is put face down.
+                .filter(card -> e.cloakChosenPermanents() || e.selectedCardMayGoToHandIfBattlefieldDeclined()
+                        || !auraAttachmentService.hasNothingToEnchant(gameData, card, controllerId))
                 .toList();
 
         boolean randomBottom = e.restDestination() == LookDestination.BOTTOM_OF_LIBRARY_RANDOM;

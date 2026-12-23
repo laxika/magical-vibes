@@ -306,18 +306,29 @@ public class CardChoiceHandlerService {
         playerInputService.processNextMayAbility(gameData);
     }
 
-    private boolean hasLegalAuraHost(GameData gameData, Card aura, UUID controllerId) {
-        for (var battlefield : gameData.playerBattlefields.values()) {
-            for (var permanent : battlefield) {
-                if (auraAttachmentService.canEnchant(gameData, aura, controllerId, permanent)) return true;
-            }
-        }
-        return aura.isEnchantPlayer() && gameData.orderedPlayerIds.stream()
-                .anyMatch(playerId -> auraAttachmentService.canEnchantPlayer(gameData, aura, controllerId, playerId));
+    public void handleHandCardChosen(GameData gameData, Player player, int cardIndex) {
+        handleHandCardChosen(gameData, player, gameData.interaction.activeInteraction(), cardIndex, null);
     }
 
-    public void handleHandCardChosen(GameData gameData, Player player, int cardIndex) {
-        PendingInteraction active = gameData.interaction.activeInteraction();
+    /**
+     * Goes on with a hand card choice whose card is an Aura, once its controller chose what it enchants as it enters
+     * (CR 303.4f): the Aura enters attached to it, with everything else the choice does to the card put onto the
+     * battlefield.
+     */
+    public void completeHandCardAuraHost(GameData gameData, Player player, UUID hostId,
+                                         PermanentChoiceContext.HandCardAuraHost context) {
+        List<Card> hand = gameData.playerHands.get(player.getId());
+        for (int i = 0; i < hand.size(); i++) {
+            if (hand.get(i).getId().equals(context.cardId())) {
+                handleHandCardChosen(gameData, player, context.choice(), i, hostId);
+                return;
+            }
+        }
+        throw new IllegalStateException("The chosen Aura is no longer in hand");
+    }
+
+    private void handleHandCardChosen(GameData gameData, Player player, PendingInteraction active, int cardIndex,
+                                      UUID auraHostId) {
         UUID choicePlayerId;
         List<Integer> validIndices;
         UUID targetId;
@@ -463,8 +474,10 @@ public class CardChoiceHandlerService {
                 return;
             }
             // An Aura with no legal object to enchant stays in its current zone (CR 303.4g).
-            if (!isTargeted && selectedCard.isAura() && !selectedCard.isEnchantZone()
-                    && !hasLegalAuraHost(gameData, selectedCard, playerId)) {
+            boolean entersAsAura = !isTargeted && !faceDown && !cloaked
+                    && selectedCard.isAura() && !selectedCard.isEnchantZone();
+            if (entersAsAura && auraHostId == null
+                    && auraAttachmentService.hasNothingToEnchant(gameData, selectedCard, playerId)) {
                 gameLogService.append(gameData, GameLog.cardThen(
                         selectedCard, " has nothing to enchant and stays in hand."));
                 inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
@@ -481,16 +494,14 @@ public class CardChoiceHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
                 return;
             }
+            UUID attachToId = auraHostId;
             // CR 303.4f: the player putting an Aura onto the battlefield chooses what it enchants.
-            if (!isTargeted && selectedCard.isAura() && !selectedCard.isEnchantZone()
-                    && thenEffect == null && returnSourcePermanentId == null && attachEquipmentCardId == null) {
-                battlefieldEntryBatchSupport.begin(gameData, List.of(
-                        new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(playerId, playerId,
-                                selectedCard, Zone.HAND, null).withTapped(enterTapped)));
-                if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            if (entersAsAura && auraHostId == null) {
+                attachToId = onlyAuraHostOrAsk(gameData, playerId, selectedCard,
+                        (PendingInteraction.HandCardChoice) active);
+                if (attachToId == null) {
+                    return;
                 }
-                return;
             }
             Card card = hand.remove(cardIndex);
 
@@ -540,7 +551,7 @@ public class CardChoiceHandlerService {
                         cloaked, returnExiledSourceCardId, blockingAttackerId,
                         applyEntryCounters ? entryCounterType : null,
                         applyEntryCounters ? entryCounterCount : 0,
-                        markEntryAsPutByTriggeringPermanent, untapSourcePermanentId);
+                        markEntryAsPutByTriggeringPermanent, untapSourcePermanentId, attachToId);
                 if (artifactCounterType != null && gameQueryService.isArtifact(gameData, enteredPermanent)) {
                     permanentCounterSupport.placeCounterOnPermanent(gameData,
                             gameData.pendingEffectResolutionEntry, enteredPermanent,
@@ -2182,6 +2193,32 @@ public class CardChoiceHandlerService {
         }
     }
 
+    /**
+     * The one object the entering {@code aura} could enchant, or {@code null} once its controller is asked which of
+     * several it enchants; {@link #completeHandCardAuraHost} then goes on with {@code choice}.
+     */
+    private UUID onlyAuraHostOrAsk(GameData gameData, UUID playerId, Card aura,
+                                   PendingInteraction.HandCardChoice choice) {
+        var enchantable = auraAttachmentService.enchantableObjects(gameData, aura, playerId);
+        var context = new PermanentChoiceContext.HandCardAuraHost(choice, aura.getId());
+        List<Card> graveyardCards = enchantable.graveyardCards();
+        if (!graveyardCards.isEmpty()) {
+            if (graveyardCards.size() == 1) {
+                return graveyardCards.getFirst().getId();
+            }
+            battlefieldEntryBatchSupport.beginGraveyardCardHostChoice(gameData, playerId, aura, graveyardCards, context);
+            return null;
+        }
+        List<UUID> hosts = new ArrayList<>(enchantable.permanentIds());
+        hosts.addAll(enchantable.playerIds());
+        if (hosts.size() == 1) {
+            return hosts.getFirst();
+        }
+        playerInputService.beginRulePermanentChoice(gameData, playerId, hosts, context,
+                "Choose what " + aura.getName() + " will enchant.");
+        return null;
+    }
+
     private Permanent resolveUntargetedCardChoice(GameData gameData, Player player, UUID playerId, Card card,
                                              boolean enterTapped, boolean grantHaste, boolean sacrificeAtEndStep,
                                              boolean returnToHandAtEndStep,
@@ -2193,8 +2230,9 @@ public class CardChoiceHandlerService {
                                              UUID returnExiledSourceCardId, UUID blockingAttackerId,
                                              CounterType entryCounterType, int entryCounterCount,
                                              boolean markEntryAsPutByTriggeringPermanent,
-                                             UUID triggeringSourcePermanentId) {
+                                             UUID triggeringSourcePermanentId, UUID attachToId) {
         Permanent permanent = new Permanent(card);
+        permanent.setAttachedTo(attachToId);
         if (cloaked) {
             permanent.setFaceDownAsCloaked();
         } else if (faceDown) {

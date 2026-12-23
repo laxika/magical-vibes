@@ -174,6 +174,12 @@ public class PendingAuraPlacementContinuation
                                 auraPerm.getId(), grantDuration);
                     }
                 }
+                if (auraGraveyardReturn.sacrificeAtEndStep()) {
+                    DelayedPermanentActions.scheduleForResolution(gameData, auraControllerId, auraPerm,
+                            new DelayedPermanentAction(auraPerm.getId(),
+                                    DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
+                            ActivePlayer.ANY);
+                }
                 if (auraGraveyardReturn.exileAtEndStep()) {
                     DelayedPermanentActions.scheduleForResolution(gameData, auraControllerId, auraPerm,
                             new DelayedPermanentAction(auraPerm.getId(), DelayedPermanentActionKind.EXILE_AT_END_STEP),

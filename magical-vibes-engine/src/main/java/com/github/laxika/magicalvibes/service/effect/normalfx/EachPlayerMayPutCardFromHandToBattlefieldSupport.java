@@ -107,6 +107,12 @@ public class EachPlayerMayPutCardFromHandToBattlefieldSupport {
         UUID attachmentId = null;
         if (chosenCard.isAura() && !chosenCard.isEnchantZone()) {
             List<UUID> hosts = auraHostIds(gameData, playerId, chosenCard);
+            if (hosts.isEmpty() && !auraAttachmentService.hasNothingToEnchant(gameData, chosenCard, playerId)
+                    && auraAttachmentService.enchantsGraveyardCard(chosenCard)) {
+                battlefieldEntryBatchSupport.begin(gameData, List.of(
+                        new BattlefieldEntryCard(playerId, playerId, chosenCard, Zone.HAND, null)));
+                return true;
+            }
             if (hosts.isEmpty()) {
                 // An Aura with no legal host stays in its current zone (CR 303.4g).
                 log.info("Game {} - {} stays in hand: no legal host", gameData.id, chosenCard.getName());

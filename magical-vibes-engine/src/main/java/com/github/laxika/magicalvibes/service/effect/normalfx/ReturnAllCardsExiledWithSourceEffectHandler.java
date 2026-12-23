@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -20,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourc
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
@@ -48,6 +50,7 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final AuraAttachmentService auraAttachmentService;
     private final PlayerInputService playerInputService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -217,6 +220,11 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
     void beginAuraReturnChoice(GameData gameData, UUID chooserId, ExiledCardEntry auraEntry,
                                List<UUID> hostCandidates) {
         Card auraCard = auraEntry.card();
+        if (auraAttachmentService.enchantsGraveyardCard(auraCard)) {
+            battlefieldEntryBatchSupport.begin(gameData, List.of(
+                    new BattlefieldEntryCard(chooserId, auraEntry.ownerId(), auraCard, Zone.EXILE, null)));
+            return;
+        }
         if (!gameData.removeFromExile(auraCard.getId())) {
             return;
         }
@@ -239,19 +247,10 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
     }
 
     List<UUID> legalAuraHosts(GameData gameData, Card auraCard, UUID auraControllerId) {
-        List<UUID> hosts = new ArrayList<>();
-        gameData.forEachPermanent((ignored, candidate) -> {
-            if (auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, candidate)) {
-                hosts.add(candidate.getId());
-            }
-        });
-        if (auraCard.isEnchantPlayer()) {
-            for (UUID playerId : gameData.orderedPlayerIds) {
-                if (auraAttachmentService.canEnchantPlayer(gameData, auraCard, auraControllerId, playerId)) {
-                    hosts.add(playerId);
-                }
-            }
-        }
+        var enchantable = auraAttachmentService.enchantableObjects(gameData, auraCard, auraControllerId);
+        List<UUID> hosts = new ArrayList<>(enchantable.permanentIds());
+        hosts.addAll(enchantable.playerIds());
+        enchantable.graveyardCards().forEach(card -> hosts.add(card.getId()));
         return hosts;
     }
 

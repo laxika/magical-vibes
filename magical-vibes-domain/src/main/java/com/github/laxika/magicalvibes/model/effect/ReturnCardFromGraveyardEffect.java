@@ -104,8 +104,8 @@ import lombok.Builder;
  *                             single return, the controller chooses the permanent (e.g. Nomad Mythmaker),
  *                             while a mass return attaches each matching card when possible and leaves
  *                             cards with no legal attachment in the graveyard
- * @param chooseAuraAttachment {@code true} when a returned Aura's controller chooses any legal
- *                             permanent or player for it to enchant as it enters the battlefield
+ * @param chooseAuraAttachment changes nothing: a returned Aura's controller always chooses what it enchants as it
+ *                             enters the battlefield, unless {@link #attachmentTarget} is set (CR 303.4f)
  * @param gainLifeEqualToManaValue {@code true} if the controller gains life equal to the returned
  *                             card's mana value after it is returned (e.g. Razor Hippogriff)
  * @param gainLifeEqualToReturnedToughness {@code true} if the controller gains life equal to the

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.PermanentAuctionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
@@ -29,7 +30,8 @@ import java.util.UUID;
  *       permanent that pays a resolution-time cost (an "unless" ransom's blight, a tap cost one permanent at a time,
  *       CR 118.12), and the attack target of each token created attacking; each ends with
  *       {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} once the flow is done;</li>
- *   <li>the creature an Inventory Management attachment moves to, the host of an Aura won in a Permanent Auction and
+ *   <li>what an Aura put onto the battlefield from hand enchants, the creature an Inventory Management attachment moves
+ *       to, the host of an Aura won in a Permanent Auction and
  *       Juxtapose's tie break among the greatest-mana-value permanents: these flows end themselves
  *       ({@link Epilogue#NONE}).</li>
  * </ul>
@@ -49,10 +51,12 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
     private final ChooseAttackTargetsForCreatedTokensEffectHandler createdTokenAttackTargetsHandler;
     private final GameQueryService gameQueryService;
     private final ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService;
+    private final ObjectProvider<CardChoiceHandlerService> cardChoiceHandlerService;
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.AuraEntryBatchChoice.class,
+                PermanentChoiceContext.HandCardAuraHost.class,
                 PermanentChoiceContext.InventoryManagementAttachment.class,
                 PermanentChoiceContext.PermanentAuctionAuraHost.class,
                 PermanentChoiceContext.AttachReturnedAuraToCreature.class,
@@ -76,6 +80,10 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
             case PermanentChoiceContext.AuraEntryBatchChoice ctx -> {
                 battlefieldEntryBatchSupport.completeChoice(gameData, chosenId, ctx);
                 yield Epilogue.MAY_THEN_AUTO_PASS;
+            }
+            case PermanentChoiceContext.HandCardAuraHost ctx -> {
+                cardChoiceHandlerService.getObject().completeHandCardAuraHost(gameData, player, chosenId, ctx);
+                yield Epilogue.NONE;
             }
             case PermanentChoiceContext.InventoryManagementAttachment ctx -> {
                 inventoryManagementEffectHandler.completeCreatureChoice(gameData, chosenId, ctx);

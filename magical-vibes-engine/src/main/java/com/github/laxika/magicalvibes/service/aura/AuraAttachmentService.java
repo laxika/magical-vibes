@@ -15,9 +15,12 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
+import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -511,6 +514,11 @@ public class AuraAttachmentService {
                 && !returnedCreatureId.equals(host.getId())) {
             return false;
         }
+        // "Enchant creature card in a graveyard" (Animate Dead) enchants no permanent until its enters ability changed
+        // what it enchants to the creature it put onto the battlefield.
+        if (returnedCreatureId == null && enchantsGraveyardCard(auraCard)) {
+            return false;
+        }
         if (!auraCard.isAura()
                 || gameQueryService.hasProtectionFromSource(gameData, host, auraCard, auraControllerId)) {
             return false;
@@ -526,6 +534,66 @@ public class AuraAttachmentService {
                 .withSourceCardId(auraCard.getId())
                 .withSourceControllerId(auraControllerId);
         return predicateEvaluationService.checkTargetFilter(filter, host, context).isEmpty();
+    }
+
+    /** Whether {@code auraCard}'s enchant ability enchants a card in a graveyard ("enchant creature card in a graveyard"). */
+    public boolean enchantsGraveyardCard(Card auraCard) {
+        return auraCard.isAura() && auraCard.getCastingCostsAndSpellEffects().stream()
+                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
+    }
+
+    /**
+     * What an Aura could enchant as it enters without its spell resolving (CR 303.4f): permanents, players or cards in
+     * graveyards, whichever its enchant ability names. With none of them it stays in the zone it is in (CR 303.4g).
+     */
+    public record EnchantableObjects(List<UUID> permanentIds, List<UUID> playerIds, List<Card> graveyardCards) {
+
+        public boolean isEmpty() {
+            return permanentIds.isEmpty() && playerIds.isEmpty() && graveyardCards.isEmpty();
+        }
+    }
+
+    /** What {@code auraCard}, not on the battlefield, could enchant as it enters under {@code auraControllerId}'s control. */
+    public EnchantableObjects enchantableObjects(GameData gameData, Card auraCard, UUID auraControllerId) {
+        List<UUID> permanentIds = new ArrayList<>();
+        gameData.forEachPermanent((ownerId, permanent) -> {
+            if (canEnchant(gameData, auraCard, auraControllerId, permanent)) {
+                permanentIds.add(permanent.getId());
+            }
+        });
+        List<UUID> playerIds = gameData.orderedPlayerIds.stream()
+                .filter(playerId -> canEnchantPlayer(gameData, auraCard, auraControllerId, playerId))
+                .toList();
+        List<Card> graveyardCards = new ArrayList<>();
+        if (auraCard.isAura()) {
+            for (CardEffect effect : auraCard.getCastingCostsAndSpellEffects()) {
+                TargetSpec spec = effect.targetSpec();
+                if (!spec.admits(TargetPredicate.Kind.GRAVEYARD_CARD)) {
+                    continue;
+                }
+                List<UUID> graveyardOwners = spec.graveyardScope().orElse(GraveyardSearchScope.ALL_GRAVEYARDS)
+                        .graveyardOwners(gameData.orderedPlayerIds, auraControllerId);
+                for (UUID graveyardOwnerId : graveyardOwners) {
+                    for (Card card : gameData.playerGraveyards.getOrDefault(graveyardOwnerId, List.of())) {
+                        if (!card.getId().equals(auraCard.getId())
+                                && spec.graveyardCardPredicate().stream().allMatch(filter ->
+                                predicateEvaluationService.matchesCardPredicate(
+                                        card, filter, auraCard.getId(), gameData, graveyardOwnerId))) {
+                            graveyardCards.add(card);
+                        }
+                    }
+                }
+            }
+        }
+        return new EnchantableObjects(permanentIds, playerIds, graveyardCards);
+    }
+
+    /**
+     * Whether an Aura put onto the battlefield under {@code controllerId}'s control would stay in its zone because it
+     * could enchant nothing (CR 303.4g). An Aura that enchants a zone has nothing to be attached to and always enters.
+     */
+    public boolean hasNothingToEnchant(GameData gameData, Card card, UUID controllerId) {
+        return card.isAura() && !card.isEnchantZone() && enchantableObjects(gameData, card, controllerId).isEmpty();
     }
 
     /**

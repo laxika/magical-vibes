@@ -681,6 +681,51 @@ class AuraAttachmentServiceTest {
         return new Permanent(card);
     }
 
+    @Nested
+    @DisplayName("enchantableObjects - an Aura that enchants a card in a graveyard")
+    class GraveyardEnchantingAura {
+
+        private final com.github.laxika.magicalvibes.model.filter.CardTypePredicate creatureCard =
+                new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(CardType.CREATURE);
+        private Card aura;
+
+        @BeforeEach
+        void setUpAura() {
+            aura = createCard("Reanimating Aura");
+            aura.setType(CardType.ENCHANTMENT);
+            aura.setSubtypes(List.of(CardSubtype.AURA));
+            aura.addSpellEffect(com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect.builder()
+                    .destination(com.github.laxika.magicalvibes.model.GraveyardChoiceDestination.BATTLEFIELD)
+                    .source(com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS)
+                    .filter(creatureCard)
+                    .targetGraveyard(true)
+                    .build());
+            gd.playerBattlefields.get(player2Id).add(new Permanent(createCard("Bear")));
+        }
+
+        @Test
+        @DisplayName("Only the matching cards in graveyards can be enchanted, never a creature on the battlefield")
+        void offersGraveyardCards() {
+            Card match = createCard("Dead Bear");
+            Card other = createCard("Spent Spell");
+            gd.playerGraveyards.put(player2Id, new ArrayList<>(List.of(match, other)));
+            org.mockito.Mockito.lenient().when(predicateEvaluationService.matchesCardPredicate(
+                    eq(match), eq(creatureCard), eq(aura.getId()), eq(gd), eq(player2Id))).thenReturn(true);
+
+            var enchantable = service.enchantableObjects(gd, aura, player1Id);
+
+            assertThat(enchantable.graveyardCards()).containsExactly(match);
+            assertThat(enchantable.permanentIds()).isEmpty();
+            assertThat(service.hasNothingToEnchant(gd, aura, player1Id)).isFalse();
+        }
+
+        @Test
+        @DisplayName("It has nothing to enchant when no graveyard has a matching card")
+        void nothingToEnchant() {
+            assertThat(service.hasNothingToEnchant(gd, aura, player1Id)).isTrue();
+        }
+    }
+
     private Permanent createAura(String name) {
         Card card = createCard(name);
         card.setType(CardType.ENCHANTMENT);

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.cards.s.StoneRain;
 import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -69,6 +70,40 @@ class AnimateDeadTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Animate Dead");
         harness.assertInGraveyard(player1, "Animate Dead");
+    }
+
+    @Test
+    @DisplayName("Replenish puts Animate Dead onto the battlefield enchanting the only creature card in a graveyard")
+    void replenishEnchantsTheOnlyCreatureCard() {
+        harness.setGraveyard(player1, List.of(new AnimateDead()));
+        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+
+        harness.castFromHand(player1, new Replenish(), "{3}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        Permanent bears = findPermanent(player1, "Grizzly Bears");
+        assertThat(findPermanent(player1, "Animate Dead").getAttachedTo()).isEqualTo(bears.getId());
+    }
+
+    @Test
+    @DisplayName("Replenish has its controller choose which creature card in a graveyard Animate Dead enchants")
+    void replenishAsksWhichCreatureCard() {
+        harness.setGraveyard(player1, List.of(new AnimateDead(), new GrizzlyBears()));
+        harness.setGraveyard(player2, List.of(new WhiteKnight(), new StoneRain()));
+
+        harness.castFromHand(player1, new Replenish(), "{3}{W}");
+        harness.passBothPriorities();
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        assertThat(choice.cardPool()).extracting(card -> card.getName())
+                .containsExactlyInAnyOrder("Grizzly Bears", "White Knight");
+        harness.assertNotOnBattlefield(player1, "Animate Dead");
+        int knightIndex = choice.cardPool().get(0).getName().equals("White Knight") ? 0 : 1;
+        harness.handleGraveyardCardChosen(player1, knightIndex);
+        harness.assertOnBattlefield(player1, "Animate Dead");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "White Knight");
     }
 
     @Test

@@ -111,7 +111,7 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
         try {
             if (hand != null) {
                 hand.removeIf(card -> {
-                    if (chosenIds.contains(card.getId()) && !staysInHand(gameData, playerId, card)) {
+                    if (chosenIds.contains(card.getId()) && !auraAttachmentService.hasNothingToEnchant(gameData, card, playerId)) {
                         chosenCards.add(card);
                         return true;
                     }
@@ -161,21 +161,5 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
                 + chosenCards.size() + (chosenCards.size() == 1 ? " card" : " cards")
                 + (includeGraveyard ? " from their hand and/or graveyard" : " from their hand")
                 + " onto the battlefield (" + sourceCardName + ")."));
-    }
-
-    /** An Aura with no legal object to enchant stays in its current zone (CR 303.4g). */
-    private boolean staysInHand(GameData gameData, UUID playerId, Card card) {
-        if (!card.isAura() || card.isEnchantZone()) {
-            return false;
-        }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent permanent : battlefield) {
-                if (auraAttachmentService.canEnchant(gameData, card, playerId, permanent)) {
-                    return false;
-                }
-            }
-        }
-        return !card.isEnchantPlayer() || gameData.orderedPlayerIds.stream()
-                .noneMatch(id -> auraAttachmentService.canEnchantPlayer(gameData, card, playerId, id));
     }
 }

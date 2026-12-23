@@ -125,7 +125,6 @@ public class GraveyardReturnSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private List<GraveyardReturnRidersHandler> ridersHandlers;
-    private final com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport graveyardTargetingSupport;
     private final MakeChosenPermanentAttackingEffectHandler makeChosenPermanentAttackingEffectHandler;
 
     /** Appends {@code cards} to {@code builder} as comma-separated card segments. */
@@ -271,37 +270,19 @@ public class GraveyardReturnSupport {
             return;
         }
 
-        if (effect.chooseAuraAttachment() && effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && targetCard.isAura()
-                && beginGraveyardCardAuraAttachment(gameData, entry, effect, targetCard, targetOwnerId, controllerId)) {
-            return;
-        }
-
-        if (effect.chooseAuraAttachment() && effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && targetCard.isAura()) {
+        // What an Aura enchants as it enters is its controller's choice by a game rule, whatever the return says,
+        // unless the return names what it is attached to (CR 303.4f).
+        if (effect.attachmentTarget() == null && effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
+                && targetCard.isAura() && !targetCard.isEnchantZone()) {
+            if (beginGraveyardCardAuraAttachment(gameData, entry, effect, targetCard, targetOwnerId, controllerId)) {
+                return;
+            }
             UUID auraControllerId = effect.underOwnersControl() && targetOwnerId != null
                     ? targetOwnerId : controllerId;
-            List<UUID> attachTargetIds = new ArrayList<>();
-            for (UUID battlefieldPlayerId : gameData.orderedPlayerIds) {
-                List<Permanent> battlefield = gameData.playerBattlefields.get(battlefieldPlayerId);
-                if (battlefield == null) {
-                    continue;
-                }
-                for (Permanent permanent : battlefield) {
-                    if (auraAttachmentService.canEnchant(gameData, targetCard, auraControllerId, permanent)) {
-                        attachTargetIds.add(permanent.getId());
-                    }
-                }
-            }
-
-            List<UUID> attachPlayerIds = new ArrayList<>();
-            if (targetCard.isEnchantPlayer()) {
-                for (UUID playerId : gameData.orderedPlayerIds) {
-                    if (auraAttachmentService.canEnchantPlayer(gameData, targetCard, auraControllerId, playerId)) {
-                        attachPlayerIds.add(playerId);
-                    }
-                }
-            }
+            AuraAttachmentService.EnchantableObjects enchantable =
+                    auraAttachmentService.enchantableObjects(gameData, targetCard, auraControllerId);
+            List<UUID> attachTargetIds = enchantable.permanentIds();
+            List<UUID> attachPlayerIds = enchantable.playerIds();
 
             if (attachTargetIds.isEmpty() && attachPlayerIds.isEmpty()) {
                 gameLogService.append(gameData, GameLog.textCardText(entry.getDescription() + " leaves ",
@@ -956,22 +937,12 @@ public class GraveyardReturnSupport {
     private boolean beginGraveyardCardAuraAttachment(GameData gameData, StackEntry entry,
                                                      ReturnCardFromGraveyardEffect effect, Card auraCard,
                                                      UUID auraOwnerId, UUID controllerId) {
-        com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport.Target target = graveyardTargetingSupport.findTarget(
-                auraCard.getCastingCostsAndSpellEffects());
-        if (target == null) {
+        if (!auraAttachmentService.enchantsGraveyardCard(auraCard)) {
             return false;
         }
         UUID auraControllerId = effect.underOwnersControl() && auraOwnerId != null ? auraOwnerId : controllerId;
-        List<Card> candidates = new ArrayList<>();
-        for (UUID graveyardOwnerId : target.scope().graveyardOwners(gameData.orderedPlayerIds, auraControllerId)) {
-            for (Card candidate : gameData.playerGraveyards.getOrDefault(graveyardOwnerId, List.of())) {
-                if (!candidate.getId().equals(auraCard.getId())
-                        && (target.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                        candidate, target.filter(), auraCard.getId(), gameData, graveyardOwnerId))) {
-                    candidates.add(candidate);
-                }
-            }
-        }
+        List<Card> candidates = auraAttachmentService.enchantableObjects(gameData, auraCard, auraControllerId)
+                .graveyardCards();
         if (candidates.isEmpty()) {
             gameLogService.append(gameData, GameLog.textCardText(entry.getDescription() + " leaves ",
                     auraCard, " in the graveyard because it cannot legally enchant anything."));

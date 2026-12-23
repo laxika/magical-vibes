@@ -2444,8 +2444,8 @@ ReturnCardFromGraveyardEffect.builder()
                                                   //   into a graveyard during the current combat phase
                                                   //   (default: false; Storrev, Devkarin Lich)
     .attachmentTarget(PermanentPredicate)      // non-null = aura attaches to matching permanent on ETB (default: null)
-    .chooseAuraAttachment(boolean)              // true = a returned Aura's controller chooses any legal
-                                               //   permanent or player for it to enchant as it enters
+    .chooseAuraAttachment(boolean)              // for a targeted return, needs no setting: every returned Aura's controller
+                                               //   chooses what it enchants (CR 303.4f) unless attachmentTarget is set
     .gainLifeEqualToManaValue(boolean)         // true = controller gains life equal to returned card's mana value (default: false)
     .loseLifeEqualToManaValue(boolean)         // true = controller loses life equal to returned card's mana value (default: false);
                                                //   pre-targeted path only (Reanimate); life loss via LifeSupport, so triggers fire

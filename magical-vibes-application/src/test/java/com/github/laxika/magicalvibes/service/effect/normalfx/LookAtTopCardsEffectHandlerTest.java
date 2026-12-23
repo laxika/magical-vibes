@@ -69,6 +69,8 @@ class LookAtTopCardsEffectHandlerTest {
     @Mock private ExileService exileService;
 
     private LibraryRevealSupport libraryRevealSupport;
+    private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService =
+            mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class);
     private LookAtTopCardsEffectHandler handler;
     private GameData gd;
     private UUID player1Id;
@@ -124,7 +126,7 @@ class LookAtTopCardsEffectHandlerTest {
         lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(),
                         any(com.github.laxika.magicalvibes.model.filter.CardPredicate.class)))
                 .thenAnswer(inv -> inv.getArgument(3));
-        handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, gameQueryService,
+        handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, auraAttachmentService, gameQueryService,
                 predicateEvaluationService, amountEvaluationService, interactionHandlerRegistry, lifeSupport,
                 subjectResolutionService, exileService);
         ReflectionTestUtils.setField(handler, "graveyardService", graveyardService);
@@ -609,6 +611,27 @@ class LookAtTopCardsEffectHandlerTest {
             assertThat(choice.validCardIds()).containsExactly(eligible.getId());
             assertThat(choice.maxCount()).isEqualTo(1);
             assertThat(choice.randomRemainingToBottom()).isTrue();
+        }
+
+        @Test
+        @DisplayName("An Aura that could enchant nothing isn't offered for the battlefield")
+        void auraWithNothingToEnchantIsNotOffered() {
+            stubCardViewFactory();
+            Card aura = createCard("Pacifism");
+            Card creature = createCard("Grizzly Bears");
+            gd.playerDecks.get(player1Id).add(aura);
+            gd.playerDecks.get(player1Id).add(creature);
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                    .thenReturn(true);
+            when(auraAttachmentService.hasNothingToEnchant(gd, aura, player1Id)).thenReturn(true);
+
+            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(
+                    new Fixed(2), new Fixed(2), new CardTypePredicate(CardType.CREATURE),
+                    LookDestination.EXILE, true, LibrarySearchDestination.BATTLEFIELD, true);
+            handler.resolve(gd, entryFor("Look", effect), effect);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).validCardIds())
+                    .containsExactly(creature.getId());
         }
 
         @Test

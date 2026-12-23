@@ -197,6 +197,14 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
+        if (graveyardChoice.auraHostContext() != null) {
+            // What an entering Aura enchants (CR 303.4f): its context goes on as when a permanent is chosen.
+            choiceContinuationRegistry.completePermanent(gameData, player, new PendingInteraction.PermanentChoice(
+                    playerId, cardPool.stream().map(Card::getId).toList(), List.of(),
+                    graveyardChoice.auraHostContext(), graveyardChoice.prompt()), cardPool.get(cardIndex).getId());
+            return;
+        }
+
         if (destination == GraveyardChoiceDestination.ENCHANT_GRAVEYARD_CARD) {
             graveyardReturnSupport.putAuraOntoBattlefieldEnchantingGraveyardCard(gameData, playerId,
                     graveyardChoice.mayAbilitySourceCard(), cardPool.get(cardIndex));

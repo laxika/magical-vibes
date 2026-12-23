@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
@@ -40,6 +42,7 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
     private final GameLogService gameLogService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final AuraAttachmentService auraAttachmentService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final GraveyardService graveyardService;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final InputCompletionService inputCompletionService;
@@ -158,19 +161,16 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
         List<UUID> attachTargetIds = List.of();
         List<UUID> attachPlayerIds = List.of();
         if (agentControllerId == null && toBattlefield && interaction.attachAuraOrEquipment() && chosen.isAura()) {
-            attachTargetIds = gameData.orderedPlayerIds.stream()
-                    .flatMap(battlefieldPlayerId -> gameData.playerBattlefields
-                            .getOrDefault(battlefieldPlayerId, List.of()).stream())
-                    .filter(permanent -> auraAttachmentService.canEnchant(
-                            gameData, chosen, playerId, permanent))
-                    .map(Permanent::getId)
-                    .toList();
-            attachPlayerIds = chosen.isEnchantPlayer()
-                    ? gameData.orderedPlayerIds.stream()
-                    .filter(targetPlayerId -> auraAttachmentService.canEnchantPlayer(
-                            gameData, chosen, playerId, targetPlayerId))
-                    .toList()
-                    : List.of();
+            var enchantable = auraAttachmentService.enchantableObjects(gameData, chosen, playerId);
+            if (!enchantable.graveyardCards().isEmpty()) {
+                gameData.interaction.clearAwaitingInput();
+                battlefieldEntryBatchSupport.begin(gameData, List.of(new BattlefieldEntryCard(playerId, playerId, chosen,
+                        fromLibrary ? Zone.LIBRARY : fromHand ? Zone.HAND : fromOutsideGame ? Zone.OUTSIDE_GAME
+                                : fromExile ? Zone.EXILE : Zone.GRAVEYARD, null)));
+                return gameData.interaction.isAwaitingInput();
+            }
+            attachTargetIds = enchantable.permanentIds();
+            attachPlayerIds = enchantable.playerIds();
             if (attachTargetIds.isEmpty() && attachPlayerIds.isEmpty()) {
                 gameLogService.append(gameData, GameLog.textCardText(
                         gameData.playerIdToName.get(playerId) + " finds ", chosen,

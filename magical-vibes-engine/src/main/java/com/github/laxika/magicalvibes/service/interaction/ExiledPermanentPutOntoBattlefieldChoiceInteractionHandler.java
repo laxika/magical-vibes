@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -66,7 +65,7 @@ public class ExiledPermanentPutOntoBattlefieldChoiceInteractionHandler
 
         if (accepted) {
             ExiledCardEntry entry = gameData.findExiledCard(interaction.cardId());
-            if (entry != null && entry.card().isAura() && !hasLegalEnchantObject(gameData, controllerId, entry.card())) {
+            if (entry != null && auraAttachmentService.hasNothingToEnchant(gameData, entry.card(), controllerId)) {
                 gameLogService.append(gameData, GameLog.text(interaction.cardName()
                         + " can't enchant anything and stays in exile (" + sourceName + ")."));
             } else if (entry != null && entry.card().isAura() && !entry.card().isEnchantZone()) {
@@ -100,25 +99,5 @@ public class ExiledPermanentPutOntoBattlefieldChoiceInteractionHandler
         // Resumes any remaining effects/triggers and auto-passes. The shared epilogue matters here:
         // the permanents put onto the battlefield can have queued ETB may-abilities.
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Whether an Aura put onto the battlefield by {@code controllerId} has any legal object or player to
-     * enchant (CR 303.4f). An Aura with none stays in exile instead of entering (CR 303.4g).
-     */
-    private boolean hasLegalEnchantObject(GameData gameData, UUID controllerId, Card auraCard) {
-        for (UUID battlefieldPlayerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(battlefieldPlayerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                if (auraAttachmentService.canEnchant(gameData, auraCard, controllerId, permanent)) {
-                    return true;
-                }
-            }
-        }
-        return auraCard.isEnchantPlayer() && gameData.orderedPlayerIds.stream()
-                .anyMatch(playerId -> auraAttachmentService.canEnchantPlayer(gameData, auraCard, controllerId, playerId));
     }
 }

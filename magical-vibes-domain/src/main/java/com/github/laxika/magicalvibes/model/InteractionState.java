@@ -105,6 +105,9 @@ public class InteractionState {
             copy.activeInteraction = new PendingInteraction.PermanentChoice(choice.playerId(),
                     choice.validPermanentIds(), choice.validPlayerIds(), context, choice.prompt());
         }
+        if (activeInteraction instanceof PendingInteraction.GraveyardChoice choice && choice.auraHostContext() != null) {
+            copy.activeInteraction = choice.withAuraHostContext(copyPermanentChoiceContext(choice.auraHostContext()));
+        }
         if (activeInteraction instanceof PendingInteraction.MultiPermanentChoice choice) {
             copy.activeInteraction = copyMultiPermanentChoice(choice);
         }

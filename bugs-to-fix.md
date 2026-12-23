@@ -7706,33 +7706,6 @@ spell has mana value 0".
 
 ---
 
-## 294. Angel of Indemnity returns an Aura unattached instead of letting its controller choose what it enchants.
-
-**Found:** 2026-12-22, card review of SOC 133 (Angel of Indemnity).
-
-Angel of Indemnity (SOC 133, OTC 9, OTC 45) says "When this creature enters, return target permanent card with mana
-value 4 or less from your graveyard to the battlefield." An Aura card is a legal target. CR 303.4f says that when an
-Aura enters the battlefield other than by resolving as an Aura spell, and the effect doesn't specify what it will
-enchant, the player it enters under chooses a legal object or player for it as it enters. The card's official ruling of
-2024-04-12 says the same. If there is nothing legal to enchant, the Aura stays in the graveyard (CR 303.4g).
-
-The engine offers no choice. The AngelOfIndemnity constructor builds its ReturnCardFromGraveyardEffect without
-chooseAuraAttachment(true). GraveyardReturnSupport.resolvePreTargetedById only looks for legal hosts and asks for one
-when that flag is set. Without it, the method removes the Aura from the graveyard and calls putCardOntoBattlefield like
-for any other permanent, so the Aura enters unattached. State-based actions then put it back into the graveyard (CR
-704.5m). An Aura with no legal host also enters and leaves the battlefield instead of staying in the graveyard. The
-encore token has the same ability, so it has the same defect.
-
-The likely fix is to add .chooseAuraAttachment(true) to the builder in AngelOfIndemnity, as Sun Titan, Renegade Rallier
-and Emeria Shepherd do. Because the choice is a game rule rather than an option of the card, a safer fix is for
-GraveyardReturnSupport to make it for every Aura returned to the battlefield when the effect doesn't name a host, so
-that other cards can't miss the flag.
-
-The failing test is AngelOfIndemnityTest, "An Aura returned by the ETB enters attached to a creature its controller
-chooses (CR 303.4f)".
-
----
-
 ## 295. Angel of Suffering prevents combat damage while an effect such as Frenzied Baloth's says combat damage can't be prevented
 
 **Found:** 2026-12-22, card review of SNC 67 (Angel of Suffering).
@@ -8345,34 +8318,6 @@ canEnchant already does.
 
 The failing test is AnimateDeadTest, "Animate Dead is put into the graveyard and the permanent is sacrificed when it
 stops being a creature".
-
----
-
-## 318. An Aura that enchants a card in a graveyard is attached to a creature on the battlefield when a batch return such as Replenish puts it onto the battlefield
-
-**Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).
-
-Animate Dead (5ED 140) enters with "enchant creature card in a graveyard." CR 303.4f says that when an Aura enters other
-than by resolving as an Aura spell, its controller chooses a legal object according to its enchant ability. For Animate
-Dead that is a creature card in a graveyard, never a creature on the battlefield. If no graveyard has a creature card,
-the Aura remains in its current zone (CR 303.4g).
-
-BattlefieldEntryBatchSupport.continueChoices collects hosts only from the permanents on the battlefield and the players.
-It asks AuraAttachmentService.canEnchant, which treats an Aura without a declared target filter as "enchant creature",
-so every creature on the battlefield is offered to Animate Dead and no graveyard card is. With Replenish, Animate Dead
-enters attached to an unrelated creature, and its enters ability finds no enchanted card. With no creature on the
-battlefield it stays in the graveyard even when a creature card could be enchanted.
-BattlefieldEntryBatchSupport.beginSingleAuraHostChoice gathers its hosts the same way. Dance of the Dead is affected as
-well. The single targeted return used by Sun Titan is correct, because
-GraveyardReturnSupport.beginGraveyardCardAuraAttachment handles graveyard hosts.
-
-The likely fix is for the batch to offer the matching graveyard cards when the Aura's spell effect targets a graveyard
-card, reusing the candidate search of beginGraveyardCardAuraAttachment, and for canEnchant to refuse a battlefield
-permanent for such an Aura until its enters ability has linked it to a creature. Other callers that choose a host for an
-entering Aura should be checked at the same time.
-
-The failing test is AnimateDeadTest, "Replenish leaves Animate Dead in the graveyard when no graveyard has a creature
-card (CR 303.4g)".
 
 ---
 
@@ -11996,35 +11941,6 @@ Spider card to gain life". It was not run during the review; the defect was conf
 
 ---
 
-## 450. An Aura that can't legally enchant anything is offered when looking at the top cards of the library, and choosing it leaves it above the randomized rest
-
-**Found:** 2026-12-22, card review of SOC 138 (Armored Skyhunter).
-
-Armored Skyhunter (SOC 138) looks at the top six cards and may put an Aura or Equipment card from among them onto the
-battlefield. Its official ruling of 2020-11-10 says that if the Aura can't legally be attached to anything, you can't
-choose to put it onto the battlefield at all. This follows from CR 303.4g, under which an Aura with no legal object or
-player to enchant remains in its current zone, and CR 608.2d, under which a player can't choose an impossible option. An
-unchosen Aura belongs to the rest of the cards, which go to the bottom of the library in a random order.
-
-LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield builds the list of eligible cards from the mana value limits
-and the card predicate only. It never checks whether an Aura has a legal host, so Wild Growth is offered with no land on
-the battlefield. If it is chosen, LibraryChoiceHandlerService.completeLibraryRevealChoice adds the Aura to the end of
-the library and calls BattlefieldEntryBatchSupport.begin. BattlefieldEntryBatchSupport.continueChoices finds no host and
-skips the card. finishRevealedCards then shuffles only the other looked-at cards and puts them beneath the Aura. The
-Aura therefore ends up at a known position directly above them, the choice is wasted, and the log says the Aura was put
-onto the battlefield. The path is shared, so other effects that put a matching Aura from the looked-at cards onto the
-battlefield are affected as well.
-
-The likely fix is to leave out Auras without a legal permanent or player to enchant when resolveMayPutOntoBattlefield
-collects the eligible cards, using the same host check as BattlefieldEntryBatchSupport. As a safeguard,
-completeLibraryRevealChoice should move a chosen Aura that could not enter back to the remaining cards before they are
-randomized.
-
-The failing test is ArmoredSkyhunterTest, "An Aura that can't legally be attached to anything can't be chosen". It has
-not been run; the defect was confirmed by reading the code.
-
----
-
 ## 452. Attaching several Equipment with one instruction moves them one at a time, so protection granted by the first keeps a later one on its previous creature.
 
 **Found:** 2026-12-22, card review of FIC 336 (Armory Automaton).
@@ -12074,32 +11990,6 @@ reconfigure. ManaPaidFor makes the same unguarded EquipEffect check when it clas
 for mana that can be spent only on equip abilities, and should use isEquipAbility() too.
 
 Failing test: ArmsScavengerTest, "Reconfigure is not an equip ability, so it does not cost one less".
-
----
-
-## 454. An Aura put onto the battlefield from hand by Arms Race doesn't gain haste and isn't sacrificed at the next end step
-
-**Found:** 2026-12-22, card review of BRO 126 (Arms Race).
-
-Arms Race (BRO 126) says "You may put an artifact card from your hand onto the battlefield. That artifact gains haste.
-Sacrifice it at the beginning of the next end step." Encroaching Mycosynth (ONE 47) makes nonland permanent cards its
-controller owns that aren't on the battlefield artifacts, so an Aura card in hand such as Planar Disruption is a legal
-choice. Its controller chooses what it enchants as it enters (CR 303.4f), and the remaining instructions of the ability
-still apply to it (CR 608.2c): it gains haste and is sacrificed at the beginning of the next end step.
-
-The engine offers the Aura, asks what it enchants and puts it onto the battlefield, but the Aura has no haste and stays
-on the battlefield after the end step. CardChoiceHandlerService.handleHandCardChosen has a separate branch for an
-untargeted Aura that calls BattlefieldEntryBatchSupport.begin with a BattlefieldEntryCard carrying only the tapped flag,
-and then returns. The haste grant and the delayed sacrifice are made only in resolveUntargetedCardChoice, which this
-branch never reaches. The other riders of the choice that are applied after that point, such as the return to hand at
-the next end step, are skipped for an Aura in the same way.
-
-The likely fix is to carry the riders of the HandCardChoice through the Aura's host choice and apply them to the
-permanent once it has entered, for example as a continuation of the entry batch or as a following step of the parked
-resolution that names the entered permanent.
-
-The failing test is ArmsRaceTest, "An Aura that is an artifact card gains haste and is sacrificed at the next end step".
-It has not been run; the defect was confirmed by reading the code.
 
 ---
 

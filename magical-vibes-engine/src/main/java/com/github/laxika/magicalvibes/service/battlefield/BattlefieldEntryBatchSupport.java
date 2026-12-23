@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -34,6 +36,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import java.util.ArrayList;
@@ -42,7 +45,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,6 +101,9 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private PredicateEvaluationService predicateEvaluationService;
+    @Autowired
+    @Lazy
+    private InteractionHandlerRegistry interactionHandlerRegistry;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -207,6 +217,20 @@ public class BattlefieldEntryBatchSupport {
                 ready.add(candidate);
                 continue;
             }
+            if (auraAttachmentService.enchantsGraveyardCard(enteringCard)) {
+                List<Card> cards = enchantableGraveyardCards(gameData, candidate, enteringCard,
+                        remaining.subList(i, remaining.size()), ready);
+                if (cards.size() > 1) {
+                    beginGraveyardCardHostChoice(gameData, candidate.controllerId(), enteringCard, cards,
+                            new PermanentChoiceContext.AuraEntryBatchChoice(remaining.subList(i, remaining.size()),
+                                    ready, false, libraryRemainders));
+                    return;
+                }
+                if (!cards.isEmpty()) {
+                    ready.add(candidate.withAttachment(cards.getFirst().getId()));
+                }
+                continue;
+            }
             List<UUID> hosts = new ArrayList<>();
             // A return may allow fewer hosts than the Aura's enchant ability ("only creatures can be enchanted this
             // way"); the rule still makes the choice among them.
@@ -251,6 +275,40 @@ public class BattlefieldEntryBatchSupport {
             }
         }
         prepareNativeChoices(gameData, ready, new ArrayList<>(), libraryRemainders);
+    }
+
+    /**
+     * The cards in graveyards {@code aura} ("enchant creature card in a graveyard") could enchant as it enters
+     * (CR 303.4f): none when the effect names permanents it is attached to or may enchant, and none that leaves its
+     * graveyard with this batch.
+     */
+    private List<Card> enchantableGraveyardCards(GameData gameData, BattlefieldEntryCard candidate, Card aura,
+                                                 List<BattlefieldEntryCard> remaining,
+                                                 List<BattlefieldEntryCard> ready) {
+        if (candidate.hosts() != null
+                || candidate.returnRiders() != null && candidate.returnRiders().hostRestriction() != null) {
+            return List.of();
+        }
+        Set<UUID> entering = Stream.concat(remaining.stream(), ready.stream())
+                .map(member -> member.card().getId()).collect(Collectors.toSet());
+        return auraAttachmentService.enchantableObjects(gameData, aura, candidate.controllerId()).graveyardCards()
+                .stream().filter(card -> !entering.contains(card.getId())).toList();
+    }
+
+    /**
+     * Has {@code controllerId} choose which of {@code cards}, in graveyards, the entering {@code aura} enchants
+     * (CR 303.4f); {@code context} goes on with the chosen card, as it does with a chosen permanent.
+     */
+    public void beginGraveyardCardHostChoice(GameData gameData, UUID controllerId, Card aura, List<Card> cards,
+                                             PermanentChoiceContext context) {
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
+                .builder(controllerId, IntStream.range(0, cards.size()).boxed().toList(),
+                        GraveyardChoiceDestination.ENCHANT_GRAVEYARD_CARD,
+                        "Choose a card in a graveyard for " + aura.getName() + " to enchant.")
+                .cardPool(cards)
+                .mandatory(true)
+                .auraHostContext(context)
+                .build());
     }
 
     /** Resumes the same batch after a native replacement choice without placing that card alone. */

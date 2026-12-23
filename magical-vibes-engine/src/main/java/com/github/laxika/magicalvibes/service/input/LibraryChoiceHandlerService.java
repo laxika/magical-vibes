@@ -3592,6 +3592,13 @@ public class LibraryChoiceHandlerService
                 .toList();
         selectedCards.removeAll(blockedCards);
         remainingCards.addAll(blockedCards);
+        if (!libraryRevealChoice.selectedToBattlefieldCloaked()) {
+            // An Aura that could enchant nothing doesn't enter (CR 303.4g): it is one of the cards that weren't put.
+            List<Card> hostlessAuras = selectedCards.stream()
+                    .filter(card -> auraAttachmentService.hasNothingToEnchant(gameData, card, controllerId)).toList();
+            selectedCards.removeAll(hostlessAuras);
+            remainingCards.addAll(hostlessAuras);
+        }
         Set<CardType> enterTappedTypesSnapshot = EnumSet.noneOf(CardType.class);
         enterTappedTypesSnapshot.addAll(battlefieldEntryService.snapshotEnterTappedTypes(gameData));
         List<UUID> selectedPermanentIds = new ArrayList<>();
