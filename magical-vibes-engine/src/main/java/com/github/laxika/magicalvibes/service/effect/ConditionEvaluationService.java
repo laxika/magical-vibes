@@ -552,7 +552,6 @@ import com.github.laxika.magicalvibes.service.trigger.TriggerJudge;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
-import com.github.laxika.magicalvibes.model.effect.PartyAlwaysFullEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerDestroysPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
@@ -786,7 +785,7 @@ public class ConditionEvaluationService {
             case Coven ignored ->
                     isCovenMet(gameData, ctx);
             case FullParty ignored ->
-                    partyIsAlwaysFull(gameData, ctx.controllerId())
+                    AmountEvaluationService.partyIsAlwaysFull(gameData, ctx.controllerId(), gameQueryService)
                             || AmountEvaluationService.partySize(gameData, ctx.controllerId(), gameQueryService) == 4;
             case AnotherCreatureDiedThisTurn ignored ->
                     DepartureHistory.creatureDeaths(gameData.turnHistory())
@@ -3333,14 +3332,6 @@ public class ConditionEvaluationService {
     /** True when the source card is suspended (CR 702.62b). */
     private boolean isSourceCardSuspended(GameData gameData, ConditionContext ctx) {
         return ctx.sourceCard() != null && gameData.isSuspended(ctx.sourceCard().getId());
-    }
-
-    /** True when a permanent on the controller's battlefield makes their party count as full. */
-    private boolean partyIsAlwaysFull(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .anyMatch(permanent -> permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(PartyAlwaysFullEffect.class::isInstance));
     }
 
     /**

@@ -4019,13 +4019,24 @@ public class AmountEvaluationService {
             }
             creatureTypes.add(types);
         }
-        boolean partyIsEveryCreature = battlefield.stream()
-                .anyMatch(permanent -> permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(PartyAlwaysFullEffect.class::isInstance));
-        if (partyIsEveryCreature) {
+        if (partyIsAlwaysFull(gameData, controllerId, gameQueryService)) {
             return creatureTypes.size();
         }
         return maximumPartySize(creatureTypes, 0, new HashSet<>());
+    }
+
+    /**
+     * Whether a permanent {@code controllerId} controls says that their party consists of each creature they control
+     * and is always full (Pinkie Pie), a static ability it has only until it is face down or loses its abilities
+     * (CR 604.2). Safe while the layered pass runs: it reads only the printed ability and the layered state.
+     */
+    static boolean partyIsAlwaysFull(GameData gameData, UUID controllerId, GameQueryService gameQueryService) {
+        if (controllerId == null) return false;
+        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
+                .anyMatch(permanent -> !permanent.isFaceDown()
+                        && permanent.getCard().getStaticEffects().stream()
+                        .anyMatch(PartyAlwaysFullEffect.class::isInstance)
+                        && !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
     }
 
     private static int maximumPartySize(List<Set<CardSubtype>> creatureTypes, int roleIndex,

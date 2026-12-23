@@ -1762,32 +1762,6 @@ the chosen color. The defect was confirmed by reading the code.
 
 ---
 
-## 220. Pinkie Pie's "your party is always full" ability keeps working after Pinkie Pie has lost all its abilities.
-
-**Found:** 2026-12-22, card review of ZNR 1 (Allied Assault).
-
-Pinkie Pie's static ability says that your party consists of each creature you control and is always full. A static
-ability's effect is active only as long as the permanent has the ability (CR 604.2), so once something like Frogify
-removes Pinkie Pie's abilities, the party is again up to one each of Cleric, Rogue, Warrior and Wizard (CR 700.8). With
-a Frogified Pinkie Pie, a Fugitive Wizard and a Grizzly Bears, the party has one creature, and Allied Assault should
-give +1/+1.
-
-AmountEvaluationService.partySize looks for PartyAlwaysFullEffect in permanent.getCard().getStaticEffects(), which is
-the printed list and ignores ability removal. It therefore returns the number of all creatures the player controls, and
-Allied Assault gives +3/+3 in that example. ConditionEvaluationService.partyIsAlwaysFull reads the printed list in the
-same way, so full-party conditions also stay true. Every card that uses the party size or the full-party condition is
-affected.
-
-The likely fix is for both methods to read the active static effects of the player's permanents, for example with
-GameQueryService.activeStaticEffects(gameData, controllerId, PartyAlwaysFullEffect.class). The party size can also be
-read during the layered pass, for power and toughness that depend on it, so the fix must stay safe when a pass is
-already in progress.
-
-The failing test is in AlliedAssaultTest: "Pinkie Pie that lost its abilities no longer puts every creature in your
-party".
-
----
-
 ## 231. A changeling whose creature types were replaced or removed still shares a creature type with every creature
 
 **Found:** 2026-12-22, card review of SCG 110 (Alpha Status).
