@@ -77,7 +77,7 @@ Owner: `BattlefieldPlacementService`, `EnterChoiceContinuation.continueEntry`, `
 Why: each rebuilt the entry from the permanent alone and lost its zone, kicker, targets or triggers.
 
 ### Every entry is offered its copy choice once (CR 614.1c)
-An entry reaching `BattlefieldPlacementService.place` unasked pauses for its "enter as a copy" choice and resumes the same request; `Permanent.copyEntryResolved` prevents a second ask. One choice is open at a time, others queue in `GameData.pendingEntryCopyChoices`, and a copy picks only permanents present when it began.
+An entry reaching `BattlefieldPlacementService.place` unasked pauses for its "enter as a copy" choice and resumes the same request; `Permanent.copyEntryResolved` prevents a second ask. One choice is open at a time, others queue in `GameData.pendingEntryCopyChoices`, and a copy picks only permanents present when it began. A permanent spell has no choice of its own before placement: the paused request carries its spell (cast flags, mana spent, X, target), also through the host choice of a copied Aura (`InteractionState.pendingAuraEntryRequest`).
 Owner: `CloneService` (`beginEntryCopyChoice`, `beginNextQueuedEntryCopyChoice`), `CloneOperationState`.
 Why: a Clone put onto the battlefield by a search still copies, but never a permanent entering with it.
 

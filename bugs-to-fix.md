@@ -2042,36 +2042,6 @@ would enter from exile". It was not run during the review; the defect was confir
 
 ---
 
-## 247. A creature spell that enters as a copy loses its cast information, so copied "if you cast it" enters abilities don't trigger
-
-**Found:** 2026-12-22, card review of INR 228 (Altered Ego).
-
-Altered Ego (INR 228) and other Clone-like creatures enter as a copy of another creature, and the copied enters
-abilities can trigger (CR 707.5). An ability of a permanent can reference information about the spell that became that
-permanent as it resolved (CR 400.7d). When a player casts Altered Ego and copies Iridescent Tiger (TDM 109), "When this
-creature enters, if you cast it, add {W}{U}{B}{R}{G}" must trigger, because that player cast the spell that became the
-permanent.
-
-Instead the ability never triggers. StackResolutionService.resolveCreatureSpell calls
-CloneService.prepareCloneReplacementEffect and returns before it reaches createEnteringPermanent, the only place that
-copies the cast information from the stack entry to the permanent. When the choice is answered,
-CloneService.completeCloneEntry creates the permanent with new Permanent(physicalCard) and places it with only the X
-value. Permanent.isCast() stays false and the cast controller stays null, so ConditionEvaluationService evaluates
-WasCast as false and the intervening if fails. The zone the spell was cast from, the mana spent on it and the entry
-counters, keywords and abilities granted to the spell are dropped for the same reason. This also happens when the player
-declines to copy.
-
-The likely fix is to build the entering permanent with createEnteringPermanent before the copy choice is offered and
-hand it to the clone operation as its prepared permanent, together with the resolving stack entry, so that
-completeCloneEntry places that permanent with the spell's cast context. The other permanent spell paths in
-StackResolutionService that call prepareCloneReplacementEffect should be checked at the same time. X in the copied
-abilities must keep its current handling.
-
-The failing test is in AlteredEgoTest: "A copied enters ability that asks whether you cast it triggers, because you cast
-Altered Ego". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 255. A creature equipped by an artifact that became an Equipment through an effect, such as Bludgeon Brawl's, is not treated as modified
 
 **Found:** 2026-12-22, card review of NEO 133 (Ambitious Assault).

@@ -44,7 +44,6 @@ import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
@@ -87,7 +86,6 @@ public class StackResolutionService {
 
     private final SagaChapterService sagaChapterService;
 
-    private final CloneService cloneService;
 
     private final GraveyardService graveyardService;
 
@@ -131,7 +129,6 @@ public class StackResolutionService {
 
     public StackResolutionService(BattlefieldEntryService battlefieldEntryService,
                                   SagaChapterService sagaChapterService,
-                                  CloneService cloneService,
                                   GraveyardService graveyardService,
                                   LegendRuleService legendRuleService,
                                   StateBasedActionService stateBasedActionService,
@@ -150,7 +147,6 @@ public class StackResolutionService {
                                   @Lazy ParadigmService paradigmService) {
         this.battlefieldEntryService = battlefieldEntryService;
         this.sagaChapterService = sagaChapterService;
-        this.cloneService = cloneService;
         this.graveyardService = graveyardService;
         this.legendRuleService = legendRuleService;
         this.stateBasedActionService = stateBasedActionService;
@@ -574,18 +570,6 @@ public class StackResolutionService {
             return;
         }
 
-        // CR 614.12: an "enter as a copy" choice is made by the player the creature will enter under,
-        // after control-changing replacements such as Gather Specimens' have applied.
-        UUID enteringControllerId = characteristics.hasType(CardType.CREATURE)
-                ? gameQueryService.resolveGatherSpecimensController(gameData, controllerId)
-                : controllerId;
-        if (!entry.isCastFaceDown() && cloneService.prepareCloneReplacementEffect(
-                gameData, enteringControllerId, characteristics, entry.getTargetId(), entry.getXValue(),
-                entry.getManaSpentToCast(), entry.getPhysicalCard(), characteristics != card)) {
-            gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
-            return;
-        }
-
         Permanent perm = createEnteringPermanent(gameData, entry, card, characteristics);
         // CR 609.7a: a shield chosen for this permanent spell now tracks the permanent it became, so a later
         // bounce and recast of the same card (a new object) is not shielded.
@@ -741,13 +725,6 @@ public class StackResolutionService {
                 putResolvedPermanentOntoBattlefield(gameData, controllerId, aura, entry);
                 processResolvedPermanentEtb(gameData, controllerId, characteristics, entry.getTargetId(), entry);
             }
-            return;
-        }
-
-        if (cloneService.prepareCloneReplacementEffect(gameData, controllerId, characteristics, entry.getTargetId(),
-                entry.getXValue())) {
-            gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
-            emitSpellResolved(gameData, entry);
             return;
         }
 
@@ -951,12 +928,6 @@ public class StackResolutionService {
         Card card = entry.getCard();
         Card characteristics = disturbCharacteristics(entry, card);
         UUID controllerId = entry.getControllerId();
-
-        if (cloneService.prepareCloneReplacementEffect(gameData, controllerId, characteristics, entry.getTargetId(),
-                entry.getXValue())) {
-            gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
-            return;
-        }
 
         Permanent perm = createEnteringPermanent(gameData, entry, card, characteristics);
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -110,6 +111,7 @@ public class PendingAuraPlacementContinuation
                           UUID permanentId) {
         Card auraCard = gameData.interaction.consumePendingAuraCard();
         Card auraOriginalCard = gameData.interaction.consumePendingAuraOriginalCard();
+        BattlefieldEntryRequest pausedEntry = gameData.interaction.consumePendingAuraEntryRequest();
         UUID auraOwnerId = gameData.interaction.consumePendingAuraOwnerId();
         // If an explicit aura owner was set (e.g. Necrotic Plague), use it instead of the chooser
         UUID auraControllerId = auraOwnerId != null ? auraOwnerId : player.getId();
@@ -136,7 +138,8 @@ public class PendingAuraPlacementContinuation
                 return Epilogue.NONE;
             }
         } else {
-            Permanent auraPerm = new Permanent(auraOriginalCard != null ? auraOriginalCard : auraCard);
+            Permanent auraPerm = pausedEntry != null ? pausedEntry.permanent()
+                    : new Permanent(auraOriginalCard != null ? auraOriginalCard : auraCard);
             auraPerm.setCard(auraCard);
             auraPerm.setAttachedTo(permanentId);
             if (auraGraveyardReturn != null && auraGraveyardReturn.enterTapped()) {
@@ -155,7 +158,9 @@ public class PendingAuraPlacementContinuation
                             auraGraveyardReturn.enterWithCounterCount());
                 }
             }
-            if (auraEntryReplacement != null) {
+            if (pausedEntry != null) {
+                battlefieldEntryService.resumeEntry(gameData, pausedEntry);
+            } else if (auraEntryReplacement != null) {
                 battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, auraPerm,
                         battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), auraEntryReplacement);
             } else {

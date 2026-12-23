@@ -2526,7 +2526,6 @@ class GameDataDeepCopyTest {
         permanent.setManaSpentOnCast(spent);
         permanent.setGrantedSunburst(1);
         gd.playerBattlefields.get(player1.getId()).add(permanent);
-        gd.cloneOperation.manaSpentOnCast = spent;
 
         GameData copy = gd.simulationCopy();
 
@@ -2535,7 +2534,6 @@ class GameDataDeepCopyTest {
         Permanent copied = copy.playerBattlefields.get(player1.getId()).getLast();
         assertThat(copied.getManaSpentOnCast()).isEqualTo(spent);
         assertThat(copied.getGrantedSunburst()).isEqualTo(1);
-        assertThat(copy.cloneOperation.manaSpentOnCast).isEqualTo(spent);
     }
 
     @Test

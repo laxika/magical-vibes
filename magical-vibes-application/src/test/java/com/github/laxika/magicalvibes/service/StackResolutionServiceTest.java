@@ -38,7 +38,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
@@ -79,7 +78,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 class StackResolutionServiceTest {
 
     @Mock private BattlefieldEntryService battlefieldEntryService;
-    @Mock private CloneService cloneService;
     @Mock private GraveyardService graveyardService;
     @Mock private LegendRuleService legendRuleService;
     @Mock private StateBasedActionService stateBasedActionService;
@@ -137,7 +135,7 @@ class StackResolutionServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(sagaChapterService, "permanentCounterSupport",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport.class));
         svc = new StackResolutionService(
-                battlefieldEntryService, sagaChapterService, cloneService, graveyardService,
+                battlefieldEntryService, sagaChapterService, graveyardService,
                 legendRuleService, stateBasedActionService, gameQueryService, targetLegalityService,
                 gameLogService, effectResolutionService, playerInputService, triggeredAbilityQueueService,
                 creatureControlService, stateTriggerService, exileService,
@@ -449,20 +447,6 @@ class StackResolutionServiceTest {
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
                     eq(gd), eq(PLAYER1_ID), any(Permanent.class), eq(0), eq(true), any(StackEntry.class));
         }
-
-        @Test
-        @DisplayName("Clone replacement effect skips normal creature resolution")
-        void cloneReplacementEffectSkipsCreatureResolution() {
-            Card card = createCreature("Clone");
-            gd.stack.addLast(new StackEntry(card, PLAYER1_ID));
-            when(cloneService.prepareCloneReplacementEffect(
-                    any(), any(), any(), any(), anyInt(), anyInt(), any(), anyBoolean())).thenReturn(true);
-
-            svc.resolveTopOfStack(gd);
-
-            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(
-                    any(), any(), any(), anyInt(), anyBoolean());
-        }
     }
 
     @Nested
@@ -741,21 +725,6 @@ class StackResolutionServiceTest {
 
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
                     eq(gd), eq(PLAYER1_ID), any(Permanent.class), eq(5), eq(false), any(StackEntry.class));
-        }
-
-        @Test
-        @DisplayName("Clone replacement effect skips normal artifact resolution")
-        void cloneReplacementEffectSkipsArtifactResolution() {
-            Card card = createArtifact("Clone Artifact");
-            StackEntry entry = new StackEntry(StackEntryType.ARTIFACT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            gd.stack.addLast(entry);
-            when(cloneService.prepareCloneReplacementEffect(any(), any(), any(), any(), anyInt())).thenReturn(true);
-
-            svc.resolveTopOfStack(gd);
-
-            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(
-                    any(), any(), any(), anyInt(), anyBoolean());
         }
 
         @Test

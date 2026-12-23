@@ -11095,7 +11095,6 @@ public class GameData {
         copy.cloneOperation.ninjutsuAttackTargetId = this.cloneOperation.ninjutsuAttackTargetId;
         copy.cloneOperation.landPlay = this.cloneOperation.landPlay;
         copy.cloneOperation.xValue = this.cloneOperation.xValue;
-        copy.cloneOperation.manaSpentOnCast = this.cloneOperation.manaSpentOnCast;
         copy.cloneOperation.copyCardFilter = this.cloneOperation.copyCardFilter;
         copy.cloneOperation.graveyardCopyChoicePending = this.cloneOperation.graveyardCopyChoicePending;
         copy.cloneOperation.graveyardCopyEffect = this.cloneOperation.graveyardCopyEffect;

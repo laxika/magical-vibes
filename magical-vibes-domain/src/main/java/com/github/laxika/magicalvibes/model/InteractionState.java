@@ -43,6 +43,7 @@ public class InteractionState {
     private PermanentChoiceContext permanentChoiceContext;
     private Card pendingAuraCard;
     private Card pendingAuraOriginalCard;
+    private BattlefieldEntryRequest pendingAuraEntryRequest;
     private UUID pendingAuraOwnerId;
     private EnterWithCountersEffect pendingAuraEntryReplacement;
     private ReturnCardFromGraveyardEffect pendingAuraGraveyardReturn;
@@ -103,6 +104,8 @@ public class InteractionState {
         }
         copy.pendingAuraCard = this.pendingAuraCard;
         copy.pendingAuraOriginalCard = this.pendingAuraOriginalCard;
+        copy.pendingAuraEntryRequest = this.pendingAuraEntryRequest == null
+                ? null : this.pendingAuraEntryRequest.deepCopy();
         copy.pendingAuraOwnerId = this.pendingAuraOwnerId;
         copy.pendingAuraEntryReplacement = this.pendingAuraEntryReplacement;
         copy.pendingAuraGraveyardReturn = this.pendingAuraGraveyardReturn;
@@ -345,6 +348,17 @@ public class InteractionState {
         Card originalCard = this.pendingAuraOriginalCard;
         this.pendingAuraOriginalCard = null;
         return originalCard;
+    }
+
+    /** The paused entry that goes on once what its Aura enchants is chosen (a copied Aura's), if there is one. */
+    public void setPendingAuraEntryRequest(BattlefieldEntryRequest entryRequest) {
+        this.pendingAuraEntryRequest = entryRequest;
+    }
+
+    public BattlefieldEntryRequest consumePendingAuraEntryRequest() {
+        BattlefieldEntryRequest entryRequest = this.pendingAuraEntryRequest;
+        this.pendingAuraEntryRequest = null;
+        return entryRequest;
     }
 
     public void setPendingAuraOwnerId(UUID ownerId) {

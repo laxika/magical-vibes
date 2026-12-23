@@ -86,6 +86,7 @@ class CopyEnchantmentTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findCopy(copy).getAttachedTo()).isEqualTo(newRecipient.getId());
+        assertThat(findCopy(copy).isCast()).isTrue();
         assertThat(aura.getAttachedTo()).isEqualTo(originalRecipient.getId());
         harness.assertLife(player1, 24);
     }

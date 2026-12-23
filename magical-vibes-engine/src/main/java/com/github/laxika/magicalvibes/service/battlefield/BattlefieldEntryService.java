@@ -105,6 +105,11 @@ public class BattlefieldEntryService {
         }
     }
 
+    /** Places {@code request}'s permanent, whose entry paused for a choice that is now made. */
+    public void resumeEntry(GameData gameData, BattlefieldEntryRequest request) {
+        placementService.place(gameData, request);
+    }
+
     public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
                                             Set<CardType> enterTappedTypes) {
         place(gameData, controllerId, permanent, enterTappedTypes, List.of(), 0, false, List.of());

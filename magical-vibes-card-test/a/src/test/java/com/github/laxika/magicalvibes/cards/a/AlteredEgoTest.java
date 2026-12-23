@@ -230,6 +230,7 @@ class AlteredEgoTest extends BaseCardTest {
         castAlteredEgo(0);
         harness.handleMayAbilityChosen(player1, false);
         Permanent uncopied = findPermanent(player1, "Altered Ego");
+        assertThat(uncopied.isCast()).isTrue();
 
         castAlteredEgo(2);
         harness.handleMayAbilityChosen(player1, true);

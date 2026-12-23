@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.PendingEntryCopyChoice;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -95,6 +94,9 @@ public class CloneService {
     @Autowired
     @Lazy
     private BattlefieldPlacementService battlefieldPlacementService;
+    @Autowired
+    @Lazy
+    private ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
 
     /**
      * Offers an "enter as a copy" replacement (CR 614.1c) to a permanent whose entry reached battlefield
@@ -127,8 +129,8 @@ public class CloneService {
         }
         gameData.cloneOperation.entryRequest = request;
         gameData.cloneOperation.copyablePermanentIds = copyable;
-        if (!prepareCloneReplacementEffect(gameData, request.controllerId(), permanent.getCard(), null,
-                request.xValue(), permanent.getOriginalCard(), false)) {
+        if (!prepareCloneReplacementEffect(gameData, request.controllerId(), permanent.getCard(), targetOf(request),
+                request.xValue(), filterX(request, request.xValue()), permanent.getOriginalCard(), false)) {
             gameData.cloneOperation.entryRequest = null;
             gameData.cloneOperation.copyablePermanentIds = null;
             permanent.setCopyEntryResolved(true);
@@ -136,6 +138,17 @@ public class CloneService {
         }
         gameData.cloneOperation.preparedPermanent = permanent;
         return true;
+    }
+
+    /** The target of the spell {@code request}'s permanent resolved from, which its entry abilities read. */
+    private static UUID targetOf(BattlefieldEntryRequest request) {
+        return request == null || request.sourceStackEntry() == null ? null : request.sourceStackEntry().getTargetId();
+    }
+
+    /** The X a copy choice's filter reads: for a spell the mana spent to cast it (Mockingbird), else {@code xValue}. */
+    private static int filterX(BattlefieldEntryRequest request, int xValue) {
+        return request == null || request.sourceStackEntry() == null ? xValue
+                : request.sourceStackEntry().getManaSpentToCast();
     }
 
     /**
@@ -514,7 +527,6 @@ public class CloneService {
         UUID ninjutsuAttackTargetId = gameData.cloneOperation.ninjutsuAttackTargetId;
         boolean landPlay = gameData.cloneOperation.landPlay;
         int xValue = gameData.cloneOperation.xValue;
-        ManaSpentOnCast manaSpentOnCast = gameData.cloneOperation.manaSpentOnCast;
         Card graveyardCardToExile = exileCopiedGraveyardCard ? targetCard
                 : gameData.cloneOperation.graveyardCardToExileAfterEntry;
         gameData.cloneOperation.graveyardCardToExileAfterEntry = null;
@@ -560,7 +572,6 @@ public class CloneService {
         gameData.cloneOperation.ninjutsuAttackTargetId = null;
         gameData.cloneOperation.landPlay = false;
         gameData.cloneOperation.xValue = 0;
-        gameData.cloneOperation.manaSpentOnCast = ManaSpentOnCast.NONE;
         gameData.cloneOperation.copyCardFilter = null;
         gameData.cloneOperation.graveyardCopyChoicePending = false;
         gameData.cloneOperation.graveyardCopyEffect = null;
@@ -570,9 +581,6 @@ public class CloneService {
 
         Permanent perm = preparedPermanent != null ? preparedPermanent
                 : new Permanent(physicalCard != null ? physicalCard : card);
-        if (preparedPermanent == null) {
-            perm.setManaSpentOnCast(manaSpentOnCast);
-        }
         if (transformed) {
             perm.setCard(card);
             perm.setTransformed(true);
@@ -671,7 +679,8 @@ public class CloneService {
         // choice must not be offered again.
         boolean graveyardCopyAlreadyChosen = copiedCard != null && findGraveyardCopyEffect(perm.getCard()) != null;
         if (copiedCard != null && !graveyardCopyAlreadyChosen && prepareCloneReplacementEffect(gameData, controllerId,
-                perm.getCard(), etbTargetId, xValue, perm.getOriginalCard(), transformed)) {
+                perm.getCard(), etbTargetId, xValue, filterX(entryRequest, xValue), perm.getOriginalCard(),
+                transformed)) {
             gameData.cloneOperation.preparedPermanent = perm;
             gameData.cloneOperation.battlefieldEntryBatch = battlefieldEntryBatch;
             gameData.cloneOperation.graveyardCardToExileAfterEntry = graveyardCardToExile;
@@ -693,12 +702,19 @@ public class CloneService {
             return;
         }
 
+        // X in a copied mana cost is 0; a copy effect whose own exception uses X (Altered Ego) passes
+        // the spell's X on to the copied enters abilities (CR 107.3m).
+        int copiedEntryX = copiedCard != null && additionalPlusOnePlusOneCounters == null ? 0 : xValue;
+        BattlefieldEntryRequest resumedEntry = entryRequest == null ? null
+                : entryRequest.withPermanent(perm, entryRequest.simultaneouslyEntered()).withXValue(copiedEntryX);
+
         if (perm.getCard().isAura() && !perm.isAttached()) {
             var enchantable = auraAttachmentService.enchantableObjects(gameData, perm.getCard(), controllerId);
             if (!enchantable.isEmpty()) {
                 gameData.interaction.setPendingAuraCard(perm.getCard());
                 gameData.interaction.setPendingAuraOriginalCard(perm.getOriginalCard());
                 gameData.interaction.setPendingAuraOwnerId(controllerId);
+                gameData.interaction.setPendingAuraEntryRequest(resumedEntry);
                 var context = new PermanentChoiceContext.PendingAuraPlacement();
                 if (!enchantable.graveyardCards().isEmpty()) {
                     battlefieldEntryBatchSupport.beginGraveyardCardHostChoice(gameData, controllerId, perm.getCard(),
@@ -713,14 +729,10 @@ public class CloneService {
             }
         }
 
-        // X in a copied mana cost is 0; a copy effect whose own exception uses X (Altered Ego) passes
-        // the spell's X on to the copied enters abilities (CR 107.3m).
-        int copiedEntryX = copiedCard != null && additionalPlusOnePlusOneCounters == null ? 0 : xValue;
         Zone landPlayZone = entryRequest != null ? entryRequest.landPlayZone()
                 : !landPlay ? null : perm.getEnteredFromZone() == null ? Zone.HAND : perm.getEnteredFromZone();
-        if (entryRequest != null) {
-            battlefieldPlacementService.place(gameData,
-                    entryRequest.withPermanent(perm, entryRequest.simultaneouslyEntered()));
+        if (resumedEntry != null) {
+            battlefieldPlacementService.place(gameData, resumedEntry);
         } else if (landPlay) {
             battlefieldEntryService.putLandOntoBattlefield(gameData, controllerId, perm, landPlayZone);
         } else {
@@ -762,8 +774,14 @@ public class CloneService {
                 ActionEvents.landPlayed(gameData, controllerId, perm.getCard(), landPlayZone);
             }
         } else {
+            int stackSizeBeforeEtb = gameData.stack.size();
+            StackEntry spell = resumedEntry == null ? null : resumedEntry.sourceStackEntry();
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, enteredControllerId, perm.getCard(), etbTargetId,
-                    !ninjutsuEntry && entryRequest == null, 0, copiedEntryX, false, List.of());
+                    perm.wasCastFrom(Zone.HAND), 0, copiedEntryX, false, List.of());
+            if (spell != null) {
+                resolvedPermanentSpellEntrySupport.carryCastContextToEntryTriggers(gameData, perm.getCard(), spell,
+                        stackSizeBeforeEtb);
+            }
         }
 
         if (graveyardCardToExile != null) {

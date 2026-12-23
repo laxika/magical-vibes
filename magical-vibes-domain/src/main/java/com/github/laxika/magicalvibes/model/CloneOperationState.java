@@ -68,8 +68,6 @@ public class CloneOperationState {
     public UUID ninjutsuAttackTargetId;
     public boolean landPlay;
     public int xValue;
-    /** What mana was spent to cast the spell that enters as the copy (CR 400.7d); none when no spell does. */
-    public ManaSpentOnCast manaSpentOnCast = ManaSpentOnCast.NONE;
     public CardPredicate copyCardFilter;
     public boolean graveyardCopyChoicePending;
     public CopyCreatureCardInGraveyardOnEnterEffect graveyardCopyEffect;

@@ -70,6 +70,14 @@ public record BattlefieldEntryRequest(UUID controllerId,
                 enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste, puttingPlayerId);
     }
 
+    /** Same entry with {@code value} as the X its enters abilities and replacements read. */
+    public BattlefieldEntryRequest withXValue(int value) {
+        return new BattlefieldEntryRequest(controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
+                value, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
+                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste,
+                puttingPlayerId);
+    }
+
     /** Resumes entry after the controller answers the unleash replacement choice. */
     public BattlefieldEntryRequest withUnleashChoice(boolean accepted) {
         return new BattlefieldEntryRequest(controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
