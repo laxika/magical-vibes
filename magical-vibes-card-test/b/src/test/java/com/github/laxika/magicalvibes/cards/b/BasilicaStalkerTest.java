@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -55,6 +56,7 @@ class BasilicaStalkerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Surveil may leave the looked-at card on top of the library")
     void surveilCanKeepTheTopCard() {
         addCreatureReady(player1, new BasilicaStalker());
         Card topCard = new BasilicaStalker();
@@ -74,6 +76,7 @@ class BasilicaStalkerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library, combat damage still gains 1 life")
     void emptyLibraryDoesNotPreventLifeGain() {
         addCreatureReady(player1, new BasilicaStalker());
         harness.setLibrary(player1, List.of());
@@ -88,6 +91,28 @@ class BasilicaStalkerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage dealt only to a blocking creature doesn't gain life or surveil")
+    void combatDamageToBlockerDoesNotTrigger() {
+        addCreatureReady(player1, new BasilicaStalker());
+        addCreatureReady(player2, new BasilicaStalker());
+        Card topCard = new BasilicaStalker();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 20);
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Combat damage dealt while face down doesn't gain life or surveil")
     void faceDownCombatDamageDoesNotTriggerPrintedAbility() {
         Permanent stalker = castFaceDownStalker();
         stalker.setSummoningSick(false);
@@ -107,6 +132,7 @@ class BasilicaStalkerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Face down, its ward counters an opponent's spell when {2} isn't paid")
     void disguiseWardCountersAnUnpaidOpponentsSpell() {
         Permanent stalker = castFaceDownStalker();
         harness.forceActivePlayer(player2);
@@ -127,6 +153,7 @@ class BasilicaStalkerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Turned face up for {4}{B}, it gains life and surveils on combat damage")
     void turningFaceUpForDisguiseCostRestoresCombatTrigger() {
         Permanent stalker = castFaceDownStalker();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
