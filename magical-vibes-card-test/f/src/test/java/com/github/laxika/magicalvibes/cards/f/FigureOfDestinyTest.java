@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
 import com.github.laxika.magicalvibes.cards.s.Snakeform;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FigureOfDestiny.class, Snakeform.class})
+@CardUsed({FigureOfDestiny.class, Snakeform.class, Imagecrafter.class})
 class FigureOfDestinyTest extends BaseCardTest {
 
     private Permanent addFigure() {
@@ -188,5 +189,24 @@ class FigureOfDestinyTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, figure, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.effectiveCreatureSubtypes(gd, figure)).containsExactlyInAnyOrder(
                 CardSubtype.KITHKIN, CardSubtype.SPIRIT, CardSubtype.WARRIOR, CardSubtype.AVATAR);
+    }
+
+    @Test
+    @DisplayName("Becoming a Kithkin Spirit Warrior replaces every creature type an earlier effect set")
+    void secondAbilityReplacesEarlierCreatureTypes() {
+        Permanent figure = addFigure();
+        addCreatureReady(player1, new Imagecrafter());
+        harness.activateAbility(player1, 1, null, figure.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.SPIRIT.name());
+        assertThat(gqs.effectiveCreatureSubtypes(gd, figure)).containsExactly(CardSubtype.SPIRIT);
+
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, figure))
+                .containsExactlyInAnyOrder(CardSubtype.KITHKIN, CardSubtype.SPIRIT, CardSubtype.WARRIOR);
+        assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(4);
     }
 }

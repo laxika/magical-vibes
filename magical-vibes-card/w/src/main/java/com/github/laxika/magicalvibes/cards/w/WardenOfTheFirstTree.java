@@ -22,15 +22,15 @@ public class WardenOfTheFirstTree extends Card {
 
     public WardenOfTheFirstTree() {
         addActivatedAbility(new ActivatedAbility(false, "{1}{W/B}",
-                List.of(new BecomeCreatureTypeWithBasePowerToughnessEffect(3, 3, CardSubtype.WARRIOR,
-                        null, true)),
+                List.of(BecomeCreatureTypeWithBasePowerToughnessEffect.settingCreatureTypes(3, 3, null,
+                        CardSubtype.HUMAN, CardSubtype.WARRIOR)),
                 "{1}{W/B}: This creature becomes a Human Warrior with base power and toughness 3/3."));
 
         addActivatedAbility(new ActivatedAbility(false, "{2}{W/B}{W/B}",
                 List.of(new ConditionalEffect(new SourceHasSubtype(CardSubtype.WARRIOR),
                         SequenceEffect.of(
-                                new BecomeCreatureTypeWithBasePowerToughnessEffect(null, null, CardSubtype.SPIRIT,
-                                        CardSubtype.WARRIOR, false, false, null),
+                                BecomeCreatureTypeWithBasePowerToughnessEffect.settingCreatureTypes(null, null, null,
+                                        CardSubtype.HUMAN, CardSubtype.SPIRIT, CardSubtype.WARRIOR),
                                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source(), Duration.PERMANENT),
                                 new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source(), Duration.PERMANENT)))),
                 "{2}{W/B}{W/B}: If this creature is a Warrior, it becomes a Human Spirit Warrior with trample and lifelink."));

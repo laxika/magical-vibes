@@ -20,15 +20,15 @@ public class EvolvedSleeper extends Card {
 
     public EvolvedSleeper() {
         addActivatedAbility(new ActivatedAbility(false, "{B}",
-                List.of(BecomeCreatureTypeWithBasePowerToughnessEffect.replacingSubtype(2, 2, CardSubtype.CLERIC, null,
-                        CardSubtype.PHYREXIAN)),
+                List.of(BecomeCreatureTypeWithBasePowerToughnessEffect.settingCreatureTypes(2, 2, null,
+                        CardSubtype.HUMAN, CardSubtype.CLERIC)),
                 "{B}: This creature becomes a Human Cleric with base power and toughness 2/2."));
 
         addActivatedAbility(new ActivatedAbility(false, "{1}{B}", List.of(
                 new ConditionalEffect(new SourceHasSubtype(CardSubtype.CLERIC), SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.DEATHTOUCH),
-                        new BecomeCreatureTypeWithBasePowerToughnessEffect(3, 3, CardSubtype.PHYREXIAN,
-                                CardSubtype.CLERIC)))),
+                        BecomeCreatureTypeWithBasePowerToughnessEffect.settingCreatureTypes(3, 3, null,
+                                CardSubtype.PHYREXIAN, CardSubtype.HUMAN, CardSubtype.CLERIC)))),
                 "{1}{B}: If this creature is a Cleric, put a deathtouch counter on it and it becomes a Phyrexian Human Cleric with base power and toughness 3/3."));
 
         addActivatedAbility(new ActivatedAbility(false, "{1}{B}{B}", List.of(

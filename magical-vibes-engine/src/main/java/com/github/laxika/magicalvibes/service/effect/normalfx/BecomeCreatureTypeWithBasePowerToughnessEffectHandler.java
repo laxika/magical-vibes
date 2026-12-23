@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -51,44 +53,12 @@ public class BecomeCreatureTypeWithBasePowerToughnessEffectHandler implements No
                     e.power(), e.toughness(), Subjects.target(), Duration.PERMANENT), source.getId(), Duration.PERMANENT);
         }
 
-        if (!e.setSubtypes().isEmpty()) {
-            boolean overriding = true;
-            for (CardSubtype subtype : e.setSubtypes()) {
-                addSubtypeEffect(gameData, entry, source, subtype, overriding);
-                overriding = false;
-            }
-        } else if (e.replacedSubtype() != null) {
-            var subtypes = new java.util.LinkedHashSet<>(gameQueryService.effectiveCreatureSubtypes(gameData, source));
-            subtypes.remove(e.replacedSubtype());
-            subtypes.add(e.addedSubtype());
-            boolean overriding = true;
-            for (CardSubtype subtype : subtypes) {
-                addSubtypeEffect(gameData, entry, source, subtype, overriding);
-                overriding = false;
-            }
-        } else {
-            if (e.replacesGrantedSubtypes()) {
-                gameData.expireFloatingEffects(floating ->
-                        com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT.equals(floating.duration())
-                                && floating.effect() instanceof com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect
-                                && source.getId().equals(floating.affectedPermanentId()));
-            }
-            if (e.replacesGrantedSubtypes()) {
-                // "Becomes a [printed type] [added type]" sets the creature types outright, so it also
-                // overwrites creature types set by an earlier effect (Snakeform's Snake).
-                var subtypes = new java.util.LinkedHashSet<CardSubtype>();
-                source.getCard().getSubtypes().stream()
-                        .filter(gameQueryService::isCreatureSubtype)
-                        .forEach(subtypes::add);
-                subtypes.add(e.addedSubtype());
-                boolean overriding = true;
-                for (CardSubtype subtype : subtypes) {
-                    addSubtypeEffect(gameData, entry, source, subtype, overriding);
-                    overriding = false;
-                }
-            } else {
-                addSubtypeEffect(gameData, entry, source, e.addedSubtype(), false);
-            }
+        // The first type replaces every creature type the source had (CR 205.1a), the rest are added to it.
+        boolean overriding = true;
+        for (CardSubtype subtype : e.creatureTypes()) {
+            gameData.addEffectOnPermanent(entry, new GrantSubtypeEffect(subtype, Subjects.target(), overriding),
+                    source.getId(), Duration.PERMANENT);
+            overriding = false;
         }
 
         if (e.grantsProtectionFromOpponents()) {
@@ -106,16 +76,7 @@ public class BecomeCreatureTypeWithBasePowerToughnessEffectHandler implements No
                 ? " with base power and toughness " + e.power() + "/" + e.toughness()
                 : "";
         gameLogService.append(gameData, GameLog.builder().card(source.getCard())
-                .text(" becomes a " + e.addedSubtype().getDisplayName() + stats + ".").build());
+                .text(" becomes a " + e.creatureTypes().stream().map(CardSubtype::getDisplayName)
+                        .collect(Collectors.joining(" ")) + stats + ".").build());
     }
-    private void addSubtypeEffect(GameData gameData, StackEntry entry, Permanent source,
-                                  CardSubtype subtype, boolean overriding) {
-        gameData.addFloatingEffect(new com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect(
-                java.util.UUID.randomUUID(), entry.getCard().getName(), entry.getSourcePermanentId(),
-                entry.getControllerId(), new com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect(
-                        subtype, com.github.laxika.magicalvibes.model.effect.Subjects.target(), overriding),
-                source.getId(), null, null,
-                com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, 0));
-    }
-
 }

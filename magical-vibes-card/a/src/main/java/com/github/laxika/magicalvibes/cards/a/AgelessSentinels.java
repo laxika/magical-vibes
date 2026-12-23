@@ -17,10 +17,8 @@ public class AgelessSentinels extends Card {
 
     public AgelessSentinels() {
         addTrigger(Triggers.blocks(), TriggerOptions.ONE_OR_MORE, SequenceEffect.of(
-                BecomeCreatureTypeWithBasePowerToughnessEffect.replacingSubtype(
-                        CardSubtype.BIRD, null, CardSubtype.WALL),
-                new BecomeCreatureTypeWithBasePowerToughnessEffect(
-                        null, null, CardSubtype.GIANT, null, false, false, null),
+                BecomeCreatureTypeWithBasePowerToughnessEffect.settingCreatureTypes(
+                        null, null, null, CardSubtype.BIRD, CardSubtype.GIANT),
                 new RemoveKeywordEffect(Keyword.DEFENDER, Subjects.source(), Duration.PERMANENT)));
     }
 }

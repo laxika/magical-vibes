@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -13,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EvolvedSleeper.class})
+@CardUsed({EvolvedSleeper.class, Imagecrafter.class})
 class EvolvedSleeperTest extends BaseCardTest {
 
     @Test
@@ -162,5 +164,21 @@ class EvolvedSleeperTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         return harness.addToBattlefieldAndReturn(player1, new EvolvedSleeper());
+    }
+
+    @Test
+    @DisplayName("Becoming a Human Cleric replaces a creature type set by an earlier effect")
+    void becomingHumanClericReplacesEarlierCreatureType() {
+        Permanent sleeper = addSleeper();
+        addCreatureReady(player1, new Imagecrafter());
+        harness.activateAbility(player1, 1, null, sleeper.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
+        assertThat(gqs.effectiveCreatureSubtypes(gd, sleeper)).containsExactly(CardSubtype.GOBLIN);
+
+        resolveAbility(0, 1);
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, sleeper))
+                .containsExactlyInAnyOrder(CardSubtype.HUMAN, CardSubtype.CLERIC);
     }
 }
