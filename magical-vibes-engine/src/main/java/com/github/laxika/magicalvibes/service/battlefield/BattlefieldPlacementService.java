@@ -321,7 +321,7 @@ public class BattlefieldPlacementService {
                     source -> gameQueryService.hasLostPrintedAbilities(gameData, source));
         }
         applyMysticReflectionReplacement(gameData, permanent, simultaneouslyEntered);
-        if (!gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+        if (!permanent.isFaceDown() && !gameData.losesAllAbilitiesByEffect(permanent.getId())) {
             becomeDayAsEntersEffectHandler.applyDayboundEntryFace(gameData, permanent);
         }
         if (applyExileUncastEnteringCreature(gameData, controllerId, permanent, simultaneouslyEntered)) {
@@ -349,6 +349,7 @@ public class BattlefieldPlacementService {
         permanent.enterUntapped();
         try {
             if (sacrificeAllPermanentsAsEntersEffectHandler != null
+                    && !permanent.isFaceDown()
                     && !losesNonManaAbilitiesAsLandEnters(gameData, controllerId, permanent)) {
                 sacrificeAllPermanentsAsEntersEffectHandler.applyIfPresent(gameData, controllerId, permanent);
             }
@@ -424,10 +425,10 @@ public class BattlefieldPlacementService {
             applyControlledCreaturesEnterWithSourcePowerCounters(gameData, controllerId, permanent, entryCounters);
             applyInstructedAndIntrinsicEntryCounters(controllerId, permanent, entryCounters);
             putEntryCounters(gameData, controllerId, permanent, entryCounters);
-            if (!gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+            if (!permanent.isFaceDown() && !gameData.losesAllAbilitiesByEffect(permanent.getId())) {
                 becomeDayAsEntersEffectHandler.applyIfPresent(gameData, permanent);
             }
-            if (noteControllerLifeTotalEffectHandler != null) {
+            if (noteControllerLifeTotalEffectHandler != null && !permanent.isFaceDown()) {
                 noteControllerLifeTotalEffectHandler.applyIfPresent(gameData, controllerId, permanent);
             }
             if (landEquilibriumSupport != null) {
@@ -1330,7 +1331,7 @@ public class BattlefieldPlacementService {
      */
     private RevealSubtypeOrEntersTappedEffect findActiveConditionalRevealEffect(
             GameData gameData, UUID controllerId, Permanent permanent) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId())) {
             return null;
         }
         ConditionContext ctx = ConditionContext.forPermanent(permanent, controllerId);
@@ -1345,7 +1346,7 @@ public class BattlefieldPlacementService {
 
     private void applyRevealSubtypeOrEntersTapped(GameData gameData, UUID controllerId, Permanent permanent,
                                                   RevealSubtypeOrEntersTappedEffect activeConditionalEffect) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId())) {
             return;
         }
         RevealSubtypeOrEntersTappedEffect effect = null;
@@ -1390,7 +1391,7 @@ public class BattlefieldPlacementService {
 
     private RevealSubtypeOrEntersTappedEffect findDirectRevealSubtypeOrEntersTappedEffect(GameData gameData,
                                                                                          Permanent permanent) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId())) {
             return null;
         }
         return permanent.getCard().getStaticEffects().stream()
@@ -1416,6 +1417,9 @@ public class BattlefieldPlacementService {
 
     private RevealSubtypeOrEntersWithCountersEffect findActiveConditionalRevealWithCountersEffect(
             GameData gameData, UUID controllerId, Permanent permanent) {
+        if (permanent.isFaceDown()) {
+            return null;
+        }
         ConditionContext ctx = ConditionContext.forPermanent(permanent, controllerId);
         return permanent.getCard().getStaticEffects().stream()
                 .filter(e -> e instanceof ConditionalReplacementEffect conditional
@@ -1429,6 +1433,9 @@ public class BattlefieldPlacementService {
     private void applyRevealSubtypeOrEntersWithCounters(
             GameData gameData, UUID controllerId, Permanent permanent,
             RevealSubtypeOrEntersWithCountersEffect activeConditionalEffect) {
+        if (permanent.isFaceDown()) {
+            return;
+        }
         RevealSubtypeOrEntersWithCountersEffect effect = null;
         for (CardEffect staticEffect : permanent.getCard().getStaticEffects()) {
             if (staticEffect instanceof RevealSubtypeOrEntersWithCountersEffect revealEffect) {
@@ -1474,7 +1481,7 @@ public class BattlefieldPlacementService {
     }
 
     private void applyMayPayLifeOrEntersTapped(GameData gameData, UUID controllerId, Permanent permanent) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId())) {
             return;
         }
         MayPayLifeOrEntersTappedEffect effect = permanent.getCard().getStaticEffects().stream()
@@ -1797,7 +1804,7 @@ public class BattlefieldPlacementService {
      * {@link #completeSacrificePermanentsToEnter}.
      */
     private boolean applyEntryCostReplacement(GameData gameData, UUID controllerId, Permanent permanent) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId()) || losesNonManaAbilitiesAsLandEnters(gameData, controllerId, permanent)) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId()) || losesNonManaAbilitiesAsLandEnters(gameData, controllerId, permanent)) {
             return true;
         }
         if (permanent.isEntryCostPaid()) {
@@ -1872,7 +1879,7 @@ public class BattlefieldPlacementService {
 
     private boolean applyRequiredGraveyardExileReplacement(GameData gameData, UUID controllerId,
                                                            Permanent permanent, int xValue) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId())) {
             return true;
         }
         ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect effect = permanent.getCard()
@@ -2025,8 +2032,10 @@ public class BattlefieldPlacementService {
      * (true when the permanent should enter tapped). The condition is evaluated relative to the
      * entering permanent's controller; since the permanent is not yet on the battlefield (added
      * after this method), "other lands" / "matching permanents" counts naturally exclude it.
+     * None of them applies to a permanent entering face down (CR 708.3).
      */
     private void applyConditionalEnterTapped(GameData gameData, UUID controllerId, Permanent enteringPermanent, int xValue) {
+        if (enteringPermanent.isFaceDown()) return;
         if (gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, enteringPermanent)) {
             return;
         }
@@ -2200,7 +2209,7 @@ public class BattlefieldPlacementService {
     private void applyEntryReplacementEffects(GameData gameData, UUID controllerId,
                                               Permanent permanent, int xValue, boolean kicked,
                                               List<String> repeatedAdditionalCosts) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId())) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId())) {
             return;
         }
         for (CardEffect effect : permanent.getCard().getStaticEffects()) {

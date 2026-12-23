@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.s.SoulSummons;
 import com.github.laxika.magicalvibes.cards.e.EverybodyLives;
 import com.github.laxika.magicalvibes.cards.f.Farseek;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HallowedFountain.class, Farseek.class, EverybodyLives.class})
+@CardUsed({HallowedFountain.class, Farseek.class, EverybodyLives.class,
+        SoulSummons.class})
 class HallowedFountainTest extends BaseCardTest {
 
     @Test
@@ -153,5 +155,19 @@ class HallowedFountainTest extends BaseCardTest {
 
     private Permanent findFountain(Player player) {
         return findPermanent(player, "Hallowed Fountain");
+    }
+
+    @Test
+    @DisplayName("A manifested Hallowed Fountain enters untapped without asking for 2 life")
+    void entersUntappedWhenManifested() {
+        harness.setLibrary(player1, List.of(new HallowedFountain()));
+        harness.castFromHand(player1, new SoulSummons(), "{1}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(manifested -> {
+            assertThat(manifested.isFaceDown()).isTrue();
+            assertThat(manifested.isTapped()).isFalse();
+        });
     }
 }

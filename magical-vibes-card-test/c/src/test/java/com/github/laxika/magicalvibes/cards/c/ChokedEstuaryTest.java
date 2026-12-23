@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.s.SoulSummons;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -16,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ChokedEstuary.class, Forest.class, Island.class, Swamp.class})
+@CardUsed({ChokedEstuary.class, Forest.class, Island.class, Swamp.class,
+        SoulSummons.class})
 class ChokedEstuaryTest extends BaseCardTest {
 
     @Test
@@ -152,5 +154,20 @@ class ChokedEstuaryTest extends BaseCardTest {
 
     private Permanent findLand(Player player) {
         return findPermanent(player, "Choked Estuary");
+    }
+
+    @Test
+    @DisplayName("A manifested Choked Estuary enters untapped with no Island or Swamp card to reveal")
+    void entersUntappedWhenManifested() {
+        harness.setLibrary(player1, List.of(new ChokedEstuary()));
+        harness.setHand(player1, List.of(new Forest()));
+        harness.castFromHand(player1, new SoulSummons(), "{1}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(manifested -> {
+            assertThat(manifested.isFaceDown()).isTrue();
+            assertThat(manifested.isTapped()).isFalse();
+        });
     }
 }
