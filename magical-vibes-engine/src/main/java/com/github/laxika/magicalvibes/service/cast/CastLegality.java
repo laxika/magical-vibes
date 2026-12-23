@@ -478,24 +478,8 @@ public class CastLegality {
         boolean externalXCanBeZero = maxXValue == null
                 && card.hasXScaledTargets()
                 && card.getEffectiveMinTargets(0) == 0;
-        List<CardEffect> expandedTargetingEffects = EffectResolution.expandConditionalTargetingEffects(
-                targetingSpellEffects);
-        List<CardEffect> declaredTargetEffects = expandedTargetingEffects.stream()
-                .filter(effect -> effect.targetSpec().declaredTarget() != null)
-                .toList();
-        boolean allEffectTargetsOptional = !declaredTargetEffects.isEmpty()
-                && declaredTargetEffects.stream()
-                        .allMatch(effect -> effect instanceof TargetedGraveyardCardsEffect targetCards
-                        && !targetCards.targetPlayer()
-                        || effect instanceof IndependentlyTargetedGraveyardCardsEffect
-                        && effect.hasOptionalTarget()
-                        || effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                        && returnEffect.upTo()
-                        || effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
-                        && (returnEffect.xScaled() || returnEffect.minTargets() == 0)
-                        || effect instanceof DealDividedDamageEffect dividedDamage
-                        && dividedDamage.maxTargets() == 0);
-        boolean allTargetsOptional = allEffectTargetsOptional || !card.getTargetGroups().isEmpty()
+        boolean allTargetsOptional = EffectResolution.declaresOnlyOptionalTargets(targetingSpellEffects)
+                || !card.getTargetGroups().isEmpty()
                 && (card.getMinTargets() == 0
                 || maxXValue != null && card.getEffectiveMinTargets(maxXValue) == 0
                 || externalXCanBeZero);

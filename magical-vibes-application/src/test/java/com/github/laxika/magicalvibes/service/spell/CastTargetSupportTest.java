@@ -115,6 +115,65 @@ class CastTargetSupportTest {
         }
 
         @Test
+        @DisplayName("is asked with a choice that may be left empty when that target is optional (CR 601.2c)")
+        void optionalTargetMayBeDeclined() {
+            Card sorcery = spell(CardType.SORCERY);
+            sorcery.target(0, 1);
+            bounds(sorcery, new TargetGroupBounds(0, 0, 1));
+
+            support.begin(gd, PLAYER1_ID, castChoice(sorcery), sorcery, List.of(), 0, false,
+                    List.of(firstCreature.getId()), "Choose.");
+
+            ArgumentCaptor<MultiPermanentChoiceContext> context =
+                    ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentOrPlayerChoice(eq(gd), eq(PLAYER1_ID),
+                    eq(List.of(firstCreature.getId())), eq(List.of()), eq(List.of()), eq(1), context.capture(),
+                    eq("Choose up to 1 target for Spell."));
+            MultiPermanentChoiceContext.FreeCastTargetGroup group =
+                    (MultiPermanentChoiceContext.FreeCastTargetGroup) context.getValue();
+            support.validateGroupAnswer(gd, group, List.of());
+            support.answerGroup(gd, group, List.of());
+
+            ArgumentCaptor<PermanentChoiceContext.FreeCastTargets> done =
+                    ArgumentCaptor.forClass(PermanentChoiceContext.FreeCastTargets.class);
+            verify(permanentChoiceSpellHandlerService).completeFreeCastTargets(eq(gd), done.capture());
+            assertThat(done.getValue().chosenTargets()).isEmpty();
+            assertThat(done.getValue().groupSizes()).containsExactly(0);
+        }
+
+        @Test
+        @DisplayName("has legal targets without a candidate only when that target is optional")
+        void legalWithoutCandidatesOnlyWhenOptional() {
+            Card optional = spell(CardType.SORCERY);
+            optional.target(0, 1);
+            bounds(optional, new TargetGroupBounds(0, 0, 1));
+            Card required = spell(CardType.SORCERY);
+            required.target(1, 1);
+            bounds(required, new TargetGroupBounds(0, 1, 1));
+
+            assertThat(support.hasLegalTargets(gd, optional, List.of(), PLAYER1_ID, 0, false, List::of)).isTrue();
+            assertThat(support.hasLegalTargets(gd, required, List.of(), PLAYER1_ID, 0, false, List::of)).isFalse();
+            assertThat(support.hasLegalTargets(gd, required, List.of(), PLAYER1_ID, 0, false,
+                    () -> List.of(firstCreature.getId()))).isTrue();
+        }
+
+        @Test
+        @DisplayName("is cast with no target unasked only when an optional target has nothing to choose or X is 0")
+        void choosesNoTargetsUnasked() {
+            Card sorcery = spell(CardType.SORCERY);
+            sorcery.target(0, 1);
+            bounds(sorcery, new TargetGroupBounds(0, 0, 1));
+            List<UUID> candidates = List.of(firstCreature.getId());
+
+            assertThat(support.choosesNoTargets(gd, sorcery, List.of(), PLAYER1_ID, 0, false, List.of())).isTrue();
+            assertThat(support.choosesNoTargets(gd, sorcery, List.of(), PLAYER1_ID, 0, false, candidates)).isFalse();
+            bounds(sorcery, new TargetGroupBounds(0, 0, 0));
+            assertThat(support.choosesNoTargets(gd, sorcery, List.of(), PLAYER1_ID, 0, false, candidates)).isTrue();
+            bounds(sorcery, new TargetGroupBounds(0, 1, 1));
+            assertThat(support.choosesNoTargets(gd, sorcery, List.of(), PLAYER1_ID, 0, false, List.of())).isFalse();
+        }
+
+        @Test
         @DisplayName("never offers the card being cast, though it is still in the graveyard it is cast from")
         void neverOffersTheCardBeingCast() {
             Card sorcery = spell(CardType.SORCERY);
@@ -171,6 +230,22 @@ class CastTargetSupportTest {
 
             assertThat(support.castableTargets(gd, instant, List.of(), PLAYER1_ID, 0, false,
                     List.of(firstCreature.getId()))).isEmpty();
+            assertThat(support.hasLegalTargets(gd, instant, List.of(), PLAYER1_ID, 0, false,
+                    () -> List.of(firstCreature.getId()))).isFalse();
+        }
+
+        @Test
+        @DisplayName("is judged by its own targets though an optional group before it has none to choose")
+        void optionalGroupWithoutTargetsDoesNotStopTheCast() {
+            Card instant = spell(CardType.INSTANT);
+            bounds(instant, new TargetGroupBounds(0, 0, 1), new TargetGroupBounds(1, 1, 1));
+            // Only the second group has a legal target.
+            lenient().when(targetLegalityService.allowsTargetsChosenSoFar(eq(gd), any(), anyList(), anyList(), any(),
+                    anyInt(), anyBoolean(), anyList())).thenAnswer(invocation ->
+                    invocation.<List<Integer>>getArgument(3).getFirst() == 0
+                            && List.of(firstCreature.getId()).containsAll(invocation.<List<UUID>>getArgument(2)));
+
+            assertThat(support.hasLegalTargets(gd, instant, List.of(), PLAYER1_ID, 0, false, List::of)).isTrue();
         }
     }
 

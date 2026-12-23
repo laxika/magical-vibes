@@ -918,32 +918,33 @@ public class CastAnnouncer {
                             xValue);
                 }
             } else if (needsTarget(prepared, effects)) {
+                int announcedX = xValue;
+                // An X its text defines has its value as the targets are chosen (CR 107.3c, 601.2c): Aether Burst.
+                int targetX = modal ? xValue
+                        : spellCastingService.resolveCastTimeXValue(gameData, prepared, playerId, xValue);
                 List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects,
-                        playerId, xValue);
-                if (candidates.isEmpty() && (choosesUpToZeroTargets(prepared, xValue)
-                        || returnsUpToZeroGraveyardCards(effects))) {
-                    // "Up to N targets" with nothing to target is cast with none, unasked (CR 601.2c).
+                        playerId, targetX);
+                if (castTargetSupport.choosesNoTargets(gameData, prepared, effects, playerId, targetX,
+                        request.kicked(), candidates)) {
+                    // "Up to N targets" with nothing to target, or X targets with X 0, is cast with none, unasked
+                    // (CR 601.2c).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
                 if (!candidates.isEmpty() && candidates.stream().allMatch(id -> inAGraveyard(gameData, id))
                         && spellCastingService.choosesGraveyardTargetsAsCast(gameData, playerId, prepared, effects,
-                        xValue)) {
+                        targetX)) {
                     // Graveyard cards whose number is chosen as it is cast ("X target creature cards") are asked
                     // together by the cast itself before it is paid for (CR 601.2c, 601.2h).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
-                // A modal spell's targets are judged by the modes chosen, which its request's X encodes.
                 // A spell that targets exactly X needs X legal targets, X announced by now (CR 601.2c).
                 boolean hasLegalTargets = paymentsSetTargets(prepared)
-                        ? legalTargetCount(gameData, playerId, prepared, xValue, request.kicked()) >= xValue
-                        : prepared.getMaxTargets() > 1
-                        ? castTargetSupport.hasLegalTargetSet(gameData, prepared, playerId,
-                        modal ? request.xValue() : null)
-                        : !candidates.isEmpty();
+                        ? legalTargetCount(gameData, playerId, prepared, announcedX, request.kicked()) >= targetX
+                        : castTargetSupport.hasLegalTargets(gameData, prepared, effects, playerId, targetX,
+                        request.kicked(), () -> candidates);
                 if (!hasLegalTargets) {
                     throw new IllegalStateException("The spell has no legal target");
                 }
-                int targetX = xValue;
                 throw new CastStepStop(request, cast -> castTargetSupport.begin(gameData, playerId,
                         new PermanentChoiceContext.CastStepTargets(cast), prepared, effects, targetX,
                         cast.request().kicked(), candidates, "Choose a target for " + face.getName() + "."));
@@ -2687,24 +2688,6 @@ public class CastAnnouncer {
     static CastRequest withX(CastRequest request, int x, boolean modalX) {
         CastRequest.Builder builder = request.answering(CastStep.X).toBuilder();
         return (modalX ? builder.modalXValue(x) : builder.xValue(x)).build();
-    }
-
-    /**
-     * Whether {@code card} declares a single group of targets, all optional ("up to N"), so it may be cast choosing
-     * none.
-     */
-    private static boolean choosesUpToZeroTargets(Card card, int xValue) {
-        return !card.isAura() && card.getTargetGroups().size() == 1
-                && !card.hasDynamicTargetCount() && card.getEffectiveMinTargets(xValue) == 0;
-    }
-
-    /**
-     * Whether {@code effects} return "up to N target cards" from a graveyard to the battlefield, a number not set by
-     * X, so the spell may be cast choosing none (Ever After).
-     */
-    private static boolean returnsUpToZeroGraveyardCards(List<CardEffect> effects) {
-        return effects.stream().anyMatch(effect -> effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect
-                returnEffect && returnEffect.minTargets() == 0 && !returnEffect.xScaled());
     }
 
     private static boolean needsTarget(Card card, List<CardEffect> effects) {

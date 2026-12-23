@@ -5009,15 +5009,6 @@ public class LibraryChoiceHandlerService
         return gameQueryService.choosablePermanentIds(gameData, validTargets);
     }
 
-    /**
-     * The legal targets for a spell cast without paying its mana cost from a non-library zone
-     * (Wild Evocation): permanents, players, spells on the stack and graveyard cards it can target.
-     */
-    public List<UUID> legalTargetsForCastWithoutPaying(GameData gameData, UUID controllerId, Card card) {
-        return castTargetSupport.castableTargets(gameData, card, card.getCastingCostsAndSpellEffects(),
-                controllerId, 0, false, computeCastWithoutPayingTargets(gameData, card, controllerId));
-    }
-
     private List<UUID> computeCastWithoutPayingTargets(GameData gameData, Card card,
                                                        List<CardEffect> spellEffects, UUID controllerId) {
         List<UUID> validTargets = new ArrayList<>();
@@ -5123,10 +5114,10 @@ public class LibraryChoiceHandlerService
                             prepared.card().isAuraThatRequiresAttachment(), prepared.card().isEnchantPlayer())) {
                         return true;
                     }
-                    return !castTargetSupport.castableTargets(gameData, prepared.card(), prepared.effects(),
+                    return castTargetSupport.hasLegalTargets(gameData, prepared.card(), prepared.effects(),
                             controllerId, 0, false,
-                            computeCastWithoutPayingTargets(gameData, prepared.card(), prepared.effects(),
-                                    controllerId)).isEmpty();
+                            () -> computeCastWithoutPayingTargets(gameData, prepared.card(), prepared.effects(),
+                                    controllerId));
                 });
     }
 
@@ -5240,7 +5231,8 @@ public class LibraryChoiceHandlerService
                 : spellCastingService.hasRequiredGraveyardTargets(gameData, controllerId, card,
                 card.getCastingCostsAndSpellEffects(), 0, null)
                 && (!(EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card))
-                || !legalTargetsForCastWithoutPaying(gameData, controllerId, card).isEmpty());
+                || castTargetSupport.hasLegalTargets(gameData, card, card.getCastingCostsAndSpellEffects(),
+                controllerId, 0, false, () -> computeCastWithoutPayingTargets(gameData, card, controllerId)));
         if (!legalChoices) {
             return " has no legal targets, so it can't be cast";
         }

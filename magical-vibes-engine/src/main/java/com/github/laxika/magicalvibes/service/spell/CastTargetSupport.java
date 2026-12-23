@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
@@ -26,6 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -101,6 +104,70 @@ public class CastTargetSupport {
     }
 
     /**
+     * Whether {@code card} may be cast with {@code xValue} and {@code kicked} choosing no target at all, as every
+     * target it could take is optional ("up to one target creature", X target creatures with X 0; CR 601.2c, 115.6).
+     */
+    public boolean mayTakeNoTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId,
+                                    int xValue, boolean kicked) {
+        if (card.isAura()) {
+            return false;
+        }
+        if (card.getTargetGroups().isEmpty()) {
+            return EffectResolution.declaresOnlyOptionalTargets(spellEffects)
+                    && (xValue == 0 || spellEffects.stream().noneMatch(CastTargetSupport::returnsExactlyXCards));
+        }
+        return targetLegalityService.spellTargetGroupBounds(gameData, card, controllerId, xValue, kicked).stream()
+                .allMatch(group -> group.min() == 0)
+                && card.getTargetGroups().stream().allMatch(group -> group.getDynamicMinTargets() == null);
+    }
+
+    private static boolean returnsExactlyXCards(CardEffect effect) {
+        return effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect toBattlefield
+                && toBattlefield.xScaled()
+                || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect toHand && toHand.xScaled();
+    }
+
+    /**
+     * Whether {@code card} is cast with no target without asking its caster: every target it could take is optional
+     * and none can be chosen, as no object is legal for any of them ({@code oneTargetCandidates}, its flow's own list,
+     * for a spell that takes one) or it takes none at all (X target creatures with X 0).
+     */
+    public boolean choosesNoTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId,
+                                    int xValue, boolean kicked, List<UUID> oneTargetCandidates) {
+        if (!mayTakeNoTargets(gameData, card, spellEffects, controllerId, xValue, kicked)) {
+            return false;
+        }
+        PermanentChoiceContext.FreeCastTargets progress = new PermanentChoiceContext.FreeCastTargets(null, card,
+                controllerId, spellEffects, xValue, kicked, List.of(), List.of());
+        List<TargetGroupBounds> bounds = bounds(gameData, progress);
+        if (!takesSeveralTargets(gameData, card, controllerId, xValue, kicked)) {
+            return oneTargetCandidates.isEmpty()
+                    || !bounds.isEmpty() && bounds.stream().allMatch(group -> group.max() == 0);
+        }
+        for (TargetGroupBounds group : bounds) {
+            if (group.max() > 0 && !candidates(gameData, progress).isEmpty()) {
+                return false;
+            }
+            progress = progress.withGroupFinished(0);
+        }
+        return true;
+    }
+
+    /**
+     * Whether {@code card}, a spell that has targets, can be given a legal set of them (CR 601.2c): every target group
+     * its least number of targets for a spell that takes more than one; for any other, one of
+     * {@code oneTargetCandidates}, its flow's own one-target list, or none when it may take none.
+     */
+    public boolean hasLegalTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId,
+                                   int xValue, boolean kicked, Supplier<List<UUID>> oneTargetCandidates) {
+        if (takesSeveralTargets(gameData, card, controllerId, xValue, kicked)) {
+            return hasLegalGroupTargetSet(gameData, card, spellEffects, controllerId, xValue, kicked);
+        }
+        return mayTakeNoTargets(gameData, card, spellEffects, controllerId, xValue, kicked)
+                || oneTargetCandidates.get().stream().anyMatch(id -> !id.equals(card.getId()));
+    }
+
+    /**
      * Whether {@code card}, kicked, could be given every target it then takes (CR 601.2c): a kicker that adds targets
      * is offered only then. A permanent spell's kicker adds its abilities' targets, chosen as they trigger.
      */
@@ -112,18 +179,26 @@ public class CastTargetSupport {
     /**
      * Asks for the targets of a spell its flow is casting. One that takes a single target is asked with
      * {@code castChoice}, the flow's own choice, from {@code oneTargetCandidates}; one that takes more is asked group by
-     * group and completes {@code castChoice} with all of them.
+     * group and completes {@code castChoice} with all of them, and so is one whose only target is optional, as a
+     * choice that may be left empty (CR 601.2c).
      */
     public void begin(GameData gameData, UUID controllerId, PermanentChoiceContext castChoice, Card card,
                       List<CardEffect> spellEffects, int xValue, boolean kicked, List<UUID> oneTargetCandidates,
                       String prompt) {
-        if (!takesSeveralTargets(gameData, card, controllerId, xValue, kicked)) {
-            gameData.interaction.setPermanentChoiceContext(castChoice);
-            playerInputService.beginPermanentChoice(gameData, controllerId, oneTargetCandidates, prompt);
+        PermanentChoiceContext.FreeCastTargets progress = new PermanentChoiceContext.FreeCastTargets(castChoice, card,
+                controllerId, spellEffects, xValue, kicked, List.of(), List.of());
+        if (takesSeveralTargets(gameData, card, controllerId, xValue, kicked)) {
+            askNext(gameData, progress);
             return;
         }
-        askNext(gameData, new PermanentChoiceContext.FreeCastTargets(castChoice, card, controllerId, spellEffects,
-                xValue, kicked, List.of(), List.of()));
+        List<TargetGroupBounds> bounds = bounds(gameData, progress);
+        if (bounds.size() == 1 && bounds.getFirst().max() == 1
+                && mayTakeNoTargets(gameData, card, spellEffects, controllerId, xValue, kicked)) {
+            askGroup(gameData, progress, bounds.getFirst(), oneTargetCandidates);
+            return;
+        }
+        gameData.interaction.setPermanentChoiceContext(castChoice);
+        playerInputService.beginPermanentChoice(gameData, controllerId, oneTargetCandidates, prompt);
     }
 
     /**
@@ -155,7 +230,9 @@ public class CastTargetSupport {
         if (targetIds.size() < group.minTargets()) {
             throw new IllegalStateException("Too few targets selected");
         }
-        if (!allows(gameData, group.progress().withTargets(targetIds))) {
+        boolean loneTarget = targetIds.size() <= 1 && group.progress().chosenTargets().isEmpty();
+        // A target chosen alone was judged as it was offered.
+        if (!loneTarget && !allows(gameData, group.progress().withTargets(targetIds))) {
             throw new IllegalStateException("Those targets can't be chosen together");
         }
     }
@@ -197,26 +274,34 @@ public class CastTargetSupport {
                 playerInputService.beginPermanentChoice(gameData, progress.controllerId(), candidates, prompt);
                 return;
             }
-            List<UUID> permanents = new ArrayList<>();
-            List<UUID> players = new ArrayList<>();
-            List<UUID> cards = new ArrayList<>();
-            for (UUID candidate : candidates) {
-                if (gameData.playerIds.contains(candidate)) {
-                    players.add(candidate);
-                } else if (gameQueryService.findPermanentById(gameData, candidate) != null) {
-                    permanents.add(candidate);
-                } else {
-                    cards.add(candidate);
-                }
-            }
-            playerInputService.beginMultiPermanentOrPlayerChoice(gameData, progress.controllerId(), permanents,
-                    players, cards, Math.min(candidates.size(), group.max() - chosen),
-                    new MultiPermanentChoiceContext.FreeCastTargetGroup(progress, group.min() - chosen),
-                    "Choose " + (group.min() == 0 ? "up to " + group.max() : group.min() + " to " + group.max())
-                            + " targets for " + progress.card().getName() + ".");
+            askGroup(gameData, progress, group, candidates);
             return;
         }
         complete(gameData, progress);
+    }
+
+    /** Asks for the targets of {@code group}, whose number may vary, among {@code candidates} in one choice. */
+    private void askGroup(GameData gameData, PermanentChoiceContext.FreeCastTargets progress, TargetGroupBounds group,
+                          List<UUID> candidates) {
+        List<UUID> permanents = new ArrayList<>();
+        List<UUID> players = new ArrayList<>();
+        List<UUID> cards = new ArrayList<>();
+        for (UUID candidate : candidates) {
+            if (gameData.playerIds.contains(candidate)) {
+                players.add(candidate);
+            } else if (gameQueryService.findPermanentById(gameData, candidate) != null) {
+                permanents.add(candidate);
+            } else {
+                cards.add(candidate);
+            }
+        }
+        int chosen = progress.chosenInGroup();
+        String range = group.min() == 0 ? "up to " + group.max() : group.min() + " to " + group.max();
+        playerInputService.beginMultiPermanentOrPlayerChoice(gameData, progress.controllerId(), permanents,
+                players, cards, Math.min(candidates.size(), group.max() - chosen),
+                new MultiPermanentChoiceContext.FreeCastTargetGroup(progress, group.min() - chosen),
+                "Choose " + range + (group.max() == 1 ? " target" : " targets") + " for "
+                        + progress.card().getName() + ".");
     }
 
     private void complete(GameData gameData, PermanentChoiceContext.FreeCastTargets progress) {
@@ -387,31 +472,6 @@ public class CastTargetSupport {
         candidates.addAll(response.validGraveyardCardIds());
         candidates.addAll(response.validExiledCardIds());
         return candidates;
-    }
-
-    /**
-     * Returns true if a full legal set of targets exists for a multi-target spell (CR 601.2c) — i.e.
-     * every target slot can be filled with a distinct legal target. Checked before any prompt so a
-     * spell that can never be legally cast fizzles up front instead of prompting for a doomed target.
-     * Greedy per-slot assignment is exact for the disjoint-filter spells cast through this path.
-     */
-    public boolean hasLegalTargetSet(GameData gameData, Card card, UUID controllerId) {
-        return hasLegalTargetSet(gameData, card, controllerId, null);
-    }
-
-    /** As above, each target judged by the modes {@code modeEncoding} selects, or by the card when null. */
-    public boolean hasLegalTargetSet(GameData gameData, Card card, UUID controllerId, Integer modeEncoding) {
-        List<UUID> chosen = new ArrayList<>();
-        int totalSlots = card.getMaxTargets();
-        for (int slot = 0; slot < totalSlots; slot++) {
-            List<UUID> candidates = nextSlotCandidates(gameData, card, controllerId, chosen, modeEncoding);
-            if (candidates.isEmpty()) {
-                // A slot beyond the required minimum (a gift-only or optional group) may stay empty.
-                return slot >= card.getMinTargets();
-            }
-            chosen.add(candidates.getFirst());
-        }
-        return true;
     }
 
     /**

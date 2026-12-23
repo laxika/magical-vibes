@@ -290,7 +290,7 @@ Owner: `CastSessionService`, `CastAnnouncer`, `SpellCastingService`.
 Why: the casts paid before their target prompts, so mana and life were gone while a target was chosen.
 
 ### A free cast chooses every target and mode (CR 601.2c, 700.2)
-An instant or sorcery that takes more than one target, cast during a resolution, is asked group by group, a group whose count may vary as one pick of min..max, and completes the session's target step with the list and each group's size (`StackEntry.targetGroupSizes`); its modes are chosen one at a time with the session's counts and legality (`CastAnnouncer.announceModes`, `legalNextModeIndices`).
+An instant or sorcery that takes more than one target, cast during a resolution, is asked group by group, a group whose count may vary as one pick of min..max, and completes the session's target step with the list and each group's size (`StackEntry.targetGroupSizes`); its modes are chosen one at a time with the session's counts and legality (`CastAnnouncer.announceModes`, `legalNextModeIndices`). An optional lone target ("up to one") is asked as a pick that may be left empty. Whether a spell can be given its targets is `CastTargetSupport.hasLegalTargets` for every offer and cast (library, exile queue, hand, session): each group its least number, none when all are optional or X is 0; never "the candidate list isn't empty". An X the spell's text defines (`SpellCastingService.resolveCastTimeXValue`) is known before its targets are asked.
 Owner: `CastTargetSupport`, `PermanentChoiceSpellHandlerService.completeFreeCastTargets`, `CastAnnouncer`.
 Why: the flows asked one target, or every slot up to the most, and one mode, so "one or two targets", a kicker's extra target and a kicked "choose any number" were lost.
 

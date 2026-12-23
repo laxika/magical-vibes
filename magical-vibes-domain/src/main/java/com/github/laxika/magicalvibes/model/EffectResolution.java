@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -761,5 +765,32 @@ public final class EffectResolution {
         if (spec.admits(TargetPredicate.Kind.GRAVEYARD_CARD)) out.add(TargetType.GRAVEYARD);
         if (spec.admits(TargetPredicate.Kind.EXILED_CARD)) out.add(TargetType.EXILE);
         if (spec.admits(TargetPredicate.Kind.HAND_CARD)) out.add(TargetType.HAND);
+    }
+
+    /**
+     * Whether {@code effects}, a spell's effects that belong to no target group, declare targets and each of them may
+     * be given none ("up to two target cards", "any number of targets"), so the spell may be cast choosing no target
+     * (CR 115.6). An effect that returns X target cards counts: its caster may announce 0 for X.
+     */
+    public static boolean declaresOnlyOptionalTargets(List<CardEffect> effects) {
+        List<CardEffect> targeting = expandConditionalTargetingEffects(effects).stream()
+                .filter(effect -> effect.targetSpec().declaredTarget() != null)
+                .toList();
+        return !targeting.isEmpty() && targeting.stream().allMatch(EffectResolution::declaresOptionalTarget);
+    }
+
+    private static boolean declaresOptionalTarget(CardEffect effect) {
+        return switch (effect) {
+            case ReturnTargetCardsFromGraveyardToBattlefieldEffect returned ->
+                    returned.xScaled() || returned.minTargets() == 0;
+            case ReturnTargetCardsFromGraveyardToHandEffect returned when returned.targetGroups().isEmpty() ->
+                    returned.xScaled() || !returned.exactTargets() && returned.minTargets() == 0;
+            case ReturnCardFromGraveyardEffect returned -> returned.upTo();
+            case DealDividedDamageEffect divided -> divided.maxTargets() == 0;
+            case TargetedGraveyardCardsEffect cards when !cards.targetPlayer() -> true;
+            case IndependentlyTargetedGraveyardCardsEffect cards -> cards.hasOptionalTarget();
+            case ExileCardsEffect exiled -> exiled.hasOptionalTarget();
+            default -> false;
+        };
     }
 }

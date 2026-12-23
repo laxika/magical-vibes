@@ -254,6 +254,33 @@ class AetherTideTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({AetherTide.class, RagingGoblin.class, TheInfamousCruelclaw.class})
+    @DisplayName("Cast with The Infamous Cruelclaw, its X is 0, so it asks for no target even though creatures could be targeted")
+    void cruelclawCastsWithXZeroAndNoTargets() {
+        AetherTide tide = new AetherTide();
+        harness.setLibrary(player1, List.of(tide));
+        harness.setHand(player1, List.of(new RagingGoblin()));
+        Permanent goblin = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        Permanent cruelclaw = addCreatureReady(player1, new TheInfamousCruelclaw());
+        cruelclaw.setAttacking(true);
+
+        prepareDeclareBlockers(player1);
+        gs.declareBlockers(gd, player2, List.of());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(tide.getId());
+            assertThat(entry.getTargetIds()).isEmpty();
+        });
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(goblin);
+        harness.assertInGraveyard(player1, "Aether Tide");
+    }
+
+    @Test
     @DisplayName("X above one hundred still returns exactly X creatures")
     void xAboveOneHundredStillReturnsExactlyXCreatures() {
         harness.setHand(player2, List.of());

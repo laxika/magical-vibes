@@ -1207,7 +1207,12 @@ public class SpellCastingService {
         return card;
     }
 
-    private int resolveCastTimeXValue(GameData gameData, Card card, UUID controllerId, int announcedXValue) {
+    /**
+     * The X {@code card}'s targets are chosen with and its effects read when {@code controllerId} casts it having
+     * announced {@code announcedXValue}: the value its text defines for X (CR 107.3c), else the X announced, each as
+     * the caster's permanents change it.
+     */
+    public int resolveCastTimeXValue(GameData gameData, Card card, UUID controllerId, int announcedXValue) {
         var declaredCastTimeAmount = card.getSpellEffects().stream()
                 .filter(CastTimeXValueEffect.class::isInstance)
                 .map(CastTimeXValueEffect.class::cast)

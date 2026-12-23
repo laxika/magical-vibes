@@ -1424,55 +1424,6 @@ battlefield".
 
 ---
 
-## 108. A spell whose text defines X has its targets asked with X as 0 when it is cast through the cast session, so Aether Burst can take only one target
-
-**Found:** 2026-12-22, card review of ODY 60 (Aether Burst).
-
-Aether Burst returns up to X target creatures, where X is one plus the number of cards named Aether Burst in all
-graveyards as it is cast. X is defined by the spell's text, so that is its value (CR 107.3c), and a spell cast while
-another resolves follows the same casting steps, choosing targets included (CR 608.2g, 601.2c). Cast with Memory Plunder
-while another Aether Burst is in a graveyard, it should be able to target two creatures.
-
-The TARGETS step of CastAnnouncer.announceFace takes xValue from request.xValue(), which is 0 because the mana cost has
-no {X}, and passes it to CastTargetSupport.begin. There takesSeveralTargets reads
-TargetLegalityService.spellTargetGroupBounds, which limits the X-scaled target group to min(0, 100), so the spell counts
-as one that takes at most one target and a single-permanent choice is opened. The real X is only worked out later, by
-SpellCastingService.resolveCastTimeXValue, when the cast is completed with the targets already chosen. A normal cast
-that submits its whole target list at once is not affected.
-
-The likely fix is to resolve the cast-time X value (CastTimeXValueEffect, with the modifiers
-SpellCastingService.resolveCastTimeXValue applies) in the TARGETS step before the candidates, the bounds and the target
-choice are computed, sharing that method instead of using the announced X.
-
-Failing test: AetherBurstTest, "Cast from a graveyard by another spell, it may target one creature plus one for each
-other Aether Burst".
-
----
-
-## 109. A spell with at most one optional target can't be cast with no targets through the cast session when a legal target exists
-
-**Found:** 2026-12-22, card review of ODY 60 (Aether Burst).
-
-A spell that says "up to" lets its caster announce how many targets they choose, zero included (CR 601.2c), and this
-also holds when it is cast while another spell or ability resolves (CR 608.2g). Aether Burst cast with Memory Plunder
-while no other Aether Burst is in a graveyard has X equal to one, so its caster may choose no creature.
-
-CastTargetSupport.begin sends every spell that doesn't take several targets to PlayerInputService.beginPermanentChoice,
-a choice of exactly one of the candidates, without looking at the target group's minimum. CastAnnouncer.announceFace
-casts such a spell with no targets only when there are no candidates at all. When the only creature on the battlefield
-is the caster's own, they have to return it. Only the several-target path, CastTargetSupport.askNext, offers a choice
-that may be left empty for a group with a minimum of zero.
-
-The likely fix is to have CastTargetSupport.begin use the group-by-group path, or another choice that can be declined,
-whenever the spell's single target group has a minimum of zero. This is separate from the X value being read as 0 in the
-same step: with X correctly resolved to one, the spell still takes at most one target and still reaches the mandatory
-choice.
-
-Failing test: AetherBurstTest, "Cast from a graveyard by another spell with X equal to one, it may be cast with no
-targets".
-
----
-
 ## 110. A spell that returns several target permanents to hand judges each one after the earlier ones have left, so a creature returned with an ability-removing Aura still triggers its leaves-the-battlefield ability
 
 **Found:** 2026-12-22, card review of E02 7 (Aether Gale).
@@ -1668,38 +1619,6 @@ both".
 
 ---
 
-## 119. A spell with exactly X targets is refused as having no legal targets when an effect that sets X to 0 checks its targets before offering the cast
-
-**Found:** 2026-12-22, card review of EXO 27 (Aether Tide).
-
-Aether Tide (EXO 27) costs {X}{U} and says "Return X target creatures to their owners' hands." When an effect lets a
-player cast it while paying neither its mana cost nor an alternative cost that includes X, the only legal choice for X
-is 0 (CR 107.3b). The number of targets is then zero, so the spell can be cast whatever is on the battlefield (CR
-601.2c). The Infamous Cruelclaw exiles cards until a nonland card and lets its controller cast that card by discarding a
-card rather than paying its mana cost, so it should offer Aether Tide with X equal to 0.
-
-The engine never offers it. ExileTopUntilNonlandMayCastByDiscardEffectHandler.resolve calls
-CastTargetSupport.hasLegalTargetSet for every card whose getMaxTargets() is above 0. That method knows nothing about X:
-it loops up to Card.getMaxTargets() and, when it runs out of candidates, accepts only if it has already filled
-Card.getMinTargets() slots. For a group declared with Card.targetExactlyX both numbers are the declared sanity ceiling,
-Integer.MAX_VALUE for Aether Tide and 100 for Scorched Earth, so the check fails on any normal battlefield. The handler
-then logs that the spell has no legal targets and leaves it in exile. ExileFreeCastQueueSupport.hasLegalModeOrTarget
-makes the same call for cards cast from the free-cast queue, so spells cast that way are exposed to the same refusal.
-CastAnnouncer avoids the problem in its own target step by counting legal targets against the announced X for such
-spells.
-
-The likely fix is to give CastTargetSupport.hasLegalTargetSet the X value of the cast, 0 for these free casts, and to
-compute the least and most targets from it, for example with TargetLegalityService.spellTargetGroupBounds as
-hasLegalGroupTargetSet in the same class already does. A spell whose bounds are zero then has a legal target set at
-once. The later checks for a required target in the two callers should also accept a spell that needs no targets at that
-X when no candidate exists. This is separate from the documented defect in which the cast session's target step can't be
-answered with no targets: here the cast is never offered at all.
-
-The failing test is AetherTideTest, "Exiled by The Infamous Cruelclaw, it may be cast with X equal to 0 and no targets".
-It checks only that the cast is offered, so it does not depend on the target step.
-
----
-
 ## 120. A player activating an ability with Phyrexian mana in its cost can't choose to pay 2 life while they have mana of that color
 
 **Found:** 2026-12-22, card review of MOM 88 (Aetherblade Agent // Gitaxian Mindstinger).
@@ -1879,39 +1798,6 @@ LibraryBottomReorderRequest should be checked for the same delay.
 
 The failing test is AetherspoutsTest, "The owner orders the bottom cards at once while another spell is still on the
 stack". It has not been run yet.
-
----
-
-## 134. A spell with only optional targets isn't offered for a free cast from the library when it has no legal target
-
-**Found:** 2026-12-22, card review of KLD 193 (Aetherworks Marvel).
-
-Aetherworks Marvel says "You may cast a spell from among them without paying its mana cost." A spell with a variable
-number of targets lets its caster announce how many they choose (CR 601.2c), and a spell that requires targets may allow
-zero to be chosen (CR 115.6). A cast made while an ability resolves follows the same steps (CR 608.2g). Scale the
-Heights (ZNR 202, "Put a +1/+1 counter on up to one target creature. You gain 2 life. You may play an additional land
-this turn. Draw a card.") can therefore be cast with no targets when there are no creatures on the battlefield.
-
-The engine never offers it. LookAtTopCardsAndMayCastEffectHandler.offersFace calls
-LibraryChoiceHandlerService.canCastFromLibraryWithoutPaying, which asks freeCastRefusal. For a nonmodal spell that
-method requires legalTargetsForCastWithoutPaying to return at least one target whenever EffectResolution.needsTarget is
-true, and needsTarget doesn't look at the target group's minimum. With no candidates the spell is refused as having "no
-legal targets", so it goes to the bottom of the library with the other cards. If nothing else is castable, the player
-gets no prompt at all. A spell with several optional targets is refused the same way: CastTargetSupport.castableTargets
-returns only the first target's candidates, and that list is empty even though hasLegalGroupTargetSet has accepted the
-spell. LibraryChoiceHandlerService.legalModalOptions, through legalNextModes, makes the same non-empty check for the
-modes of a modal spell. The other callers of freeCastRefusal, such as discover, library searches that cast the card
-found, and Abstract Performance, share the refusal.
-
-The likely fix is to have freeCastRefusal and legalNextModes accept a spell when every target group's minimum is zero,
-or more generally when each group can be given its least number of targets, instead of requiring a non-empty candidate
-list. CastAnnouncer.announceFace already casts such a spell with no targets when there are no candidates, through
-choosesUpToZeroTargets, so only the check before the offer has to change. This is separate from the documented defect in
-which the cast session's target step can't be answered with no targets when a legal target exists, and from the one
-about spells with exactly X targets, whose cause is in CastTargetSupport.hasLegalTargetSet.
-
-The failing test is AetherworksMarvelTest, "A spell with up to one target may be cast with no targets when there is no
-legal target (CR 601.2c)". It has not been run yet.
 
 ---
 
@@ -6828,35 +6714,6 @@ card (CR 111.2)". It has not been run yet; the defect was confirmed by reading t
 
 ---
 
-## 498. A spell with only an optional target can't be cast for free from exile when it has no legal target
-
-**Found:** 2026-12-22, card review of THB 208 (Ashiok, Nightmare Muse).
-
-Ashiok, Nightmare Muse (THB 208) says "You may cast up to three spells from among face-up cards your opponents own from
-exile without paying their mana costs." A spell with a variable number of targets lets its caster announce how many they
-choose (CR 601.2c), and a spell that requires targets may allow zero to be chosen (CR 115.6). A spell cast during a
-resolution follows the same steps (CR 608.2g). Scale the Heights (ZNR 202, "Put a +1/+1 counter on up to one target
-creature. You gain 2 life. You may play an additional land this turn. Draw a card.") can therefore be cast with no
-targets when there are no creatures on the battlefield.
-
-The engine offers the card but doesn't cast it once it is chosen. ExileFreeCastQueueSupport.castThroughSession keeps
-only the faces for which hasLegalModeOrTarget is true. For a nonmodal spell with at most one target, that method
-requires CastTargetSupport.firstSlotCandidates to return at least one candidate whenever needsCastTarget is true, and
-neither check looks at the target group's minimum of zero. With no candidates no face is left, so skipUncastableCard
-logs that the spell has no legal targets and leaves it in exile. Every effect that casts exiled cards through this
-free-cast queue is affected.
-
-The likely fix is to have hasLegalModeOrTarget accept a spell whose target groups all have a minimum of zero, instead of
-requiring a candidate. CastAnnouncer already casts such a spell with no targets when there are no candidates, so only
-this check has to change. This is separate from the documented Aetherworks Marvel entry, whose cause is
-LibraryChoiceHandlerService.freeCastRefusal for casts from the library, and from the Aether Tide entry about spells with
-exactly X targets, whose cause is CastTargetSupport.hasLegalTargetSet.
-
-The failing test is AshiokNightmareMuseTest, "-7 may cast a spell with up to one target when there is no legal target
-(CR 601.2c)". It has not been run yet; the defect was confirmed by reading the code.
-
----
-
 ## 499. Cards exiled by Ashiok, Wicked Manipulator instead of paying life for a spell are exiled as a separate event for each card
 
 **Found:** 2026-12-22, card review of WOE 78 (Ashiok, Wicked Manipulator).
@@ -8848,39 +8705,6 @@ sequence. Baral currently handles that case correctly only because of the condit
 
 The failing test is BaralChiefOfComplianceTest, "Dredging instead of the chosen draw still requires the discard". It was
 not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 638. A spell with only optional targets can't be cast for free from hand when it has no legal target
-
-**Found:** 2026-12-23, card review of AER 29 (Baral's Expertise).
-
-Baral's Expertise (AER 29) says "You may cast a spell with mana value 4 or less from your hand without paying its mana
-cost." A spell with a variable number of targets lets its caster announce how many they choose (CR 601.2c), and a spell
-that requires targets may allow zero to be chosen (CR 115.6). A spell cast during a resolution follows the same steps
-(CR 608.2g). Scale the Heights (ZNR 202, "Put a +1/+1 counter on up to one target creature. You gain 2 life. You may
-play an additional land this turn. Draw a card.") can therefore be cast with no targets when there are no creatures on
-the battlefield.
-
-The engine offers the card but refuses the cast once the offer is accepted. The private
-MayCastHandlerService.handleMayCastFromHandWithoutPaying rejects a nonsplit card when EffectResolution.needsTarget or
-needsSpellTarget is true and buildValidSpellTargets returns no candidates. The only exception,
-choosesUpToZeroGraveyardTargets, covers spells that return up to some number of cards from graveyards to the
-battlefield. No part of that condition looks at the target group's minimum of zero, so the engine logs that the spell
-has no legal targets and leaves it in hand. The next check in the same condition, hasNoLegalHandCastTarget, already
-accepts such a spell, because handCastTargets uses hasOnlyOptionalDeclaredTargets, but the first check has already
-refused it. Every effect that casts cards from hand through this method is affected, including the other Expertise cards
-and Maelstrom Archangel.
-
-The likely fix is to drop the first check and rely on hasNoLegalHandCastTarget, or to exempt spells for which
-hasOnlyOptionalDeclaredTargets is true. CastAnnouncer.announceFace already casts such a spell with no targets when there
-are no candidates, through choosesUpToZeroTargets. This is separate from the documented Aetherworks Marvel entry, whose
-cause is LibraryChoiceHandlerService.freeCastRefusal for casts from the library, from the Ashiok, Nightmare Muse entry,
-whose cause is ExileFreeCastQueueSupport.hasLegalModeOrTarget for casts from exile, and from the Aether Burst entry,
-which concerns choosing no targets when a legal target exists.
-
-The failing test is BaralsExpertiseTest, "A free spell with up to one target may be cast with no targets when there is
-no legal target (CR 601.2c)". It has not been run yet; the defect was confirmed by reading the code.
 
 ---
 

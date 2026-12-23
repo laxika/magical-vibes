@@ -599,23 +599,11 @@ public class ExileFreeCastQueueSupport {
             if (!needsCastTarget(prepared.card(), prepared.effects())) {
                 return true;
             }
-            if (prepared.card().getTargetGroups().size() > 1
-                    && EffectResolution.needsDamageDistribution(prepared.effects())
-                    && castTargetSupport.takesSeveralTargets(gameData, prepared.card(), controllerId,
-                    prepared.effectiveXValue(), kicked)) {
-                // A dividing mode chosen with others: each mode's target group is given its least targets, judged by
-                // its own mode, the division's by what it divides (CR 601.2c, 601.2d).
-                return !castTargetSupport.castableTargets(gameData, prepared.card(), prepared.effects(), controllerId,
-                        prepared.effectiveXValue(), kicked, List.of()).isEmpty();
-            }
-            if (prepared.card().getMaxTargets() > 1) {
-                // Each target is judged by the modes chosen, as a cast of them judges it: a split half's targets are
-                // that half's alone (CR 709.3b).
-                return castTargetSupport.hasLegalTargetSet(gameData, prepared.card(), controllerId,
-                        selectionEncoding(modal, chosenModeIndices, maximumChoices));
-            }
-            return !castTargetSupport.firstSlotCandidates(
-                    gameData, prepared.card(), prepared.effects(), controllerId).isEmpty();
+            // Each mode's target group is given its least targets, judged by its own mode (CR 601.2c, 601.2d), a split
+            // half's by that half alone (CR 709.3b).
+            return castTargetSupport.hasLegalTargets(gameData, prepared.card(), prepared.effects(), controllerId,
+                    prepared.effectiveXValue(), kicked, () -> castTargetSupport.firstSlotCandidates(
+                            gameData, prepared.card(), prepared.effects(), controllerId));
         } catch (IllegalStateException | IllegalArgumentException ignored) {
             return false;
         }
@@ -961,9 +949,18 @@ public class ExileFreeCastQueueSupport {
         if (!needsCastTarget(card, spellEffects)) {
             return true;
         }
-        return card.getMaxTargets() > 1
-                ? castTargetSupport.hasLegalTargetSet(gameData, card, playerId)
-                : !castTargetSupport.firstSlotCandidates(gameData, card, spellEffects, playerId).isEmpty();
+        return castTargetSupport.hasLegalTargets(gameData, card, spellEffects, playerId, 0, false,
+                () -> castTargetSupport.firstSlotCandidates(gameData, card, spellEffects, playerId));
+    }
+
+    /**
+     * Whether some spell {@code card} may be cast as without paying its mana cost, its X 0 (CR 107.3b), has a legal
+     * mode and the targets it needs, each of its faces judged alone (CR 709.3a, 712.8c, 716.3a).
+     */
+    public boolean someFaceHasLegalModeOrTarget(GameData gameData, UUID playerId, Card card) {
+        return CastAnnouncer.facesWhere(card, face -> !face.hasType(CardType.LAND)).stream()
+                .anyMatch(face -> hasLegalModeOrTarget(gameData, playerId, card, face,
+                        CastAnnouncer.characteristics(card, face)));
     }
 
     /** {@code card}'s nonland back face as a runtime copy keeping the card's id, or null for any other card. */

@@ -223,16 +223,6 @@ public class MayCastHandlerService {
         return spellFaces(card).stream().allMatch(face -> resolutionCastProhibited(gameData, playerId, face));
     }
 
-    /**
-     * Whether the spell's graveyard return is "up to" (minimum zero targets), so it can be cast with
-     * zero targets even when no card in a graveyard can be chosen.
-     */
-    private static boolean choosesUpToZeroGraveyardTargets(Card card) {
-        return card.getSpellEffects().stream()
-                .anyMatch(effect -> effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
-                        && returnEffect.minTargets() == 0 && !returnEffect.xScaled());
-    }
-
     private void makeWordOfCommandPlayerActive(GameData gameData, UUID playerId) {
         gameData.priorityPassedBy.clear();
         if (!playerId.equals(gameData.activePlayerId)) {
@@ -1072,11 +1062,6 @@ public class MayCastHandlerService {
                         .forOwnAlternativeCost(costStr).withPriceXReduction(xReduction), false);
     }
 
-    private boolean hasOnlyOptionalDeclaredTargets(Card card, int xValue) {
-        return !card.isAura() && !card.getTargetGroups().isEmpty()
-                && !card.hasDynamicTargetCount() && card.getEffectiveMinTargets(xValue) == 0;
-    }
-
     /**
      * Handles the madness "you may cast this for its madness cost" choice (CR 702.35a).
      * Pays {@link PendingMayAbility#manaCost()} with the spell's cost increases and reductions applied
@@ -1682,11 +1667,7 @@ public class MayCastHandlerService {
         }
 
         boolean splitCard = SplitCards.isSplitCard(cardToCast);
-        if (!splitCard && (!choosesUpToZeroGraveyardTargets(cardToCast)
-                && (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast))
-                && buildValidSpellTargets(gameData, cardToCast, cardToCast.getCastingCostsAndSpellEffects(),
-                player.getId(), 0, false).isEmpty()
-                || hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, false))) {
+        if (!splitCard && hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, false)) {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no legal targets and remains in hand."));
@@ -1898,38 +1879,25 @@ public class MayCastHandlerService {
     }
 
     /**
-     * The candidates for the first target a hand cast of {@code card} with {@code xValue} chooses (CR 601.2c), empty
-     * when it has no legal target, or {@code null} when it chooses none: a permanent spell other than an Aura, a spell
-     * without targets, one whose only targets are optional and absent, one that returns X graveyard cards, and a
-     * madness divided-damage spell with no damage to divide.
-     */
-    private List<UUID> handCastTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID playerId,
-                                       int xValue, boolean castForMadnessCost) {
-        boolean zeroOptionalTargets = xScaledGraveyardReturn(spellEffects) != null
-                || (hasOnlyOptionalDeclaredTargets(card, xValue) || choosesUpToZeroGraveyardTargets(card))
-                && buildValidSpellTargets(gameData, card, spellEffects, playerId, xValue,
-                castForMadnessCost).isEmpty();
-        boolean zeroDividedDamage = castForMadnessCost
-                && EffectResolution.needsDamageDistribution(spellEffects)
-                && dealDividedDamageSupport.damageAssignedToSingleTarget(gameData, spellEffects, playerId, xValue, true) == 0;
-        if (zeroDividedDamage || zeroOptionalTargets || isHandCastPermanentSpell(card) && !card.isAura()
-                || !EffectResolution.needsTarget(card) && !EffectResolution.needsSpellTarget(card)) {
-            return null;
-        }
-        return castTargetSupport.castableTargets(gameData, card, spellEffects, playerId, xValue, false,
-                buildValidSpellTargets(gameData, card, spellEffects, playerId, xValue, castForMadnessCost));
-    }
-
-    /**
      * Whether a hand cast of {@code card} with {@code xValue} has no legal target, so it can't be completed
      * (CR 601.2c). Its targets are chosen before its cost is paid (CR 601.2h), so an alternative-cost cast asks this
-     * before it pays anything, leaving no payment, and no trigger of one, to reverse (CR 734.1).
+     * before it pays anything, leaving no payment, and no trigger of one, to reverse (CR 734.1). A permanent spell
+     * other than an Aura chooses none, nor does a spell without targets, one whose targets are all optional, one that
+     * returns X graveyard cards, or a madness divided-damage spell with no damage to divide.
      */
     private boolean hasNoLegalHandCastTarget(GameData gameData, UUID playerId, Card card, int xValue,
                                              boolean castForMadnessCost) {
-        List<UUID> targets = handCastTargets(gameData, card, handCastSpellEffects(card), playerId, xValue,
-                castForMadnessCost);
-        return targets != null && targets.isEmpty();
+        List<CardEffect> spellEffects = handCastSpellEffects(card);
+        boolean zeroDividedDamage = castForMadnessCost
+                && EffectResolution.needsDamageDistribution(spellEffects)
+                && dealDividedDamageSupport.damageAssignedToSingleTarget(gameData, spellEffects, playerId, xValue, true) == 0;
+        if (zeroDividedDamage || xScaledGraveyardReturn(spellEffects) != null
+                || isHandCastPermanentSpell(card) && !card.isAura()
+                || !EffectResolution.needsTarget(card) && !EffectResolution.needsSpellTarget(card)) {
+            return false;
+        }
+        return !castTargetSupport.hasLegalTargets(gameData, card, spellEffects, playerId, xValue, false,
+                () -> buildValidSpellTargets(gameData, card, spellEffects, playerId, xValue, castForMadnessCost));
     }
 
     private boolean cannotPlayFromLibrary(GameData gameData, UUID playerId, Card card) {
