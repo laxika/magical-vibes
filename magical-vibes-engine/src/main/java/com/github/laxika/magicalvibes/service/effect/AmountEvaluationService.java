@@ -2822,7 +2822,7 @@ public class AmountEvaluationService {
             if (graveyard == null) continue;
             for (Card card : graveyard) {
                 if (card.isToken()) continue;
-                ManaCost cost = gameData.manaCostOf(card);
+                ManaCost cost = gameData.combinedManaCostOf(card);
                 if (cost != null) {
                     total += cost.countColorSymbols(amount.color());
                 }
@@ -3624,7 +3624,7 @@ public class AmountEvaluationService {
         int symbols = 0;
         for (MovedCard shown : ctx.stackEntry().getResolutionResults().outcome(StepKind.REVEAL).movedCards()) {
             Card card = gameQueryService.findCardById(gameData, shown.cardId());
-            ManaCost cost = card == null ? null : gameData.manaCostOf(card);
+            ManaCost cost = card == null ? null : gameData.combinedManaCostOf(card);
             if (cost != null) {
                 symbols += cost.countColorSymbols(amount.color());
             }
@@ -4914,9 +4914,7 @@ public class AmountEvaluationService {
                     : gameQueryService.getEffectiveColors(gameData, source).size();
             case CREATURE_TYPES -> creatureTypeCount(gameData, source, layered);
             case MANA_SYMBOLS -> {
-                // A face-down permanent has no mana cost (CR 708.2a).
-                ManaCost cost = source.isFaceDown() ? null
-                        : gameData.manaCostOf(source.getCard(), source.getOriginalCard().getId());
+                ManaCost cost = gameData.manaCostOf(source);
                 yield cost == null ? 0 : cost.countColorSymbols(count.manaColor());
             }
             case BUSHIDO -> bushidoValue(gameData, source, ctx);

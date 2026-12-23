@@ -92,6 +92,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAttackedThisTurnPredicate;
@@ -11456,6 +11457,55 @@ public class GameData {
     public int manaValueOf(Card card) {
         return manaValueOf(card, card.getId());
     }
+    /** Whether {@code card}'s mana cost perpetually became another one, which its printed halves' then aren't. */
+    public boolean hasPerpetualManaCost(Card card) {
+        return perpetualManaCostOf(card, card.getId()) != null;
+    }
+
+    /**
+     * The mana cost of {@code card} in any zone except the stack and the battlefield: that of a split card is the
+     * combined mana costs of its two halves (CR 709.4b), unless its mana cost perpetually became another one. Any other
+     * card, and a split card with the characteristics of one half, has its {@link #manaCostOf}.
+     */
+    public ManaCost combinedManaCostOf(Card card) {
+        if (!card.isWholeSplitCard() || hasPerpetualManaCost(card)) {
+            return manaCostOf(card);
+        }
+        ManaCost combined = new ManaCost(card.getSplitHalves().stream().map(OracleData::manaCost)
+                .filter(Objects::nonNull).collect(Collectors.joining()));
+        ManaCost incorporated = perpetualManaCostIncreases.get(card.getId());
+        return incorporated == null ? combined : combined.increasedBy(incorporated);
+    }
+
+    /**
+     * The mana cost of {@code permanent}, {@link #manaCostOf(Card, UUID)} of its post-copy card with its own physical
+     * card's perpetual changes, or {@code null} when it has none. A face-down permanent has none (CR 708.2a), and a
+     * Room has only those of its unlocked doors (CR 709.5), so none while both are locked.
+     */
+    public ManaCost manaCostOf(Permanent permanent) {
+        if (permanent.isFaceDown()) {
+            return null;
+        }
+        Card card = permanent.getCard();
+        UUID cardId = permanent.getOriginalCard() != null ? permanent.getOriginalCard().getId() : card.getId();
+        List<String> doorCosts = card.getRoomDoorManaCosts();
+        if (doorCosts.size() != 2 || perpetualManaCostOf(card, cardId) != null) {
+            return manaCostOf(card, cardId);
+        }
+        StringBuilder unlocked = new StringBuilder();
+        for (int door = 0; door < doorCosts.size(); door++) {
+            if (permanent.isRoomDoorUnlocked(door)) {
+                unlocked.append(doorCosts.get(door));
+            }
+        }
+        ManaCost base = unlocked.isEmpty() ? null : new ManaCost(unlocked.toString());
+        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        if (incorporated == null) {
+            return base;
+        }
+        return base == null ? incorporated : base.increasedBy(incorporated);
+    }
+
 
     /** {@link #manaValueOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}. */
     public int manaValueOf(Card values, UUID cardId) {

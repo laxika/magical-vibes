@@ -417,7 +417,7 @@ public class GameViewProjectionFactory {
         }
         CardView.CardViewBuilder card = view.card().toBuilder();
         if (manaCostChanged) {
-            ManaCost cost = data.manaCostOf(permanent.getCard(), cardId);
+            ManaCost cost = data.manaCostOf(permanent);
             card.manaCost(cost == null ? null : cost.toManaCostString())
                     .hasPhyrexianMana(cost != null && cost.hasPhyrexianMana())
                     .phyrexianManaCount(cost == null ? 0 : cost.getPhyrexianManaCount());

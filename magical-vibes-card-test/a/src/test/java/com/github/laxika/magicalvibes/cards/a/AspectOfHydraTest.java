@@ -177,4 +177,20 @@ class AspectOfHydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
     }
+
+    @Test
+    @CardUsed(WalkInClosetForgottenCellar.class)
+    @DisplayName("A Room with one door unlocked adds only that door's green mana symbols and has only its mana value")
+    void partlyUnlockedRoomCountsItsUnlockedDoor() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new LoyalPegasus());
+        Permanent room = harness.addToBattlefieldAndReturn(player1, new WalkInClosetForgottenCellar());
+        assertThat(gqs.getPermanentManaValue(gd, room)).isZero();
+        room.unlockRoomDoor(1);
+        castAspect(target);
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+        assertThat(gqs.getPermanentManaValue(gd, room)).isEqualTo(5);
+        room.unlockRoomDoor(0);
+        assertThat(gqs.getPermanentManaValue(gd, room)).isEqualTo(8);
+    }
 }

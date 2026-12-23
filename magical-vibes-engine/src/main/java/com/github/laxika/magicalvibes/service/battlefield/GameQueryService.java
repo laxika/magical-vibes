@@ -3644,6 +3644,11 @@ public class GameQueryService {
      * perpetually became or incorporated. A copy effect gives the permanent the copied mana cost (CR 707.2); a
      * perpetual change to its own card applies on top of it, as the layered pass seeds its other perpetual changes.
      * With no game, the printed mana values.
+        if (card.getRoomDoorManaCosts().size() == 2) {
+            // Only its unlocked doors give a Room a mana cost (CR 709.5).
+            ManaCost manaCost = gameData.manaCostOf(permanent);
+            return manaCost == null ? 0 : manaCost.getManaValue();
+        }
      */
     public int getPermanentManaValue(GameData gameData, Permanent permanent) {
         if (permanent.isFaceDown()) {
@@ -3680,17 +3685,9 @@ public class GameQueryService {
         return permanent.getCard().getManaValue();
     }
 
-    /**
-     * Returns the mana cost of a permanent with the mana cost its card perpetually became or incorporated, or
-     * {@code null} when it has none (a face-down permanent has none).
-     */
+    /** Returns the mana cost of a permanent, or {@code null} when it has none ({@link GameData#manaCostOf(Permanent)}). */
     public ManaCost getPermanentManaCost(GameData gameData, Permanent permanent) {
-        if (permanent.isFaceDown()) {
-            return null;
-        }
-        Card card = permanent.getCard();
-        Card original = permanent.getOriginalCard();
-        return gameData.manaCostOf(card, original != null ? original.getId() : card.getId());
+        return gameData.manaCostOf(permanent);
     }
 
     /** Returns whether damage of the requested type can be prevented. */

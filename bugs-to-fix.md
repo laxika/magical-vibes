@@ -3806,34 +3806,6 @@ an Omen". It was not run during the review; the defect was confirmed by reading 
 
 ---
 
-## 311. A token or permanent that is a copy of a Room can't have its doors unlocked, because the copy loses the Room's door costs
-
-**Found:** 2026-12-22, card review of CMM 705 (Anikthea, Hand of Erebos).
-
-Anikthea, Hand of Erebos (CMM 705) exiles up to one target non-Aura enchantment card from its controller's graveyard and
-creates a token that's a copy of it, except it's a 3/3 black Zombie creature in addition to its other types. A Room is a
-legal target. CR 709.5b says the existence of each half of an object with a shared type line is part of its copiable
-values, and CR 709.5d says a Room that enters without either half having been cast has neither unlocked designation. The
-token copy should therefore enter with both doors locked, and CR 709.5e lets its controller pay the mana cost of a
-locked half to unlock it.
-
-The engine creates the token with both doors locked, but they can never be unlocked. TokenCopySupport.buildTokenCopyCard
-builds a new Card and copies its characteristics and abilities one by one, but never copies roomDoorManaCosts, which
-stays empty. GameService.unlockRoomDoorFor requires exactly two door costs and otherwise throws "Permanent is not a
-Room". UnlockControlledRoomDoorEffectHandler makes the same check, so effects that unlock a door of a Room its
-controller controls ignore the copy as well. PermanentCopierService.applyCloneCopy has the same omission, so a nontoken
-permanent that becomes or enters as a copy of a Room is affected too. CopySupport already copies the door costs for
-copies of spells on the stack.
-
-The likely fix is for both TokenCopySupport.buildTokenCopyCard and PermanentCopierService.applyCloneCopy to call
-setRoomDoorManaCosts with the source card's door costs when it has two, as CopySupport does. The selected door must not
-be copied, because the unlocked designations aren't copiable and the copy wasn't cast.
-
-The failing test is AniktheaHandOfErebosTest, "A token copy of a Room enters locked and its controller can unlock its
-doors". It covers the token path; the nontoken path was confirmed by reading the code only.
-
----
-
 ## 315. Animate Artifact sets base power and toughness by the artifact's printed card type instead of by whether it was a creature when the type change applied
 
 **Found:** 2026-12-22, card review of 4ED 60 (Animate Artifact).
@@ -6635,35 +6607,6 @@ ability triggers Ashnod". It was written from reading the code and had not been 
 
 ---
 
-## 506. A Room permanent always has its first door's mana cost for devotion, whichever of its doors are unlocked
-
-**Found:** 2026-12-22, card review of BNG 117 (Aspect of Hydra).
-
-Aspect of Hydra (BNG 117) gives +X/+X where X is the controller's devotion to green, which is the number of green mana
-symbols among the mana costs of permanents that player controls (CR 700.5). CR 709.5 says that a permanent with a shared
-type line doesn't have the mana cost of a half that isn't unlocked. A Room with both doors locked therefore has no mana
-cost and adds nothing, and a Room with both doors unlocked has the combined mana cost of its halves (CR 709.4b). Walk-In
-Closet // Forgotten Cellar, with door costs {2}{G} and {3}{G}{G}, should add zero green symbols when fully locked, one
-with only the first door unlocked, two with only the second, and three with both.
-
-The engine adds one in every case. FaceOracleMapper.toOracleData strips everything after the first half from the mana
-cost, and toSplitCardOracleData keeps that value for the whole card. GameQueryService.getPermanentManaCost returns this
-stored cost through GameData.manaCostOf and never looks at the permanent's unlocked doors.
-GameQueryService.countColorManaSymbolsAmongPermanents and getDevotionToColors both read it, so every devotion and chroma
-count is affected for every Room, as is anything else that reads a permanent's mana cost through that method. This
-differs from the miracle entry about Aminatou, Veil Piercer, which concerns the cost of a Room card in hand, where both
-halves always count.
-
-The likely fix is for GameQueryService.getPermanentManaCost to build a Room's cost from the door costs in
-Card.getRoomDoorManaCosts for the doors that Permanent.isRoomDoorUnlocked reports as unlocked, returning null when
-neither is unlocked.
-
-The failing tests are in AspectOfHydraTest: "A Room with both doors locked adds nothing to devotion" and "A Room with
-both doors unlocked adds the green mana symbols of both doors to devotion". They have not been run; the failures are
-expected from reading the code.
-
----
-
 ## 508. A Copy Enchantment that was a copy of Aspect of Mongoose stays in the graveyard instead of returning to its owner's hand
 
 **Found:** 2026-12-22, card review of TSP 191 (Aspect of Mongoose).
@@ -8583,32 +8526,6 @@ the chosen face.
 The failing test, added from reading the code and not run, is BarkchannelPathwayTest, "Playing the card as Howltooth
 Hollow's ability resolves lets the player choose the face". It expects the player to be asked for a face after accepting
 the play, before the land enters.
-
----
-
-## 658. A cost that counts colored mana symbols among graveyard cards counts only the first half of a split card
-
-**Found:** 2026-12-23, card review of MSH 87 (Baron Helmut Zemo).
-
-Baron Helmut Zemo (MSH 87) has the boast cost "Exile any number of black cards from your graveyard with fifteen or more
-black mana symbols among their mana costs." In every zone except the stack a split card has the characteristics of its
-two halves combined (CR 709.4), and its mana cost is the combined mana costs of those halves (CR 709.4b). Unholy Annex
-// Ritual Chamber, with {2}{B} and {3}{B}{B}, therefore has three black mana symbols in the graveyard. Together with
-twelve Dark Rituals it pays the cost.
-
-The engine counts one symbol for that card and refuses the activation, because it finds only thirteen.
-CollectEvidenceCostHandler.value calls countColorSymbols on GameData.manaCostOf(card), which returns the card's stored
-mana cost. FaceOracleMapper.toOracleData strips everything after the first half from that cost, and
-toSplitCardOracleData keeps the value for the whole card. The mana value form of the same cost isn't affected, because
-the combined mana value is stored separately. Entries 260, 506 and 603 describe other code that reads the first half's
-stored cost, but their fixes don't touch this cost handler.
-
-The likely fix is for CollectEvidenceCostHandler.value to add up the colored symbols of every half in
-Card.getSplitHalves when the card is a split card. A shared query for the combined mana cost of a card off the stack
-would also serve other counts of mana symbols among cards.
-
-The failing test is BaronHelmutZemoTest, "Boast counts the black mana symbols of both halves of a split card". It has
-not been run; the defect was confirmed by reading the code.
 
 ---
 

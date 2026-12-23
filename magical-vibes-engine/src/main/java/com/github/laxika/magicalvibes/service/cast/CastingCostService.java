@@ -3017,9 +3017,7 @@ public class CastingCostService {
     }
 
     private ManaCost manaCostOf(GameData gameData, Permanent permanent) {
-        Card card = permanent.getCard();
-        Card original = permanent.getOriginalCard();
-        ManaCost manaCost = gameData.manaCostOf(card, original != null ? original.getId() : card.getId());
+        ManaCost manaCost = gameData.manaCostOf(permanent);
         return manaCost == null ? new ManaCost("{0}") : manaCost;
     }
 

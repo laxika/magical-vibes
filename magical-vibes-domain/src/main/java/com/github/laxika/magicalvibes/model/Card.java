@@ -723,6 +723,14 @@ public class Card {
         return splitHalves.size() >= 2 && graveyardCastHalf() != this;
     }
 
+    /**
+     * Whether this is a split card (a Room among them) with the characteristics of both its halves, as it is in every
+     * zone except the stack (CR 709.4), and not those of the one half being cast (CR 709.3b).
+     */
+    public boolean isWholeSplitCard() {
+        return splitHalves.size() >= 2 && name != null && name.contains(" // ");
+    }
+
     private void assertMutable() {
         if (frozen) {
             throw new IllegalStateException("Card '" + name + "' (" + id + ") is frozen. Live cards are shared"
@@ -2266,6 +2274,12 @@ public class Card {
             throw new IllegalArgumentException("A Room must have exactly two door mana costs");
         }
         this.roomDoorManaCosts = List.copyOf(roomDoorManaCosts);
+    }
+
+    /** Copies the door costs of the Room {@code source}: its halves are copiable values, unlocked doors aren't (CR 709.5b). */
+    public void copyRoomDoorsFrom(Card source) {
+        assertMutable();
+        this.roomDoorManaCosts = source.roomDoorManaCosts;
     }
 
     public void setSelectedRoomDoor(int selectedRoomDoor) {

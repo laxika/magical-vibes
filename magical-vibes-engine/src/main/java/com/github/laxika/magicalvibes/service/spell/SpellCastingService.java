@@ -15853,9 +15853,7 @@ public class SpellCastingService {
         if (sacrificed == null) {
             return new ManaCost("{0}");
         }
-        Card sacrificedOriginal = sacrificed.getOriginalCard();
-        ManaCost sacrificedCost = gameData.manaCostOf(sacrificed.getCard(),
-                sacrificedOriginal != null ? sacrificedOriginal.getId() : sacrificed.getCard().getId());
+        ManaCost sacrificedCost = gameData.manaCostOf(sacrificed);
         return sacrificedCost == null ? new ManaCost("{0}") : sacrificedCost;
     }
 

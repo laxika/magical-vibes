@@ -5766,9 +5766,9 @@ public class PredicateEvaluationService {
         return gameData != null ? gameData.manaValueOf(card) : card.getManaValue();
     }
 
-    /** {@link GameData#manaCostOf(Card)}, or the printed mana cost when no game is given. */
+    /** {@link GameData#combinedManaCostOf(Card)}, or the printed mana cost when no game is given. */
     private static ManaCost cardManaCost(GameData gameData, Card card) {
-        return gameData != null ? gameData.manaCostOf(card) : card.getParsedManaCost();
+        return gameData != null ? gameData.combinedManaCostOf(card) : card.getParsedManaCost();
     }
 
     /** {@link GameData#supertypesOf(Card)}, or the printed supertypes when no game is given. */

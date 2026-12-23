@@ -1172,6 +1172,7 @@ public class TokenCopySupport {
             tokenCard.setAdditionalTypes(sourceCard.getAdditionalTypes());
         }
         tokenCard.setManaCost(sourceCard.getManaCost() != null ? sourceCard.getManaCost() : "");
+        tokenCard.copyRoomDoorsFrom(sourceCard);
         tokenCard.setToken(true);
         if (sourceCard.getBackFaceCard() != null && !sourceCard.isModalDoubleFaced()) {
             Card backFace = sourceCard.getBackFaceCard();

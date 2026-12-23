@@ -70,6 +70,7 @@ Why: cascade must not cast both halves.
 
 ### Either half's name matches (CR 709.4a)
 Use `Card.hasName`, or `GameQueryService.permanentHasName` on the battlefield (face-down: no name; Room: unlocked doors only); name prompts offer `Card.getNames()`, never "A // B".
+A mana cost is read the same way: `GameData.combinedManaCostOf(card)` for a card off the stack, both halves of a split card (CR 709.4b), and `GameData.manaCostOf(permanent)` for a permanent, a Room's unlocked doors only (CR 709.5); `Card.getManaCost()` holds only the first half's.
 Owner: `Card.hasName`.
 Why: a named-card effect must find a split card by one half.
 

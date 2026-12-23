@@ -45,7 +45,7 @@ public class CollectEvidenceCostHandler implements CostHandler<CollectEvidenceCo
         if (cost.manaSymbolColor() == null) {
             return gameData.manaValueOf(card);
         }
-        ManaCost manaCost = gameData.manaCostOf(card);
+        ManaCost manaCost = gameData.combinedManaCostOf(card);
         return manaCost == null ? 0 : manaCost.countColorSymbols(cost.manaSymbolColor());
     }
 

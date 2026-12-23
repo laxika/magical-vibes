@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.g.GrandEntrywayElegantRotunda;
 import com.github.laxika.magicalvibes.cards.a.AnimateDead;
 import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
 import com.github.laxika.magicalvibes.cards.l.LightOfSanction;
@@ -150,5 +151,25 @@ class CopyEnchantmentTest extends BaseCardTest {
 
         assertThat(findCopy(copy).getAttachedTo())
                 .isEqualTo(findPermanent(player1, "Carven Caryatid").getId());
+    }
+
+    @Test
+    @CardUsed(GrandEntrywayElegantRotunda.class)
+    @DisplayName("A copy of a Room enters locked and its controller can unlock its doors")
+    void copyOfARoomCanBeUnlocked() {
+        Permanent room = harness.addToBattlefieldAndReturn(player2, new GrandEntrywayElegantRotunda());
+        room.unlockRoomDoor(0);
+        CopyEnchantment copy = new CopyEnchantment();
+        castCopyEnchantment(copy);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, room.getId());
+        Permanent copied = findCopy(copy);
+        assertThat(copied.isRoomDoorUnlocked(0)).isFalse();
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.unlockRoomDoor(player1, gd.playerBattlefields.get(player1.getId()).indexOf(copied), 0);
+
+        assertThat(copied.isRoomDoorUnlocked(0)).isTrue();
+        assertThat(copied.isRoomDoorUnlocked(1)).isFalse();
     }
 }

@@ -59,7 +59,7 @@ public class AddManaEqualToEnchantedPermanentManaCostEffectHandler implements No
             // "For each colored mana symbol ..., add one mana of that color": a monocolored hybrid symbol ({2/W}) is a
             // white symbol, so its generic half adds nothing (CR 107.4e).
             choices = entry.getCardsMilledAsActivationCost().stream()
-                    .map(gameData::manaCostOf)
+                    .map(gameData::combinedManaCostOf)
                     .filter(java.util.Objects::nonNull)
                     .flatMap(cost -> cost.getManaProductionChoices().stream())
                     .filter(choice -> !isSingleGenericMana(choice))
@@ -72,8 +72,7 @@ public class AddManaEqualToEnchantedPermanentManaCostEffectHandler implements No
             if (enchanted == null || enchanted.isFaceDown()) {
                 return;
             }
-            ManaCost enchantedCost = gameData.manaCostOf(enchanted.getCard(), enchanted.getOriginalCard() != null
-                    ? enchanted.getOriginalCard().getId() : enchanted.getCard().getId());
+            ManaCost enchantedCost = gameData.manaCostOf(enchanted);
             if (enchantedCost == null) {
                 return;
             }

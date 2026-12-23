@@ -57,7 +57,7 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandEffectHandler implements
                         + entry.getCard().getName() + ")."));
 
         List<ManaColor> colors = coloredManaColors(gameData, topCard);
-        ManaCost topCardCost = gameData.manaCostOf(topCard);
+        ManaCost topCardCost = gameData.combinedManaCostOf(topCard);
         int coloredSymbols = topCardCost == null
                 ? 0
                 : topCardCost.countSymbolsOfAnyColor(Set.copyOf(ManaColor.COLORS));

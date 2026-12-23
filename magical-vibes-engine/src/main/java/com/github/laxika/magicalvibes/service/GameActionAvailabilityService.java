@@ -440,10 +440,7 @@ public class GameActionAvailabilityService {
         if (enchanted == null) {
             return null;
         }
-        Card enchantedCard = enchanted.getCard();
-        Card enchantedOriginal = enchanted.getOriginalCard();
-        ManaCost enchantedCost = gameData.manaCostOf(enchantedCard,
-                enchantedOriginal != null ? enchantedOriginal.getId() : enchantedCard.getId());
+        ManaCost enchantedCost = gameData.manaCostOf(enchanted);
         return enchantedCost == null ? null : enchantedCost.toManaCostString();
     }
 
