@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CunningSparkmage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SnappingCreeper;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BasiliskCollar.class, GrizzlyBears.class, SnappingCreeper.class})
+@CardUsed({BasiliskCollar.class, CunningSparkmage.class, GrizzlyBears.class,SnappingCreeper.class})
 class BasiliskCollarTest extends BaseCardTest {
 
     @Test
@@ -66,6 +67,7 @@ class BasiliskCollarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equipped attacker destroys a tougher blocker and its controller gains life")
     void equippedCreatureKillsBlockerWithDeathtouchAndGainsLife() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -86,6 +88,7 @@ class BasiliskCollarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unblocked equipped attacker's controller gains life equal to the combat damage")
     void unblockedEquippedCreatureGainsLifeForCombatDamage() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -101,6 +104,7 @@ class BasiliskCollarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Re-equipping moves deathtouch and lifelink to the new creature only when equip resolves")
     void reequippingTransfersBothKeywordsOnlyWhenAbilityResolves() {
         Permanent collar = addBasiliskCollarReady(player1);
         Permanent original = addCreatureReady(player1, new SnappingCreeper());
@@ -124,6 +128,7 @@ class BasiliskCollarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't target a creature an opponent controls")
     void cannotEquipOpponentsCreature() {
         Permanent collar = addBasiliskCollarReady(player1);
         Permanent target = addCreatureReady(player2, new SnappingCreeper());
@@ -137,6 +142,7 @@ class BasiliskCollarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't be activated during combat")
     void cannotEquipDuringCombat() {
         Permanent collar = addBasiliskCollarReady(player1);
         Permanent target = addCreatureReady(player1, new SnappingCreeper());
@@ -148,6 +154,48 @@ class BasiliskCollarTest extends BaseCardTest {
 
         assertThat(collar.getAttachedTo()).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Noncombat damage from the equipped creature's ability has deathtouch and lifelink")
+    void noncombatDamageHasDeathtouchAndLifelink() {
+        harness.setLife(player1, 20);
+        Permanent sparkmage = addCreatureReady(player1, new CunningSparkmage());
+        Permanent collar = addBasiliskCollarReady(player1);
+        collar.setAttachedTo(sparkmage.getId());
+        Permanent target = addCreatureReady(player2, new SnappingCreeper());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Snapping Creeper");
+        harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Damage from an equipped creature that died in response still has deathtouch and lifelink")
+    void damageAfterEquippedCreatureDiedUsesLastKnownInformation() {
+        harness.setLife(player1, 20);
+        Permanent sparkmage = addCreatureReady(player1, new CunningSparkmage());
+        Permanent collar = addBasiliskCollarReady(player1);
+        collar.setAttachedTo(sparkmage.getId());
+        addCreatureReady(player2, new CunningSparkmage());
+        Permanent target = addCreatureReady(player2, new SnappingCreeper());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passPriority(player1);
+        harness.activateAbility(player2, 0, null, sparkmage.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Cunning Sparkmage");
+        harness.assertOnBattlefield(player1, "Basilisk Collar");
+        assertThat(collar.getAttachedTo()).isNull();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Snapping Creeper");
+        harness.assertLife(player1, 21);
     }
 
     private Permanent addBasiliskCollarReady(Player player) {
