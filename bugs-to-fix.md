@@ -11370,30 +11370,6 @@ from a Plains". It has not been run yet; the defect was found by reading the cod
 
 ---
 
-## 425. A face-down permanent whose hidden card says matching permanents don't untap still keeps them tapped
-
-**Found:** 2026-12-22, card review of CHR 91 (Arena of the Ancients).
-
-Arena of the Ancients says "Legendary creatures don't untap during their controllers' untap steps." When it is
-manifested, it is a 2/2 face-down creature with no text (CR 701.40a, 708.2a), and a face-down permanent has no
-characteristics other than those listed by the effect that let it be face down (CR 708.2). It therefore has no such
-ability, and legendary creatures should untap normally in their controllers' untap steps.
-
-The engine keeps them tapped. UntapStepService.matchingStaticPreventsUntap scans every permanent and reads the static
-effects of source.getCard(), which is still the hidden card. Its only guard is GameQueryService.hasLostAllAbilities,
-which reports effects that removed abilities and is false for a permanent that is merely face down. The sibling method
-counterLockPreventsUntap checks isFaceDown explicitly. The wrong lock also reveals what the hidden card is. Every card
-using MatchingPermanentsDoesntUntapEffect is affected, such as Marble Titan, Meekstone, Choke, Back to Basics and
-Intruder Alarm.
-
-The likely fix is to skip face-down sources in matchingStaticPreventsUntap, as counterLockPreventsUntap does. That
-method serves both the untapping itself and the list of candidates for a limited untap, so one check covers both.
-
-The failing test is ArenaOfTheAncientsTest, "A face-down Arena has no abilities, so legendary creatures untap". It has
-not been run.
-
----
-
 ## 426. A token copy of a card that "is every creature type", such as Mistform Ultimus, keeps every creature type when the copy effect makes it only a Demon or Zombie
 
 **Found:** 2026-12-22, card review of FIN 89 (Ardyn, the Usurper).

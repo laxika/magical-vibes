@@ -246,4 +246,22 @@ class StaticOrbTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UNTAP);
     }
+
+    @Test
+    @DisplayName("A face-down Static Orb has no abilities, so everything untaps")
+    void faceDownStaticOrbImposesNoRestriction() {
+        faceDown(player1, new StaticOrb());
+        Permanent giant = addCreatureReady(player1, new LowlandGiant());
+        Permanent forest = addCreatureReady(player1, new Forest());
+        Permanent petal = addCreatureReady(player1, new LotusPetal());
+        giant.tap();
+        forest.tap();
+        petal.tap();
+
+        advanceThroughUntapStep(player2);
+
+        assertThat(giant.isTapped()).isFalse();
+        assertThat(forest.isTapped()).isFalse();
+        assertThat(petal.isTapped()).isFalse();
+    }
 }

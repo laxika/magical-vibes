@@ -411,6 +411,9 @@ public class UntapStepService {
     public List<StaticOrbEffect> bindingUntapRestrictions(GameData gameData, UUID activePlayerId) {
         List<StaticOrbEffect> active = new ArrayList<>();
         gameData.forEachPermanent((controllerId, p) -> {
+            if (p.isFaceDown()) {
+                return;
+            }
             for (CardEffect e : p.getCard().getStaticEffects()) {
                 if (e instanceof StaticOrbEffect orb
                         && !gameQueryService.hasLostPrintedAbilities(gameData, p)
@@ -521,7 +524,7 @@ public class UntapStepService {
                 return;
             }
             for (Permanent source : battlefield) {
-                if (gameQueryService.hasLostAllAbilities(gameData, source)) {
+                if (source.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, source)) {
                     continue;
                 }
                 if (applyUntapReplacement(gameData, permanent, permanentControllerId,
@@ -643,7 +646,8 @@ public class UntapStepService {
     }
 
     private boolean matchingStaticPreventsUntap(GameData gameData, Permanent permanent) {
-        return gameData.anyPermanentMatches(source -> !gameQueryService.hasLostAllAbilities(gameData, source)
+        return gameData.anyPermanentMatches(source -> !source.isFaceDown()
+                && !gameQueryService.hasLostAllAbilities(gameData, source)
                 && source.getCard().getStaticEffects().stream()
                 .anyMatch(e -> e instanceof MatchingPermanentsDoesntUntapEffect lock
                         // Source-relative filters (An-Zerrin Ruins' chosen creature type) need the
@@ -739,6 +743,9 @@ public class UntapStepService {
     private List<CrossPlayerUntap> collectCrossPlayerUntaps(GameData gameData, TurnStep step) {
         List<CrossPlayerUntap> result = new ArrayList<>();
         gameData.forEachPermanent((controllerId, permanent) -> {
+            if (permanent.isFaceDown()) {
+                return;
+            }
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                 collectActiveCrossPlayerUntap(gameData, permanent, controllerId, step, effect, result);
             }
