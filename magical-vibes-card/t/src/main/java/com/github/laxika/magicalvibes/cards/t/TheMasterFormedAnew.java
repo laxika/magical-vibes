@@ -33,7 +33,7 @@ public class TheMasterFormedAnew extends Card {
                 SequenceEffect.of(
                         ChoosePermanentsEffect.exactly(1,
                                 Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()),
-                                "a creature you control"),
+                                "a creature you control").toExile(),
                         new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                         PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.TAKEOVER)),
                 "Exile a creature you control and put a takeover counter on it?"));

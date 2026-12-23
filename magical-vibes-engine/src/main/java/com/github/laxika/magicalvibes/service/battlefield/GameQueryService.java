@@ -14843,8 +14843,16 @@ public class GameQueryService {
      * {@link #canSacrificePermanentForCosts}.
      */
     public boolean cantBeSacrificedByResolvingEffect(GameData gameData, Permanent permanent) {
-        return cantBeSacrificed(gameData, permanent)
-                || cantBeAffectedByOwnEffects(gameData, permanent, gameData.causingControllerId())
+        return cantBeSacrificed(gameData, permanent) || cantBeExiledByResolvingEffect(gameData, permanent);
+    }
+
+    /**
+     * Whether {@code permanent} is protected from being exiled or sacrificed by the spell or ability resolving now, which
+     * its controller controls (A Good Thing; a creature token under The Master, Multiplied): no option of a choice of
+     * permanents to exile (CR 608.2d).
+     */
+    public boolean cantBeExiledByResolvingEffect(GameData gameData, Permanent permanent) {
+        return cantBeAffectedByOwnEffects(gameData, permanent, gameData.causingControllerId())
                 || isCreatureTokenProtectedFromResolvingTriggeredAbility(gameData, permanent);
     }
 

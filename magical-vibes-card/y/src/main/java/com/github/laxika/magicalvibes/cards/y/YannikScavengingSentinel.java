@@ -56,7 +56,7 @@ public class YannikScavengingSentinel extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), anotherCreature),
-                        "another creature you control"),
+                        "another creature you control").toExile(),
                 ExileTargetPermanentUntilSourceLeavesEffect.chosen(),
                 new ConditionalEffect(HappenedThisWay.exiled(),
                         new QueueReflexiveAbilityEffect(distributeCounters))));

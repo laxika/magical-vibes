@@ -17,7 +17,7 @@ public class WormfangTurtle extends Card {
     public WormfangTurtle() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ChoosePermanentsEffect.exactly(1,
-                        Subjects.controlledBy(Subjects.you(), new PermanentIsLandPredicate()), "a land you control"),
+                        Subjects.controlledBy(Subjects.you(), new PermanentIsLandPredicate()), "a land you control").toExile(),
                 new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)).withSource());
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new ReturnAllCardsExiledWithSourceEffect());

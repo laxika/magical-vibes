@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.a.AGoodThing;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
@@ -21,7 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DescentIntoMadness.class, GrizzlyBears.class, SavannahLions.class, Naturalize.class, SuperShredder.class})
+@CardUsed({AGoodThing.class, DescentIntoMadness.class, GrizzlyBears.class, SavannahLions.class, Naturalize.class, SuperShredder.class})
 class DescentIntoMadnessTest extends BaseCardTest {
 
     @Test
@@ -268,6 +269,34 @@ class DescentIntoMadnessTest extends BaseCardTest {
     }
 
     /** Hand cards are legal picks, so the default starting hands must be cleared to isolate a case. */
+    @Test
+    @DisplayName("A Good Thing can't be exiled by its controller's Descent into Madness, so it is no choice")
+    void permanentProtectedFromOwnAbilitiesIsNoChoice() {
+        emptyHands();
+        addDescent(player1);
+        Permanent goodThing = harness.addToBattlefieldAndReturn(player1, new AGoodThing());
+        Permanent bears = addCreature(player1, new GrizzlyBears());
+
+        triggerUpkeep(player1);
+        resolveAllTriggers();
+
+        assertThatThrownBy(() -> answerChoice(player1, goodThing.getId())).isInstanceOf(RuntimeException.class);
+        answerChoice(player1, bears.getId());
+        assertThat(battlefield(player1)).contains(goodThing).doesNotContain(bears);
+    }
+
+    @Test
+    @DisplayName("A Good Thing is a choice for an opponent's Descent into Madness")
+    void permanentIsAChoiceForAnOpponentsAbility() {
+        emptyHands();
+        addDescent(player1);
+        Permanent goodThing = harness.addToBattlefieldAndReturn(player2, new AGoodThing());
+
+        triggerUpkeep(player1);
+
+        assertThat(battlefield(player2)).doesNotContain(goodThing);
+    }
+
     private void emptyHands() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());

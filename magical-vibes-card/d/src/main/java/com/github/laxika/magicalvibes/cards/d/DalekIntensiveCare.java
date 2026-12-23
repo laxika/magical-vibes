@@ -42,7 +42,7 @@ public class DalekIntensiveCare extends Card {
                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DALEK))));
         var intensiveCare = SequenceEffect.of(
                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), nonDalekCreature),
-                        "a non-Dalek creature you control"),
+                        "a non-Dalek creature you control").toExile(),
                 new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), dalekToken));
 

@@ -54,7 +54,7 @@ public class TheWarGames extends Card {
         addTrigger(Triggers.chapter(4), new MayEffect(
                 SequenceEffect.of(
                         ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), NONTOKEN_CREATURE),
-                                "a nontoken creature you control"),
+                                "a nontoken creature you control").toExile(),
                         new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                         new ConditionalEffect(HappenedThisWay.exiled(),
                                 new QueueReflexiveAbilityEffect(ExileTargetPermanentEffect.all(WARRIOR)))),

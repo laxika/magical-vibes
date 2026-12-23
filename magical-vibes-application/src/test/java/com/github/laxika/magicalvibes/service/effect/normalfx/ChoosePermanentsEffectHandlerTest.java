@@ -178,6 +178,27 @@ class ChoosePermanentsEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("A permanent the resolving ability can't exile is no option of a choice to exile")
+    void choiceToExileLeavesOutProtectedPermanents() {
+        Permanent first = land("Swamp");
+        Permanent second = land("Island");
+        Permanent protectedLand = land("Plains");
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.allLands(), "a land").toExile();
+        StackEntry entry = entry(choose);
+        when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                .thenReturn(List.of(first, second, protectedLand));
+        for (Permanent land : List.of(first, second, protectedLand)) {
+            when(gameQueryService.cantBeExiledByResolvingEffect(gd, land)).thenReturn(land == protectedLand);
+        }
+        when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+        handler.resolve(gd, entry, choose);
+
+        verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
+                eq(List.of(first.getId(), second.getId())), any(PermanentChoiceContext.class), any(GameText.class));
+    }
+
+    @Test
     @DisplayName("A choice to sacrifice names its sacrificer only as one choice to sacrifice")
     void sacrificerNeedsASacrificeChoice() {
         ChoosePermanentsEffect plain = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature");
@@ -187,7 +208,7 @@ class ChoosePermanentsEffectHandlerTest {
         assertThat(plain.chosenBy(CHOSEN_PLAYER).toSacrifice().sacrificingPlayer()).isEqualTo(CHOSEN_PLAYER);
         assertThatThrownBy(() -> new ChoosePermanentsEffect(
                         plain.candidates(), plain.minimum(), plain.maximum(), null, "a creature", null, false, null,
-                        null, null, null, false, false, Subjects.you(), null, null, null, false, false))
+                        null, null, null, false, ChoosePermanentsEffect.Purpose.ANY, Subjects.you(), null, null, null, false, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

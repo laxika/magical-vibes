@@ -42,7 +42,7 @@ public class IdrisSoulOfTheTARDIS extends Card {
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), anotherArtifact),
-                        "another artifact you control"),
+                        "another artifact you control").toExile(),
                 new ExileTargetPermanentUntilSourceLeavesEffect(true, null, false, false, false,
                         Subjects.thisWay(StepKind.CHOOSE)));
         addStaticEffect(GainActivatedAbilitiesOfExiledCardsEffect.andTriggered(

@@ -104,6 +104,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 subjectResolutionService.permanents(gameData, entry, effect, choose.candidates()).stream()
                         .filter(permanent -> eachAskedAbout || tieBreak
                                 || !gameQueryService.cantBeChosen(gameData, permanent))
+                        .filter(permanent -> choose.purpose() != ChoosePermanentsEffect.Purpose.EXILE
+                                || !gameQueryService.cantBeExiledByResolvingEffect(gameData, permanent))
                         .toList());
         // The chooser and sacrificer may be the players an earlier CHOOSE step chose ("of an opponent's choice"): this
         // step's own outcome replaces that one only once it is made (record), or here when nothing is chosen.

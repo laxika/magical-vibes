@@ -52,7 +52,7 @@ public class FugitiveOfTheJudoon extends Card {
                                 new ChoosePermanentsEffect.Each(new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                                         "a Human"),
                                 new ChoosePermanentsEffect.Each(new PermanentIsArtifactPredicate(), "an artifact"))
-                                .inFullOrNotAtAll(),
+                                .inFullOrNotAtAll().toExile(),
                         new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                         // "If you do" checks the choice to pay the exile cost, not what was exiled (CR 118.12).
                         new ConditionalEffect(HappenedThisWay.atLeast(StepKind.CHOOSE, 2),

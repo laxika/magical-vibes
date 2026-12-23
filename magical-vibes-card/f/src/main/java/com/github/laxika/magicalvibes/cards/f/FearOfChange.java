@@ -32,7 +32,7 @@ public class FearOfChange extends Card {
                 ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(
                         List.of(new PermanentIsCreaturePredicate(),
                                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())))),
-                        "another creature you control"),
+                        "another creature you control").toExile(),
                 new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), ConjureCardsEffect.atRandomWithManaValue(
                         CardType.CREATURE, new Sum(new Fixed(2), AmountThisWay.exiledManaValue()),

@@ -25,7 +25,7 @@ public class WormfangCrab extends Card {
                                 Subjects.controlledBy(Subjects.you(),
                                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())),
                                 "a permanent its controller controls to exile")
-                        .chosenBy(Subjects.playersThisWay(StepKind.CHOOSE)),
+                        .chosenBy(Subjects.playersThisWay(StepKind.CHOOSE)).toExile(),
                 new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)).withSource());
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new ReturnAllCardsExiledWithSourceEffect());

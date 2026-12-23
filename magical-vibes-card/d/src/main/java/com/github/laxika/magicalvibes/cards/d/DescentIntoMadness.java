@@ -24,7 +24,7 @@ public class DescentIntoMadness extends Card {
                 PutCountersEffect.onSelf(CounterType.DESPAIR),
                 ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), new CountersOnSource(CounterType.DESPAIR),
                         Subjects.allPermanents(), "permanents you control and/or cards from your hand")
-                        .andCardsInTheirHand(),
+                        .andCardsInTheirHand().toExile(),
                 SequenceEffect.simultaneous(
                         new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                         ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))));
