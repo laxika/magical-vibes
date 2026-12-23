@@ -2882,14 +2882,13 @@ public class LibraryChoiceHandlerService
     }
 
     /**
-     * The card of the ability that searched the library, which keeps the source of any delayed trigger it creates.
-     * If that source has already left the battlefield, the card of the resolving entry is used instead.
+     * The card of the spell or ability that searched the library, which is the source of any delayed trigger it creates
+     * (CR 603.7d-e). The card of the resolving entry is used for a spell, and for an ability whose source has already
+     * left the battlefield.
      */
     private Card delayedTriggerSourceCard(GameData gameData, LibrarySearchParams librarySearch) {
-        if (librarySearch.sourcePermanentId() == null) {
-            return null;
-        }
-        Permanent searchSource = gameQueryService.findPermanentById(gameData, librarySearch.sourcePermanentId());
+        Permanent searchSource = librarySearch.sourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, librarySearch.sourcePermanentId());
         if (searchSource != null) {
             return searchSource.getCard();
         }

@@ -1086,30 +1086,6 @@ death ability". It was not run during the review; the defect was confirmed by re
 
 ---
 
-## 344. The delayed return ability created by Anzrag's Rampage has the returned creature as its source instead of the spell
-
-**Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).
-
-Anzrag's Rampage (MKM 111) creates a delayed triggered ability that returns the creature to its controller's hand at the
-beginning of the next end step. If a spell creates a delayed triggered ability, the source of that ability is that spell
-(CR 603.7d). The ability on the stack must therefore have Anzrag's Rampage, a red sorcery, as its source.
-
-LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield builds the LibrarySearchParams without a source permanent, as a
-sorcery has none. When LibraryChoiceHandlerService.handleLibraryCardChosen schedules the return, it asks
-delayedTriggerSourceCard for the source. That method returns null as soon as sourcePermanentId is null, before it looks
-at the parked stack entry in GameData.pendingEffectResolutionEntry. The caller then falls back to the entering
-permanent's card and id, so the ability is put on the stack as an ability of the creature. The exile at end step in the
-same method uses the same lookup and has the same problem when a spell creates it.
-
-The likely fix is to let delayedTriggerSourceCard return the card of pendingEffectResolutionEntry when there is no
-source permanent, or to schedule both actions with DelayedPermanentActions.scheduleForResolution, which already takes
-the source and controller from the resolving entry.
-
-The failing test is AnzragsRampageTest, "The source of the delayed return ability is Anzrag's Rampage, not the creature
-(CR 603.7d)". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 350. A creature with several instances of training triggers only once when it attacks
 
 **Found:** 2026-12-22, card review of VOW 185 (Apprentice Sharpshooter).
