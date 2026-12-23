@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.cards.a.AlpineWatchdog;
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.t.TraitorousGreed;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BasrisSolidarity.class, AlpineWatchdog.class, GloriousAnthem.class, DoublingSeason.class,
-        HardenedScales.class})
+        HardenedScales.class, TraitorousGreed.class})
 class BasrisSolidarityTest extends BaseCardTest {
 
     @Test
@@ -72,6 +74,30 @@ class BasrisSolidarityTest extends BaseCardTest {
         assertThat(existing.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(beforeResolution.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(afterResolution.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Counts a creature you control but don't own, which keeps the counter when it goes back to its owner")
+    void putsCounterOnStolenCreature() {
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new AlpineWatchdog());
+        Permanent stillOpposing = harness.addToBattlefieldAndReturn(player2, new AlpineWatchdog());
+        harness.setHand(player1, List.of(new TraitorousGreed(), new BasrisSolidarity()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castAndResolveSorcery(player1, 0, stolen.getId());
+        harness.handleListChoice(player1, "WHITE");
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(stolen.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(stillOpposing.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(stolen);
+        assertThat(stolen.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
