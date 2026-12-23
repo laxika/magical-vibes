@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.d.DrannithStinger;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.u.UnholyHeat;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -20,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BattlePlan.class, Forest.class, GrizzlyBears.class, Mountain.class})
+@CardUsed({BattlePlan.class, DrannithStinger.class, Forest.class, GrizzlyBears.class, Mountain.class, UnholyHeat.class})
 class BattlePlanTest extends BaseCardTest {
 
     private void advanceToCombat(Player activePlayer) {
@@ -112,6 +114,65 @@ class BattlePlanTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(PermanentGrants.powerBoostOf(gd, bears)).isZero();
+    }
+
+    @Test
+    @DisplayName("The trigger is removed from the stack when only an opponent controls a creature")
+    void triggerWithoutLegalTargetIsRemoved() {
+        harness.addToBattlefield(player1, new BattlePlan());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        advanceToCombat(player1);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(PermanentGrants.powerBoostOf(gd, bears)).isZero();
+    }
+
+    @Test
+    @DisplayName("The trigger doesn't boost another creature when its target dies in response")
+    void triggerDoesNotResolveWhenTargetDies() {
+        harness.addToBattlefield(player1, new BattlePlan());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new UnholyHeat()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(PermanentGrants.powerBoostOf(gd, other)).isZero();
+    }
+
+    @Test
+    @DisplayName("Basic landcycling triggers abilities that trigger on cycling a card")
+    void basicLandcyclingCountsAsCycling() {
+        harness.addToBattlefield(player1, new DrannithStinger());
+        harness.setHand(player1, List.of(new BattlePlan()));
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+        harness.assertNotInHand(player1, "Forest");
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Forest");
+        harness.assertLife(player2, 19);
     }
 
     @Test
