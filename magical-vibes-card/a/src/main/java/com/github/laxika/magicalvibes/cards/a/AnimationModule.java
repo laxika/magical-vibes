@@ -17,7 +17,7 @@ import java.util.Set;
 public class AnimationModule extends Card {
 
     public AnimationModule() {
-        addTrigger(Triggers.youPutPlusOneCountersOnPermanentYouControl(),
+        addTrigger(Triggers.plusOneCountersPutOnPermanentYouControl(),
                 UnlessPaysEffect.youMayPay("{1}", new CreateTokenEffect(1, "Servo", 1, 1, null,
                                 List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))).withPrompt("Pay {1} to create a 1/1 colorless Servo artifact creature token?"));
 

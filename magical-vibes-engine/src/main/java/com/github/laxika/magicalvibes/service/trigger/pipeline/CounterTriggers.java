@@ -79,7 +79,7 @@ public class CounterTriggers {
             Triggers.plusOneCountersPutOnAnotherNonHydraCreatureYouControl();
     private static final Trigger PLUS_ONE_ON_ANOTHER_PERMANENT_FIRST_TIME =
             Triggers.plusOneCountersPutOnAnotherPermanentYouControlFirstTimeEachTurn();
-    private static final Trigger YOU_PUT_PLUS_ONE_ON_PERMANENT = Triggers.youPutPlusOneCountersOnPermanentYouControl();
+    private static final Trigger PLUS_ONE_ON_PERMANENT_YOU_CONTROL = Triggers.plusOneCountersPutOnPermanentYouControl();
     private static final Trigger YOU_PUT_PLUS_ONE_ON_CREATURE_YOU_CONTROL =
             Triggers.youPutPlusOneCountersOnCreatureYouControl();
     private static final Trigger PLUS_ONE_ON_CREATURE_YOU_CONTROL = Triggers.plusOneCountersPutOnCreatureYouControl();
@@ -665,16 +665,14 @@ public class CounterTriggers {
 
     /**
      * {@code count} +1/+1 counters put on {@code target}, which {@code controllerId} controls, by
-     * {@code placingPlayerId}: "whenever you put one or more +1/+1 counters on a permanent / creature you control",
-     * "whenever one or more +1/+1 counters are put on a creature you control", "whenever you put one or more +1/+1
+     * {@code placingPlayerId}: "whenever one or more +1/+1 counters are put on a permanent / creature you control",
+     * "whenever you put one or more +1/+1 counters on a creature you control", "whenever you put one or more +1/+1
      * counters on a creature", and, for the first placement on {@code target} this turn, "on another permanent you
      * control, if it's the first time".
      */
     private void plusOneOnControlledPermanent(GameData gameData, Permanent target, UUID controllerId, int count,
                                               UUID placingPlayerId, boolean firstPlacementOnThisPermanent) {
-        if (controllerId.equals(placingPlayerId)) {
-            plusOneOnControlled(gameData, controllerId, count, YOU_PUT_PLUS_ONE_ON_PERMANENT);
-        }
+        plusOneOnControlled(gameData, controllerId, count, PLUS_ONE_ON_PERMANENT_YOU_CONTROL);
         if (gameQueryService.isCreature(gameData, target)) {
             if (controllerId.equals(placingPlayerId)) {
                 plusOneOnControlled(gameData, controllerId, count, YOU_PUT_PLUS_ONE_ON_CREATURE_YOU_CONTROL);

@@ -1305,9 +1305,9 @@ public final class Triggers {
                 ObjectRelation.ANOTHER_YOU_CONTROL);
     }
 
-    /** "Whenever you put one or more +1/+1 counters on a permanent you control" */
-    public static CounterTrigger youPutPlusOneCountersOnPermanentYouControl() {
-        return new CounterTrigger(CounterTrigger.CounterEvent.YOU_PUT_PLUS_ONE_COUNTERS, ObjectRelation.YOU_CONTROL);
+    /** "Whenever one or more +1/+1 counters are put on a permanent you control" */
+    public static CounterTrigger plusOneCountersPutOnPermanentYouControl() {
+        return new CounterTrigger(CounterTrigger.CounterEvent.PLUS_ONE_COUNTERS_PUT, ObjectRelation.YOU_CONTROL);
     }
 
     /** "Whenever you put one or more +1/+1 counters on a creature you control" */

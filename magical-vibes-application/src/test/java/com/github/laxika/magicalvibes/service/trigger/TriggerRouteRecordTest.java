@@ -1392,7 +1392,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("+1/+1 counters put on another permanent you control for the first time each turn", "plusOneCountersPutOnAnotherPermanentYouControlFirstTimeEachTurn", Triggers::plusOneCountersPutOnAnotherPermanentYouControlFirstTimeEachTurn, CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 1))),
-                watch("you put +1/+1 counters on a permanent you control", "youPutPlusOneCountersOnPermanentYouControl", Triggers::youPutPlusOneCountersOnPermanentYouControl, CardType.ENCHANTMENT,
+                watch("+1/+1 counters are put on a permanent you control", "plusOneCountersPutOnPermanentYouControl", Triggers::plusOneCountersPutOnPermanentYouControl, CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 1))),
                 watch("you put +1/+1 counters on a creature you control", "youPutPlusOneCountersOnCreatureYouControl", Triggers::youPutPlusOneCountersOnCreatureYouControl, CardType.ENCHANTMENT,
