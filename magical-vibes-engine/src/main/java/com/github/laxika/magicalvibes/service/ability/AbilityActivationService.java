@@ -2507,39 +2507,37 @@ public class AbilityActivationService {
     }
 
     /** Pays for an ability of {@code sourceCard}, a card outside the battlefield, as that card's ability. */
-    void payManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard,
+    void payManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor,
                                            String abilityCost, int effectiveXValue,
                                            int additionalCost) {
-        payManaCost(new ManaCost(abilityCost), gameData, playerId, abilityContext(gameData, playerId,
-                new ManaPaidFor.Ability(sourceCard, null, ManaPaidFor.AbilityKind.ACTIVATED)), effectiveXValue,
-                additionalCost, null);
+        payManaCost(new ManaCost(abilityCost), gameData, playerId, abilityContext(gameData, playerId, paidFor),
+                effectiveXValue, additionalCost, null);
     }
 
     /**
-     * Refuses, before anything is paid, an activation of {@code sourceCard}'s ability whose mana cost
+     * Refuses, before anything is paid, an ability or special action {@code paidFor} whose mana cost
      * {@code abilityCost}, with the X {@code effectiveXValue} and {@code additionalCost} more generic mana, the player
-     * couldn't pay from their pool as it is now ({@link #payManaCostForSourceCard} pays it); Phyrexian mana counts as
+     * couldn't pay from their pool as it is now ({@link #payManaCostFor} pays it); Phyrexian mana counts as
      * paid with life where the pool can't pay it.
      */
-    void validateManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard, String abilityCost,
+    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, String abilityCost,
                                        int effectiveXValue, int additionalCost) {
-        validateManaCostForSourceCard(gameData, playerId, sourceCard, abilityCost, effectiveXValue, additionalCost,
+        validateManaCostFor(gameData, playerId, paidFor, abilityCost, effectiveXValue, additionalCost,
                 gameData.playerManaPools.get(playerId));
     }
 
     /**
-     * As {@link #validateManaCostForSourceCard(GameData, UUID, Card, String, int, int)}, judged against a copy of
+     * As {@link #validateManaCostFor(GameData, UUID, ManaPaidFor, String, int, int)}, judged against a copy of
      * {@code manaPool}, which may be hypothetical; the pool itself is left as it is.
      */
-    void validateManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard, String abilityCost,
+    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, String abilityCost,
                                        int effectiveXValue, int additionalCost, ManaPool manaPool) {
         ManaCost cost = new ManaCost(abilityCost);
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             cost = cost.withBlackManaAsPhyrexian();
         }
         ManaPool pool = new ManaPool(manaPool);
-        ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId, pool,
-                new ManaPaidFor.Ability(sourceCard, null, ManaPaidFor.AbilityKind.ACTIVATED));
+        ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId, pool, paidFor);
         if (cost.hasX() && effectiveXValue < 0) {
             throw new IllegalStateException("X value cannot be negative");
         }

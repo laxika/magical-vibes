@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -190,7 +191,7 @@ public class AbilityActivationPipeline {
             String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
             int costChange = totalCostChange(gameData, playerId, resolved, ability, manaCost, xValue);
             if (manaCost != null || costChange > 0) {
-                abilityActivationService.validateManaCostForSourceCard(gameData, playerId, resolved.card(),
+                abilityActivationService.validateManaCostFor(gameData, playerId, activating(resolved.card()),
                         manaCost != null ? manaCost : "{0}", xValue, costChange, pool != null ? pool : new ManaPool());
             }
             return true;
@@ -231,7 +232,7 @@ public class AbilityActivationPipeline {
         int costChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
         boolean paysMana = manaCost != null || costChange > 0;
         if (paysMana) {
-            abilityActivationService.validateManaCostForSourceCard(gameData, playerId, source.card(),
+            abilityActivationService.validateManaCostFor(gameData, playerId, activating(source.card()),
                     manaCost != null ? manaCost : "{0}", request.x(), costChange);
         }
         List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, keyedCosts, request, request.x());
@@ -293,6 +294,11 @@ public class AbilityActivationPipeline {
         return true;
     }
 
+    /** Mana spent to activate an ability of {@code card}, which isn't on the battlefield. */
+    private static ManaPaidFor activating(Card card) {
+        return new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED);
+    }
+
     /**
      * Pays {@code manaCost} and {@code costChange} more generic mana for an ability of {@code card} ({@code null}
      * when nothing is paid), recording whether mana from a Treasure was spent on it.
@@ -301,7 +307,7 @@ public class AbilityActivationPipeline {
         boolean treasureMana = false;
         if (manaCost != null) {
             ManaPayment spent = gameData.playerManaPools.get(playerId).recordSpending(() ->
-                    abilityActivationService.payManaCostForSourceCard(gameData, playerId, card, manaCost, xValue,
+                    abilityActivationService.payManaCostFor(gameData, playerId, activating(card), manaCost, xValue,
                             costChange));
             treasureMana = spent.count(ManaSourceTrait.TREASURE) > 0;
         }

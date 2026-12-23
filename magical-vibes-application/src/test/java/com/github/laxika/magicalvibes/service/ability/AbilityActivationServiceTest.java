@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.MotivateEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -262,7 +263,7 @@ class AbilityActivationServiceTest {
     }
 
     @Nested
-    @DisplayName("validateManaCostForSourceCard — a card's ability judged against a given pool")
+    @DisplayName("validateManaCostFor — a card's ability judged against a given pool")
     class SourceCardManaAgainstAPool {
 
         @Test
@@ -273,10 +274,27 @@ class AbilityActivationServiceTest {
             hypothetical.add(ManaColor.GREEN, 1);
             hypothetical.add(ManaColor.COLORLESS, 2);
 
-            assertThatCode(() -> service.validateManaCostForSourceCard(gameData, player1Id, card, "{1}{G}", 0, 1,
+            assertThatCode(() -> service.validateManaCostFor(gameData, player1Id,
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED), "{1}{G}", 0, 1,
                     hypothetical)).doesNotThrowAnyException();
             assertThat(hypothetical.getTotal()).isEqualTo(3);
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("Mana that only activates abilities pays an ability's cost but not a special action's (CR 116.2f)")
+        void abilityOnlyManaPaysNoSpecialAction() {
+            Card card = new Card();
+            ManaPool pool = new ManaPool();
+            new com.github.laxika.magicalvibes.model.effect.ManaRestriction.ArtifactSpellsOrAbilities()
+                    .applyTo(pool, ManaColor.COLORLESS, 1);
+
+            assertThatCode(() -> service.validateManaCostFor(gameData, player1Id,
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED), "{1}", 0, 0, pool))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id,
+                    new ManaPaidFor.SpecialAction(), "{1}", 0, 0, pool))
+                    .isInstanceOf(IllegalStateException.class);
         }
 
         @Test
@@ -287,7 +305,8 @@ class AbilityActivationServiceTest {
             ManaPool hypothetical = new ManaPool();
             hypothetical.add(ManaColor.GREEN, 2);
 
-            assertThatThrownBy(() -> service.validateManaCostForSourceCard(gameData, player1Id, card, "{1}{G}", 0, 1,
+            assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id,
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED), "{1}{G}", 0, 1,
                     hypothetical))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough mana");

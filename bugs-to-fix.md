@@ -8495,32 +8495,6 @@ The failing test is in AuroraShifterTest: "The copy lasts after an older until-e
 
 ---
 
-## 543. Mana that may be spent only to activate abilities can pay a suspend cost, because suspending a card is paid for as an activated ability instead of a special action
-
-**Found:** 2026-12-22, card review of NEO 239 (Automated Artificer).
-
-Automated Artificer's mana may be spent only to activate an ability or cast an artifact spell. Exiling a card with
-suspend from hand is a special action (CR 116.2f), and CR 702.62a says the action doesn't use the stack. It is neither
-activating an ability nor casting a spell, so with one blue mana and the Artificer's restricted colorless mana a player
-must not be able to suspend Errant Ephemeron for {1}{U}.
-
-The engine allows it. HandAbilitySteps.takeSpecialAction recognizes suspend as a special action, but it checks and pays
-the mana through AbilityActivationService.validateManaCostForSourceCard and payManaCostForSourceCard. Both build the
-payment as a ManaPaidFor.Ability of kind ACTIVATED, so ManaSpendRules accepts every restriction that allows abilities.
-Other mana that is restricted to abilities of any source, such as Guidelight Optimizer's and Purple Dragon Punks's, goes
-through the same path. By the same cause, a restriction that allows special actions but not abilities would wrongly be
-refused for suspend.
-
-The likely fix is to let those two methods take the ManaPaidFor of the payment and have takeSpecialAction pass a
-ManaPaidFor.SpecialAction. The check in AbilityActivationPipeline that decides whether a hand ability is payable, which
-also calls validateManaCostForSourceCard, should use the same payment kind for suspend so that the action isn't offered
-when it can't be paid.
-
-The failing test is in AutomatedArtificerTest: "Automated Artificer's mana cannot pay to suspend a card, which is a
-special action".
-
----
-
 ## 545. A colorless counterspell that an effect made blue or black crashes when it tries to counter a spell protected by Autumn's Veil
 
 **Found:** 2026-12-22, card review of M11 162 (Autumn's Veil).

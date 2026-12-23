@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.Card;
@@ -97,9 +98,10 @@ public class HandAbilitySteps {
             validateMaySuspend(gameData, playerId, card, ability, xValue);
         }
         if (ability.getManaCost() != null) {
-            abilityActivationService.validateManaCostForSourceCard(gameData, playerId, card, ability.getManaCost(),
+            ManaPaidFor paidFor = new ManaPaidFor.SpecialAction();
+            abilityActivationService.validateManaCostFor(gameData, playerId, paidFor, ability.getManaCost(),
                     xValue, 0);
-            abilityActivationService.payManaCostForSourceCard(gameData, playerId, card, ability.getManaCost(),
+            abilityActivationService.payManaCostFor(gameData, playerId, paidFor, ability.getManaCost(),
                     xValue, 0);
         }
         gameData.playerHands.get(playerId).remove(card);
