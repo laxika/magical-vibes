@@ -17894,3 +17894,36 @@ the rest.
 
 The failing test is BarkOfDoranTest, "Controller may choose toughness when a mana value assignment effect also applies".
 It has not been run yet; the failure is expected from reading the code.
+
+---
+
+## 655. An activated ability that targets a graveyard card can be activated while cards in graveyards can't be targeted, if its target is announced as a list
+
+**Found:** 2026-12-23, card review of BLB 243 (Barkform Harvester).
+
+Barkform Harvester (BLB 243) has "{2}: Put target card from your graveyard on the bottom of your library." Ground Seal
+says "Cards in graveyards can't be the targets of spells or abilities." A player activating an ability must announce an
+appropriate object for each target it requires (CR 601.2c, applied to activated abilities by CR 602.2b), and an
+activation that can't comply with a step is illegal and is reversed (CR 602.2). With Ground Seal on the battlefield the
+ability has no legal target, so it can't be activated and no mana is spent.
+
+The engine accepts the activation when the target is announced in the request's list of target ids with the graveyard as
+its zone. ActivationTargets.validatePermanentAbilityTargets then calls
+TargetLegalityService.validateMultiTargetGraveyardAbility. Its ReturnCardFromGraveyardEffect branch checks that there is
+exactly one card, that it is in the right graveyard and that it matches the filter, but it never asks
+GameQueryService.canGraveyardCardsBeTargeted. The cost is paid and the ability goes on the stack, where
+TargetLegalityService.isTargetCardLegalOnResolution finds the target illegal. The same activation announced with a
+single target id is refused correctly, because it goes through TargetValidationService.validateSpec, which does ask.
+
+The same branch also doesn't ask GameQueryService.isLandCardTargetRestricted, which TargetValidationService applies on
+the single target path. Other effect branches of validateMultiTargetGraveyardAbility, such as the one for
+ReturnTargetCardsFromGraveyardToHandEffect, don't check either restriction, so other abilities that announce a list of
+graveyard cards are affected too. The documented Ground Seal entries concern casting spells, choosing modes of triggered
+abilities, and resolution, not this activation check.
+
+The likely fix is to refuse a non-empty target list at the start of validateMultiTargetGraveyardAbility when
+canGraveyardCardsBeTargeted returns false, and to refuse any listed card for which isLandCardTargetRestricted is true.
+An empty list must stay legal for abilities that allow zero targets.
+
+The failing test is BarkformHarvesterTest, "Cannot be activated while cards in graveyards can't be targeted". It has not
+been run yet.
