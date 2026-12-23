@@ -495,6 +495,22 @@ class TurnCleanupServiceTest {
     class HasNoMaximumHandSize {
 
         @Test
+        @DisplayName("An emblem's \"no maximum hand size\" yields to a later effect that sets the maximum hand size")
+        void laterSetterOverridesEmblem() {
+            gd.emblems.add(new com.github.laxika.magicalvibes.model.Emblem(player1Id,
+                    List.of(new NoMaximumHandSizeEffect()), null, List.of(), gd.nextTimestamp()));
+            assertThat(sut.hasNoMaximumHandSize(gd, player1Id)).isTrue();
+
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
+                    new SetControllerMaximumHandSizeEffect(2), player1Id, Duration.PERMANENT));
+            assertThat(sut.hasNoMaximumHandSize(gd, player1Id)).isFalse();
+
+            gd.emblems.add(new com.github.laxika.magicalvibes.model.Emblem(player1Id,
+                    List.of(new NoMaximumHandSizeEffect()), null, List.of(), gd.nextTimestamp()));
+            assertThat(sut.hasNoMaximumHandSize(gd, player1Id)).isTrue();
+        }
+
+        @Test
         @DisplayName("Returns false by default")
         void returnsFalseByDefault() {
             assertThat(sut.hasNoMaximumHandSize(gd, player1Id)).isFalse();

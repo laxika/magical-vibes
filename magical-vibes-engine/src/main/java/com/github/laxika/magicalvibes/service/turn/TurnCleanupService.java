@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantNoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
@@ -577,109 +578,108 @@ public class TurnCleanupService {
                                     UUID sourceControllerId) {}
 
     /**
-     * Checks whether the given player's hand size is unlimited, either via
-     * a {@link GrantNoMaximumHandSizeEffect} floating effect on the player, by
-     * controlling a permanent with {@link NoMaximumHandSizeEffect} (e.g. Spellbook),
-     * or by any player controlling a permanent with
-     * {@link PlayersHaveNoMaximumHandSizeEffect} (e.g. Anvil of Bogardan).
+     * Whether the given player has no maximum hand size: a {@link GrantNoMaximumHandSizeEffect} floating on them, an
+     * emblem or permanent of theirs with {@link NoMaximumHandSizeEffect} (Spellbook), or any permanent or face-up
+     * plane with {@link PlayersHaveNoMaximumHandSizeEffect} (Anvil of Bogardan). Effects on game rules apply in
+     * timestamp order (CR 613.11), so each of them counts only when it is newer than the newest effect that sets the
+     * player's maximum hand size.
      *
      * @param gameData the current game state
      * @param playerId the player to check
      * @return {@code true} if the player has no maximum hand size
      */
     public boolean hasNoMaximumHandSize(GameData gameData, UUID playerId) {
-        List<FloatingContinuousEffect> grants =
-                gameData.floatingEffectsOnPlayer(playerId, GrantNoMaximumHandSizeEffect.class);
-        if (!grants.isEmpty()) {
-            // Effects on game rules apply in timestamp order: a hand-size setter that began after the newest grant
-            // overrides it (CR 613.11).
-            long grantedAt = grants.get(grants.size() - 1).timestamp();
-            HandSizeStamp setterStamp = latestHandSizeSettingStamp(gameData, playerId);
-            if (setterStamp == null || new HandSizeStamp(grantedAt, Integer.MAX_VALUE).isNewerThan(setterStamp)) {
-                return true;
-            }
+        HandSizeStamp removed = latestNoMaximumHandSizeStamp(gameData, playerId);
+        if (removed == null) {
+            return false;
+        }
+        HandSizeStamp set = latestHandSizeSettingStamp(gameData, playerId);
+        return set == null || removed.isNewerThan(set);
+    }
+
+    /** The newest effect that gives this player no maximum hand size, or {@code null} if there is none. */
+    private HandSizeStamp latestNoMaximumHandSizeStamp(GameData gameData, UUID playerId) {
+        List<HandSizeStamp> stamps = new ArrayList<>();
+        for (FloatingContinuousEffect grant
+                : gameData.floatingEffectsOnPlayer(playerId, GrantNoMaximumHandSizeEffect.class)) {
+            stamps.add(new HandSizeStamp(grant.timestamp(), Integer.MAX_VALUE));
         }
         synchronized (gameData.emblems) {
             for (var emblem : gameData.emblems) {
                 if (playerId.equals(emblem.controllerId())
                         && emblem.staticEffects().stream().anyMatch(NoMaximumHandSizeEffect.class::isInstance)) {
-                    return true;
+                    stamps.add(new HandSizeStamp(emblem.timestamp(), Integer.MAX_VALUE));
                 }
             }
         }
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf != null) {
-            synchronized (gameData.floatingEffects) {
-                for (FloatingContinuousEffect fe : gameData.floatingEffects) {
-                    if (fe.effect() instanceof NoMaximumHandSizeEffect
-                            && playerId.equals(fe.affectedPlayerId())
-                            && bf.stream().anyMatch(perm -> perm.getId().equals(fe.sourcePermanentId()))) {
-                        return true;
-                    }
+        List<Permanent> own = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+        synchronized (gameData.floatingEffects) {
+            for (FloatingContinuousEffect floating : gameData.floatingEffects) {
+                if (floating.effect() instanceof NoMaximumHandSizeEffect
+                        && playerId.equals(floating.affectedPlayerId())
+                        && own.stream().anyMatch(perm -> perm.getId().equals(floating.sourcePermanentId()))) {
+                    stamps.add(new HandSizeStamp(floating.timestamp(), Integer.MAX_VALUE));
                 }
-            }
-            HandSizeStamp noMaximumStamp = null;
-            for (Permanent perm : bf) {
-                if (gameQueryService != null && gameQueryService.hasLostPrintedAbilities(gameData, perm)) {
-                    continue;
-                }
-                List<CardEffect> staticEffects = gameQueryService == null
-                        ? perm.getCard().getStaticEffects()
-                        : gameQueryService.getActiveStaticEffects(gameData, perm, playerId);
-                if (staticEffects.stream().anyMatch(NoMaximumHandSizeEffect.class::isInstance)) {
-                    HandSizeStamp stamp = new HandSizeStamp(perm.getTimestamp(), handSizePosition(gameData, perm));
-                    if (noMaximumStamp == null || stamp.isNewerThan(noMaximumStamp)) {
-                        noMaximumStamp = stamp;
-                    }
-                }
-            }
-            // Effects that set the maximum hand size apply in timestamp order, so a later "your maximum
-            // hand size is N" overrides an earlier "no maximum hand size" (CR 613.7).
-            if (noMaximumStamp != null) {
-                HandSizeStamp setterStamp = latestHandSizeSettingStamp(gameData, playerId);
-                if (setterStamp == null || noMaximumStamp.isNewerThan(setterStamp)) {
-                    return true;
-                }
-            }
-        }
-        // Computing a static bonus can evaluate a condition that asks about maximum hand size.
-        // The nested query still sees printed effects, but must not recursively compute bonuses.
-        if (bf != null && gameQueryService != null && !checkingGrantedHandSizeEffects.get()) {
-            checkingGrantedHandSizeEffects.set(true);
-            try {
-                for (Permanent perm : bf) {
-                    GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, perm);
-                    if (staticBonus != null && staticBonus.grantedEffects().stream()
-                            .anyMatch(NoMaximumHandSizeEffect.class::isInstance)) {
-                        return true;
-                    }
-                }
-            } finally {
-                checkingGrantedHandSizeEffects.remove();
             }
         }
         for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
-            if (battlefield.getValue() == null) {
-                continue;
-            }
             for (Permanent perm : battlefield.getValue()) {
-                // A face-down or ability-losing permanent has no printed static abilities (CR 708.2).
-                List<CardEffect> staticEffects = gameQueryService == null
-                        ? perm.getCard().getStaticEffects()
-                        : gameQueryService.getActiveStaticEffects(gameData, perm, battlefield.getKey());
-                if (staticEffects.stream().anyMatch(PlayersHaveNoMaximumHandSizeEffect.class::isInstance)) {
-                    return true;
+                boolean controlled = playerId.equals(battlefield.getKey());
+                if (gameQueryService.getActiveStaticEffects(gameData, perm, battlefield.getKey()).stream()
+                        .anyMatch(effect -> effect instanceof PlayersHaveNoMaximumHandSizeEffect
+                                || controlled && effect instanceof NoMaximumHandSizeEffect)) {
+                    stamps.add(new HandSizeStamp(perm.getTimestamp(), handSizePosition(gameData, perm)));
                 }
             }
         }
+        addGrantedNoMaximumHandSizeStamps(gameData, own, stamps);
         if (gameData.planechase != null) {
             for (var planarObject : gameData.planechase.faceUp) {
                 if (planarObject.getCard().getStaticEffects().stream()
                         .anyMatch(PlayersHaveNoMaximumHandSizeEffect.class::isInstance)) {
-                    return true;
+                    stamps.add(new HandSizeStamp(planarObject.getTimestamp(), Integer.MAX_VALUE));
                 }
             }
         }
-        return false;
+        return stamps.stream().reduce((first, second) -> second.isNewerThan(first) ? second : first).orElse(null);
+    }
+
+    /**
+     * Adds the permanents another object's static ability gives "you have no maximum hand size" (Nerd Rage). Computing
+     * a static bonus can evaluate a condition that asks about maximum hand size: that nested query still sees the
+     * effects themselves, but doesn't compute bonuses again.
+     */
+    private void addGrantedNoMaximumHandSizeStamps(GameData gameData, List<Permanent> own,
+                                                   List<HandSizeStamp> stamps) {
+        if (checkingGrantedHandSizeEffects.get()) {
+            return;
+        }
+        checkingGrantedHandSizeEffects.set(true);
+        try {
+            for (Permanent perm : own) {
+                GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, perm);
+                if (staticBonus != null && staticBonus.grantedEffects().stream()
+                        .anyMatch(NoMaximumHandSizeEffect.class::isInstance)) {
+                    stamps.add(new HandSizeStamp(grantedAbilityTimestamp(gameData, perm), handSizePosition(gameData, perm)));
+                }
+            }
+        } finally {
+            checkingGrantedHandSizeEffects.remove();
+        }
+    }
+
+    /**
+     * The timestamp of the "no maximum hand size" ability granted to {@code host}: its own, or that of the Aura or
+     * Equipment that grants it when that is later (CR 613.7a).
+     */
+    private long grantedAbilityTimestamp(GameData gameData, Permanent host) {
+        return gameData.playerBattlefields.values().stream()
+                .flatMap(List::stream)
+                .filter(attachment -> host.getId().equals(attachment.getAttachedTo()))
+                .filter(attachment -> attachment.getCard().getStaticEffects().stream()
+                        .anyMatch(effect -> effect instanceof GrantEffectEffect grant
+                                && grant.effect() instanceof NoMaximumHandSizeEffect))
+                .mapToLong(Permanent::getTimestamp)
+                .reduce(host.getTimestamp(), Math::max);
     }
 }
