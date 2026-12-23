@@ -35,7 +35,7 @@ public class Paralyze extends Card {
                 // may pay {4}. If the player does, untap the creature.
                 .addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PERMANENT_CONTROLLER),
                         UnlessPaysEffect.mayPay(Subjects.activePlayer(), "{4}",
-                                        new UntapPermanentsEffect(Subjects.attached()))
+                                        new UntapPermanentsEffect(Subjects.attachedAtTrigger()))
                                 .withPrompt("Pay {4} to untap the creature?"));
     }
 }

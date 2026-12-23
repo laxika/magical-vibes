@@ -22,6 +22,6 @@ public class Erosion extends Card {
         target(TargetFilters.land()).addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PERMANENT_CONTROLLER),
                 UnlessPaysEffect.unlessPays(Subjects.activePlayer(),
                         AnyOfCost.of(new PayManaCost("{1}"), new PayLifeCost(1)),
-                        new DestroyTargetPermanentEffect(Subjects.attached())));
+                        new DestroyTargetPermanentEffect(Subjects.attachedAtTrigger())));
     }
 }

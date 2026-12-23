@@ -22,6 +22,6 @@ public class EssenceFlare extends Card {
                 // At the beginning of the upkeep of enchanted creature's controller,
                 // put a -0/-1 counter on that creature.
                 .addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PERMANENT_CONTROLLER),
-                        new PutCountersEffect(Subjects.attached(), CounterType.MINUS_ZERO_MINUS_ONE));
+                        new PutCountersEffect(Subjects.attachedAtTrigger(), CounterType.MINUS_ZERO_MINUS_ONE));
     }
 }

@@ -13,6 +13,6 @@ public class Crystallization extends Card {
 
     public Crystallization() {
         target(TargetFilters.creature()).addStaticEffect(new EnchantedCreatureCantAttackOrBlockEffect())
-          .addTrigger(Triggers.becomesTargetOfSpellOrAbility(), new ExileTargetPermanentEffect(Subjects.attached()));
+          .addTrigger(Triggers.becomesTargetOfSpellOrAbility(), new ExileTargetPermanentEffect(Subjects.attachedAtTrigger()));
     }
 }

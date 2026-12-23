@@ -163,4 +163,21 @@ class EssenceFlareTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }
+
+    @Test
+    @DisplayName("The counter goes on the creature enchanted as the ability triggered, though the Aura moved since")
+    void counterGoesOnCreatureEnchantedAtTrigger() {
+        Permanent original = addCreatureReady(player2, new BalduvianBears());
+        Permanent newHost = addCreatureReady(player2, new BalduvianBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new EssenceFlare());
+        aura.setAttachedTo(original.getId());
+
+        advanceToUpkeep(player2);
+        assertThat(gd.stack).hasSize(1);
+        aura.setAttachedTo(newHost.getId());
+        harness.passBothPriorities();
+
+        assertThat(original.getCounterCount(CounterType.MINUS_ZERO_MINUS_ONE)).isEqualTo(1);
+        assertThat(newHost.getCounterCount(CounterType.MINUS_ZERO_MINUS_ONE)).isZero();
+    }
 }

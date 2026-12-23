@@ -21,7 +21,7 @@ public class GenjiGlove extends Card {
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(new FirstCombatPhase()),
                 SequenceEffect.of(
-                        new UntapPermanentsEffect(Subjects.attached()),
+                        new UntapPermanentsEffect(Subjects.attachedAtTrigger()),
                         new AdditionalCombatPhaseEffect(1)));
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }

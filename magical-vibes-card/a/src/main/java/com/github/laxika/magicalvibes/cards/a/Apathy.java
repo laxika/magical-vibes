@@ -22,7 +22,7 @@ public class Apathy extends Card {
         // discard a card at random. If the player does, untap that creature."
         addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PERMANENT_CONTROLLER),
                 UnlessPaysEffect.mayPay(Subjects.activePlayer(), new DiscardRandomCardCost(1),
-                        new UntapPermanentsEffect(Subjects.attached()))
+                        new UntapPermanentsEffect(Subjects.attachedAtTrigger()))
                         .withPrompt("Discard a card at random to untap the enchanted creature?"));
     }
 }

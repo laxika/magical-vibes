@@ -2522,8 +2522,7 @@ public class SubjectResolutionService {
                     .toList();
             case PermanentSubject.Attached attached -> attachedIds(ctx, attached);
             case PermanentSubject.AttachedOrSource ignored -> listOf(attachedOrSourceId(ctx));
-            case PermanentSubject.AttachedAtTrigger ignored -> listOf(ctx.entry().getAttachedPermanentSnapshot() == null
-                    ? null : ctx.entry().getAttachedPermanentSnapshot().getId());
+            case PermanentSubject.AttachedAtTrigger ignored -> listOf(attachedAtTriggerId(ctx));
             case PermanentSubject.Triggering ignored -> listOf(ctx.entry().getTriggeringPermanentId());
             case PermanentSubject.TriggeringAll ignored -> ctx.entry().getTriggeringPermanentIds().isEmpty()
                     ? listOf(ctx.entry().getTriggeringPermanentId())
@@ -2997,6 +2996,19 @@ public class SubjectResolutionService {
             return permanentAttachment(ctx.gameData(), snapshot);
         }
         return attachedSnapshot == null ? null : attachedSnapshot.getId();
+    }
+
+    /**
+     * The host the entry recorded as the ability triggered or was activated; an event that recorded none kept the
+     * source as it was then.
+     */
+    private UUID attachedAtTriggerId(Context ctx) {
+        StackEntry entry = ctx.entry();
+        if (entry.getAttachedPermanentSnapshot() != null) {
+            return entry.getAttachedPermanentSnapshot().getId();
+        }
+        Permanent source = entry.getSourcePermanentSnapshot();
+        return source == null ? null : permanentAttachment(ctx.gameData(), source);
     }
 
     /**

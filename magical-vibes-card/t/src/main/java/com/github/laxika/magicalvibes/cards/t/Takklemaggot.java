@@ -19,7 +19,7 @@ public class Takklemaggot extends Card {
     public Takklemaggot() {
         target(TargetFilters.creature())
                 .addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PERMANENT_CONTROLLER),
-                        new PutCountersEffect(Subjects.attached(), CounterType.MINUS_ZERO_MINUS_ONE))
+                        new PutCountersEffect(Subjects.attachedAtTrigger(), CounterType.MINUS_ZERO_MINUS_ONE))
                 .addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
                         new ReturnSourceAuraToCreatureOrNonAuraOnDeathEffect());
     }

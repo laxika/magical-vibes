@@ -213,4 +213,22 @@ class CrystallizationTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }
+
+    @Test
+    @DisplayName("The creature that became the target is exiled, though the Aura moved to another creature since")
+    void exilesTheTargetedCreatureAfterTheAuraMoved() {
+        Permanent targeted = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent newHost = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new Crystallization());
+        aura.setAttachedTo(targeted.getId());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, targeted.getId());
+
+        aura.setAttachedTo(newHost.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(newHost);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(targeted.getCard());
+    }
 }

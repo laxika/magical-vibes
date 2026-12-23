@@ -20,6 +20,6 @@ public class VampiricEmbrace extends Card {
         target(TargetFilters.creature())
                 .addStaticEffect(new StaticBoostEffect(2, 2, Set.of(Keyword.FLYING), Subjects.attachedCreature()))
                 .addTrigger(Triggers.creatureDies(ObjectRelation.DAMAGED_BY_ATTACHED),
-                        new PutCountersEffect(Subjects.attached(), CounterType.PLUS_ONE_PLUS_ONE, 1));
+                        new PutCountersEffect(Subjects.attachedAtTrigger(), CounterType.PLUS_ONE_PLUS_ONE, 1));
     }
 }

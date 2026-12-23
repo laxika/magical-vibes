@@ -132,6 +132,25 @@ class FerocityTest extends BaseCardTest {
         resolveMay(true);
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("The creature that became blocked gets the counter, though the Aura moved since")
+    void countersTheBlockedCreatureAfterTheAuraMoved() {
+        Permanent blocked = addCreatureReady(player1, new WildJhovall());
+        enchantFerocity(player1, blocked);
+        Permanent newHost = addCreatureReady(player1, new WildJhovall());
+        blocked.setAttacking(true);
+        addCreatureReady(player2, new WildJhovall());
+
+        prepareDeclareBlockers(player1);
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        findPermanent(player1, "Ferocity").setAttachedTo(newHost.getId());
+        resolveMay(true);
+
+        assertThat(blocked.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(newHost.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
     private void enchantFerocity(Player caster, Permanent creature) {
         harness.setHand(caster, List.of(new Ferocity()));
         harness.addMana(caster, ManaColor.GREEN, 1);

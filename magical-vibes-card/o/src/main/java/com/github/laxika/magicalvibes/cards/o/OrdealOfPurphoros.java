@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.EnchantedPermanentMatches;
+import com.github.laxika.magicalvibes.model.condition.PermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -35,12 +35,11 @@ public class OrdealOfPurphoros extends Card {
 
         target(TargetFilters.creature())
                 .addTrigger(Triggers.attacks(), SequenceEffect.of(
-                        new PutCountersEffect(Subjects.attached(), CounterType.PLUS_ONE_PLUS_ONE),
+                        new PutCountersEffect(Subjects.attachedAtTrigger(), CounterType.PLUS_ONE_PLUS_ONE),
                         new ConditionalEffect(
-                                new EnchantedPermanentMatches(
+                                new PermanentMatches(Subjects.attachedAtTrigger(),
                                         new PermanentCounterCountAtLeastPredicate(
-                                                CounterType.PLUS_ONE_PLUS_ONE, 3),
-                                        "enchanted creature has three or more +1/+1 counters"),
+                                                CounterType.PLUS_ONE_PLUS_ONE, 3)),
                                 new SacrificeSelfEffect())));
         target(new AnyTargetPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(

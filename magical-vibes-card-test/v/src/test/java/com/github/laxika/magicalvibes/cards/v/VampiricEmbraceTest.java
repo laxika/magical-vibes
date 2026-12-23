@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.ArcLightning;
 import com.github.laxika.magicalvibes.cards.e.Expunge;
 import com.github.laxika.magicalvibes.cards.e.ElvishLyrist;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({VampiricEmbrace.class, GorillaWarrior.class, HermeticStudy.class,
-        ArcLightning.class, Expunge.class, Forest.class, ElvishLyrist.class})
+        ArcLightning.class, Expunge.class, Forest.class, ElvishLyrist.class, AirElemental.class})
 class VampiricEmbraceTest extends BaseCardTest {
 
     @Test
@@ -194,6 +195,26 @@ class VampiricEmbraceTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The counter goes on the creature that dealt the damage, though the Aura moved since")
+    void counterGoesOnTheCreatureThatDealtDamage() {
+        Permanent damager = addCreatureReady(player1, new AirElemental());
+        attachAura(damager);
+        Permanent newHost = addCreatureReady(player1, new GorillaWarrior());
+        Permanent blocker = addCreatureReady(player2, new GorillaWarrior());
+
+        blocker.setAttacking(true);
+        damager.setBlocking(true);
+        blockAttackerAt(damager, 0);
+        resolveCombat(player2);
+        assertThat(gd.stack).hasSize(1);
+        findPermanent(player1, "Vampiric Embrace").setAttachedTo(newHost.getId());
+        harness.passBothPriorities();
+
+        assertThat(damager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(newHost.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void dealOneDamage(Permanent source, Permanent target) {

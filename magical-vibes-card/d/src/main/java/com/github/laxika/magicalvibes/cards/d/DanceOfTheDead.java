@@ -49,7 +49,7 @@ public class DanceOfTheDead extends Card {
         // "At the beginning of the upkeep of enchanted creature's controller, that player may
         // pay {1}{B}. If the player does, untap that creature."
         addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PERMANENT_CONTROLLER),
-                UnlessPaysEffect.mayPay(Subjects.activePlayer(), "{1}{B}", new UntapPermanentsEffect(Subjects.attached()))
+                UnlessPaysEffect.mayPay(Subjects.activePlayer(), "{1}{B}", new UntapPermanentsEffect(Subjects.attachedAtTrigger()))
                         .withPrompt("Pay {1}{B} to untap the creature?"));
     }
 }

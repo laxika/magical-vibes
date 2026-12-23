@@ -19,12 +19,12 @@ public class Ferocity extends Card {
                 .addTrigger(Triggers.blocks(),
                         TriggerOptions.ONE_OR_MORE,
                         new MayEffect(
-                                new PutCountersEffect(Subjects.attached(), CounterType.PLUS_ONE_PLUS_ONE),
+                                new PutCountersEffect(Subjects.attachedAtTrigger(), CounterType.PLUS_ONE_PLUS_ONE),
                                 "Put a +1/+1 counter on enchanted creature?"))
                 .addTrigger(Triggers.becomesBlocked(),
                         TriggerOptions.ONE_OR_MORE,
                         new MayEffect(
-                                new PutCountersEffect(Subjects.attached(), CounterType.PLUS_ONE_PLUS_ONE),
+                                new PutCountersEffect(Subjects.attachedAtTrigger(), CounterType.PLUS_ONE_PLUS_ONE),
                                 "Put a +1/+1 counter on enchanted creature?"));
     }
 }

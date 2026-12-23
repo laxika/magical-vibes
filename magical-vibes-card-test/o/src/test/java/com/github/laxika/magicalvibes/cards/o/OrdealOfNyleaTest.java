@@ -183,6 +183,23 @@ class OrdealOfNyleaTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
+    @Test
+    @DisplayName("The attacking creature gets and is checked for the counters, though the Aura moved since")
+    void countersTheAttackerAfterTheAuraMoved() {
+        Permanent attacker = castOnBronzeSable();
+        Permanent newHost = addCreatureReady(player1, new BronzeSable());
+        newHost.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
+        assertThat(gd.stack).hasSize(1);
+
+        findPermanent(player1, "Ordeal of Nylea").setAttachedTo(newHost.getId());
+        harness.passBothPriorities();
+
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(newHost.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        harness.assertOnBattlefield(player1, "Ordeal of Nylea");
+    }
+
     private Permanent castOnBronzeSable() {
         Permanent creature = addCreatureReady(player1, new BronzeSable());
 

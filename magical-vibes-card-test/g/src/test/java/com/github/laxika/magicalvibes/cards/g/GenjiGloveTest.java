@@ -125,6 +125,23 @@ class GenjiGloveTest extends BaseCardTest {
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("The attacking creature untaps, though the Equipment moved to another creature since")
+    void untapsTheAttackerAfterTheEquipmentMoved() {
+        Permanent attacker = addCreatureReady(player1, new UndercityDireRat());
+        Permanent newHost = addCreatureReady(player1, new UndercityDireRat());
+        newHost.tap();
+        Permanent glove = addGloveReady(player1);
+        glove.setAttachedTo(attacker.getId());
+        declareAttackers(player1, List.of(0), 1);
+
+        glove.setAttachedTo(newHost.getId());
+        resolveTriggerDuringDeclareAttackers();
+
+        assertThat(attacker.isTapped()).isFalse();
+        assertThat(newHost.isTapped()).isTrue();
+    }
+
     private Permanent addGloveReady(Player player) {
         return harness.addToBattlefieldAndReturn(player, new GenjiGlove());
     }
