@@ -529,9 +529,6 @@ public class CombatAttackService {
     }
 
     /**
-     * Validates and processes a player's attacker declaration.
-     */
-    /**
      * Whether the proposed attack costs mana, so that its player gets to activate mana abilities (CR 508.1i). Asked before
      * the attack is validated, so an index or a target that isn't legal costs nothing.
      */
@@ -549,6 +546,9 @@ public class CombatAttackService {
         });
     }
 
+    /**
+     * Validates and processes a player's attacker declaration.
+     */
     public CombatResult declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
         return declareAttackers(gameData, player, attackerIndices, attackTargets, null);
     }
