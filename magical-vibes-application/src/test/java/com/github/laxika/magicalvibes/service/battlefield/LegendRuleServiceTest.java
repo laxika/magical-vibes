@@ -204,6 +204,16 @@ class LegendRuleServiceTest {
         }
 
         @Test
+        @DisplayName("Returns false with two legendary permanents that have no name (CR 201.2a)")
+        void returnsFalseWithNamelessLegendaries() {
+            addPermanent(player1Id, createLegendaryCreature(null));
+            addPermanent(player1Id, createLegendaryCreature(null));
+
+            assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
+            verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
+        }
+
+        @Test
         @DisplayName("Returns false with two different legendary permanents")
         void returnsFalseWithDifferentLegendaries() {
             addPermanent(player1Id, createLegendaryCreature("Legend A"));

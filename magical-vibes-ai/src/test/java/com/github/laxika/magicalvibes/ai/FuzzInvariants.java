@@ -363,8 +363,10 @@ final class FuzzInvariants {
             Map<String, List<Permanent>> legendaryByName = new LinkedHashMap<>();
             for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
                 if (gameQueryService.hasEffectiveSupertype(gd, p, CardSupertype.LEGENDARY)) {
-                    legendaryByName.computeIfAbsent(gameQueryService.getEffectiveName(gd, p),
-                            k -> new ArrayList<>()).add(p);
+                    String name = gameQueryService.getEffectiveName(gd, p);
+                    if (name != null && !name.isEmpty()) {
+                        legendaryByName.computeIfAbsent(name, k -> new ArrayList<>()).add(p);
+                    }
                 }
             }
             for (Map.Entry<String, List<Permanent>> e : legendaryByName.entrySet()) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
@@ -128,5 +129,20 @@ class WitnessProtectionTest extends BaseCardTest {
         assertThat(gqs.hasColor(gd, dragon, CardColor.GREEN)).isFalse();
         assertThat(gqs.hasColor(gd, dragon, CardColor.WHITE)).isFalse();
         assertThat(gqs.getEffectivePower(gd, dragon)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("A face-down creature it enchants is named Legitimate Businessperson")
+    void namesFaceDownCreature() {
+        Permanent hidden = faceDown(player2, new SerraAngel());
+        assertThat(gqs.getEffectiveName(gd, hidden)).isNull();
+        assertThat(gqs.permanentHasName(gd, hidden, "Serra Angel")).isFalse();
+
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new WitnessProtection());
+        aura.setAttachedTo(hidden.getId());
+
+        assertThat(gqs.getEffectiveName(gd, hidden)).isEqualTo("Legitimate Businessperson");
+        assertThat(gqs.permanentHasName(gd, hidden, "Legitimate Businessperson")).isTrue();
+        assertThat(gqs.permanentHasName(gd, hidden, "Serra Angel")).isFalse();
     }
 }

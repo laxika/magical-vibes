@@ -82,8 +82,11 @@ public class LegendRuleService {
         Map<String, List<Permanent>> legendaryByName = new LinkedHashMap<>();
         for (Permanent perm : battlefield) {
             if (isLegendary(gameData, perm)) {
-                legendaryByName.computeIfAbsent(gameQueryService.getEffectiveName(gameData, perm),
-                        k -> new ArrayList<>()).add(perm);
+                String name = gameQueryService.getEffectiveName(gameData, perm);
+                // An object with no name doesn't have the same name as any other object (CR 201.2a).
+                if (name != null && !name.isEmpty()) {
+                    legendaryByName.computeIfAbsent(name, k -> new ArrayList<>()).add(perm);
+                }
             }
         }
         Exemptions exemptions = null;

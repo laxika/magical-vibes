@@ -3556,11 +3556,10 @@ public class PredicateEvaluationService {
                             && matchesPermanentPredicate(permanent,
                                     new PermanentColorInPredicate(Set.of(gameData.chosenSpellColor)), filterContext);
             case PermanentNamedPredicate namedPredicate ->
-                    !permanent.isFaceDown()
-                            && namesMatch(effectiveName(permanent, filterContext), namedPredicate.cardName());
+                    namesMatch(effectiveName(permanent, filterContext), namedPredicate.cardName());
             case PermanentHasNoNamePredicate ignored -> {
                 String name = effectiveName(permanent, filterContext);
-                yield permanent.isFaceDown() || name == null || name.isEmpty();
+                yield name == null || name.isEmpty();
             }
             case PermanentNameInPredicate nameInPredicate -> {
                 String name = effectiveName(permanent, filterContext);
@@ -4859,7 +4858,11 @@ public class PredicateEvaluationService {
         return card.hasName(chosenName);
     }
 
-    private String effectiveName(Permanent permanent, FilterContext context) {
+    /**
+     * {@code permanent}'s current name, or null when it has none: face down with no effect setting its name
+     * (CR 708.2a, 612.8). Safe while static effects are being evaluated, when it reads the layers applied so far.
+     */
+    public String effectiveName(Permanent permanent, FilterContext context) {
         CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
         if (layered != null) {
             return layered.getName();
@@ -4869,10 +4872,10 @@ public class PredicateEvaluationService {
         if (gameData != null && activePass != null && activePass.gameData() == gameData) {
             // An entering permanent is not in the layered board yet. Falling back to the
             // fully layered query here would re-enter the same static-bonus assembly.
-            return permanent.getCard().getName();
+            return permanent.isFaceDown() ? null : permanent.getCard().getName();
         }
         return gameData == null
-                ? permanent.getCard().getName()
+                ? permanent.isFaceDown() ? null : permanent.getCard().getName()
                 : gameQueryService.getEffectiveName(gameData, permanent);
     }
 
@@ -5488,7 +5491,7 @@ public class PredicateEvaluationService {
             case PermanentNamedPredicate p ->
                     namesMatch(state.getName(), p.cardName());
             case PermanentHasNoNamePredicate ignored ->
-                    permanent.isFaceDown() || state.getName() == null || state.getName().isEmpty();
+                    state.getName() == null || state.getName().isEmpty();
             case PermanentNameInPredicate p ->
                     state.getName() != null && p.cardNames().contains(state.getName());
             case PermanentHasProtectionFromColorPredicate p ->

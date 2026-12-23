@@ -4820,31 +4820,34 @@ public class GameQueryService {
         return cardTypes;
     }
 
-    /** Returns the permanent's current name after continuous name-changing effects. */
+    /**
+     * Returns the permanent's current name after continuous name-changing effects, or null when it has none: a
+     * face-down permanent has no name (CR 708.2a) unless an effect sets one (CR 612.8).
+     */
     public String getEffectiveName(GameData gameData, Permanent permanent) {
-        if (permanent.isFaceDown()) {
-            return null;
-        }
         String name = computeStaticBonus(gameData, permanent).name();
-        return name != null ? name : permanent.getCard().getName();
+        return name != null || permanent.isFaceDown() ? name : permanent.getCard().getName();
     }
 
     /**
-     * Whether {@code permanent} has {@code chosenName} (CR 709.4a). A face-down permanent has no name
-     * (CR 708.2), a Room has only its unlocked doors' names (CR 709.5), and a name set by a continuous
-     * effect replaces the printed one; otherwise either half of a split card matches.
+     * Whether {@code permanent} has {@code chosenName} (CR 709.4a). A name set by a continuous
+     * effect replaces any other (CR 612.8); without one a face-down permanent has no name (CR 708.2a), a Room
+     * has only its unlocked doors' names (CR 709.5), and otherwise either half of a split card matches.
      */
     public boolean permanentHasName(GameData gameData, Permanent permanent, String chosenName) {
-        if (chosenName == null || permanent.isFaceDown()) {
+        if (chosenName == null) {
             return false;
         }
         Card card = permanent.getCard();
-        if (card.hasAllCardNames()) {
+        if (!permanent.isFaceDown() && card.hasAllCardNames()) {
             return true;
         }
         String layeredName = isStaticEvaluationActive() ? null : computeStaticBonus(gameData, permanent).name();
         if (layeredName != null) {
             return chosenName.equals(layeredName);
+        }
+        if (permanent.isFaceDown()) {
+            return false;
         }
         if (card.getSubtypes().contains(CardSubtype.ROOM)) {
             return RoomNameSupport.unlockedDoorNames(permanent).contains(chosenName);

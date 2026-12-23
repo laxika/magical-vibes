@@ -44,7 +44,8 @@ public class SetNameEffectHandler implements NormalEffectHandlerBean {
                     UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
                     entry.getSourcePermanentId(),
                     entry.getControllerId(), floated, target.getId(), null, null, set.duration(), 0));
-            gameLogService.append(gameData, GameLog.builder().card(target.getCard())
+            gameLogService.append(gameData, GameLog.builder()
+                    .ref(FaceDownVisibility.ref(gameData, target))
                     .text(" is named " + set.name() + ".").build());
         }
     }

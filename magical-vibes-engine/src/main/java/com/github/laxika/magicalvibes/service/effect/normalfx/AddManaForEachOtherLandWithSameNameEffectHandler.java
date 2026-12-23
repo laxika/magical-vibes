@@ -53,7 +53,8 @@ public class AddManaForEachOtherLandWithSameNameEffectHandler implements NormalE
             return;
         }
         String tappedLandName = gameQueryService.getEffectiveName(gameData, tappedLand);
-        int matchingLandCount = Math.toIntExact(gameData.playerBattlefields
+        // A land with no name doesn't have the same name as any other (CR 201.2a).
+        int matchingLandCount = tappedLandName == null ? 0 : Math.toIntExact(gameData.playerBattlefields
                 .getOrDefault(recipientId, List.of()).stream()
                 .filter(other -> !other.getId().equals(tappedLand.getId()))
                 .filter(other -> gameQueryService.isLand(gameData, other))
