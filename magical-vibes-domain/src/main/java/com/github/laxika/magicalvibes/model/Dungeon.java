@@ -43,7 +43,8 @@ public enum Dungeon {
                 case 0 -> java.util.List.of(1, 2);
                 case 1 -> java.util.List.of(3, 4);
                 case 2 -> java.util.List.of(4, 5);
-                case 3, 4 -> java.util.List.of(6, 7);
+                case 3 -> java.util.List.of(6);
+                case 4 -> java.util.List.of(6, 7);
                 case 5 -> java.util.List.of(7);
                 case 6, 7 -> java.util.List.of(8);
                 default -> java.util.List.of();
