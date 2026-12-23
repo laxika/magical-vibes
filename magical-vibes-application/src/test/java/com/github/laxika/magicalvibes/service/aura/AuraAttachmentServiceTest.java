@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.aura;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -401,6 +403,47 @@ class AuraAttachmentServiceTest {
             assertThat(result.removals()).hasSize(1);
             assertThat(result.removals().get(0).controllerId()).isEqualTo(player1Id);
             verify(creatureControlService).reconcileControl(gd);
+        }
+
+        @Test
+        @DisplayName("Aura is put into the graveyard when the host has protection beyond the grant that keeps Auras (CR 702.16n)")
+        void auraEvictedByProtectionBesideTheExemptGrant() {
+            Permanent aura = auraOnHostWithAuraKeepingGrant(true);
+
+            service.enforceAttachmentLegality(gd);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
+        }
+
+        @Test
+        @DisplayName("Aura stays attached when the host's only protection is the grant that keeps Auras (CR 702.16n)")
+        void auraKeptByExemptGrantAlone() {
+            Permanent aura = auraOnHostWithAuraKeepingGrant(false);
+
+            service.enforceAttachmentLegality(gd);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).contains(aura);
+        }
+
+        private Permanent auraOnHostWithAuraKeepingGrant(boolean protectedOtherwise) {
+            Permanent host = createCreature("Bear");
+            Card wardCard = createCard("Keeping Ward");
+            wardCard.setType(CardType.ENCHANTMENT);
+            wardCard.setSubtypes(List.of(CardSubtype.AURA));
+            wardCard.addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK),
+                    Subjects.attachedCreature(), ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS,
+                    ProtectionFromColorsEffect.ColorSet.FIXED));
+            Permanent ward = new Permanent(wardCard);
+            ward.setAttachedTo(host.getId());
+            Permanent aura = createAura("Unholy Strength");
+            aura.setAttachedTo(host.getId());
+            gd.playerBattlefields.get(player1Id).addAll(List.of(host, ward, aura));
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
+            when(gameQueryService.hasProtectionFromSource(gd, host, ward)).thenReturn(false);
+            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
+            when(gameQueryService.hasProtectionFromAuraIgnoringGrantsOf(gd, host, aura, Set.of(ward.getId())))
+                    .thenReturn(protectedOtherwise);
+            return aura;
         }
 
         @Test

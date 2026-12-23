@@ -43,6 +43,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -671,9 +672,7 @@ public class AuraAttachmentService {
         }
 
         if (gameQueryService.hasProtectionFromSource(gameData, host, attachment)
-                && !(isAura && hostHasAuraSafeProtection(gameData, host))
-                && (!(isAura && grantsSelfExemptProtection(attachment))
-                || gameQueryService.hasProtectionFromAuraIgnoringOwnGrant(gameData, host, attachment))) {
+                && !(isAura && onlyExemptProtection(gameData, host, attachment))) {
             String relation = isAura ? "enchanted" : isFortification ? "fortified" : "equipped";
             return GameText.plain(relation + " permanent has protection from it");
         }
@@ -740,20 +739,26 @@ public class AuraAttachmentService {
     }
 
     /**
-     * Whether an attached permanent gives the host protection that doesn't remove Auras (Spectra
-     * Ward's "This effect doesn't remove Auras"), so Auras already attached to it stay attached.
+     * Whether the host has protection from the Aura only through abilities that don't remove it: the Aura's own "This
+     * effect doesn't remove this Aura", and the "This effect doesn't remove Auras" of any permanent attached to the
+     * host (Spectra Ward). Protection the host has from elsewhere affects the Aura as normal (CR 702.16n).
      */
-    private boolean hostHasAuraSafeProtection(GameData gameData, Permanent host) {
+    private boolean onlyExemptProtection(GameData gameData, Permanent host, Permanent aura) {
+        Set<UUID> exemptGrantorIds = new HashSet<>();
+        if (grantsSelfExemptProtection(aura)) {
+            exemptGrantorIds.add(aura.getId());
+        }
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent candidate : battlefield) {
-                if (!host.getId().equals(candidate.getAttachedTo())) continue;
-                boolean safe = candidate.getCard().getStaticEffects().stream()
+                if (host.getId().equals(candidate.getAttachedTo()) && candidate.getCard().getStaticEffects().stream()
                         .anyMatch(effect -> effect instanceof ProtectionFromColorsEffect protection
-                                && protection.auraRemoval() == ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS);
-                if (safe) return true;
+                                && protection.auraRemoval() == ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS)) {
+                    exemptGrantorIds.add(candidate.getId());
+                }
             }
         }
-        return false;
+        return !exemptGrantorIds.isEmpty()
+                && !gameQueryService.hasProtectionFromAuraIgnoringGrantsOf(gameData, host, aura, exemptGrantorIds);
     }
 
     /**

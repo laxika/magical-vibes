@@ -9513,10 +9513,14 @@ public class GameQueryService {
         return hasProtectionFromSource(gameData, target, source, getEffectiveColors(gameData, source));
     }
 
-    /** Tests independent protection while honoring an Aura's exception for its own grant. */
-    public boolean hasProtectionFromAuraIgnoringOwnGrant(GameData gameData, Permanent target, Permanent aura) {
+    /**
+     * Whether {@code target} has protection from {@code aura} apart from the protection the permanents
+     * {@code exemptGrantorIds} give it, whose text says it doesn't remove the Aura (CR 702.16n).
+     */
+    public boolean hasProtectionFromAuraIgnoringGrantsOf(GameData gameData, Permanent target, Permanent aura,
+                                                         Set<UUID> exemptGrantorIds) {
         Set<CardColor> sourceColors = getEffectiveColors(gameData, aura);
-        LayerSystemService.Pass pass = layerSystemService.beginPassWithoutProtectionFrom(gameData, aura.getId());
+        LayerSystemService.Pass pass = layerSystemService.beginPassWithoutProtectionFrom(gameData, exemptGrantorIds);
         try {
             return hasProtectionFromSource(gameData, target, aura, sourceColors);
         } finally {

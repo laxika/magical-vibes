@@ -4062,39 +4062,6 @@ fix.
 
 ---
 
-## 349. Spectra Ward stops protection from other sources from removing Auras on the enchanted creature
-
-**Found:** 2026-12-22, card review of NPH 2 (Apostle's Blessing).
-
-Spectra Ward (M15 36) gives the enchanted creature protection from each color and says "This effect doesn't remove
-Auras." CR 702.16n limits that exception to the protection the Aura itself gives: if the creature has other instances of
-protection from the same quality, those instances affect Auras as normal. Spectra Ward's ruling of 2014-07-18 says the
-same, that Spectra Ward is put into its owner's graveyard if the creature gains protection from white in another way. An
-Aura with the quality of such another protection must be put into its owner's graveyard as a state-based action (CR
-702.16c).
-
-The engine keeps every Aura attached instead. The attachment check in AuraAttachmentService skips the protection test
-for an Aura whenever hostHasAuraSafeProtection returns true, and that method returns true as soon as any permanent
-attached to the host has a ProtectionFromColorsEffect with AuraRemoval.KEEPS_AURAS. It never asks whether the host also
-has protection from the Aura that comes from somewhere else. The creature's printed protection, protection granted by an
-Equipment and protection given until end of turn are all ignored for Auras while Spectra Ward is attached. This was
-confirmed by reading the code.
-
-With Apostle's Blessing (NPH 2) the case needs some setup, because the Blessing is white and can't target a creature
-that already has Spectra Ward's protection. A creature enchanted by Pacifism gains protection from blue from the
-Blessing, Spectra Ward then becomes attached to it, and Pacifism becomes blue. Pacifism must be put into its owner's
-graveyard because of the protection from blue, but it stays attached.
-
-The likely fix is to replace the early exit with a test of the host's protection that leaves out only the grants marked
-KEEPS_AURAS. GameQueryService.hasProtectionFromAuraIgnoringOwnGrant already does this for one Aura's own grant by
-excluding a source from the layer pass. The exclusion would have to cover every attached permanent with a KEEPS_AURAS
-grant, so that two Spectra Wards still preserve each other.
-
-The failing test is ApostlesBlessingTest, "The chosen protection removes an Aura that becomes that color while Spectra
-Ward is attached". It was added from reading the code and has not been run locally.
-
----
-
 ## 350. A creature with several instances of training triggers only once when it attacks
 
 **Found:** 2026-12-22, card review of VOW 185 (Apprentice Sharpshooter).

@@ -435,7 +435,7 @@ public class LayerSystemService {
     public static final class Pass {
         private final GameData gameData;
         private final Pass parent;
-        private UUID excludedProtectionSourceId;
+        private Set<UUID> excludedProtectionSourceIds = Set.of();
         private PermanentSlot enteringSlot;
         private LayeredBoardState board;
         private boolean boardReady;
@@ -699,32 +699,32 @@ public class LayerSystemService {
      * otherwise.
      */
     public Pass beginPass(GameData gameData) {
-        return beginPass(gameData, null);
+        return beginPass(gameData, Set.of());
     }
 
-    /** Computes attachment legality without the protection granted by the exempt Aura itself. */
-    public Pass beginPassWithoutProtectionFrom(GameData gameData, UUID sourcePermanentId) {
-        return beginPass(gameData, sourcePermanentId);
+    /** Computes attachment legality without the protection the exempt permanents {@code sourcePermanentIds} grant. */
+    public Pass beginPassWithoutProtectionFrom(GameData gameData, Set<UUID> sourcePermanentIds) {
+        return beginPass(gameData, sourcePermanentIds);
     }
 
-    private Pass beginPass(GameData gameData, UUID excludedProtectionSourceId) {
-        return beginPass(gameData, excludedProtectionSourceId, null);
+    private Pass beginPass(GameData gameData, Set<UUID> excludedProtectionSourceIds) {
+        return beginPass(gameData, excludedProtectionSourceIds, null);
     }
 
     /** Evaluates continuous effects on an entering permanent without placing it on the battlefield. */
     public Pass beginPassWithEnteringPermanent(GameData gameData, UUID controllerId, Permanent permanent) {
-        return beginPass(gameData, null, new PermanentSlot(controllerId, permanent, Integer.MAX_VALUE));
+        return beginPass(gameData, Set.of(), new PermanentSlot(controllerId, permanent, Integer.MAX_VALUE));
     }
 
-    private Pass beginPass(GameData gameData, UUID excludedProtectionSourceId, PermanentSlot enteringSlot) {
+    private Pass beginPass(GameData gameData, Set<UUID> excludedProtectionSourceIds, PermanentSlot enteringSlot) {
         Pass pass = new Pass(gameData, ACTIVE_PASS.get());
-        pass.excludedProtectionSourceId = excludedProtectionSourceId;
+        pass.excludedProtectionSourceIds = excludedProtectionSourceIds;
         pass.enteringSlot = enteringSlot;
         ACTIVE_PASS.set(pass);
         boolean computed = false;
         try {
             synchronizeFullTextCopies(gameData);
-            if (CACHE_DISABLED || excludedProtectionSourceId != null || enteringSlot != null) {
+            if (CACHE_DISABLED || !excludedProtectionSourceIds.isEmpty() || enteringSlot != null) {
                 computeBoardState(gameData, pass);
             } else {
                 long fingerprint = computeBoardFingerprint(gameData);
@@ -1402,7 +1402,7 @@ public class LayerSystemService {
     /** Whether the active attachment check excludes this source's protection ability. */
     public boolean isExcludedProtectionGrant(GameData gameData, UUID sourceId, CardEffect effect) {
         Pass pass = activePass(gameData);
-        return pass != null && sourceId.equals(pass.excludedProtectionSourceId)
+        return pass != null && pass.excludedProtectionSourceIds.contains(sourceId)
                 && isAttachmentProtectionGrant(effect);
     }
 
@@ -1424,7 +1424,7 @@ public class LayerSystemService {
             }
             for (CardEffect effect : slot.permanent().getCard().getStaticEffects()) {
                 Pass active = activePass(gameData);
-                if (active != null && slot.permanent().getId().equals(active.excludedProtectionSourceId)
+                if (active != null && active.excludedProtectionSourceIds.contains(slot.permanent().getId())
                         && isAttachmentProtectionGrant(effect)) {
                     continue;
                 }
