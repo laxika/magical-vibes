@@ -3,14 +3,11 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -28,8 +25,7 @@ public class RonaDiscipleOfGix extends Card {
                 "Exile a historic card from your graveyard?"));
 
         // You may cast spells from among cards exiled with Rona.
-        addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
-                false, new CardNotPredicate(new CardTypePredicate(CardType.LAND)), false, false, 0));
+        addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(false).mayOnlyCast());
 
         // {4}, {T}: Exile the top card of your library.
         addActivatedAbility(new ActivatedAbility(

@@ -2268,10 +2268,6 @@ public class SpellCastingService {
     private void markCardPlotted(GameData gameData, UUID playerId, Card card) {
         gameData.addToExile(playerId, card);
         gameData.plottedCardIds.add(card.getId());
-        gameData.grantExilePlayPermission(card.getId(), playerId, Duration.PERMANENT);
-        gameData.updateExilePlayPermission(card.getId(),
-                granted -> CastingPermissionService.castOnly(card, granted));
-        gameData.setExilePlayWithoutPayingManaCost(card.getId(), true);
         ActionEvents.plotted(gameData, playerId, card);
         // Plotting is a special action, not a resolution: the plotted card's "when this card becomes plotted"
         // target choice begins here (Longhorn Sharpshooter).
@@ -9742,17 +9738,23 @@ public class SpellCastingService {
                 fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE));
         boolean directPermission = !fromOutsideGame && castingPermissionService.exilePlayPermissionAdmits(
                 gameData, playerId, cardId, landCharacteristics, false);
-        boolean collectionCounterPermission = !fromOutsideGame
-                && castingPermissionService.hasCollectionCounterPermission(gameData, playerId, cardId);
-        boolean sourceFreeCast = !fromOutsideGame && !directPermission
-                && castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId);
-        payLandPlayCost(gameData, playerId, landCharacteristics);
+        boolean collectionCounterPermission = !fromOutsideGame && castingPermissionService
+                .hasCollectionCounterPermission(gameData, playerId, cardId, landCharacteristics);
+        boolean directFree = directPermission && gameData.exilePlayWithoutPayingManaCost(cardId);
+        boolean sourceFreeCast = !fromOutsideGame
+                && (!directPermission || !directFree && gameData.manaCostOf(landCharacteristics) != null)
+                && castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId,
+                landCharacteristics);
+        // A land with a mana cost is played for free when the permission used says so (CR 118.9).
+        if (!directFree && !sourceFreeCast) {
+            payLandPlayCost(gameData, playerId, landCharacteristics);
+        }
         Zone sourceZone = fromOutsideGame ? Zone.OUTSIDE_GAME : gameData.exileCastZone(cardId);
         boolean copy = !fromOutsideGame && gameData.discordCopySourcePermanents.containsKey(cardId);
         boolean entersTapped = !fromOutsideGame && gameData.exilePlayPermission(cardId)
                 .filter(ExilePlayPermissionEffect::entersTapped).isPresent();
         commitExileCast(gameData, playerId, cardId, sourceFreeCast, collectionCounterPermission, copy,
-                directPermission, fromOutsideGame, landCharacteristics);
+                directPermission && !sourceFreeCast, fromOutsideGame, landCharacteristics);
         Card landFace = selectedModalDoubleFacedLandFace(physicalCard, modeEncoding);
         Permanent permanent = new Permanent(physicalCard);
         permanent.setCard(landFace);
@@ -9812,6 +9814,11 @@ public class SpellCastingService {
         return card;
     }
 
+    /** {@link #exileCastFace}, a split card's the half {@code request} casts (CR 709.3a). */
+    private static Card exileCastCharacteristics(Card card, CastRequest request) {
+        return selectedSplitModeCharacteristics(exileCastFace(card, request), request.xValue());
+    }
+
     /**
      * The alternative cost a cast from exile that names none pays because a permission or the request forces it
      * (CR 601.2b, 118.9a): the flashforward cost a flashforward cast names, waterbend {X} when the request answers
@@ -9821,19 +9828,20 @@ public class SpellCastingService {
     private String forcedExileAlternativeCostId(GameData gameData, UUID playerId, ExiledCardEntry entry,
                                                 CastRequest request) {
         UUID cardId = entry.card().getId();
+        Card face = exileCastCharacteristics(entry.card(), request);
         if (request.flashforwardCast()) {
             return HandAlternativeCost.Source.FLASHFORWARD.id();
         }
         if (paysWaterbend(gameData, playerId, entry.card(), request)
-                && castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId)) {
+                && castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId,
+                face)) {
             return HandAlternativeCost.Source.EXILE_WATERBEND.id();
         }
-        boolean freeCast = gameData.exilePlayWithoutPayingManaCost(cardId)
-                || castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId);
+        boolean freeCast = castingPermissionService.exileCastIsFree(gameData, playerId, cardId, face);
         if (!request.adventure() && !freeCast && foretellCastable(gameData, playerId, entry)) {
             return HandAlternativeCost.Source.FORETELL.id();
         }
-        if (!request.adventure() && !freeCast && exileLifePermission(gameData, playerId, cardId)) {
+        if (!request.adventure() && !freeCast && exileLifePermission(gameData, playerId, cardId, face)) {
             return HandAlternativeCost.Source.PERMISSION_LIFE.id();
         }
         return null;
@@ -9848,7 +9856,8 @@ public class SpellCastingService {
      */
     private CastRequest exileHandRequest(GameData gameData, UUID playerId, Card card, CastRequest request) {
         boolean permissionWaterbend = paysWaterbend(gameData, playerId, card, request) && castingPermissionService
-                .hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, card.getId());
+                .hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, card.getId(),
+                        exileCastCharacteristics(card, request));
         CastRequest named = request;
         if (request.targetId() != null && request.targetIds().isEmpty() && card.getMaxTargets() > 1) {
             // A spell with several targets names them in targetIds, where their number is checked against its X.
@@ -10562,10 +10571,13 @@ public class SpellCastingService {
         gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
     }
 
-    /** Commits a successful cast by moving the card out of exile and consuming its permissions. */
+    /**
+     * Commits a successful cast, or a land play, of {@code face} by moving the card out of exile and consuming the
+     * permissions that let it be played as that face.
+     */
     private void commitExileCast(GameData gameData, UUID playerId, UUID exileCardId,
                                  boolean sourceFreeCast, boolean collectionCounterPermission,
-                                 boolean copy, boolean directExilePlayPermission, boolean fromOutsideGame, Card spell) {
+                                 boolean copy, boolean directExilePlayPermission, boolean fromOutsideGame, Card face) {
         if (fromOutsideGame) {
             List<Card> sideboard = com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, playerId);
             boolean removed = sideboard != null && sideboard.removeIf(card -> card.getId().equals(exileCardId));
@@ -10581,25 +10593,20 @@ public class SpellCastingService {
         }
         if (collectionCounterPermission
                 && !castingPermissionService.consumeCollectionCounterPermission(
-                        gameData, playerId, exileCardId)) {
+                        gameData, playerId, exileCardId, face)) {
             throw new IllegalStateException("Collection-counter exile cast permission is no longer available");
         }
         if (sourceFreeCast
                 && !castingPermissionService.consumeFreeCastFromExiledWithSource(
-                        gameData, playerId, exileCardId)) {
+                        gameData, playerId, exileCardId, face)) {
             throw new IllegalStateException("Exile cast permission is no longer available");
         }
         if (!sourceFreeCast && !copy) {
-            ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
-            if (exiledEntry != null) {
-                castingPermissionService.markOncePerTurnExileCastPermissionUsed(
-                        gameData, playerId, exiledEntry.card());
-            }
-            castingPermissionService.consumeTemporaryCastFromExiledWithSource(
-                    gameData, playerId, exileCardId);
+            castingPermissionService.markOncePerTurnExileCastPermissionUsed(gameData, playerId, exileCardId, face);
+            castingPermissionService.consumeTemporaryCastFromExiledWithSource(gameData, playerId, exileCardId, face);
         }
         if (directExilePlayPermission && !copy
-                && !gameData.consumeExileSpellTypePermission(exileCardId, spell)) {
+                && !gameData.consumeExileSpellTypePermission(exileCardId, face)) {
             throw new IllegalStateException("A spell of this card type has already been cast with this permission");
         }
         if (directExilePlayPermission && !copy
@@ -12148,15 +12155,18 @@ public class SpellCastingService {
 
     /**
      * How a spell cast from exile through the hand's cast pipeline uses the permissions that let it be cast from there:
-     * {@code entry} is the card's exile entry, {@code zone} the zone it is cast from (exile, or a copy's creation zone,
+     * {@code entry} is the card's exile entry, {@code face} the characteristics the permissions judge the cast by,
+     * {@code zone} the zone it is cast from (exile, or a copy's creation zone,
      * CR 707.12); the permissions it uses up as the cast completes ({@code directPermission}, a free cast from a
-     * source, a collection counter's); whether it is a copy (Discord's) or a prepared permanent's spell copy; its free
+     * source, a collection counter's), none of them when its plot casts it for free ({@code plotCast});
+     * whether it is a copy (Discord's) or a prepared permanent's spell copy; its free
      * play; its counter-removal cost; the foretell, flashforward or waterbend cost it pays, with the permanents
      * waterbending taps; the counter it enters with from its source; and where the spell goes instead of its owner's
      * graveyard.
      */
-    private record ExileCastUse(UUID cardId, ExiledCardEntry entry, Zone zone, boolean directPermission,
-                                boolean sourceFreeCast, boolean collectionCounterPermission, boolean copy,
+    private record ExileCastUse(UUID cardId, ExiledCardEntry entry, Card face, Zone zone, boolean directPermission,
+                                boolean sourceFreeCast, boolean collectionCounterPermission, boolean plotCast,
+                                boolean copy,
                                 boolean preparedSpellCopy, boolean freePlay, int counterCost,
                                 List<UUID> counterPermanentIds, List<CounterType> counterKinds,
                                 boolean foretell, Map<UUID, Integer> foretellTurnsTaken, boolean flashforward,
@@ -12181,7 +12191,7 @@ public class SpellCastingService {
      * Checks that {@code player} may cast {@code face} (the characteristics the card is cast with) from exile now,
      * other than its timing, and says how the cast uses its permissions ({@link ExileCastUse}): the card can be cast
      * from exile, a permission covers it (a play or cast permission, its own exile cast or flashforward, its foretell
-     * by its owner after the turn it was foretold, a plotted card's at sorcery speed on a later turn, CR 601.3) for the
+     * by its owner after the turn it was foretold, its plot at sorcery speed on a later turn, CR 601.3) for the
      * alternative cost the cast names, and the spell-casting restrictions allow it. A card cast face down
      * ({@code castingFaceDown}, {@code face} its face-down characteristics) needs a permission that lets its costs be
      * paid ({@link CastingPermissionService#exileFaceDownCastPermitted}). A free play or life paid rather
@@ -12206,9 +12216,8 @@ public class SpellCastingService {
         boolean flashforward = alternative == HandAlternativeCost.Source.FLASHFORWARD;
         boolean waterbend = alternative == HandAlternativeCost.Source.EXILE_WATERBEND;
         boolean payingLife = alternative == HandAlternativeCost.Source.PERMISSION_LIFE;
-        boolean hasFlashforwardOption = card.getCastingOption(FlashforwardCast.class).isPresent();
         CastSource.ResolutionCast resolution = source.resolution();
-        if (resolution == null && !hasFlashforwardOption
+        if (resolution == null
                 && !gameQueryService.canCastSpellFromZone(gameData, face, Zone.EXILE, playerId)) {
             throw new IllegalStateException("Card can't be cast from exile");
         }
@@ -12216,36 +12225,29 @@ public class SpellCastingService {
         boolean directPermission = castingPermissionService.exilePlayPermissionAdmits(
                 gameData, playerId, cardId, face, adventure);
         OptionalInt sourceCounterCost = castingPermissionService.findAdditionalCounterCostFromSource(
-                gameData, playerId, cardId);
-        boolean sourceFreeCast = castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId);
+                gameData, playerId, cardId, face);
+        boolean sourceFreeCast = castingPermissionService.hasFreeCastFromExiledWithSource(
+                gameData, playerId, cardId, face);
         boolean sourceCastPermission = castingPermissionService.hasCastFromExiledWithSourcePermission(
-                gameData, playerId, cardId);
+                gameData, playerId, cardId, face);
         boolean collectionCounterPermission = castingPermissionService.hasCollectionCounterPermission(
-                gameData, playerId, cardId);
+                gameData, playerId, cardId, face);
         if (waterbend && !castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
-                gameData, playerId, cardId)) {
+                gameData, playerId, cardId, face)) {
             throw new IllegalStateException("No permission to waterbend for this exiled card");
         }
-        if (flashforward && !hasFlashforwardOption) {
+        if (flashforward && card.getCastingOption(FlashforwardCast.class).isEmpty()) {
             throw new IllegalStateException("Card has no flashforward cost");
         }
         if (foretell && !foretellCastable(gameData, playerId, entry)) {
             throw new IllegalStateException("The foretold card can't be cast now");
         }
-        if (payingLife && !exileLifePermission(gameData, playerId, cardId)) {
+        if (payingLife && !exileLifePermission(gameData, playerId, cardId, face)) {
             throw new IllegalStateException("No permission to pay life for this exiled card");
         }
-        if (resolution == null && gameData.plottedCardIds.contains(cardId)) {
-            if (gameData.turnNumber <= entry.exiledTurnNumber()) {
-                throw new IllegalStateException("A plotted card cannot be cast on the turn it became plotted");
-            }
-            if (!playerId.equals(gameData.activePlayerId)
-                    || (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
-                    && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN)
-                    || !gameData.stack.isEmpty()) {
-                throw new IllegalStateException("A plotted card can be cast only at sorcery speed");
-            }
-        }
+        // Plot lets the card be cast for free with a timing of its own (CR 702.170d); its other permissions keep theirs.
+        boolean plotCast = resolution == null
+                && castingPermissionService.plotCastAvailable(gameData, playerId, cardId, face);
         // The card's own "you may cast this card from exile" belongs to its owner, and a card exiled face down has no
         // characteristics, so no abilities of its own (CR 406.3a).
         boolean ownExileCast = card.getCastingOption(ExileCast.class)
@@ -12257,15 +12259,24 @@ public class SpellCastingService {
         boolean hasPermission = resolution != null || ownExileCast || (castingFaceDown
                 ? castingPermissionService.exileFaceDownCastPermitted(gameData, playerId, cardId, face)
                 : directPermission || sourceCounterCost.isPresent() || sourceCastPermission
-                || collectionCounterPermission || waterbend || foretell || flashforward);
+                || collectionCounterPermission || waterbend || foretell || flashforward || plotCast);
         if (!hasPermission) {
+            if (gameData.plottedCardIds.contains(cardId) && playerId.equals(entry.ownerId())) {
+                throw new IllegalStateException(gameData.turnNumber <= entry.exiledTurnNumber()
+                        ? "A plotted card cannot be cast on the turn it became plotted"
+                        : "A plotted card can be cast only at sorcery speed");
+            }
             throw new IllegalStateException("No permission to play this exiled card");
         }
         // Checked before a counter-removal cost asks which counters it removes.
         checkCastLegality.run();
         String priceManaCost = resolution == null ? null : resolution.replacementManaCost();
+        boolean directFree = gameData.exilePlayWithoutPayingManaCost(cardId)
+                && (directPermission || gameData.exilePlayPermission(cardId).isEmpty());
         boolean freePlay = chosenAlternativeCost == null && !gameData.castAnnouncesManaCost()
-                && (gameData.exilePlayWithoutPayingManaCost(cardId) || sourceFreeCast || priceManaCost != null);
+                && (directFree || sourceFreeCast || plotCast || priceManaCost != null);
+        // A free cast plot allows uses up no other permission.
+        boolean plotUsed = freePlay && plotCast && !directFree;
         if ((freePlay && !priceIncludesX(priceManaCost) || payingLife || waterbend) && xValue != 0
                 && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
@@ -12291,18 +12302,19 @@ public class SpellCastingService {
         if (waterbend) {
             validateExileWaterbendTaps(gameData, playerId, waterbendIds, gameData.manaValueOf(face));
         }
-        applyExileManaSpending(gameData, playerId, cardId);
+        applyExileManaSpending(gameData, playerId, cardId, face);
         boolean preparedSpellCopy = gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .anyMatch(permanent -> cardId.equals(permanent.getPreparedSpellCardId()));
-        return new ExileCastUse(cardId, entry, source.zone(), directPermission, sourceFreeCast && !waterbend,
-                collectionCounterPermission, copy, preparedSpellCopy, freePlay, counterCost, counterIds,
+        return new ExileCastUse(cardId, entry, face, source.zone(), directPermission && !plotUsed,
+                sourceFreeCast && !waterbend && !plotUsed, collectionCounterPermission && !plotUsed, plotUsed,
+                copy, preparedSpellCopy, freePlay, counterCost, counterIds,
                 counterKinds, foretell, gameData.foretoldCardTurnsTaken.getOrDefault(cardId, Map.of()), flashforward,
                 waterbend, waterbendIds,
-                castingPermissionService.findEntryCounterTypeFromExiledWithSource(gameData, playerId, cardId)
+                castingPermissionService.findEntryCounterTypeFromExiledWithSource(gameData, playerId, cardId, face)
                         .orElse(null),
                 gameData.exilesInsteadOfGraveyard(cardId),
                 resolution != null && resolution.putOnBottomOfOwnersLibrary()
-                        || castingPermissionService.putsExileCastOnBottomOfOwnersLibrary(gameData, playerId, cardId),
+                        || castingPermissionService.putsExileCastOnBottomOfOwnersLibrary(gameData, playerId, cardId, face),
                 freePlay ? priceManaCost : null);
     }
 
@@ -12313,12 +12325,14 @@ public class SpellCastingService {
     }
 
     /**
-     * Whether a permission lets {@code playerId} cast the exiled card {@code cardId} by paying life equal to its mana
+     * Whether a permission lets {@code playerId} cast the exiled card {@code cardId} as {@code face} by paying life
+     * equal to its mana
      * value rather than its mana cost (Bismuth Mindrender, Eye of Duskmantle).
      */
-    public boolean exileLifePermission(GameData gameData, UUID playerId, UUID cardId) {
-        return castingPermissionService.hasManaValueLifeAlternativeFromExile(gameData, playerId, cardId)
-                || castingPermissionService.hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId)
+    public boolean exileLifePermission(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        return castingPermissionService.hasManaValueLifeAlternativeFromExile(gameData, playerId, cardId, face)
+                || castingPermissionService.hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId,
+                face)
                 || castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(gameData, playerId, cardId);
     }
 
@@ -12328,11 +12342,11 @@ public class SpellCastingService {
      * a {C} symbol, which spending mana as any color leaves to colorless mana, is applied in the spell's mana payment
      * ({@link #exileManaSpending}).
      */
-    private void applyExileManaSpending(GameData gameData, UUID playerId, UUID cardId) {
+    private void applyExileManaSpending(GameData gameData, UUID playerId, UUID cardId, Card face) {
         if (castingPermissionService.hasSnowManaAsAnyColorPermission(gameData, playerId, cardId)) {
             manaSpendRules.allowForCast(gameData, playerId, ManaSpendPermissions.snowManaAsAnyColor());
         }
-        if (castingPermissionService.anyManaSpending(gameData, playerId, cardId).isAny()) {
+        if (castingPermissionService.anyManaSpending(gameData, playerId, cardId, face).isAny()) {
             manaSpendRules.allowForCast(gameData, playerId,
                     ManaSpendPermissions.of(AnyManaSpending.AS_THOUGH_ANY_COLOR));
         }
@@ -12340,12 +12354,14 @@ public class SpellCastingService {
 
     /**
      * The way the permission to cast the exiled card, or the grant of the permission to cast the graveyard card, of the
-     * cast in progress lets mana be spent on it ({@link #graveyardManaSpending}), of any type for a cast an effect makes
+     * cast in progress, cast as {@code face}, lets mana be spent on it ({@link #graveyardManaSpending}), of any
+     * type for a cast an effect makes
      * that says so (CR 609.4b), or {@link AnyManaSpending#NONE} for another cast.
      */
-    private AnyManaSpending exileManaSpending(GameData gameData, UUID playerId) {
+    private AnyManaSpending exileManaSpending(GameData gameData, UUID playerId, Card face) {
         return switch (gameData.castSourceOf(playerId)) {
-            case CastSource.Exile exile -> castingPermissionService.anyManaSpending(gameData, playerId, exile.cardId());
+            case CastSource.Exile exile -> castingPermissionService.anyManaSpending(gameData, playerId, exile.cardId(),
+                    face);
             case CastSource.Graveyard graveyard -> graveyardManaSpending(graveyard);
             case CastSource source when source.resolution() != null && source.resolution().anyManaType() ->
                     AnyManaSpending.ANY_TYPE;
@@ -12655,8 +12671,12 @@ public class SpellCastingService {
      * graveyard. Discord's copy ability is put on the stack, and a prepared permanent whose spell copy it is unprepares.
      */
     private void stampExileCast(GameData gameData, UUID playerId, StackEntry spell, Card card, ExileCastUse use) {
-        commitExileCast(gameData, playerId, use.cardId(), use.sourceFreeCast(), use.collectionCounterPermission(),
-                use.copy(), use.directPermission(), false, card);
+        if (use.plotCast()) {
+            gameData.removeFromExile(use.cardId());
+        } else {
+            commitExileCast(gameData, playerId, use.cardId(), use.sourceFreeCast(), use.collectionCounterPermission(),
+                    use.copy(), use.directPermission(), false, use.face());
+        }
         if (spell.getPhysicalCard() == null) {
             spell.setPhysicalCard(use.entry().card());
         }
@@ -12943,7 +12963,7 @@ public class SpellCastingService {
             payment = computeSpellManaPayment(gameData, playerId, castFace, effectiveXValue, convokeContributions,
                     phyrexianLifeCount, kicked, extraCostReduction, targetingTax, additionalGenericCost,
                     additionalManaCost, escalateManaSuffix, costChangeZone(gameData, playerId, castFace),
-                    exileManaSpending(gameData, playerId) == AnyManaSpending.ANY_TYPE
+                    exileManaSpending(gameData, playerId, castFace) == AnyManaSpending.ANY_TYPE
                             && hasColorlessSymbol(gameData, castFace),
                     collectEvidenceCostPaid, replacementManaCost, castTargetIds);
         } finally {
@@ -15427,7 +15447,7 @@ public class SpellCastingService {
         boolean lifePermission = switch (source) {
             case CastSource.LibraryTop top -> castingPermissionService
                     .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, card);
-            case CastSource.Exile exile -> exileLifePermission(gameData, playerId, exile.cardId());
+            case CastSource.Exile exile -> exileLifePermission(gameData, playerId, exile.cardId(), card);
             case CastSource.OutsideGame outside -> false;
             case CastSource.Battlefield battlefield -> false;
             case CastSource.Library library -> false;
@@ -15497,7 +15517,7 @@ public class SpellCastingService {
                 .flatMap(option -> option.getCost(ManaCastingCost.class))
                 .ifPresent(cost -> costs.add(HandAlternativeCost.exileMana(HandAlternativeCost.Source.FLASHFORWARD,
                         cost.manaCost())));
-        if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId)) {
+        if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId, face)) {
             costs.add(HandAlternativeCost.exileMana(HandAlternativeCost.Source.EXILE_WATERBEND,
                     "{" + gameData.manaValueOf(face) + "}"));
         }

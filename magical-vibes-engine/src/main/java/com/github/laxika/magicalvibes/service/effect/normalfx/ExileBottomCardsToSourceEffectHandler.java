@@ -93,8 +93,8 @@ public class ExileBottomCardsToSourceEffectHandler implements NormalEffectHandle
                 if (effect.faceDown()) {
                     gameData.grantExileLookPermission(card.getId(), permittedPlayer);
                 }
-                if (permission.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                        card, permission.filter(), null, gameData)) {
+                if (CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            card, permission)) {
                     gameData.grantExilePlayPermission(card.getId(), permittedPlayer, Duration.PERMANENT);
                     gameData.updateExilePlayPermission(card.getId(),
                             granted -> CastingPermissionService.playableAs(card, granted, permission));

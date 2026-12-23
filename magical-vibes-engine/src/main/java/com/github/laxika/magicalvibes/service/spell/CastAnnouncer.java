@@ -671,7 +671,7 @@ public class CastAnnouncer {
         // Only the half is evaluated (CR 709.3a): life equal to its own mana value.
         CastSource source = gameData.castSourceOf(playerId);
         if (price == null && (resolution.paysLifeEqualToManaValue() || source instanceof CastSource.Exile exile
-                && spellCastingService.exileLifePermission(gameData, playerId, exile.cardId()))
+                && spellCastingService.exileLifePermission(gameData, playerId, exile.cardId(), half))
                 && castingCostService.canPayLifeEqualToManaValue(gameData, playerId, half)) {
             return true;
         }
@@ -2592,8 +2592,7 @@ public class CastAnnouncer {
      */
     private boolean castForNothing(GameData gameData, UUID playerId, Card face, UUID cardId, Zone zone) {
         return castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, zone)
-                || zone == Zone.EXILE && (gameData.exilePlayWithoutPayingManaCost(cardId)
-                || castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId))
+                || zone == Zone.EXILE && castingPermissionService.exileCastIsFree(gameData, playerId, cardId, face)
                 || zone == Zone.LIBRARY
                 && castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face);
     }

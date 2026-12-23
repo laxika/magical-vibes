@@ -17,7 +17,7 @@ public class ShadowOfTheEnemy extends Card {
     public ShadowOfTheEnemy() {
         CardTypePredicate creature = new CardTypePredicate(CardType.CREATURE);
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
-                true, creature, false, false, 0, null, false, false, false, true).mayOnlyCast());
+                true, null, false, false, 0, null, false, false, false, true).mayOnlyCast());
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),

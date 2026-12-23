@@ -10,15 +10,11 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileBottomCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
-import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "340")
@@ -35,9 +31,7 @@ public class ArvinoxTheMindFlail extends Card {
                 new ExileBottomCardsToSourceEffect(1, true, Subjects.eachOpponent()));
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 true,
-                new CardAllOfPredicate(List.of(
-                        new CardIsPermanentPredicate(),
-                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
-                false, false, 0, null, false, false, false, true));
+                new CardIsPermanentPredicate(),
+                false, false, 0, null, false, false, false, true).withManaAsThoughAnyColor().mayOnlyCast());
     }
 }

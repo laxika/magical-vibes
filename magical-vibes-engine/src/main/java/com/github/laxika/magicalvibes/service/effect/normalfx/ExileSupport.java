@@ -134,8 +134,8 @@ public class ExileSupport {
             if (permission.ownOnly() && !sourceControllerId.equals(exiledCard.getOwnerId())) {
                 continue;
             }
-            if (permission.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(exiledCard, permission.filter(), null, gameData)) {
+            if (!CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            exiledCard, permission)) {
                 continue;
             }
             UUID permittedPlayer = permission.accessScope() == ExileAccessScope.EXILER

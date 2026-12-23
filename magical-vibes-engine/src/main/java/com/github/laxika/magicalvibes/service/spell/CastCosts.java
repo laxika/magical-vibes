@@ -937,7 +937,7 @@ public class CastCosts {
             case CastSource.Graveyard graveyard -> graveyardPermissionCosts(gameData, playerId, graveyard);
             case CastSource.LibraryTop ignored -> libraryTopPermissionCosts(gameData, playerId, face);
             case CastSource.Exile exile -> parts(castingPermissionService
-                    .findAdditionalCounterCostFromSource(gameData, playerId, exile.cardId()).orElse(0) > 0
+                    .findAdditionalCounterCostFromSource(gameData, playerId, exile.cardId(), face).orElse(0) > 0
                     ? List.of(new CounterRemoval()) : List.of());
             default -> List.of();
         };

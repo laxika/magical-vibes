@@ -415,7 +415,7 @@ class SpellCastingServiceTest {
         lenient().when(castingPermissionService.canCastWithCastCondition(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.exileCastPaysItsCosts(any(), any(), any(), any(), anyBoolean()))
                 .thenReturn(true);
-        lenient().when(castingPermissionService.anyManaSpending(any(), any(), any()))
+        lenient().when(castingPermissionService.anyManaSpending(any(), any(), any(), any()))
                 .thenReturn(com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);
         lenient().when(castingPermissionService.isFlashCastTargetPermissionSatisfied(
                 any(), any(), any(), any(), any())).thenReturn(true);
@@ -2370,7 +2370,7 @@ class SpellCastingServiceTest {
         private Card exileCardWithCounterCost() {
             Card card = createCreature("Exiled Bear", "{G}");
             gd.addToExile(player1Id, card);
-            when(castingPermissionService.findAdditionalCounterCostFromSource(gd, player1Id, card.getId()))
+            when(castingPermissionService.findAdditionalCounterCostFromSource(eq(gd), eq(player1Id), eq(card.getId()), any()))
                     .thenReturn(java.util.OptionalInt.of(1));
             addMana(player1Id, ManaColor.GREEN, 1);
             return card;

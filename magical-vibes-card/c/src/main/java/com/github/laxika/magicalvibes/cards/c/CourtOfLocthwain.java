@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.ControllerIsMonarch;
 import com.github.laxika.magicalvibes.model.effect.AllowCastCardsExiledWithSourceUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
@@ -11,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -35,8 +32,7 @@ public class CourtOfLocthwain extends Card {
                                 1, false, false, Subjects.targetPlayer()),
                         new ConditionalEffect(
                                 new ControllerIsMonarch(),
-                                new AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(
-                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)), true).mayOnlyCast())));
+                                new AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(null, true).mayOnlyCast())));
 
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 true, null, false, false, 0, null, false, false, false, true));

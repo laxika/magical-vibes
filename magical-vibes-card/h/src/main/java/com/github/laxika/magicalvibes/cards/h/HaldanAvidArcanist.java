@@ -7,10 +7,12 @@ import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import java.util.List;
 
 @CardRegistration(set = "C20", collectorNumber = "2")
 public class HaldanAvidArcanist extends Card {
@@ -23,8 +25,11 @@ public class HaldanAvidArcanist extends Card {
                 "Have target player put Pako, Arcane Retriever into their hand from their library?",
                 null,
                 MayChoicePlayer.TARGET_PLAYER));
+        // "Play lands and cast noncreature spells": a creature land is only ever played (CR 305.9).
         addStaticEffect(AllowCastFromCardsExiledWithSourceEffect.forFetchCounters(
-                        true, new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))
+                        true, new CardAnyOfPredicate(List.of(
+                                new CardTypePredicate(CardType.LAND),
+                                new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))))
                 .withManaAsThoughAnyColor());
     }
 }

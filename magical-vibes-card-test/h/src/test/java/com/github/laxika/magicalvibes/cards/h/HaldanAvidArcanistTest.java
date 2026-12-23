@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PakoArcaneRetriever;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HaldanAvidArcanist.class, PakoArcaneRetriever.class, Forest.class,
+@CardUsed({DryadArbor.class, HaldanAvidArcanist.class, PakoArcaneRetriever.class, Forest.class,
         GrizzlyBears.class, Shock.class, SpatialContortion.class, TurnToFrog.class})
 class HaldanAvidArcanistTest extends BaseCardTest {
 
@@ -241,5 +242,18 @@ class HaldanAvidArcanistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId(), haldan.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A creature land with a fetch counter can be played")
+    void playsCreatureLandWithFetchCounter() {
+        harness.addToBattlefield(player1, new HaldanAvidArcanist());
+        Card arbor = new DryadArbor();
+        gd.addToExileWithFetchCounter(player2.getId(), arbor, player1.getId());
+        prepareMainPhase();
+
+        harness.castFromExile(player1, arbor.getId());
+
+        harness.assertOnBattlefield(player1, "Dryad Arbor");
     }
 }

@@ -76,7 +76,18 @@ public class LandPlayLegality {
         if (refusal != null) {
             return refusal;
         }
-        return canPayPlayCost(gameData, candidate.playerId(), candidate.face(), pool) ? null : CANT_PAY;
+        return playCostPayable(gameData, candidate, pool) ? null : CANT_PAY;
+    }
+
+    /**
+     * Whether {@code pool} pays what {@code candidate} costs to play from its zone: nothing for an exiled land a
+     * permission lets be played without paying its mana cost, else that mana cost ({@link #canPayPlayCost}).
+     */
+    private boolean playCostPayable(GameData gameData, CastCandidate candidate, ManaPool pool) {
+        return gameData.manaCostOf(candidate.face()) == null
+                || candidate.zone() == Zone.EXILE && castingPermissionService.exileCastIsFree(gameData,
+                candidate.playerId(), candidate.face().getId(), candidate.face())
+                || canPayPlayCost(gameData, candidate.playerId(), candidate.face(), pool);
     }
 
     /**
@@ -88,7 +99,7 @@ public class LandPlayLegality {
         if (refusal != null) {
             throw new GameActionException(refusal);
         }
-        if (!canPayPlayCost(gameData, candidate.playerId(), candidate.face(),
+        if (!playCostPayable(gameData, candidate,
                 gameData.playerManaPools.get(candidate.playerId()))) {
             throw new NotEnoughManaException(NOT_ENOUGH_MANA);
         }

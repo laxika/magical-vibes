@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MisthollowGriffin;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvenInterrupter.class, GrizzlyBears.class, MisthollowGriffin.class, ThinkTwice.class})
+@CardUsed({Shock.class, AvenInterrupter.class, GrizzlyBears.class, MisthollowGriffin.class, ThinkTwice.class})
 class AvenInterrupterTest extends BaseCardTest {
 
     private void exileAndPlotOpponentSpell(GrizzlyBears bears) {
@@ -303,5 +305,25 @@ class AvenInterrupterTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0);
 
         harness.assertInGraveyard(player2, "Think Twice");
+    }
+
+    @Test
+    @DisplayName("A plotted instant that another permission lets be cast keeps that permission's timing and costs")
+    void plottedCardKeepsAnotherPermissionToPlayIt() {
+        Shock shock = new Shock();
+        gd.addToExile(player1.getId(), shock);
+        gd.plottedCardIds.add(shock.getId());
+        gd.grantExilePlayPermission(shock.getId(), player1.getId(), Duration.UNTIL_END_OF_TURN);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.passPriority(player2);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, shock.getId(), player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castFromExile(player1, shock.getId(), player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
     }
 }

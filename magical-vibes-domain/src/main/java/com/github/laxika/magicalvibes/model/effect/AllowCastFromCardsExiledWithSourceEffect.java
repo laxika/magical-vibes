@@ -3,11 +3,8 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 /**
  * Static marker effect: "You may cast spells from among cards exiled with [this permanent]."
@@ -176,9 +173,9 @@ public record AllowCastFromCardsExiledWithSourceEffect(
                 ExileAccessScope.CONTROLLER, false, true, false, false, false, null, false, false, false, false);
     }
 
-    public static AllowCastFromCardsExiledWithSourceEffect forWaterbendManaValue(CardPredicate filter) {
+    public static AllowCastFromCardsExiledWithSourceEffect forWaterbendManaValue() {
         return new AllowCastFromCardsExiledWithSourceEffect(
-                false, filter, false, true, 0, null, false, false, false,
+                false, null, false, true, 0, null, false, false, false,
                 ExileAccessScope.CONTROLLER, false, false, false, false, true, null, false, false, false, false);
     }
 
@@ -206,8 +203,9 @@ public record AllowCastFromCardsExiledWithSourceEffect(
     /** Static permission for the active player to cast non-owned source-tracked spells with any mana. */
     public static AllowCastFromCardsExiledWithSourceEffect activePlayerNonOwnedWithAnyMana() {
         return new AllowCastFromCardsExiledWithSourceEffect(
-                true, new CardNotPredicate(new CardTypePredicate(CardType.LAND)), false, false, 0, null, false, false, false,
-                ExileAccessScope.ACTIVE_PLAYER, false, false, false, false, false, null, false, false, true, false);
+                true, null, false, false, 0, null, false, false, false,
+                ExileAccessScope.ACTIVE_PLAYER, false, false, false, false, false, null, false, false, true, false)
+                .mayOnlyCast();
     }
 
     /** Static permission for Haldan, Avid Arcanist to play fetch-counter cards exiled by its controller. */

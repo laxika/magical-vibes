@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -1513,12 +1514,10 @@ public class CastLegality {
     }
 
     /**
-     * What a scan of exile for {@code playerId}'s casts reads once: the candidate cards ({@link #exileCandidates}), the
-     * exiled cards a permanent's or an effect's permission lets them cast, those they may spend mana of any type on,
-     * and those they may spend snow mana on as though it were mana of any color.
+     * What a scan of exile for {@code playerId}'s casts reads once: the candidate cards ({@link #exileCandidates}) and
+     * those they may spend snow mana on as though it were mana of any color.
      */
-    private record ExileScan(List<Card> cards, Set<UUID> castableWithSource, Set<UUID> anyManaType,
-                             Set<UUID> snowManaAsAnyColor) {
+    private record ExileScan(List<Card> cards, Set<UUID> snowManaAsAnyColor) {
     }
 
     private ExileScan exileScan(GameData gameData, UUID playerId) {
@@ -1551,8 +1550,7 @@ public class CastLegality {
                 snowManaAsAnyColor.add(entry.card().getId());
             }
         }
-        return new ExileScan(cards, castableWithSource,
-                castingPermissionService.getAnyManaTypeExiledCardIds(gameData, playerId), snowManaAsAnyColor);
+        return new ExileScan(cards, snowManaAsAnyColor);
     }
 
     /**
@@ -1595,8 +1593,9 @@ public class CastLegality {
      * face, its own exile cast or flashforward, its foretell by the player who foretold it after the turn it was
      * foretold, a permission to play it from outside the game; for its Adventure ({@code asAdventure}) only a
      * permission that lets the card be cast as one (CR 716.3a, 716.3d). It has a mana cost, may be cast from exile,
-     * a plotted card only at sorcery speed on a later turn than the one it became plotted in (CR 702.170d), nothing
-     * prohibits it ({@link #refusal}), now is a time it may be cast ({@link #timingAllows}), it doesn't need an
+     * a card only its plot lets be cast at sorcery speed on a later turn than the one it became plotted in
+     * (CR 702.170d), nothing prohibits it ({@link #refusal}), now is a time it may be cast ({@link #timingAllows}), it doesn't
+     * need an
      * alternative cost to be cast as though it had flash, some way of paying for it is affordable
      * ({@link #exileRouteAffordable}) and a legal set of targets exists (CR 601.2c).
      */
@@ -1604,7 +1603,11 @@ public class CastLegality {
                                         ExiledCardEntry entry, boolean asAdventure, ExileScan scan, ManaPool pool,
                                         SpellPlayabilityContext ctx) {
         boolean fromOutsideGame = entry == null;
-        boolean castableWithSource = scan.castableWithSource().contains(cardId);
+        // Each permission judges the face cast alone (CR 601.3e, 716.3a). Plot's free cast has a timing of its own
+        // (CR 702.170d); the card's other permissions keep theirs.
+        boolean castableWithSource = !fromOutsideGame
+                && (castingPermissionService.sourceLetsPlay(gameData, playerId, cardId, face)
+                || castingPermissionService.plotCastAvailable(gameData, playerId, cardId, face));
         ManaCost foretoldCost = null;
         boolean foretold = false;
         FlashforwardCast flashforward = null;
@@ -1637,13 +1640,6 @@ public class CastLegality {
         }
         if (gameData.baseManaCostOf(face) == null
                 || !fromOutsideGame && !gameQueryService.canCastSpellFromZone(gameData, face, Zone.EXILE, playerId)) {
-            return false;
-        }
-        // A plotted card is cast during a main phase of a later turn than the one it became plotted in, while the
-        // stack is empty (CR 702.170d).
-        if (entry != null && gameData.plottedCardIds.contains(cardId)
-                && (gameData.turnNumber <= entry.exiledTurnNumber()
-                || !castingPermissionService.sorceryTimingAvailable(gameData, playerId))) {
             return false;
         }
         CastCandidate candidate = new CastCandidate(playerId, face, fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE,
@@ -1721,10 +1717,9 @@ public class CastLegality {
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData);
         boolean manaCostUnpaid = !foretold && (lifePayable && castingPermissionService
-                .hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId)
-                || castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId)
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face)
-                || gameData.exilePlayWithoutPayingManaCost(cardId))
+                .hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId, face)
+                || castingPermissionService.exileCastIsFree(gameData, playerId, cardId, face)
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face))
                 || lifePayable && castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
                 gameData, playerId, cardId);
         if (manaCostUnpaid && affordableWithoutOwnMana(gameData, playerId, face,
@@ -1732,7 +1727,8 @@ public class CastLegality {
             return true;
         }
         if (!paysItsCosts) {
-            return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId)
+            return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
+                    gameData, playerId, cardId, face)
                     && canPayWaterbendFromExile(gameData, playerId, pool, manaValue, surcharge);
         }
         ManaCost baseCost = foretold ? foretoldCost
@@ -1742,12 +1738,11 @@ public class CastLegality {
         ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, face, baseCost);
         int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, face, 0, Zone.EXILE)
                 + surcharge;
-        if (scan.anyManaType().contains(cardId)) {
-            if (cost.canPayWithSpending(pool, context, additionalCost,
-                    castingPermissionService.anyManaSpending(gameData, playerId, cardId))) {
-                return true;
-            }
-        } else if (cost.canPay(pool, context, additionalCost)
+        AnyManaSpending anyMana = castingPermissionService.anyManaSpending(gameData, playerId, cardId, face);
+        if (anyMana.isAny() && cost.canPayWithSpending(pool, context, additionalCost, anyMana)) {
+            return true;
+        }
+        if (cost.canPay(pool, context, additionalCost)
                 || !foretold && castingCostService.canAffordAlternativeCostFromBattlefield(
                 gameData, playerId, face, pool, additionalCost, Zone.EXILE)
                 || (face.getKeywords().contains(Keyword.CONVOKE)
@@ -1756,7 +1751,8 @@ public class CastLegality {
                 convokeColors(gameData, ctx.battlefield())) != null) {
             return true;
         }
-        return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId)
+        return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
+                    gameData, playerId, cardId, face)
                 && canPayWaterbendFromExile(gameData, playerId, pool, manaValue, surcharge);
     }
 

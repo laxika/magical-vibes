@@ -1720,13 +1720,22 @@ public class GameData {
 
     /**
      * One source-linked, one-card cast grant created by a temporary activated ability. {@code castOnly} is "you may
-     * cast a spell", which plays no land (CR 305.1, 305.9), rather than "you may play a card".
+     * cast a spell", which plays no land (CR 305.1, 305.9), rather than "you may play a card". {@code filter} restricts
+     * the characteristics the card is cast or played with (CR 601.3e), or is {@code null}.
      */
     public record ExileCastPermission(UUID grantId, UUID sourcePermanentId, UUID castingPlayerId,
                                       UUID cardId, boolean withoutPayingManaCost,
                                       boolean putOnBottomOfOwnersLibrary,
                                       boolean payLifeEqualToManaValue,
-                                      boolean castOnly) implements CardEffect {
+                                      boolean castOnly, CardPredicate filter) implements CardEffect {
+        public ExileCastPermission(UUID grantId, UUID sourcePermanentId, UUID castingPlayerId,
+                                   UUID cardId, boolean withoutPayingManaCost,
+                                   boolean putOnBottomOfOwnersLibrary, boolean payLifeEqualToManaValue,
+                                   boolean castOnly) {
+            this(grantId, sourcePermanentId, castingPlayerId, cardId, withoutPayingManaCost,
+                    putOnBottomOfOwnersLibrary, payLifeEqualToManaValue, castOnly, null);
+        }
+
         public ExileCastPermission(UUID grantId, UUID sourcePermanentId, UUID castingPlayerId,
                                    UUID cardId, boolean withoutPayingManaCost,
                                    boolean putOnBottomOfOwnersLibrary, boolean payLifeEqualToManaValue) {

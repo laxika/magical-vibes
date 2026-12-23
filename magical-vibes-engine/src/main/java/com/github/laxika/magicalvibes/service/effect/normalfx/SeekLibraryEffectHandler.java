@@ -297,9 +297,8 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
                                             List<AllowCastFromCardsExiledWithSourceEffect> permissions,
                                             UUID exilerId) {
         for (AllowCastFromCardsExiledWithSourceEffect permission : permissions) {
-            if (permission.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null,
-                    gameData, exilerId)) {
+            if (!CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            card, permission)) {
                 continue;
             }
             UUID permittedPlayer = permission.accessScope() == ExileAccessScope.ACTIVE_PLAYER

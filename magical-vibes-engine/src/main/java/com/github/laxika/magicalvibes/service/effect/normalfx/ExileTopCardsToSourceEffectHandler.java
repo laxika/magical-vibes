@@ -189,8 +189,8 @@ public class ExileTopCardsToSourceEffectHandler implements NormalEffectHandlerBe
             }
             for (PersistentPermission persistent : persistentPermissions) {
                 AllowCastFromCardsExiledWithSourceEffect permission = persistent.effect();
-                if (permission.filter() == null || (predicateEvaluationService != null
-                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData))) {
+                if (CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            card, permission)) {
                     UUID permittedPlayer = permission.accessScope() == ExileAccessScope.EXILER
                             ? playerId : sourceControllerId;
                     boolean thisTurnOnly = permission.thisTurnOnly();

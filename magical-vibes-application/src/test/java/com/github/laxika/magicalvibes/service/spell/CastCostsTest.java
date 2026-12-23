@@ -185,7 +185,7 @@ class CastCostsTest {
     void exileCastListsCounterRemoval() {
         CastingPermissionService permissions = mock(CastingPermissionService.class);
         UUID playerId = UUID.randomUUID();
-        when(permissions.findAdditionalCounterCostFromSource(gameData, playerId, card.getId()))
+        when(permissions.findAdditionalCounterCostFromSource(gameData, playerId, card.getId(), card))
                 .thenReturn(OptionalInt.of(1));
 
         List<CastCosts.PayableCost> parts = castCosts(permissions).payableCosts(gameData, playerId, card,

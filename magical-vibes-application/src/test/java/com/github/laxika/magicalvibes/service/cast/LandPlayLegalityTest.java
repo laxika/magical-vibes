@@ -288,5 +288,15 @@ class LandPlayLegalityTest {
 
             assertThat(legality.refusal(gd, new CastCandidate(playerId, land, Zone.EXILE), pool)).isNull();
         }
+
+        @Test
+        @DisplayName("Lets an exiled land with a mana cost be played for nothing when it needn't be paid for")
+        void playsFreeExileLandWithoutMana() {
+            land.setManaCost("{G}");
+            when(castingPermissionService.exileLandPlayPermitted(gd, playerId, land)).thenReturn(true);
+            when(castingPermissionService.exileCastIsFree(gd, playerId, land.getId(), land)).thenReturn(true);
+
+            assertThat(legality.refusal(gd, new CastCandidate(playerId, land, Zone.EXILE), new ManaPool())).isNull();
+        }
     }
 }

@@ -3,14 +3,11 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
@@ -53,7 +50,7 @@ public class MaralenFaeAscendant extends Card {
 
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 false,
-                new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
+                null,
                 false,
                 false,
                 0,
@@ -61,6 +58,6 @@ public class MaralenFaeAscendant extends Card {
                         Set.of(CardSubtype.ELF, CardSubtype.FAERIE)), CountScope.CONTROLLER),
                 true,
                 true,
-                true));
+                true).mayOnlyCast());
     }
 }

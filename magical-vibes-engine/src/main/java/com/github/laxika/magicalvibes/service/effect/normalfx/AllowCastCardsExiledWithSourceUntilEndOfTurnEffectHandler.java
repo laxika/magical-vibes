@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AllowCastCardsExiledWithSourceUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,15 +42,16 @@ public class AllowCastCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
             matchingEntries = targetEntry != null
                     && targetEntry.exiledWith(sourcePermanentId, entry.getCard())
                     && (!e.ownOnly() || entry.getControllerId().equals(targetEntry.ownerId()))
-                    && (e.filter() == null
-                    || predicateEvaluationService.matchesCardPredicate(targetEntry.card(), e.filter(), null, gameData))
+                    && CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            targetEntry.card(), e.castOnly(), e.filter())
                     ? List.of(targetEntry) : List.of();
         } else {
             matchingEntries = gameData.getExiledWithEntries(sourcePermanentId, entry.getCard()).stream()
                     .filter(exiledEntry -> !e.ownOnly()
                             || entry.getControllerId().equals(exiledEntry.ownerId()))
-                    .filter(exiledEntry -> e.filter() == null
-                            || predicateEvaluationService.matchesCardPredicate(exiledEntry.card(), e.filter(), null, gameData))
+                    .filter(exiledEntry -> CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            exiledEntry.card(),
+                            e.castOnly(), e.filter()))
                     .toList();
         }
         UUID grantId = UUID.randomUUID();
@@ -64,7 +66,7 @@ public class AllowCastCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
         for (ExiledCardEntry matchingEntry : matchingEntries) {
             gameData.grantExileCastPermission(new GameData.ExileCastPermission(
                     grantId, sourcePermanentId, entry.getControllerId(), matchingEntry.card().getId(),
-                    e.withoutPayingManaCost(), e.putOnBottomOfOwnersLibrary(), false, e.castOnly()));
+                    e.withoutPayingManaCost(), e.putOnBottomOfOwnersLibrary(), false, e.castOnly(), e.filter()));
         }
 
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -20,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RonaDiscipleOfGix.class, RodOfRuin.class, GrizzlyBears.class, Island.class, TheFlameOfKeld.class})
+@CardUsed({ZanarkandAncientMetropolis.class, RonaDiscipleOfGix.class, RodOfRuin.class, GrizzlyBears.class,
+        Island.class, TheFlameOfKeld.class})
 class RonaDiscipleOfGixTest extends BaseCardTest {
 
     @Test
@@ -380,5 +382,23 @@ class RonaDiscipleOfGixTest extends BaseCardTest {
 
     private Permanent addRonaReady(Player player) {
         return addCreatureReady(player, new RonaDiscipleOfGix());
+    }
+
+    @Test
+    @DisplayName("An exiled land card can be cast as its Adventure, but not played")
+    void castsExiledLandCardAsItsAdventure() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent rona = addRonaReady(player1);
+        Card land = new ZanarkandAncientMetropolis();
+        gd.addToExile(player1.getId(), land, rona.getId());
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, land.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.addMana(player1, ManaColor.GREEN, 6);
+        harness.castAdventureFromExile(player1, land.getId());
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Hero")).isEqualTo(1);
     }
 }

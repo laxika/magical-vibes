@@ -914,7 +914,7 @@ public class GameViewProjectionFactory {
         CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure,
                 cardViewFactory.create(adventure).toBuilder().castAsAdventure(true).build());
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
-                gameData, playerId, card.getId()).orElse(0);
+                gameData, playerId, card.getId(), adventure).orElse(0);
         return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
     }
 
@@ -937,9 +937,9 @@ public class GameViewProjectionFactory {
         CardView view = withFreeCastOffer(gameData, playerId, card, Zone.EXILE,
                 withAdditionalCostAlternatives(gameData, playerId, card, inGameCardView(gameData, card)));
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
-                gameData, playerId, card.getId()).orElse(0);
+                gameData, playerId, card.getId(), card).orElse(0);
         if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId,
-                card.getId())) {
+                card.getId(), card)) {
             view = withAlternativeCostParts(view, HandAlternativeCost.exileMana(
                     HandAlternativeCost.Source.EXILE_WATERBEND, "{" + gameData.manaValueOf(card) + "}"));
         }

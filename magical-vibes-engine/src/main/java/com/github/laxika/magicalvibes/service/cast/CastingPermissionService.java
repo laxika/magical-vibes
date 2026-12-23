@@ -3092,107 +3092,24 @@ public class CastingPermissionService {
      * on their permanents.
      */
     public Set<UUID> getCastableExiledCardIds(GameData gameData, UUID playerId) {
-        materializeWildcardExileCastPermissions(gameData);
         Set<UUID> castableIds = new HashSet<>();
-        for (GameData.ExileCastPermission permission : gameData.exileCastPermissions()) {
-            if (playerId.equals(permission.castingPlayerId())
-                    && gameData.findExiledCard(permission.cardId()) != null) {
-                castableIds.add(permission.cardId());
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (hasPlayFromAmongExiledCardsPermission(gameData, playerId, entry.card().getId(), false)) {
-                castableIds.add(entry.card().getId());
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (gameData.exiledCardHasCounter(entry.card().getId(), CounterType.STASH)
-                    && hasStashCounterPermission(gameData, playerId, entry.card().getId(), false)) {
-                castableIds.add(entry.card().getId());
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (hasCollectionCounterPermission(gameData, playerId, entry.card().getId(), false)
-                    || hasFetchCounterPermission(gameData, playerId, entry.card().getId(), false)) {
-                castableIds.add(entry.card().getId());
-            }
-        }
-        for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-            if (battlefield == null) continue;
-            for (Permanent perm : battlefield) {
-                for (ExiledCardEntry entry : gameData.getExiledWithPermanentEntries(
-                        perm.getId(), perm.getCard().getId())) {
-                    if (activeExileCastPermissions(gameData, perm, sourceControllerId)
-                            .anyMatch(permission -> canAccessExiledEntry(
-                                    gameData, perm, sourceControllerId, permission, entry, playerId)
-                                    && applies(permission, gameData, playerId, perm, entry))) {
-                        castableIds.add(entry.card().getId());
-                    }
-                }
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (hasPlanarExilePlayPermission(gameData, playerId, entry)) {
-                castableIds.add(entry.card().getId());
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (findForetoldCardCastPermission(gameData, playerId, entry) != null) {
-                castableIds.add(entry.card().getId());
+        for (ExiledCardEntry entry : List.copyOf(gameData.exiledCards)) {
+            UUID cardId = entry.card().getId();
+            if (playableFaces(entry.card()).stream()
+                    .anyMatch(face -> sourceLetsPlay(gameData, playerId, cardId, face))) {
+                castableIds.add(cardId);
             }
         }
         return castableIds;
     }
 
     /**
-     * Returns the set of exiled card IDs for which "mana of any type" can be spent,
-     * via {@link AllowCastFromCardsExiledWithSourceEffect#anyManaType()}, a play permission, a counter's permission,
-     * or a per-card grant whichever permission casts the card ({@code GameData.exileManaSpending}, Discord, Lord of
-     * Disharmony), as {@link #anyManaSpending} spends it.
+     * Whether a permission to play cards exiled with a source, with a counter or from among exiled cards lets
+     * {@code playerId} cast or play the exiled card {@code cardId} as {@code face}, for whatever cost it asks.
      */
-    public Set<UUID> getAnyManaTypeExiledCardIds(GameData gameData, UUID playerId) {
-        Set<UUID> anyManaIds = new HashSet<>();
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (gameData.exileManaSpending(entry.card().getId()).isAny()) {
-                anyManaIds.add(entry.card().getId());
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (gameData.exiledCardHasCounter(entry.card().getId(), CounterType.STASH)
-                    && hasStashCounterPermission(gameData, playerId, entry.card().getId(), true)) {
-                anyManaIds.add(entry.card().getId());
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (hasCollectionCounterPermission(gameData, playerId, entry.card().getId(), true)
-                    || hasFetchCounterPermission(gameData, playerId, entry.card().getId(), true)) {
-                anyManaIds.add(entry.card().getId());
-            }
-        }
-        for (ExiledCardEntry entry : gameData.exiledCards) {
-            if (gameData.exilePlayPermission(entry.card().getId()).filter(ExilePlayPermissionEffect::anyManaType).isPresent()
-                    && hasExilePlayPermission(gameData, playerId, entry.card().getId())) {
-                anyManaIds.add(entry.card().getId());
-            }
-        }
-        for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-            if (battlefield == null) continue;
-            for (Permanent perm : battlefield) {
-                for (ExiledCardEntry entry : gameData.getExiledWithPermanentEntries(
-                        perm.getId(), perm.getCard().getId())) {
-                    boolean anyMana = activeExileCastPermissions(gameData, perm, sourceControllerId)
-                            .anyMatch(effect -> effect.anyManaType()
-                                    && canAccessExiledEntry(gameData, perm, sourceControllerId, effect, entry, playerId)
-                                    && applies(effect, gameData, playerId, perm, entry));
-                    if (anyMana) {
-                        anyManaIds.add(entry.card().getId());
-                    }
-                }
-            }
-        }
-        return anyManaIds;
+    public boolean sourceLetsPlay(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        return hasCastFromExiledWithSourcePermission(gameData, playerId, cardId, face)
+                || hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId, face);
     }
 
     /** Whether the permanent is still on the battlefield with the static ability that grants a permission. */
@@ -3271,7 +3188,7 @@ public class CastingPermissionService {
                 && gameData.exilePlayPermission(cardId).filter(ExilePlayPermissionEffect::castsOnlyFree).isEmpty()) {
             return true;
         }
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         return entry != null && (sourcePermissionAdmits(gameData, playerId, entry,
                 permission -> !permission.withoutPayingManaCost(), temporary -> !temporary.withoutPayingManaCost())
                 || ownSourceCastPaysItsCosts(gameData, playerId, entry));
@@ -3318,15 +3235,16 @@ public class CastingPermissionService {
      */
     public boolean exileFaceDownCastPermitted(GameData gameData, UUID playerId, UUID cardId, Card faceDown) {
         if (exilePlayPermissionAdmits(gameData, playerId, cardId, faceDown, false)
-                && !gameData.exilePlayWithoutPayingManaCost(cardId)
+                && gameData.exilePlayPermission(cardId)
+                .filter(ExilePlayPermissionEffect::withoutPayingManaCost).isEmpty()
                 && !hasExilePlayForLifeEqualToManaValuePermission(gameData, playerId, cardId)) {
             return true;
         }
         ExiledCardEntry entry = gameData.findExiledCard(cardId);
         return entry != null
-                && !hasFreeCastFromExiledWithSource(gameData, playerId, cardId)
-                && !hasManaValueLifeAlternativeFromExile(gameData, playerId, cardId)
-                && !hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId)
+                && !hasFreeCastFromExiledWithSource(gameData, playerId, cardId, faceDown)
+                && !hasManaValueLifeAlternativeFromExile(gameData, playerId, cardId, faceDown)
+                && !hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId, faceDown)
                 && hasCastFromExiledWithSourcePermission(gameData, playerId, entry.withCard(faceDown));
     }
 
@@ -3341,7 +3259,8 @@ public class CastingPermissionService {
      * Whether a permission lets {@code playerId} play {@code land}, an exiled land card or the land face of one, from
      * exile: the player's own permission to play that card ({@link #exilePlayPermissionAdmits}), a counter's, or a
      * permission to play cards exiled with a source, with or without a counter cost, each judged by the land face. One
-     * that says only "cast" plays no land, which is never a spell (CR 305.1). A foretold card is cast for its foretell
+     * that says only "cast" plays no land, which is never a spell (CR 305.1, {@link #admitsFace}). A foretold card is
+     * cast for its foretell
      * cost (CR 702.143a), so foretelling is no permission to play a land.
      */
     public boolean exileLandPlayPermitted(GameData gameData, UUID playerId, Card land) {
@@ -3351,7 +3270,7 @@ public class CastingPermissionService {
         }
         ExiledCardEntry entry = gameData.findExiledCard(cardId);
         return entry != null && sourcePermissionAdmits(gameData, playerId, entry.withCard(land),
-                permission -> !permission.castOnly(), temporary -> !temporary.castOnly());
+                permission -> true, temporary -> true);
     }
 
     /**
@@ -3361,7 +3280,6 @@ public class CastingPermissionService {
     private boolean sourcePermissionAdmits(GameData gameData, UUID playerId, ExiledCardEntry entry,
                                            Predicate<AllowCastFromCardsExiledWithSourceEffect> admitted,
                                            Predicate<GameData.ExileCastPermission> admittedTemporary) {
-        UUID cardId = entry.card().getId();
         if (hasPlanarExilePlayPermission(gameData, playerId, entry)
                 || hasPlayFromAmongExiledCardsPermission(gameData, playerId, entry, false)) {
             return true;
@@ -3369,9 +3287,9 @@ public class CastingPermissionService {
         if (temporaryExileCastPermissions(gameData, playerId, entry).anyMatch(admittedTemporary)) {
             return true;
         }
-        if (Stream.of(stashCounterPermissions(gameData, playerId, cardId),
-                        collectionCounterPermissions(gameData, playerId, cardId),
-                        fetchCounterPermissions(gameData, playerId, cardId))
+        if (Stream.of(stashCounterPermissions(gameData, playerId, entry),
+                        collectionCounterPermissions(gameData, playerId, entry),
+                        fetchCounterPermissions(gameData, playerId, entry))
                 .flatMap(permissions -> permissions)
                 .anyMatch(admitted)) {
             return true;
@@ -3379,20 +3297,114 @@ public class CastingPermissionService {
         return staticSourcePermissionApplies(gameData, playerId, entry, admitted);
     }
 
-    public boolean hasCastFromExiledWithSourcePermission(GameData gameData, UUID playerId, UUID cardId) {
+    /**
+     * Whether a permission lets {@code playerId} play the exiled card {@code cardId} as {@code face} without paying its
+     * mana cost now: their own permission to play that card, one to cast cards exiled with a source, or its plot
+     * ({@link #plotCastAvailable}).
+     */
+    public boolean exileCastIsFree(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        return gameData.exilePlayWithoutPayingManaCost(cardId)
+                && (gameData.exilePlayPermission(cardId).isEmpty()
+                || exilePlayPermissionAdmits(gameData, playerId, cardId, face, false))
+                || hasFreeCastFromExiledWithSource(gameData, playerId, cardId, face)
+                || plotCastAvailable(gameData, playerId, cardId, face);
+    }
+
+    /**
+     * Whether {@code playerId} may now cast the exiled card {@code cardId} as {@code face} without paying its mana cost
+     * because it is plotted: its owner may, during their main phase while the stack is empty, on a later turn than the
+     * one it became plotted in (CR 702.170d). Every other permission to cast the card keeps its own timing and costs.
+     */
+    public boolean plotCastAvailable(GameData gameData, UUID playerId, UUID cardId, Card face) {
         ExiledCardEntry entry = gameData.findExiledCard(cardId);
+        return entry != null && gameData.plottedCardIds.contains(cardId) && playerId.equals(entry.ownerId())
+                && isCastableSpellCard(face) && gameData.turnNumber > entry.exiledTurnNumber()
+                && sorceryTimingAvailable(gameData, playerId);
+    }
+
+    /**
+     * The exile entry of {@code cardId} as the permissions to play cards from exile judge it for a card played as
+     * {@code face}: only the characteristics it is cast or played with (CR 601.3e, 709.3a, 712.8c, 716.3a); {@code null}
+     * when it isn't in exile.
+     */
+    private static ExiledCardEntry exiledAs(GameData gameData, UUID cardId, Card face) {
+        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+        return entry == null || face == null ? entry : entry.withCard(face);
+    }
+
+    /** {@link #admitsFace(GameData, boolean, CardPredicate, Card)} for a static "cards exiled with this" permission. */
+    private boolean admitsFace(GameData gameData, AllowCastFromCardsExiledWithSourceEffect permission, Card face) {
+        return admitsFace(gameData, permission.castOnly(), permission.filter(), face);
+    }
+
+    /**
+     * Whether a permission to play exiled cards that match {@code filter} ({@code null}: any) lets one be played as
+     * {@code face}. One that says only "cast" ({@code castOnly}) plays no land, which is never a spell
+     * (CR 305.1, 305.9).
+     */
+    private static boolean admitsFace(PredicateEvaluationService predicates, GameData gameData, boolean castOnly,
+                                      CardPredicate filter, Card face) {
+        return (!castOnly || !face.hasType(CardType.LAND))
+                && (filter == null || predicates.matchesCardPredicate(face, filter, null, gameData));
+    }
+
+    private boolean admitsFace(GameData gameData, boolean castOnly, CardPredicate filter, Card face) {
+        return admitsFace(predicateEvaluationService, gameData, castOnly, filter, face);
+    }
+
+    /**
+     * Whether the static "cards exiled with this" ability {@code permission} lets {@code card} be played as one of the
+     * faces it may be cast or played as ({@link #playableFaces}).
+     */
+    public static boolean permissionReaches(PredicateEvaluationService predicates, GameData gameData, Card card,
+                                            AllowCastFromCardsExiledWithSourceEffect permission) {
+        return permissionReaches(predicates, gameData, card, permission.castOnly(), permission.filter());
+    }
+
+    /**
+     * Whether a permission to play exiled cards that match {@code filter}, only to cast them when {@code castOnly},
+     * lets {@code card} be played as one of the faces it may be cast or played as.
+     */
+    public static boolean permissionReaches(PredicateEvaluationService predicates, GameData gameData, Card card,
+                                            boolean castOnly, CardPredicate filter) {
+        return playableFaces(card).stream().anyMatch(face -> admitsFace(predicates, gameData, castOnly, filter, face));
+    }
+
+    /**
+     * Every set of characteristics {@code card} may be cast or played with from exile: each half of a split card
+     * (CR 709.3a), else the card itself with its Adventure or a modal double-faced card's back face, and face down when
+     * it has morph or disguise.
+     */
+    private static List<Card> playableFaces(Card card) {
+        List<Card> faces = new ArrayList<>(SplitCards.isSplitCard(card) ? SplitCards.castableHalves(card)
+                : List.of(card));
+        Card otherSpell = otherFaceSpellCharacteristics(card);
+        Card backLand = modalBackLandCharacteristics(card);
+        if (otherSpell != null) {
+            faces.add(otherSpell);
+        }
+        if (backLand != null) {
+            faces.add(backLand);
+        }
+        if (card.getMorphCost() != null) {
+            faces.add(faceDownSpellCharacteristics(card));
+        }
+        return faces;
+    }
+
+    public boolean hasCastFromExiledWithSourcePermission(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         return entry != null && hasCastFromExiledWithSourcePermission(gameData, playerId, entry);
     }
 
     private boolean hasCastFromExiledWithSourcePermission(GameData gameData, UUID playerId, ExiledCardEntry entry) {
-        UUID cardId = entry.card().getId();
         if (findForetoldCardCastPermission(gameData, playerId, entry) != null) return true;
         if (hasPlanarExilePlayPermission(gameData, playerId, entry)) return true;
         if (findTemporaryExileCastPermission(gameData, playerId, entry, false) != null) return true;
-        if (hasStashCounterPermission(gameData, playerId, cardId, false)) return true;
-        if (hasPlayFromAmongExiledCardsPermission(gameData, playerId, cardId, false)) return true;
-        if (hasCollectionCounterPermission(gameData, playerId, cardId, false)) return true;
-        if (hasFetchCounterPermission(gameData, playerId, cardId, false)) return true;
+        if (hasStashCounterPermission(gameData, playerId, entry, false)) return true;
+        if (hasPlayFromAmongExiledCardsPermission(gameData, playerId, entry, false)) return true;
+        if (hasCollectionCounterPermission(gameData, playerId, entry, false)) return true;
+        if (hasFetchCounterPermission(gameData, playerId, entry, false)) return true;
         return staticSourcePermissionApplies(gameData, playerId, entry, permission -> true);
     }
 
@@ -3460,14 +3472,13 @@ public class CastingPermissionService {
         if (permission.ownOnly() && !playerId.equals(entry.ownerId())) return false;
         if (permission.notOwnedOnly() && playerId.equals(entry.ownerId())) return false;
         if (permission.thisTurnOnly() && entry.exiledTurnNumber() != gameData.turnNumber) return false;
-        return permission.filter() == null
-                || predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null, gameData);
+        return admitsFace(gameData, permission, entry.card());
     }
 
-    /** Returns whether a temporary exile permission replaces a spell's mana cost with life. */
+    /** Whether a temporary exile permission to cast the card as {@code face} replaces its mana cost with life. */
     public boolean hasManaValueLifeAlternativeFromExile(GameData gameData, UUID playerId,
-                                                         UUID cardId) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+                                                         UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null) return false;
         GameData.ExileCastPermission permission =
                 findTemporaryExileCastPermission(gameData, playerId, entry, false);
@@ -3475,8 +3486,8 @@ public class CastingPermissionService {
     }
 
     public boolean hasManaValueLifeAlternativeFromExiledWithSource(GameData gameData,
-                                                                    UUID playerId, UUID cardId) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+                                                                    UUID playerId, UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null || entry.card().hasType(CardType.LAND)) return false;
         for (UUID sourceControllerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
@@ -3496,8 +3507,8 @@ public class CastingPermissionService {
     }
 
     public boolean hasWaterbendCastFromExiledWithSourcePermission(GameData gameData, UUID playerId,
-                                                                   UUID cardId) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+                                                                   UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null) return false;
         for (UUID sourceControllerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
@@ -3517,9 +3528,9 @@ public class CastingPermissionService {
 
     /** Returns an entry counter granted by the source permission used for an exiled card cast. */
     public Optional<CounterType> findEntryCounterTypeFromExiledWithSource(
-            GameData gameData, UUID playerId, UUID cardId) {
-         ExiledCardEntry entry = gameData.findExiledCard(cardId);
-         if (entry == null) return Optional.empty();
+            GameData gameData, UUID playerId, UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
+        if (entry == null) return Optional.empty();
         for (UUID sourceControllerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
             if (battlefield == null) continue;
@@ -3539,24 +3550,25 @@ public class CastingPermissionService {
         return Optional.empty();
     }
 
-    public boolean hasFreeCastFromExiledWithSource(GameData gameData, UUID playerId, UUID cardId) {
-        return findFreeCastPermission(gameData, playerId, cardId, false);
+    public boolean hasFreeCastFromExiledWithSource(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        return findFreeCastPermission(gameData, playerId, cardId, face, false);
     }
 
-    public boolean consumeFreeCastFromExiledWithSource(GameData gameData, UUID playerId, UUID cardId) {
-        return findFreeCastPermission(gameData, playerId, cardId, true);
+    public boolean consumeFreeCastFromExiledWithSource(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        return findFreeCastPermission(gameData, playerId, cardId, face, true);
     }
 
-    /** Consumes a temporary normal-cost source-linked exile-cast grant, if present. */
-    public boolean consumeTemporaryCastFromExiledWithSource(GameData gameData, UUID playerId, UUID cardId) {
+    /** Consumes a temporary normal-cost source-linked exile-cast grant that casts the card as {@code face}, if any. */
+    public boolean consumeTemporaryCastFromExiledWithSource(GameData gameData, UUID playerId, UUID cardId, Card face) {
         materializeWildcardExileCastPermissions(gameData);
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null) return false;
         GameData.ExileCastPermission permission = gameData.exileCastPermissions().stream()
                 .filter(candidate -> candidate.cardId().equals(cardId))
                 .filter(candidate -> candidate.sourcePermanentId().equals(entry.sourcePermanentId()))
                 .filter(candidate -> candidate.castingPlayerId().equals(playerId))
                 .filter(candidate -> !candidate.withoutPayingManaCost())
+                .filter(candidate -> admitsFace(gameData, candidate.castOnly(), candidate.filter(), entry.card()))
                 .findFirst()
                 .orElse(null);
         if (permission == null) return false;
@@ -3577,22 +3589,21 @@ public class CastingPermissionService {
                         permission.grantId().equals(wildcard.grantId()) && permission.cardId().equals(cardId));
                 if (covered
                         || wildcard.ownOnly() && !wildcard.castingPlayerId().equals(exiled.ownerId())
-                        || wildcard.filter() != null && !predicateEvaluationService.matchesCardPredicate(
-                                exiled.card(), wildcard.filter(), null, gameData)) {
+                        || !permissionReaches(predicateEvaluationService, gameData, exiled.card(),
+                        wildcard.castOnly(), wildcard.filter())) {
                     continue;
                 }
                 gameData.grantExileCastPermission(new GameData.ExileCastPermission(
                         wildcard.grantId(), wildcard.sourcePermanentId(), wildcard.castingPlayerId(), cardId,
                         wildcard.withoutPayingManaCost(), wildcard.putOnBottomOfOwnersLibrary(), false,
-                        wildcard.castOnly()));
+                        wildcard.castOnly(), wildcard.filter()));
             }
         }
     }
 
     /** Marks a once-per-turn or one-shot normal-cost exile-cast permission after a successful spell cast. */
-    public void markOncePerTurnExileCastPermissionUsed(GameData gameData, UUID playerId, Card card) {
-        if (card == null) return;
-        ExiledCardEntry entry = gameData.findExiledCard(card.getId());
+    public void markOncePerTurnExileCastPermissionUsed(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null || entry.sourcePermanentId() == null) return;
 
         for (UUID sourceControllerId : gameData.orderedPlayerIds) {
@@ -3615,7 +3626,7 @@ public class CastingPermissionService {
                         .anyMatch(permission -> canAccessExiledEntry(
                                 gameData, source, sourceControllerId, permission, entry, playerId)
                                 && applies(permission, gameData, playerId, source, entry));
-                if (hasOncePerTurnPermission && (!card.hasType(CardType.LAND)
+                if (hasOncePerTurnPermission && (!entry.card().hasType(CardType.LAND)
                         || permissions.stream().anyMatch(permission -> permission.oncePerTurn()
                         && permission.countsLandPlayForOncePerTurn()
                         && canAccessExiledEntry(gameData, source, sourceControllerId,
@@ -3638,8 +3649,8 @@ public class CastingPermissionService {
     }
 
     /** Marks an Evelyn-style collection-counter permission as used after a successful cast/play. */
-    public boolean consumeCollectionCounterPermission(GameData gameData, UUID playerId, UUID cardId) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+    public boolean consumeCollectionCounterPermission(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null || !gameData.exiledCardHasCounter(cardId, CounterType.COLLECTION)
                 || !playerId.equals(entry.exilerId())) {
             return false;
@@ -3650,8 +3661,7 @@ public class CastingPermissionService {
             for (AllowCastFromCardsExiledWithSourceEffect permission : activeExileCastPermissions(
                     gameData, source, playerId).toList()) {
                 if (!permission.collectionCounterOnly()
-                        || (permission.filter() != null
-                        && !predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null, gameData))
+                        || !admitsFace(gameData, permission, entry.card())
                         || (permission.oncePerTurn()
                         && gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))) {
                     continue;
@@ -3665,8 +3675,8 @@ public class CastingPermissionService {
         return false;
     }
 
-    public boolean putsExileCastOnBottomOfOwnersLibrary(GameData gameData, UUID playerId, UUID cardId) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+    public boolean putsExileCastOnBottomOfOwnersLibrary(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null) {
             return false;
         }
@@ -3675,8 +3685,9 @@ public class CastingPermissionService {
         return permission != null && permission.putOnBottomOfOwnersLibrary();
     }
 
-    private boolean findFreeCastPermission(GameData gameData, UUID playerId, UUID cardId, boolean consume) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+    private boolean findFreeCastPermission(GameData gameData, UUID playerId, UUID cardId, Card face,
+                                           boolean consume) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null) return false;
         GameData.ForetoldCardCastPermission foretoldPermission =
                 findForetoldCardCastPermission(gameData, playerId, entry);
@@ -3725,22 +3736,22 @@ public class CastingPermissionService {
      * exiled card. A present zero means the card is castable without a counter cost; an empty
      * result means no source permission applies.
      */
-    public OptionalInt findAdditionalCounterCostFromSource(GameData gameData, UUID playerId, UUID cardId) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+    public OptionalInt findAdditionalCounterCostFromSource(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null) return OptionalInt.empty();
         if (findTemporaryExileCastPermission(gameData, playerId, entry, false) != null) {
             return OptionalInt.of(0);
         }
-        if (hasStashCounterPermission(gameData, playerId, cardId, false)) {
+        if (hasStashCounterPermission(gameData, playerId, entry, false)) {
             return OptionalInt.of(0);
         }
-        if (hasPlayFromAmongExiledCardsPermission(gameData, playerId, cardId, false)) {
+        if (hasPlayFromAmongExiledCardsPermission(gameData, playerId, entry, false)) {
             return OptionalInt.of(0);
         }
-        if (hasCollectionCounterPermission(gameData, playerId, cardId, false)) {
+        if (hasCollectionCounterPermission(gameData, playerId, entry, false)) {
             return OptionalInt.of(0);
         }
-        if (hasFetchCounterPermission(gameData, playerId, cardId, false)) {
+        if (hasFetchCounterPermission(gameData, playerId, entry, false)) {
             return OptionalInt.of(0);
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -3824,10 +3835,7 @@ public class CastingPermissionService {
                 && (gameData.oneShotExileCastPermissionsUsed.contains(source.getId())
                 || source.getControlChangeSequence() > 0)) return false;
         if (permission.waterbendManaValue() && source.getControlChangeSequence() > 0) return false;
-        if (permission.filter() != null
-                && !predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null, gameData)) {
-            return false;
-        }
+        if (!admitsFace(gameData, permission, entry.card())) return false;
         if (permission.manaValueLimit() != null) {
             int limit = amountEvaluationService.evaluate(gameData, permission.manaValueLimit(),
                     AmountContext.forStaticEffect(source, playerId));
@@ -3873,7 +3881,8 @@ public class CastingPermissionService {
         return gameData.exileCastPermissions().stream()
                 .filter(permission -> permission.cardId().equals(entry.card().getId()))
                 .filter(permission -> permission.sourcePermanentId().equals(entry.sourcePermanentId()))
-                .filter(permission -> permission.castingPlayerId().equals(playerId));
+                .filter(permission -> permission.castingPlayerId().equals(playerId))
+                .filter(permission -> admitsFace(gameData, permission.castOnly(), permission.filter(), entry.card()));
     }
 
     private GameData.ForetoldCardCastPermission findForetoldCardCastPermission(
@@ -3890,7 +3899,7 @@ public class CastingPermissionService {
     }
 
     public boolean hasAnyManaTypePermission(GameData gameData, UUID playerId, UUID cardId) {
-        return anyManaSpending(gameData, playerId, cardId).isAny();
+        return anyManaSpending(gameData, playerId, cardId, null).isAny();
     }
 
     /**
@@ -3899,7 +3908,7 @@ public class CastingPermissionService {
      * {@link AnyManaSpending#AS_THOUGH_ANY_COLOR} if they only let it be spent as though it were mana of any color, which
      * leaves a {C} symbol to colorless mana (CR 107.4c).
      */
-    public AnyManaSpending anyManaSpending(GameData gameData, UUID playerId, UUID cardId) {
+    public AnyManaSpending anyManaSpending(GameData gameData, UUID playerId, UUID cardId, Card face) {
         AnyManaSpending spending = AnyManaSpending.NONE;
         if (gameData.hasPendingAnyManaTypeForNextSpellThisTurn(playerId)) {
             return AnyManaSpending.ANY_TYPE;
@@ -3915,9 +3924,10 @@ public class CastingPermissionService {
                     .map(GameData.GraveyardCastFilterPermission::manaSpending)
                     .orElse(AnyManaSpending.NONE));
         }
-        spending = spending.or(stashCounterManaSpending(gameData, playerId, cardId));
-        spending = spending.or(collectionCounterManaSpending(gameData, playerId, cardId));
-        spending = spending.or(fetchCounterManaSpending(gameData, playerId, cardId));
+        ExiledCardEntry exiled = exiledAs(gameData, cardId, face);
+        spending = spending.or(stashCounterManaSpending(gameData, playerId, exiled));
+        spending = spending.or(collectionCounterManaSpending(gameData, playerId, exiled));
+        spending = spending.or(fetchCounterManaSpending(gameData, playerId, exiled));
         // Per-card any-mana grant from a "this turn" exile-cast permission (e.g. Nita, Forum Conciliator).
         spending = spending.or(gameData.exileManaSpending(cardId));
         AnyManaSpending playPermission = gameData.exilePlayPermission(cardId)
@@ -3938,8 +3948,8 @@ public class CastingPermissionService {
                     for (AllowCastFromCardsExiledWithSourceEffect effect
                             : activeExileCastPermissions(gameData, perm, sourceControllerId).toList()) {
                         if (!effect.waterbendManaValue() && effect.anyManaType()
-                                && canAccessExiledEntry(gameData, perm, sourceControllerId, effect, entry, playerId)
-                                && applies(effect, gameData, playerId, perm, entry)) {
+                                && canAccessExiledEntry(gameData, perm, sourceControllerId, effect, exiled, playerId)
+                                && applies(effect, gameData, playerId, perm, exiled)) {
                             spending = spending.or(effect.manaSpending());
                         }
                     }
@@ -3949,26 +3959,25 @@ public class CastingPermissionService {
         return spending;
     }
 
-    public boolean hasCollectionCounterPermission(GameData gameData, UUID playerId, UUID cardId) {
-        return hasCollectionCounterPermission(gameData, playerId, cardId, false);
+    public boolean hasCollectionCounterPermission(GameData gameData, UUID playerId, UUID cardId, Card face) {
+        return hasCollectionCounterPermission(gameData, playerId, exiledAs(gameData, cardId, face), false);
     }
 
-    private boolean hasCollectionCounterPermission(GameData gameData, UUID playerId, UUID cardId,
+    private boolean hasCollectionCounterPermission(GameData gameData, UUID playerId, ExiledCardEntry entry,
                                                     boolean anyManaTypeRequired) {
-        return collectionCounterPermissions(gameData, playerId, cardId)
+        return collectionCounterPermissions(gameData, playerId, entry)
                 .anyMatch(effect -> !anyManaTypeRequired || effect.anyManaType());
     }
 
-    private AnyManaSpending collectionCounterManaSpending(GameData gameData, UUID playerId, UUID cardId) {
-        return collectionCounterPermissions(gameData, playerId, cardId)
+    private AnyManaSpending collectionCounterManaSpending(GameData gameData, UUID playerId, ExiledCardEntry entry) {
+        return collectionCounterPermissions(gameData, playerId, entry)
                 .map(AllowCastFromCardsExiledWithSourceEffect::manaSpending)
                 .reduce(AnyManaSpending.NONE, AnyManaSpending::or);
     }
 
     private Stream<AllowCastFromCardsExiledWithSourceEffect> collectionCounterPermissions(GameData gameData,
-                                                                                         UUID playerId, UUID cardId) {
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
-        if (entry == null || !gameData.exiledCardHasCounter(cardId, CounterType.COLLECTION)
+            UUID playerId, ExiledCardEntry entry) {
+        if (entry == null || !gameData.exiledCardHasCounter(entry.card().getId(), CounterType.COLLECTION)
                 || !playerId.equals(entry.exilerId())) {
             return Stream.empty();
         }
@@ -3978,37 +3987,32 @@ public class CastingPermissionService {
                 .filter(effect -> effect.collectionCounterOnly()
                         && (!effect.oncePerTurn()
                         || !gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))
-                        && (effect.filter() == null
-                        || predicateEvaluationService.matchesCardPredicate(
-                        entry.card(), effect.filter(), null, gameData))))
+                        && admitsFace(gameData, effect, entry.card())))
                 .toList().stream();
     }
 
-    private boolean hasFetchCounterPermission(GameData gameData, UUID playerId, UUID cardId,
+    private boolean hasFetchCounterPermission(GameData gameData, UUID playerId, ExiledCardEntry entry,
                                                boolean anyManaTypeRequired) {
-        return fetchCounterPermissions(gameData, playerId, cardId)
+        return fetchCounterPermissions(gameData, playerId, entry)
                 .anyMatch(effect -> !anyManaTypeRequired || effect.anyManaType());
     }
 
-    private AnyManaSpending fetchCounterManaSpending(GameData gameData, UUID playerId, UUID cardId) {
-        return fetchCounterPermissions(gameData, playerId, cardId)
+    private AnyManaSpending fetchCounterManaSpending(GameData gameData, UUID playerId, ExiledCardEntry entry) {
+        return fetchCounterPermissions(gameData, playerId, entry)
                 .map(AllowCastFromCardsExiledWithSourceEffect::manaSpending)
                 .reduce(AnyManaSpending.NONE, AnyManaSpending::or);
     }
 
     private Stream<AllowCastFromCardsExiledWithSourceEffect> fetchCounterPermissions(GameData gameData,
-                                                                                    UUID playerId, UUID cardId) {
-        if (!gameData.exiledCardHasCounter(cardId, CounterType.FETCH)) return Stream.empty();
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
-        if (entry == null || !playerId.equals(entry.exilerId())) return Stream.empty();
+            UUID playerId, ExiledCardEntry entry) {
+        if (entry == null || !gameData.exiledCardHasCounter(entry.card().getId(), CounterType.FETCH)
+                || !playerId.equals(entry.exilerId())) return Stream.empty();
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return Stream.empty();
         return battlefield.stream()
                 .flatMap(source -> activeExileCastPermissions(gameData, source, playerId)
                         .filter(effect -> effect.fetchCounterOnly()
-                                && (effect.filter() == null
-                                || predicateEvaluationService.matchesCardPredicate(
-                                entry.card(), effect.filter(), null, gameData))))
+                                && admitsFace(gameData, effect, entry.card())))
                 .toList().stream();
     }
 
@@ -4017,23 +4021,23 @@ public class CastingPermissionService {
         return hasPlayFromAmongExiledCardsPermission(gameData, playerId, cardId, true);
     }
 
-    private boolean hasStashCounterPermission(GameData gameData, UUID playerId, UUID cardId,
+    private boolean hasStashCounterPermission(GameData gameData, UUID playerId, ExiledCardEntry entry,
                                               boolean anyManaTypeRequired) {
-        return stashCounterPermissions(gameData, playerId, cardId)
+        return stashCounterPermissions(gameData, playerId, entry)
                 .anyMatch(permission -> !anyManaTypeRequired || permission.anyManaType());
     }
 
-    private AnyManaSpending stashCounterManaSpending(GameData gameData, UUID playerId, UUID cardId) {
-        return stashCounterPermissions(gameData, playerId, cardId)
+    private AnyManaSpending stashCounterManaSpending(GameData gameData, UUID playerId, ExiledCardEntry entry) {
+        return stashCounterPermissions(gameData, playerId, entry)
                 .map(AllowCastFromCardsExiledWithSourceEffect::manaSpending)
                 .reduce(AnyManaSpending.NONE, AnyManaSpending::or);
     }
 
     private Stream<AllowCastFromCardsExiledWithSourceEffect> stashCounterPermissions(GameData gameData,
-                                                                                    UUID playerId, UUID cardId) {
-        if (!gameData.exiledCardHasCounter(cardId, CounterType.STASH)) return Stream.empty();
-        ExiledCardEntry entry = gameData.findExiledCard(cardId);
-        if (entry == null) return Stream.empty();
+            UUID playerId, ExiledCardEntry entry) {
+        if (entry == null || !gameData.exiledCardHasCounter(entry.card().getId(), CounterType.STASH)) {
+            return Stream.empty();
+        }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return Stream.empty();
         return battlefield.stream()

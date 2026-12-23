@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.effect.CardCantBePlayedFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -641,9 +642,9 @@ class CastingPermissionServiceTest {
             Card exiled = new Card();
             gd.addToExile(player2Id, exiled, plane.getId());
 
-            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, exiled.getId())).isTrue();
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, exiled.getId(), exiled)).isTrue();
             assertThat(svc.getCastableExiledCardIds(gd, player1Id)).contains(exiled.getId());
-            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, exiled.getId())).isFalse();
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, exiled.getId(), exiled)).isFalse();
         }
 
         @Test
@@ -653,7 +654,7 @@ class CastingPermissionServiceTest {
             gd.addToExile(player2Id, exiled, plane.getId());
             gd.activePlayerId = player2Id;
 
-            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, exiled.getId())).isFalse();
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, exiled.getId(), exiled)).isFalse();
         }
 
         @Test
@@ -665,8 +666,8 @@ class CastingPermissionServiceTest {
             gd.addToExile(player2Id, linked, plane.getId());
             gd.planechase.faceUp.clear();
 
-            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, unlinked.getId())).isFalse();
-            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, linked.getId())).isFalse();
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, unlinked.getId(), unlinked)).isFalse();
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, linked.getId(), linked)).isFalse();
         }
     }
 
@@ -681,9 +682,9 @@ class CastingPermissionServiceTest {
         gd.addToExile(player2Id, stashed);
         gd.addExiledCardCounters(stashed.getId(), CounterType.STASH, 1);
 
-        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, stashed.getId())).isTrue();
+        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, stashed.getId(), stashed)).isTrue();
         assertThat(svc.hasAnyManaTypePermission(gd, player1Id, stashed.getId())).isTrue();
-        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, stashed.getId())).isFalse();
+        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, stashed.getId(), stashed)).isFalse();
     }
 
     @Test
@@ -700,9 +701,9 @@ class CastingPermissionServiceTest {
         gd.grantExileCastPermission(new GameData.ExileCastPermission(
                 grantId, sourcePermanentId, player1Id, second.getId(), false));
 
-        assertThat(svc.consumeTemporaryCastFromExiledWithSource(gd, player1Id, first.getId())).isTrue();
+        assertThat(svc.consumeTemporaryCastFromExiledWithSource(gd, player1Id, first.getId(), first)).isTrue();
         assertThat(gd.exileCastPermissions()).isEmpty();
-        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, second.getId())).isFalse();
+        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, second.getId(), second)).isFalse();
     }
 
     @Test
@@ -715,11 +716,11 @@ class CastingPermissionServiceTest {
         Card collected = new Card();
         gd.addToExileWithCollectionCounter(player2Id, collected, player1Id);
 
-        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, collected.getId())).isTrue();
+        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, collected.getId(), collected)).isTrue();
         assertThat(svc.hasAnyManaTypePermission(gd, player1Id, collected.getId())).isTrue();
-        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, collected.getId())).isFalse();
-        assertThat(svc.consumeCollectionCounterPermission(gd, player1Id, collected.getId())).isTrue();
-        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, collected.getId())).isFalse();
+        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, collected.getId(), collected)).isFalse();
+        assertThat(svc.consumeCollectionCounterPermission(gd, player1Id, collected.getId(), collected)).isTrue();
+        assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, collected.getId(), collected)).isFalse();
     }
 
     @Nested
@@ -1871,6 +1872,45 @@ class CastingPermissionServiceTest {
         }
 
         @Test
+        @DisplayName("A plotted card is cast free by its owner in their main phase on a later turn, never as a land (CR 702.170d)")
+        void plotIsAFreeCastOfItsOwner() {
+            Card spell = new Card();
+            spell.setType(CardType.CREATURE);
+            Card land = new Card();
+            land.setType(CardType.LAND);
+            gd.addToExile(player1Id, spell);
+            gd.plottedCardIds.add(spell.getId());
+            UUID cardId = spell.getId();
+            gd.activePlayerId = player1Id;
+            gd.currentStep = TurnStep.PRECOMBAT_MAIN;
+
+            assertThat(svc.plotCastAvailable(gd, player1Id, cardId, spell)).isFalse();
+
+            gd.turnNumber++;
+            assertThat(svc.plotCastAvailable(gd, player1Id, cardId, spell)).isTrue();
+            assertThat(svc.exileCastIsFree(gd, player1Id, cardId, spell)).isTrue();
+            assertThat(svc.plotCastAvailable(gd, player1Id, cardId, land)).isFalse();
+            assertThat(svc.plotCastAvailable(gd, player2Id, cardId, spell)).isFalse();
+
+            gd.currentStep = TurnStep.END_STEP;
+            assertThat(svc.plotCastAvailable(gd, player1Id, cardId, spell)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A cast-only permission reaches a land card through its Adventure, one for creature spells doesn't")
+        void permissionReachesACardThroughAnyOfItsFaces() {
+            Card land = new Card();
+            land.setType(CardType.LAND);
+
+            assertThat(CastingPermissionService.permissionReaches(predicateEvaluationService, gd, land, true, null))
+                    .isFalse();
+            assertThat(CastingPermissionService.permissionReaches(predicateEvaluationService, gd, land, false, null))
+                    .isTrue();
+            assertThat(CastingPermissionService.permissionReaches(predicateEvaluationService, gd, adventurerLand(),
+                    true, null)).isTrue();
+        }
+
+        @Test
         @DisplayName("Casting only from a modal double-faced card with a land back face adds the nonland filter")
         void castOnlyFilterKeepsALandBackFaceFromBeingPlayed() {
             Card back = new Card();
@@ -1979,9 +2019,8 @@ class CastingPermissionServiceTest {
             gd.addToExile(player1Id, plain);
             gd.grantExileAnyManaType(granted.getId(), player1Id, Duration.PERMANENT);
 
-            assertThat(svc.getAnyManaTypeExiledCardIds(gd, player1Id))
-                    .contains(granted.getId())
-                    .doesNotContain(plain.getId());
+            assertThat(svc.anyManaSpending(gd, player1Id, granted.getId(), granted)).isEqualTo(AnyManaSpending.ANY_TYPE);
+            assertThat(svc.anyManaSpending(gd, player1Id, plain.getId(), plain)).isEqualTo(AnyManaSpending.NONE);
         }
 
         /** A split card whose halves are an instant and a sorcery, combined as it is in exile (CR 709.4). */

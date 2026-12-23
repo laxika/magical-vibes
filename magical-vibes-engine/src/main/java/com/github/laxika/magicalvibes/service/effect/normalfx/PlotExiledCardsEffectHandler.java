@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -8,7 +7,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlotExiledCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -41,10 +39,6 @@ public class PlotExiledCardsEffectHandler implements NormalEffectHandlerBean {
             Card card = located.card();
             UUID ownerId = located.ownerId();
             gameData.plottedCardIds.add(card.getId());
-            gameData.grantExilePlayPermission(card.getId(), ownerId, Duration.PERMANENT);
-            gameData.updateExilePlayPermission(card.getId(),
-                    granted -> CastingPermissionService.castOnly(card, granted));
-            gameData.setExilePlayWithoutPayingManaCost(card.getId(), true);
             ActionEvents.plotted(gameData, ownerId, card);
             gameLogService.append(gameData, gameData.isExiledFaceDown(card.getId())
                     ? GameLog.textCardText("A face-down card in exile becomes plotted by ", entry.getCard(), ".")

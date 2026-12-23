@@ -1758,10 +1758,6 @@ public class CardChoiceHandlerService {
                 }
                 if (revealedHandChoice.plot()) {
                     gameData.plottedCardIds.add(exiled.getId());
-                    gameData.grantExilePlayPermission(exiled.getId(), targetPlayerId, Duration.PERMANENT);
-                    gameData.updateExilePlayPermission(exiled.getId(),
-                            granted -> CastingPermissionService.castOnly(exiled, granted));
-                    gameData.setExilePlayWithoutPayingManaCost(exiled.getId(), true);
                     ActionEvents.plotted(gameData, targetPlayerId, exiled);
                 }
                 if (revealedHandChoice.imprintOnSource()) {

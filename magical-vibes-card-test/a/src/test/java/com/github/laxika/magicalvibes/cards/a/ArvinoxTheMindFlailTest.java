@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.e.ExtusOriqOverlord;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -385,5 +387,39 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.END_STEP);
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
+    }
+
+    @Test
+    @CardUsed(ExtusOriqOverlord.class)
+    @DisplayName("An exiled modal double-faced creature card can't be cast as its sorcery back face (CR 712.8c)")
+    void cannotCastSorceryBackFaceOfExiledCreatureCard() {
+        harness.addToBattlefield(player1, new ArvinoxTheMindFlail());
+        Card exiled = new ExtusOriqOverlord();
+        harness.setLibrary(player2, List.of(new Forest(), exiled));
+        resolveEndStep(player1);
+        startMainPhase();
+        harness.addMana(player1, ManaColor.BLACK, 8);
+
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
+                CastRequest.forCard(exiled.getId()).xValue(1).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
+    }
+
+    @Test
+    @CardUsed(BonecrusherGiant.class)
+    @DisplayName("An exiled creature card can't be cast as its instant Adventure after Arvinox leaves the battlefield")
+    void cannotCastInstantAdventureAfterArvinoxLeaves() {
+        Permanent arvinox = harness.addToBattlefieldAndReturn(player1, new ArvinoxTheMindFlail());
+        Card exiled = new BonecrusherGiant();
+        harness.setLibrary(player2, List.of(new Forest(), exiled));
+        resolveEndStep(player1);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, arvinox));
+        startMainPhase();
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> harness.castAdventureFromExile(player1, exiled.getId(), player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
     }
 }

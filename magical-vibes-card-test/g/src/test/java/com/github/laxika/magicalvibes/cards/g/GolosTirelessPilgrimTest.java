@@ -19,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GolosTirelessPilgrim.class, CrypticCaves.class, Forest.class, Plains.class, GreenwoodSentinel.class})
+@CardUsed({GladeOfThePumpSpells.class, GolosTirelessPilgrim.class, CrypticCaves.class, Forest.class, Plains.class,
+        GreenwoodSentinel.class})
 class GolosTirelessPilgrimTest extends BaseCardTest {
 
     @Test
@@ -187,5 +188,20 @@ class GolosTirelessPilgrimTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
+    }
+
+    @Test
+    @DisplayName("An exiled land with a mana cost is played without paying it")
+    void playsLandWithManaCostForFree() {
+        harness.addToBattlefield(player1, new GolosTirelessPilgrim());
+        Card glade = new GladeOfThePumpSpells();
+        harness.setLibrary(player1, List.of(glade));
+        addActivationMana();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.castFromExile(player1, glade.getId());
+
+        harness.assertOnBattlefield(player1, "Glade of the Pump Spells");
     }
 }

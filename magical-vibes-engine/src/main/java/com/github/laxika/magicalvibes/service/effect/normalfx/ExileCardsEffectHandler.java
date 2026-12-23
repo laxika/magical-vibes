@@ -605,8 +605,8 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
             if (permission.ownOnly() && !sourceControllerId.equals(card.getOwnerId())) {
                 continue;
             }
-            if (permission.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData)) {
+            if (!CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            card, permission)) {
                 continue;
             }
             UUID permittedPlayer = permission.accessScope() == ExileAccessScope.EXILER
