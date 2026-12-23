@@ -314,16 +314,12 @@ public class DamageSupport {
                                 + " loyalty remaining)."));
             }
             if (!gameQueryService.isCreature(gameData, target)) {
-                if (damage > 0) {
-                    checkSpellLifelink(gameData, entry, damage);
-                }
+                checkDamageLinks(gameData, entry, damageSource, damage);
                 processPendingRedirectDamage(gameData);
                 return damage;
             }
             if (toughnessAsLoyalty) {
-                if (damage > 0) {
-                    checkSpellLifelink(gameData, entry, damage);
-                }
+                checkDamageLinks(gameData, entry, damageSource, damage);
                 processPendingRedirectDamage(gameData);
                 return damage;
             }
@@ -341,9 +337,7 @@ public class DamageSupport {
                         " (" + target.getCounterCount(CounterType.DEFENSE) + " defense remaining)."));
             }
             if (!gameQueryService.isCreature(gameData, target)) {
-                if (damage > 0) {
-                    checkSpellLifelink(gameData, entry, damage);
-                }
+                checkDamageLinks(gameData, entry, damageSource, damage);
                 processPendingRedirectDamage(gameData);
                 return damage;
             }
@@ -367,6 +361,7 @@ public class DamageSupport {
             if (sourceHasDeathtouch) {
                 target.setDamagedByDeathtouch(true);
             }
+            checkDamageLinks(gameData, entry, damageSource, damage);
             processPendingRedirectDamage(gameData);
             return damage;
         }
@@ -385,16 +380,25 @@ public class DamageSupport {
                 " deals " + damage + " damage to ", target.getCard(), "."));
         log.info("Game {} - {} deals {} damage to {}", gameData.id, sourceName, damage, target.getCard().getName());
 
-        if (damage > 0) {
-            if (damageSource != null) {
-                checkPermanentLifelink(gameData, entry, damageSource, damage);
-            } else {
-                checkSpellLifelink(gameData, entry, damage);
-            }
-            checkProliferatelink(gameData, entry, damageSource, damage);
-        }
+        checkDamageLinks(gameData, entry, damageSource, damage);
         processPendingRedirectDamage(gameData);
         return damage;
+    }
+
+    /**
+     * Lifelink and proliferatelink of damage dealt to a permanent, whatever its results there are: marked damage,
+     * -1/-1 counters, or loyalty or defense counters removed (CR 120.3f).
+     */
+    private void checkDamageLinks(GameData gameData, StackEntry entry, Permanent damageSource, int damage) {
+        if (damage <= 0) {
+            return;
+        }
+        if (damageSource != null) {
+            checkPermanentLifelink(gameData, entry, damageSource, damage);
+        } else {
+            checkSpellLifelink(gameData, entry, damage);
+        }
+        checkProliferatelink(gameData, entry, damageSource, damage);
     }
 
     /** Places counters for counter damage or a replacement that puts counters instead of dealing damage. */
