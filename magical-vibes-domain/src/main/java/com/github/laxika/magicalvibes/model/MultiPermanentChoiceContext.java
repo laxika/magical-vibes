@@ -434,10 +434,9 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** Resolve one choice in a repeated immediate controller-creature flicker. */
+    /** Choose the permanents an "exile any number of permanents you control" flicker exiles. */
     record FlickerAnyNumber(StackEntry resolvingEntry,
-                            com.github.laxika.magicalvibes.model.effect.FlickerEffect effect,
-                            int remainingIterations) implements MultiPermanentChoiceContext {
+                            com.github.laxika.magicalvibes.model.effect.FlickerEffect effect) implements MultiPermanentChoiceContext {
     }
 
     /** Exile the selected face-up creatures with disguise and cloak them. */

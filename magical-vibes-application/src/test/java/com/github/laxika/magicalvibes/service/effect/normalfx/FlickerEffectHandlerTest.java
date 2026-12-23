@@ -118,6 +118,10 @@ class FlickerEffectHandlerTest {
                         predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)),
                 permanentCounterSupport);
+        org.mockito.Mockito.lenient().doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return null;
+        }).when(permanentRemovalService).removeTogether(any(), any(), any());
         // The mocked removal exiles what it is handed, so an immediate flicker finds the card to return.
         org.mockito.Mockito.lenient().when(permanentRemovalService.removePermanentToExile(any(), any()))
                 .thenAnswer(invocation -> {
@@ -170,6 +174,7 @@ class FlickerEffectHandlerTest {
 
         verify(permanentRemovalService).removePermanentToExile(gd, first);
         verify(permanentRemovalService).removePermanentToExile(gd, second);
+        verify(permanentRemovalService).removeTogether(eq(gd), eq(List.of(first, second)), any());
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                 .singleElement()
                 .satisfies(pending -> {

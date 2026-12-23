@@ -29,8 +29,8 @@ import java.util.UUID;
  * <ul>
  *   <li>the face-up creatures exiled into a face-down pile (each must still be choosable) and the permanents exiled
  *       until the source leaves, or as many objects as the life lost (exactly that many);</li>
- *   <li>the permanents a repeated flicker exiles (each still one the flicker may exile); it ends with the next
- *       iteration's prompt, or keeping the priority passes once done;</li>
+ *   <li>the permanents an "any number" flicker exiles (each still one the flicker may exile); it ends with what a
+ *       returning permanent asks as it enters, if anything;</li>
  *   <li>the creature that saddled a mount, copied as a tapped and attacking token (exactly one; the next iteration's
  *       prompt may follow);</li>
  *   <li>up to three nonland permanents, then the one the opponent keeps (exactly one);</li>
@@ -110,10 +110,11 @@ public class ChosenObjectsEffectContinuation implements MultiPermanentChoiceCont
                 exileForEachLifeLostEffectHandler.completeChoice(gameData, player.getId(), permanentIds);
                 yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
             }
-            case MultiPermanentChoiceContext.FlickerAnyNumber ctx ->
-                    flickerEffectHandler.completeAnyNumberChoice(gameData, permanentIds, ctx)
-                            && !gameData.interaction.isAwaitingInput()
-                            ? Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES : Epilogue.NONE;
+            case MultiPermanentChoiceContext.FlickerAnyNumber ctx -> {
+                flickerEffectHandler.completeAnyNumberChoice(gameData, permanentIds, ctx);
+                yield gameData.interaction.isAwaitingInput()
+                        ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+            }
             case MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature ctx -> {
                 createTokenCopiesOfSaddledCreatureEffectHandler.completeChoice(gameData, permanentIds, ctx);
                 yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;

@@ -568,13 +568,26 @@ class MultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A flicker whose next iteration is asked ends with that prompt")
-        void flickerNotDoneEndsWithNextPrompt() {
+        @DisplayName("A flicker whose returning permanent asks a choice ends with that prompt")
+        void flickerAskingAnEntryChoiceEndsWithIt() {
             var context = new MultiPermanentChoiceContext.FlickerAnyNumber(new StackEntry(new Card(), alice.getId()),
-                    null, 2);
-            when(flickerHandler.completeAnyNumberChoice(eq(gameData), any(), eq(context))).thenReturn(false);
+                    null);
+            org.mockito.Mockito.doAnswer(invocation -> {
+                awaitSomething();
+                return null;
+            }).when(flickerHandler).completeAnyNumberChoice(eq(gameData), any(), eq(context));
 
             assertThat(continuation.apply(gameData, alice, context, List.of())).isEqualTo(Epilogue.NONE);
+        }
+
+        @Test
+        @DisplayName("A flicker that asks nothing goes on with the resolution, keeping the priority passes")
+        void finishedFlickerKeepsPasses() {
+            var context = new MultiPermanentChoiceContext.FlickerAnyNumber(new StackEntry(new Card(), alice.getId()),
+                    null);
+
+            assertThat(continuation.apply(gameData, alice, context, List.of()))
+                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test

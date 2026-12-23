@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.a.AngelOfMercy;
 import com.github.laxika.magicalvibes.cards.a.AngelicArmaments;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GhostlyFlicker.class, GrizzlyBears.class, Island.class, AngelOfMercy.class,
+@CardUsed({DourPortMage.class, GhostlyFlicker.class, GrizzlyBears.class, Island.class, AngelOfMercy.class,
         GoldnightRedeemer.class, IslandSanctuary.class, AngelicArmaments.class, ZealousConscripts.class})
 class GhostlyFlickerTest extends BaseCardTest {
 
@@ -207,5 +208,21 @@ class GhostlyFlickerTest extends BaseCardTest {
         assertThat(returnedLand.getId()).isNotEqualTo(land.getId());
         assertThat(returnedArtifact.isTapped()).isFalse();
         assertThat(returnedLand.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A flickered creature that sees others leave triggers for the other target")
+    void targetsLeaveSimultaneously() {
+        Permanent mage = harness.addToBattlefieldAndReturn(player1, new DourPortMage());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Island drawn = new Island();
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setHand(player1, List.of(new GhostlyFlicker()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveInstant(player1, 0, List.of(mage.getId(), bears.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
     }
 }

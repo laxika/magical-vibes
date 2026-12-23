@@ -485,7 +485,8 @@ public record FlickerEffect(
                 false, false, 0, false, Set.of(), false, false, true);
     }
 
-    public static FlickerEffect controllersChooseAnyNumberCreaturesRepeatedByX() {
+    /** Exile any number of creatures you control, then return them under their owner's control (Another Round). */
+    public static FlickerEffect flickerControllersAnyNumberCreatures() {
         return new FlickerEffect(Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
                 false, false, 0, false, Set.of(), true, false);

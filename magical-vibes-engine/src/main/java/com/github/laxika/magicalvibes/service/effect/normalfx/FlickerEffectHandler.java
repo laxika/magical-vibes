@@ -98,8 +98,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (FlickerEffect) effect;
         if (e.chooseAnyNumber()) {
-            beginControllersPermanentsChoice(gameData, entry, e,
-                    e.timing() == ReturnTiming.IMMEDIATE ? entry.getXValue() + 1 : 1);
+            beginControllersPermanentsChoice(gameData, entry, e);
             return;
         }
         if (e.timing() == ReturnTiming.NONE) {
@@ -192,23 +191,27 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        List<Card> exiledCards = new ArrayList<>(creatureCards);
+        Map<Permanent, List<Card>> leaving = new LinkedHashMap<>();
         for (Permanent aura : attachedAuras) {
             List<Card> auraCards = aura.cardsLeavingBattlefield();
-            if (auraCards.isEmpty() || !permanentRemovalService.removePermanentToExile(gameData, aura)) {
-                continue;
+            if (!auraCards.isEmpty()) {
+                leaving.put(aura, List.copyOf(auraCards));
             }
-            exiledCards.addAll(auraCards);
         }
-
-        UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
-        UUID ownerId = gameData.stolenCreatures.getOrDefault(creature.getId(), controllerId);
-        if (ownerId == null || !permanentRemovalService.removePermanentToExile(gameData, creature)) {
+        leaving.put(creature, List.copyOf(creatureCards));
+        Set<Permanent> exiled = exileTogether(gameData, List.copyOf(leaving.keySet()));
+        permanentRemovalService.removeOrphanedAuras(gameData);
+        if (!exiled.contains(creature)) {
             return;
         }
 
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        Card primaryCard = creatureCards.getFirst();
+        List<Card> exiledCards = new ArrayList<>(leaving.remove(creature));
+        leaving.forEach((aura, auraCards) -> {
+            if (exiled.contains(aura)) {
+                exiledCards.addAll(auraCards);
+            }
+        });
+        Card primaryCard = exiledCards.getFirst();
         PendingExileReturns.returnAtNext(gameData, entry.getControllerId(), entry.getCard(), exiledCards,
                 PendingExileReturns.momentOf(e.returnStep()), null, -1,
                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE, NOT_AURA)),
@@ -232,25 +235,27 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         }
 
         Map<UUID, List<Card>> cardsByOwner = new LinkedHashMap<>();
+        List<Card> exiledCards = new ArrayList<>();
         for (Permanent target : targets) {
-
             UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
             UUID ownerId = e.returnUnderController()
                     ? entry.getControllerId()
                     : gameData.stolenCreatures.getOrDefault(target.getId(), controllerId);
             entry.rememberLastKnownPermanentCard(target.getId(), target.getCard());
             List<Card> cards = target.cardsLeavingBattlefield();
-            permanentRemovalService.removePermanentToExile(gameData, target);
             cardsByOwner.computeIfAbsent(ownerId, id -> new ArrayList<>()).addAll(cards);
+            exiledCards.add(cards.getFirst());
+        }
+        exileTogether(gameData, targets);
+        permanentRemovalService.removeOrphanedAuras(gameData);
 
-            gameLogService.append(gameData, GameLog.cardThen(cards.getFirst(),
+        for (Card card : exiledCards) {
+            gameLogService.append(gameData, GameLog.cardThen(card,
                     " is exiled. It will return at the beginning of the next "
                             + e.returnStep().getDisplayName().toLowerCase() + "."));
             log.info("Game {} - {} exiles {}; will return at next {}",
-                    gameData.id, entry.getCard().getName(), cards.getFirst().getName(), e.returnStep());
+                    gameData.id, entry.getCard().getName(), card.getName(), e.returnStep());
         }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
 
         if (cardsByOwner.isEmpty()) {
             return;
@@ -353,17 +358,19 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         }
 
         Map<UUID, List<Card>> cardsByOwner = new LinkedHashMap<>();
+        List<Card> exiledCards = new ArrayList<>();
         for (Permanent permanent : toExile) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
             UUID ownerId = gameData.stolenCreatures.getOrDefault(permanent.getId(), controllerId);
             List<Card> cards = permanent.cardsLeavingBattlefield();
-            permanentRemovalService.removePermanentToExile(gameData, permanent);
             cardsByOwner.computeIfAbsent(ownerId, id -> new ArrayList<>()).addAll(cards);
-            gameLogService.append(gameData, GameLog.cardThen(cards.getFirst(),
-                    " is exiled. It will return at the beginning of the next "
-                            + e.returnStep().getDisplayName().toLowerCase() + "."));
+            exiledCards.add(cards.getFirst());
         }
+        exileTogether(gameData, toExile);
         permanentRemovalService.removeOrphanedAuras(gameData);
+        exiledCards.forEach(card -> gameLogService.append(gameData, GameLog.cardThen(card,
+                " is exiled. It will return at the beginning of the next "
+                        + e.returnStep().getDisplayName().toLowerCase() + ".")));
 
         // One delayed triggered ability returns every card, each under its owner's control (Ghostway).
         List<Card> cards = cardsByOwner.values().stream().flatMap(List::stream).toList();
@@ -420,26 +427,15 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
     }
 
     private void resolveImmediate(GameData gameData, StackEntry entry, FlickerEffect e) {
-        List<UUID> permanentIds = immediateFlickerTargets(gameData, entry, e);
-
-        // Every chosen permanent leaves before any of them comes back, so a multi-target flicker
-        // (Ghostly Flicker) returns them simultaneously and their ETB triggers see each other.
-        List<FlickeredPermanent> exiled = new ArrayList<>();
-        for (UUID permanentId : permanentIds) {
-            Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-            if (target != null) {
-                exiled.addAll(exileForImmediateReturn(gameData, entry, e, target));
-            }
-        }
-        if (exiled.isEmpty()) {
+        List<Permanent> permanents = immediateFlickerTargets(gameData, entry, e).stream()
+                .distinct()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        if (permanents.isEmpty()) {
             return;
         }
-        permanentRemovalService.removeOrphanedAuras(gameData);
-
-        // CR 603.8: a state trigger triggers as soon as its condition is true, even when the state
-        // holds only while the exiled permanents are away.
-        stateTriggerService.checkStateTriggers(gameData);
-        returnImmediateBatch(gameData, entry, e, exiled);
+        exileThenReturn(gameData, entry, e, permanents);
 
         if (e.addAdditionalEndStepIfFirst()
                 && gameData.currentStep == TurnStep.END_STEP
@@ -455,8 +451,8 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         if (source == null) {
             return;
         }
-        List<FlickeredPermanent> flickered = exileForImmediateReturn(gameData, entry, effect, source, returnControllerId);
-        permanentRemovalService.removeOrphanedAuras(gameData);
+        List<FlickeredPermanent> flickered = exileForImmediateReturn(
+                gameData, entry, effect, List.of(source), returnControllerId);
         if (flickered.size() == 1) {
             returnAfterImmediateExile(gameData, entry, effect, flickered.getFirst());
         } else {
@@ -464,31 +460,39 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    private void flickerPermanentsUnderOwnersControl(
-            GameData gameData, StackEntry entry, List<UUID> permanentIds) {
-        List<FlickeredPermanent> exiled = new ArrayList<>();
-        FlickerEffect effect = FlickerEffect.flickerTarget();
-        for (UUID permanentId : permanentIds) {
-            Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-            if (target != null) {
-                exiled.addAll(exileForImmediateReturn(gameData, entry, effect, target));
-            }
+    /**
+     * Exiles the permanents and then returns them, each half one event: every permanent leaves before any of them
+     * comes back, so a multi-target flicker (Ghostly Flicker) returns them simultaneously and their entry triggers see
+     * each other.
+     */
+    private void exileThenReturn(GameData gameData, StackEntry entry, FlickerEffect e, List<Permanent> permanents) {
+        List<FlickeredPermanent> exiled = exileForImmediateReturn(gameData, entry, e, permanents, null);
+        if (!exiled.isEmpty()) {
+            returnImmediateBatch(gameData, entry, e, exiled);
         }
-        if (exiled.isEmpty()) {
-            return;
-        }
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        returnImmediateBatch(gameData, entry, effect, exiled);
     }
 
-    private void beginControllersPermanentsChoice(
-            GameData gameData, StackEntry entry, FlickerEffect effect, int remainingIterations) {
+    /**
+     * Exiles the permanents as one event (CR 608.2f), so the leaves-the-battlefield abilities of those that leave see
+     * the others leave with them (CR 603.10a). Returns the permanents that were exiled.
+     */
+    private Set<Permanent> exileTogether(GameData gameData, List<Permanent> permanents) {
+        Set<Permanent> exiled = new LinkedHashSet<>();
+        permanentRemovalService.removeTogether(gameData, permanents, () -> permanents.forEach(permanent -> {
+            if (permanentRemovalService.removePermanentToExile(gameData, permanent)) {
+                exiled.add(permanent);
+            }
+        }));
+        return exiled;
+    }
+
+    private void beginControllersPermanentsChoice(GameData gameData, StackEntry entry, FlickerEffect effect) {
         UUID controllerId = entry.getControllerId();
         List<UUID> validIds = gameQueryService.choosablePermanentIds(gameData,
                 subjectResolutionService.permanentIds(gameData, entry, effect, effect.subject()));
         if (validIds.isEmpty()) return;
         playerInputService.beginMultiPermanentChoice(gameData, controllerId, validIds, validIds.size(),
-                new MultiPermanentChoiceContext.FlickerAnyNumber(entry, effect, remainingIterations),
+                new MultiPermanentChoiceContext.FlickerAnyNumber(entry, effect),
                 entry.getCard().getName() + " — Choose any number of permanents you control to exile.");
     }
 
@@ -498,19 +502,25 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                 context.effect().subject());
     }
 
-    public boolean completeAnyNumberChoice(GameData gameData, List<UUID> permanentIds,
-                                            MultiPermanentChoiceContext.FlickerAnyNumber context) {
+    /**
+     * Flickers the chosen permanents. What a returning permanent asks as it enters (a Clone's copy choice, an Aura's
+     * host) is then the active prompt, and the parked resolution goes on once it is answered.
+     */
+    public void completeAnyNumberChoice(GameData gameData, List<UUID> permanentIds,
+                                        MultiPermanentChoiceContext.FlickerAnyNumber context) {
         if (context.effect().timing() == ReturnTiming.AT_STEP) {
             resolveChosenPermanentsAtStep(
                     gameData, context.resolvingEntry(), context.effect(), permanentIds);
-        } else {
-            flickerPermanentsUnderOwnersControl(gameData, context.resolvingEntry(), permanentIds);
+            return;
         }
-        int remainingIterations = context.remainingIterations() - 1;
-        if (remainingIterations <= 0) return true;
-        beginControllersPermanentsChoice(
-                gameData, context.resolvingEntry(), context.effect(), remainingIterations);
-        return !gameData.interaction.isAwaitingInput();
+        List<Permanent> chosen = permanentIds.stream()
+                .distinct()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        if (!chosen.isEmpty()) {
+            exileThenReturn(gameData, context.resolvingEntry(), FlickerEffect.flickerTarget(), chosen);
+        }
     }
 
     /**
@@ -561,35 +571,34 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
     private record FlickeredPermanent(Card card, UUID ownerId, UUID returnControllerId, boolean hadBonusSubtype) {
     }
 
-    private List<FlickeredPermanent> exileForImmediateReturn(
-            GameData gameData, StackEntry entry, FlickerEffect e, Permanent target) {
-        return exileForImmediateReturn(gameData, entry, e, target, null);
-    }
-
     /**
-     * Exiles the permanent and describes each card that returns for it. A meld or merged permanent
-     * is made of several cards, which all leave together and return separately.
+     * Exiles the permanents together and describes each card that returns for them, everything read before the first
+     * one leaves. A meld or merged permanent is made of several cards, which all leave together and return separately.
+     * The state triggers whose condition holds only while the permanents are away trigger here (CR 603.8).
      */
     private List<FlickeredPermanent> exileForImmediateReturn(
-            GameData gameData, StackEntry entry, FlickerEffect e, Permanent target,
+            GameData gameData, StackEntry entry, FlickerEffect e, List<Permanent> permanents,
             UUID returnControllerOverride) {
-        UUID previousControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(),
-                target.getCard().getOwnerId() != null ? target.getCard().getOwnerId() : previousControllerId);
-        UUID returnControllerId = returnControllerOverride != null
-                ? returnControllerOverride
-                : e.returnUnderController() ? entry.getControllerId() : ownerId;
-
-        List<Card> cards = target.cardsLeavingBattlefield();
-        Set<CardSubtype> battlefieldSubtypes = gameQueryService.effectiveCreatureSubtypes(gameData, target);
-        boolean hadBonusSubtype = e.bonusSubtype() != null
-                ? battlefieldSubtypes.contains(e.bonusSubtype())
-                : !e.bonusSubtypes().isEmpty() && battlefieldSubtypes.stream().anyMatch(e.bonusSubtypes()::contains);
-
-        permanentRemovalService.removePermanentToExile(gameData, target);
-        return cards.stream()
-                .map(card -> new FlickeredPermanent(card, ownerId, returnControllerId, hadBonusSubtype))
-                .toList();
+        List<FlickeredPermanent> flickered = new ArrayList<>();
+        for (Permanent permanent : permanents) {
+            UUID previousControllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+            UUID ownerId = gameData.stolenCreatures.getOrDefault(permanent.getId(),
+                    permanent.getCard().getOwnerId() != null ? permanent.getCard().getOwnerId() : previousControllerId);
+            UUID returnControllerId = returnControllerOverride != null
+                    ? returnControllerOverride
+                    : e.returnUnderController() ? entry.getControllerId() : ownerId;
+            Set<CardSubtype> battlefieldSubtypes = gameQueryService.effectiveCreatureSubtypes(gameData, permanent);
+            boolean hadBonusSubtype = e.bonusSubtype() != null
+                    ? battlefieldSubtypes.contains(e.bonusSubtype())
+                    : !e.bonusSubtypes().isEmpty()
+                    && battlefieldSubtypes.stream().anyMatch(e.bonusSubtypes()::contains);
+            permanent.cardsLeavingBattlefield().forEach(card ->
+                    flickered.add(new FlickeredPermanent(card, ownerId, returnControllerId, hadBonusSubtype)));
+        }
+        exileTogether(gameData, permanents);
+        permanentRemovalService.removeOrphanedAuras(gameData);
+        stateTriggerService.checkStateTriggers(gameData);
+        return flickered;
     }
 
     private void returnAfterImmediateExile(
