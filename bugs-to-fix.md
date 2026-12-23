@@ -7,32 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 20. Aang, Airbending Master gives an experience counter for each creature that leaves the battlefield without dying instead of one for the whole event
-
-**Found:** 2026-12-22, card review of TLE 74 (Aang, Airbending Master).
-
-Aang, Airbending Master (TLE 74, TLE 171) says "Whenever one or more creatures you control leave the battlefield without
-dying, you get an experience counter." An ability triggers only once each time its trigger event occurs (CR 603.2c), and
-here the event is one or more creatures leaving, so creatures that leave at the same time must give a single experience
-counter however many there are.
-
-The constructor of AangAirbendingMaster registers the ability with
-addTrigger(Triggers.leavesBattlefieldWithoutDying(Triggers.CREATURE, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL), new
-ExperienceCountersEffect(1)). That overload uses TriggerOptions.DEFAULT, whose multiplicity is EACH.
-RulesEventPipeline.triggerObservers therefore puts a separate ability on the stack for every creature in the batch, and
-only abilities with another multiplicity are gathered into one trigger. If Evacuation returns Aang and two other
-creatures you control, you get three experience counters instead of one, and later upkeeps create too many Ally tokens.
-
-The likely fix is to pass TriggerOptions.ONE_OR_MORE to that addTrigger call, as Dour Port-Mage does for its matching
-ability.
-
-The failing tests are in AangAirbendingMasterTest: "Gets one experience counter when Evacuation returns Aang and other
-controlled creatures together" and "Gets one experience counter when one or more controlled creatures leave without
-dying". The second one already existed but resolved only the first of the triggers, which hid the defect; it now
-resolves all of them.
-
----
-
 ## 26. Creature types missing from CardSubtype, such as Sloth, are dropped from cards and can't be chosen
 
 **Found:** 2026-12-22, card review of TLE 212 (Aardvark Sloth).
