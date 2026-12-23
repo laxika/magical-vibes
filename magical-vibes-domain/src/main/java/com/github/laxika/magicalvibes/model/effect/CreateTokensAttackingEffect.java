@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Creates tokens attacking after their attack targets are chosen, using the token blueprint for their tapped state.
+ * Creates tokens attacking, their controller choosing what each one attacks as it enters (CR 508.4), using the token
+ * blueprint for their tapped state.
  *
  * @param amount                          how many, unless {@code thatMany}
  * @param thatMany                        whether it is as many as the trigger event's count, the stack entry's event

@@ -97,7 +97,7 @@ Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePo
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 
 ### What a permanent entering attacking attacks is a pre-entry choice (CR 508.4)
-Before placement call `Permanent.enterAttacking(true)`, with `setAttackTarget` when the effect specifies the target and `setEntryAttackSide` when it narrows the choice. Its controller chooses as it enters, or it enters without attacking (CR 506.3a, 506.3b, 508.4a). Tokens still choose after they enter.
+Before placement call `Permanent.enterAttacking(true)`, with `setAttackTarget` when the effect specifies the target and `setEntryAttackSide` when it narrows the choice. Its controller chooses as it enters, or it enters without attacking (CR 506.3a, 506.3b, 508.4a). Tokens created together choose in turn before any of them enters.
 Owner: `PreEntryChoiceSupport`, `EnteringAttackTargets`, `BattlefieldEntryBatchSupport`.
 Why: set after placement, attacking came too late for "enters attacking" abilities, and a target that was gone stayed set.
 

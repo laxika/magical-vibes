@@ -75,7 +75,7 @@ class CreateTokenEffectHandlerTest {
                 .thenAnswer(invocation -> java.util.List.of(((StackEntry) invocation.getArgument(1)).getControllerId()));
         handler = new CreateTokenEffectHandler(
                 permanentControlSupport, gameQueryService, amountEvaluationService, tokenCopyHandler,
-                chosenCreatureTokenCopyHandler, esixTokenReplacementSupport, null, subjectResolutionService);
+                chosenCreatureTokenCopyHandler, esixTokenReplacementSupport, subjectResolutionService);
     }
 
     @Test

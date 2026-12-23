@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -708,60 +707,20 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /**
-     * Controller's choice of which player or planeswalker each token that entered attacking is attacking
-     * (CR 508.4); the first id in {@code tokenIds} is assigned by the next answer, the rest chosen among what
-     * {@code side} leaves ({@code null} for anything).
-     */
-    record TokenAttackTargetChoice(UUID controllerId, List<UUID> tokenIds,
-                                   AttackTargetRestriction.Side side)
-            implements PermanentChoiceContext {
-        public TokenAttackTargetChoice {
-            tokenIds = List.copyOf(tokenIds);
-        }
-    }
-
     /** Prepared token copies whose Aura attachments are chosen before they enter together. */
     record PreparedTokenCopyAttachments(UUID controllerId, StackEntry entry,
                                         CreateTokenCopyOfTargetPermanentEffect copyEffect,
-                                        List<Permanent> tokens, Permanent sourcePermanent,
-                                        List<UUID> attackTargets, boolean explicitAttackTargets,
-                                        int choosingIndex,
+                                        List<Permanent> tokens, int choosingIndex,
                                         java.util.function.BiConsumer<GameData, List<Permanent>> afterEntry)
             implements PermanentChoiceContext {
         public PreparedTokenCopyAttachments {
             tokens = List.copyOf(tokens);
-            attackTargets = java.util.Collections.unmodifiableList(new java.util.ArrayList<>(attackTargets));
         }
 
         public PreparedTokenCopyAttachments deepCopy() {
             return new PreparedTokenCopyAttachments(controllerId, new StackEntry(entry), copyEffect,
                     tokens.stream().map(Permanent::new).toList(),
-                    sourcePermanent == null ? null : new Permanent(sourcePermanent),
-                    attackTargets, explicitAttackTargets, choosingIndex, afterEntry);
-        }
-    }
-
-    /**
-     * Prepared copies whose player or planeswalker attack targets are chosen before their simultaneous entry.
-     * Each token attacks the opponent at its index in {@code tokenOpponents} or a planeswalker they control; a
-     * {@code null} entry lets that token attack any defending player or a planeswalker one controls.
-     */
-    record PreparedOpponentTokenCopiesAttacking(UUID controllerId, StackEntry entry,
-                                                CreateTokenCopyOfTargetPermanentEffect copyEffect,
-                                                List<Permanent> tokens, List<UUID> tokenOpponents,
-                                                List<UUID> chosenAttackTargets,
-                                                java.util.function.BiConsumer<GameData, List<Permanent>> afterEntry)
-            implements PermanentChoiceContext {
-        public PreparedOpponentTokenCopiesAttacking {
-            tokens = List.copyOf(tokens);
-            tokenOpponents = java.util.Collections.unmodifiableList(new java.util.ArrayList<>(tokenOpponents));
-            chosenAttackTargets = java.util.Collections.unmodifiableList(new java.util.ArrayList<>(chosenAttackTargets));
-        }
-
-        public PreparedOpponentTokenCopiesAttacking deepCopy() {
-            return new PreparedOpponentTokenCopiesAttacking(controllerId, new StackEntry(entry), copyEffect,
-                    tokens.stream().map(Permanent::new).toList(), tokenOpponents, chosenAttackTargets, afterEntry);
+                    choosingIndex, afterEntry);
         }
     }
 

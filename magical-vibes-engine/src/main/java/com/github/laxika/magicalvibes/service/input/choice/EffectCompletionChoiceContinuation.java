@@ -112,8 +112,7 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                 PermanentChoiceContext.EsixCreatureChoice.class,
                 PermanentChoiceContext.GuardDogsPermanentChoice.class,
                 PermanentChoiceContext.AnyPlayerPaymentPick.class,
-                PermanentChoiceContext.PreparedTokenCopyAttachments.class,
-                PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking.class);
+                PermanentChoiceContext.PreparedTokenCopyAttachments.class);
     }
 
     @Override
@@ -133,8 +132,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     choosePlayerEffectHandler.checkChosenWithTargets(ctx);
             case PermanentChoiceContext.GuardDogsPermanentChoice ignored ->
                     guardDogsHandler.checkChoice(gameData, chosenId);
-            case PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking ctx ->
-                    tokenCopySupport.checkOpponentAttackTargetChoice(gameData, chosenId, ctx);
             default -> {
             }
         }
@@ -181,8 +178,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     resolutionCostPaymentService.getObject().completePick(gameData, pick.playerId(), List.of(chosenId));
             case PermanentChoiceContext.PreparedTokenCopyAttachments ctx ->
                     tokenCopySupport.completeTokenCopyAttachmentChoice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking ctx ->
-                    tokenCopySupport.completeOpponentAttackTargetChoice(gameData, chosenId, ctx);
             default -> throw new IllegalStateException("Not an effect's permanent or player choice: " + context);
         }
         return Epilogue.SBA_MAY_THEN_AUTO_PASS;

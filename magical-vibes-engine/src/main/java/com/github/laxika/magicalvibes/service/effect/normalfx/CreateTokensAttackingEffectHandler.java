@@ -2,12 +2,16 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
+import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEffect;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 /**
  * Creates the tokens as one ordered token creation event (CR 616.1), then every creature token of the event,
@@ -18,7 +22,6 @@ import java.util.UUID;
 public class CreateTokensAttackingEffectHandler implements NormalEffectHandlerBean {
 
     private final PermanentControlSupport permanentControlSupport;
-    private final ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetsHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -38,10 +41,20 @@ public class CreateTokensAttackingEffectHandler implements NormalEffectHandlerBe
         if (controllerId == null) {
             controllerId = entry.getControllerId();
         }
-        int createdFromIndex = entry.getCreatedPermanentIds().size();
-        entry.getCreatedPermanentIds().addAll(permanentControlSupport.applyCreateToken(
-                gameData, controllerId, create.tokenEffect(), amount, entry.getCard().getSetCode()));
-        attackTargetsHandler.createdTokensAttack(gameData, entry, controllerId, createdFromIndex,
-                create.sacrificeAtEndStep());
+        // Resolved again once a choice of their entry is made: this run creates the ordered tokens.
+        PermanentControlSupport.resumedTokenCreator(gameData);
+        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
+                gameData, controllerId, create.tokenEffect().attacking(), amount, entry.getCard().getSetCode());
+        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+            return;
+        }
+        entry.getCreatedPermanentIds().addAll(createdIds);
+        if (create.sacrificeAtEndStep()) {
+            for (UUID createdId : createdIds) {
+                DelayedPermanentActions.schedule(gameData, controllerId, entry.getCard(), entry.getSourcePermanentId(),
+                        new DelayedPermanentAction(createdId, DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
+                        ActivePlayer.ANY);
+            }
+        }
     }
 }

@@ -6,10 +6,8 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.PermanentAuctionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.JuxtaposeSupport;
@@ -18,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -48,8 +45,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
     private final ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler returnAurasEffectHandler;
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
     private final JuxtaposeSupport juxtaposeSupport;
-    private final ChooseAttackTargetsForCreatedTokensEffectHandler createdTokenAttackTargetsHandler;
-    private final GameQueryService gameQueryService;
     private final ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService;
     private final ObjectProvider<CardChoiceHandlerService> cardChoiceHandlerService;
 
@@ -62,8 +57,7 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
                 PermanentChoiceContext.AttachReturnedAuraToCreature.class,
                 PermanentChoiceContext.RecordChosenPermanents.class,
                 PermanentChoiceContext.ResolutionCostPayment.class,
-                PermanentChoiceContext.JuxtaposeTieBreak.class,
-                PermanentChoiceContext.TokenAttackTargetChoice.class);
+                PermanentChoiceContext.JuxtaposeTieBreak.class);
     }
 
     @Override
@@ -108,8 +102,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
                         ctx);
                 yield nextStepOr(gameData.interaction.isAwaitingInput());
             }
-            case PermanentChoiceContext.TokenAttackTargetChoice ctx -> nextStepOr(tokenAttackTarget(gameData, chosenId,
-                    ctx));
             default -> throw new IllegalStateException("Not a flow step choice: " + context);
         };
     }
@@ -117,17 +109,5 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
     /** {@link Epilogue#PUBLISH_STATE} when the flow asked its next step, else {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}. */
     private static Epilogue nextStepOr(boolean askedNext) {
         return askedNext ? Epilogue.PUBLISH_STATE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
-    }
-
-    /** Sets the first token's attack target; returns whether the next token's is asked. */
-    private boolean tokenAttackTarget(GameData gameData, UUID attackTargetId,
-                                      PermanentChoiceContext.TokenAttackTargetChoice context) {
-        Permanent token = gameQueryService.findPermanentById(gameData, context.tokenIds().getFirst());
-        if (token != null) {
-            token.setAttackTarget(attackTargetId);
-        }
-        List<UUID> remaining = context.tokenIds().subList(1, context.tokenIds().size());
-        return createdTokenAttackTargetsHandler.chooseAttackTargets(gameData, context.controllerId(), remaining,
-                context.side());
     }
 }

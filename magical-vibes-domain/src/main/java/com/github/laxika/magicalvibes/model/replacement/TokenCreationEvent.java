@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.replacement;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.ArrayList;
@@ -42,12 +43,15 @@ import java.util.UUID;
  *                          from {@link #token()}
  * @param copyBatch         how a token-copy effect builds and enters its copies of {@link #copyOf()}, or {@code null}
  *                          for blueprint events
+ * @param attackSide        what the event's tokens that enter attacking may attack when the creating effect specified it
+ *                          ("a token that's attacking that player"), or {@code null} for their controller's choice
+ *                          (CR 508.4); a token-copy event keeps it in {@link #copyBatch()}
  */
 public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> appliedKeys, CreateTokenEffect token,
                                  int power, int toughness, String sourceSetCode,
                                  List<Ability> additionalAbilities,
                                  boolean creatureToken, List<TokenGroup> addedTokens, Card copyOf,
-                                 TokenCopyBatch copyBatch) implements ReplacementEvent {
+                                 TokenCopyBatch copyBatch, AttackTargetRestriction.Side attackSide) implements ReplacementEvent {
 
     private static final Comparator<TokenGroup> GROUP_ORDER = Comparator
             .comparing((TokenGroup group) -> group.blueprint().tokenName())
@@ -141,7 +145,7 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
                               int power, int toughness, String sourceSetCode,
                               List<Ability> additionalAbilities, boolean creatureToken) {
         this(controllerId, tokenCount, appliedKeys, token, power, toughness, sourceSetCode, additionalAbilities,
-                creatureToken, List.of(), null, null);
+                creatureToken, List.of(), null, null, null);
     }
 
     public TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> appliedKeys, CreateTokenEffect token,
@@ -149,7 +153,7 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
                               List<Ability> additionalAbilities, boolean creatureToken,
                               List<TokenGroup> addedTokens) {
         this(controllerId, tokenCount, appliedKeys, token, power, toughness, sourceSetCode, additionalAbilities,
-                creatureToken, addedTokens, null, null);
+                creatureToken, addedTokens, null, null, null);
     }
 
     /**
@@ -159,7 +163,7 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
     public static TokenCreationEvent copies(UUID controllerId, int count, Card copyOf, CreateTokenEffect kind,
                                             boolean creatureToken, String sourceSetCode, TokenCopyBatch batch) {
         return new TokenCreationEvent(controllerId, count, Set.of(), kind, 0, 0, sourceSetCode, List.of(),
-                creatureToken, List.of(), copyOf, batch);
+                creatureToken, List.of(), copyOf, batch, null);
     }
 
     /** Merges groups of equal blueprints copying the same card, if any, and sorts them, so the order effects added them in doesn't matter. */
@@ -197,12 +201,20 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
 
     public TokenCreationEvent withTokenCount(int newTokenCount) {
         return new TokenCreationEvent(controllerId, newTokenCount, appliedKeys, token, power, toughness,
-                sourceSetCode, additionalAbilities, creatureToken, addedTokens, copyOf, copyBatch);
+                sourceSetCode, additionalAbilities, creatureToken, addedTokens, copyOf, copyBatch,
+                attackSide);
     }
 
     public TokenCreationEvent withAddedTokens(List<TokenGroup> newAddedTokens) {
         return new TokenCreationEvent(controllerId, tokenCount, appliedKeys, token, power, toughness,
-                sourceSetCode, additionalAbilities, creatureToken, newAddedTokens, copyOf, copyBatch);
+                sourceSetCode, additionalAbilities, creatureToken, newAddedTokens, copyOf, copyBatch,
+                attackSide);
+    }
+
+    /** This event whose attacking tokens may attack only what {@code side} leaves, or anything when it is {@code null}. */
+    public TokenCreationEvent withAttackSide(AttackTargetRestriction.Side side) {
+        return new TokenCreationEvent(controllerId, tokenCount, appliedKeys, token, power, toughness,
+                sourceSetCode, additionalAbilities, creatureToken, addedTokens, copyOf, copyBatch, side);
     }
 
     /**
@@ -213,7 +225,8 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
     public TokenCreationEvent withToken(CreateTokenEffect newToken, int newPower, int newToughness,
                                         boolean newCreatureToken) {
         return new TokenCreationEvent(controllerId, tokenCount, appliedKeys, newToken, newPower, newToughness,
-                sourceSetCode, List.of(), newCreatureToken, addedTokens, copyOf, copyBatch);
+                sourceSetCode, List.of(), newCreatureToken, addedTokens, copyOf, copyBatch,
+                attackSide);
     }
 
     /** This event with {@code count} more tokens of {@code blueprint}, added by a replacement ({@link TokenGroup#added}). */
@@ -228,12 +241,14 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
         Set<String> keys = new HashSet<>(appliedKeys);
         keys.add(key);
         return new TokenCreationEvent(controllerId, tokenCount, keys, token, power, toughness,
-                sourceSetCode, additionalAbilities, creatureToken, addedTokens, copyOf, copyBatch);
+                sourceSetCode, additionalAbilities, creatureToken, addedTokens, copyOf, copyBatch,
+                attackSide);
     }
 
     @Override
     public TokenCreationEvent withoutAppliedKeys() {
         return new TokenCreationEvent(controllerId, tokenCount, Set.of(), token, power, toughness,
-                sourceSetCode, additionalAbilities, creatureToken, addedTokens, copyOf, copyBatch);
+                sourceSetCode, additionalAbilities, creatureToken, addedTokens, copyOf, copyBatch,
+                attackSide);
     }
 }

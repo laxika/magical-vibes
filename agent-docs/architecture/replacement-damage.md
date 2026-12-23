@@ -153,8 +153,8 @@ Owner: `TokenCopySupport` (`createTokenCopiesThen`), `StackEntry` (`insertEffect
 Why: a creation may pause; the follow-up must see every token once.
 
 ### Attack targets are chosen after the replacements (CR 508.4)
-Tokens entering attacking are created first; each creature token's target is chosen once the event is final (myriad: among its opponent's).
-Owner: `ChooseAttackTargetsForCreatedTokensEffectHandler`, `TokenCopyBatch` (`chooseAttackTargets`).
+Once the event is final, each token made attacking is set `enterAttacking(true)` with its target or `entryAttackSide` (myriad: its opponent's) and what it attacks is chosen with its as-enters choices, before any token enters.
+Owner: `PermanentControlSupport.prepareToken`, `TokenCopySupport`, `PreEntryChoiceSupport`.
 Why: doubled and added tokens each get a choice and enter together.
 
 ## Death replacements and departures

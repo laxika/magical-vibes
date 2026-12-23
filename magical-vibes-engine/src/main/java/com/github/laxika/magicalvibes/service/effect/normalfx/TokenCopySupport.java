@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -621,17 +622,29 @@ public class TokenCopySupport {
             }
         }
         boolean chooseAttackTargets = batch.chooseAttackTargets();
-        if (chooseAttackTargets && batch.attackTargets() == null) {
-            attackTargets = new ArrayList<>(Collections.nCopies(tokens.size(), null));
+        if (effect.tappedAndAttacking()) {
+            // What each attacks is settled with its other as-enters choices (PreEntryChoiceSupport, CR 508.4).
+            for (int i = 0; i < tokens.size(); i++) {
+                Permanent token = tokens.get(i);
+                token.enterAttacking(true);
+                if (batch.attackTargets() == null) {
+                    if (!chooseAttackTargets && batch.sourcePermanent() != null) {
+                        token.setAttackTarget(batch.sourcePermanent().getAttackTarget());
+                    }
+                } else if (chooseAttackTargets) {
+                    token.setEntryAttackSide(new AttackTargetRestriction.Side(attackTargets.get(i), true));
+                } else {
+                    token.setAttackTarget(attackTargets.get(i));
+                }
+            }
         }
-        boolean explicitAttackTargets = batch.attackTargets() != null || chooseAttackTargets;
         // The tokens enter in one event (CR 603.2c), also when the creating player's replacement order resumes the
         // creation outside the resolution's own batch: the abilities they trigger wait for the batch to close, so
         // their choices begin after the resolving ability finishes (Lucy MacLean's draw comes first).
         gameData.rulesEvents.beginBatch();
         try {
-            return enterPreparedTokenCopies(gameData, entry, tokens, batch.sourcePermanent(), tokenControllerId,
-                    effect, attackTargets, explicitAttackTargets, chooseAttackTargets, batch.afterEntry());
+            return putPreparedTokenCopiesOntoBattlefield(gameData, entry, tokens, tokenControllerId,
+                    effect, batch.afterEntry());
         } finally {
             gameData.rulesEvents.endBatch();
         }
@@ -785,116 +798,6 @@ public class TokenCopySupport {
         return stat instanceof Fixed fixed ? fixed.value() : 0;
     }
 
-    private List<UUID> enterPreparedTokenCopies(GameData gameData, StackEntry entry, List<Permanent> tokens,
-                                                Permanent sourcePermanent, UUID tokenControllerId,
-                                                CreateTokenCopyOfTargetPermanentEffect effect,
-                                                List<UUID> expandedAttackTargets, boolean explicitAttackTargets,
-                                                boolean chooseOpponentAttackTargets,
-                                                BiConsumer<GameData, List<Permanent>> afterEntry) {
-        if (chooseOpponentAttackTargets) {
-            continueOpponentAttackTargetChoices(gameData,
-                    new PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking(
-                            tokenControllerId, entry, effect, tokens, expandedAttackTargets, List.of(), afterEntry));
-            return List.of();
-        }
-        return putPreparedTokenCopiesOntoBattlefield(gameData, entry, tokens, sourcePermanent,
-                tokenControllerId, effect, expandedAttackTargets, explicitAttackTargets, afterEntry);
-    }
-
-    /**
-     * Refuses {@code chosenTarget} for the next prepared myriad token once it is no longer that token's opponent or a
-     * planeswalker they control.
-     */
-    public void checkOpponentAttackTargetChoice(GameData gameData, UUID chosenTarget,
-                                                PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking context) {
-        int index = context.chosenAttackTargets().size();
-        if (index < context.tokenOpponents().size() && !attackTargetOptions(gameData, context.controllerId(),
-                context.tokenOpponents().get(index)).contains(chosenTarget)) {
-            throw new IllegalStateException("The token must attack that opponent or a planeswalker they control");
-        }
-    }
-
-    /**
-     * Continues a restricted player-or-planeswalker choice for each prepared myriad token, with an answer
-     * {@link #checkOpponentAttackTargetChoice} accepted.
-     */
-    public void completeOpponentAttackTargetChoice(GameData gameData, UUID chosenTarget,
-                                                   PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking context) {
-        int index = context.chosenAttackTargets().size();
-        if (index >= context.tokenOpponents().size()) return;
-        List<UUID> chosenTargets = new ArrayList<>(context.chosenAttackTargets());
-        chosenTargets.add(chosenTarget);
-        continueOpponentAttackTargetChoices(gameData,
-                new PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking(
-                        context.controllerId(), context.entry(), context.copyEffect(), context.tokens(),
-                        context.tokenOpponents(), chosenTargets, context.afterEntry()));
-    }
-
-    private void continueOpponentAttackTargetChoices(GameData gameData,
-                                                      PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking context) {
-        List<UUID> chosenTargets = new ArrayList<>(context.chosenAttackTargets());
-        while (chosenTargets.size() < context.tokenOpponents().size()) {
-            int index = chosenTargets.size();
-            UUID opponentId = context.tokenOpponents().get(index);
-            if (!context.tokens().get(index).getCard().hasType(CardType.CREATURE)) {
-                chosenTargets.add(null);
-                continue;
-            }
-            List<UUID> playerIds = attackablePlayers(gameData, context.controllerId(), opponentId);
-            List<UUID> permanentIds = attackablePermanents(gameData, playerIds, opponentId == null);
-            if (permanentIds.size() + playerIds.size() <= 1) {
-                chosenTargets.add(playerIds.isEmpty()
-                        ? (permanentIds.isEmpty() ? null : permanentIds.getFirst()) : playerIds.getFirst());
-                continue;
-            }
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking(
-                            context.controllerId(), context.entry(), context.copyEffect(), context.tokens(),
-                            context.tokenOpponents(), chosenTargets, context.afterEntry()));
-            // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
-            // permanent that can't be chosen is still offered.
-            playerInputService.beginRuleAnyTargetChoice(gameData, context.controllerId(), permanentIds, playerIds,
-                    gameData.interaction.permanentChoiceContext(),
-                    opponentId == null
-                            ? "Choose the player, planeswalker, or battle for the token to attack."
-                            : "Choose the player or planeswalker for the token to attack.");
-            return;
-        }
-        UUID firstChosenTarget = chosenTargets.stream().filter(Objects::nonNull).findFirst().orElse(null);
-        chosenTargets.replaceAll(target -> target == null ? firstChosenTarget : target);
-        putPreparedTokenCopiesOntoBattlefield(gameData, context.entry(), context.tokens(), null,
-                context.controllerId(), context.copyEffect(), chosenTargets, true, context.afterEntry());
-    }
-
-    /**
-     * What a prepared token may attack: {@code opponentId} or a planeswalker they control (myriad and "attacking
-     * that opponent" name the player, so no battle), or, when {@code opponentId} is {@code null}, any defending
-     * player, planeswalker a defending player controls or battle a defending player protects (CR 508.4).
-     */
-    private List<UUID> attackTargetOptions(GameData gameData, UUID controllerId, UUID opponentId) {
-        List<UUID> playerIds = attackablePlayers(gameData, controllerId, opponentId);
-        List<UUID> options = new ArrayList<>(playerIds);
-        options.addAll(attackablePermanents(gameData, playerIds, opponentId == null));
-        return options;
-    }
-
-    private static List<UUID> attackablePlayers(GameData gameData, UUID controllerId, UUID opponentId) {
-        return opponentId != null ? List.of(opponentId)
-                : gameData.orderedPlayerIds.stream().filter(playerId -> !playerId.equals(controllerId)).toList();
-    }
-
-    private List<UUID> attackablePermanents(GameData gameData, List<UUID> playerIds, boolean includeBattles) {
-        List<UUID> permanentIds = new ArrayList<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if ((gameQueryService.isPlaneswalker(gameData, permanent) && playerIds.contains(controllerId))
-                    || (includeBattles && gameQueryService.isBattle(gameData, permanent)
-                    && playerIds.contains(permanent.getProtectorPlayerId()))) {
-                permanentIds.add(permanent.getId());
-            }
-        });
-        return permanentIds;
-    }
-
     /**
      * Granted "when this token dies" abilities (CR 707.2: abilities added by an effect are not part of
      * the copiable values) are stored on the token permanent rather than its copiable card, so a copy
@@ -946,11 +849,8 @@ public class TokenCopySupport {
     }
 
     private List<UUID> putPreparedTokenCopiesOntoBattlefield(GameData gameData, StackEntry entry,
-                                                            List<Permanent> tokens, Permanent sourcePermanent,
-                                                            UUID tokenControllerId,
+                                                            List<Permanent> tokens, UUID tokenControllerId,
                                                             CreateTokenCopyOfTargetPermanentEffect effect,
-                                                            List<UUID> expandedAttackTargets,
-                                                            boolean explicitAttackTargets,
                                                             BiConsumer<GameData, List<Permanent>> afterEntry) {
         for (int i = 0; i < tokens.size(); i++) {
             Permanent token = tokens.get(i);
@@ -966,7 +866,7 @@ public class TokenCopySupport {
                 token.setAttachedTo(hosts.getFirst());
             } else {
                 var context = new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
-                        tokens, sourcePermanent, expandedAttackTargets, explicitAttackTargets, i, afterEntry);
+                        tokens, i, afterEntry);
                 if (!enchantable.graveyardCards().isEmpty()) {
                     battlefieldEntryBatchSupport.getObject().beginGraveyardCardHostChoice(gameData, tokenControllerId,
                             token.getCard(), enchantable.graveyardCards(), context);
@@ -996,7 +896,7 @@ public class TokenCopySupport {
             }
         }
         var creation = new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
-                tokens, sourcePermanent, expandedAttackTargets, explicitAttackTargets, tokens.size(), afterEntry);
+                tokens, tokens.size(), afterEntry);
         Set<CardType> tappedTypes = enterTappedTypes(gameData);
         PendingTokenEntry tokenEntry = PendingTokenEntry.of(creation, tokens.stream()
                 .map(token -> new BattlefieldEntryRequest(tokenControllerId, token, tappedTypes, List.of(),
@@ -1029,9 +929,6 @@ public class TokenCopySupport {
         StackEntry entry = creation.entry();
         UUID tokenControllerId = creation.controllerId();
         CreateTokenCopyOfTargetPermanentEffect effect = creation.copyEffect();
-        Permanent sourcePermanent = creation.sourcePermanent();
-        List<UUID> expandedAttackTargets = creation.attackTargets();
-        boolean explicitAttackTargets = creation.explicitAttackTargets();
         BiConsumer<GameData, List<Permanent>> afterEntry = creation.afterEntry();
         List<Permanent> tokens = tokenEntry.entries().stream().map(BattlefieldEntryRequest::permanent).toList();
         // CR 614.12: the tokens enter together, so none applies its own entry replacements to the others. Inside a
@@ -1044,10 +941,8 @@ public class TokenCopySupport {
             simultaneouslyEntered = together.entered();
         }
         List<UUID> createdIds = new ArrayList<>();
-        int tokenIndex = 0;
         for (BattlefieldEntryRequest request : tokenEntry.entriesInOrder()) {
             if (request == null) {
-                tokenIndex++;
                 continue;
             }
             Permanent tokenPermanent = request.permanent();
@@ -1066,16 +961,6 @@ public class TokenCopySupport {
                         .computeIfAbsent(entry.getSourcePermanentId(), ignored -> ConcurrentHashMap.newKeySet())
                         .add(tokenPermanent.getId());
             }
-
-            if (effect.tappedAndAttacking() && gameQueryService.isCreature(gameData, tokenPermanent)) {
-                tokenPermanent.enterAttacking(true);
-                if (explicitAttackTargets && tokenIndex < expandedAttackTargets.size()) {
-                    tokenPermanent.setAttackTarget(expandedAttackTargets.get(tokenIndex));
-                } else if (!explicitAttackTargets && sourcePermanent != null) {
-                    tokenPermanent.setAttackTarget(sourcePermanent.getAttackTarget());
-                }
-            }
-            tokenIndex++;
 
             if (effect.exileAtEndStep()) {
                 // CR 603.7e: the ability that created the delayed exile keeps controlling it, even if the
@@ -1173,8 +1058,7 @@ public class TokenCopySupport {
             PermanentChoiceContext.PreparedTokenCopyAttachments context) {
         context.tokens().get(context.choosingIndex()).setAttachedTo(attachmentId);
         putPreparedTokenCopiesOntoBattlefield(gameData, context.entry(), context.tokens(),
-                context.sourcePermanent(), context.controllerId(), context.copyEffect(),
-                context.attackTargets(), context.explicitAttackTargets(), context.afterEntry());
+                context.controllerId(), context.copyEffect(), context.afterEntry());
     }
 
     static Card buildTokenCopyCard(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect) {

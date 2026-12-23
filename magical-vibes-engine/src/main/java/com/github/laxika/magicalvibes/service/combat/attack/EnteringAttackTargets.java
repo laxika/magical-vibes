@@ -47,9 +47,9 @@ public record EnteringAttackTargets(List<UUID> playerIds, List<UUID> permanentId
         return new EnteringAttackTargets(opponentIds, permanentIds);
     }
 
-    /** Whether {@code attackTargetId} is one of these. */
+    /** Whether {@code attackTargetId} is one of these; {@code null}, nothing to attack, is none. */
     public boolean contains(UUID attackTargetId) {
-        return playerIds.contains(attackTargetId) || permanentIds.contains(attackTargetId);
+        return attackTargetId != null && (playerIds.contains(attackTargetId) || permanentIds.contains(attackTargetId));
     }
 
     public int size() {

@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
@@ -103,7 +104,17 @@ public class PermanentControlSupport {
                                        String sourceSetCode, int power, int toughness,
                                        List<Ability> additionalAbilities) {
         return createOrdered(gameData, controllerId, token, amount, sourceSetCode, power, toughness,
-                additionalAbilities);
+                additionalAbilities, null);
+    }
+
+    /**
+     * As {@link #applyCreateToken(GameData, UUID, CreateTokenEffect, int, String, int, int)}, each token that enters
+     * attacking attacking only what {@code side} leaves ("a tapped token that's attacking that player").
+     */
+    public List<UUID> applyCreateTokenAttacking(GameData gameData, UUID controllerId, CreateTokenEffect token,
+                                                int amount, String sourceSetCode, int power, int toughness,
+                                                AttackTargetRestriction.Side side) {
+        return createOrdered(gameData, controllerId, token, amount, sourceSetCode, power, toughness, List.of(), side);
     }
 
     /**
@@ -115,7 +126,7 @@ public class PermanentControlSupport {
      */
     private List<UUID> createOrdered(GameData gameData, UUID controllerId, CreateTokenEffect token, int amount,
                                      String sourceSetCode, int power, int toughness,
-                                     List<Ability> additionalAbilities) {
+                                     List<Ability> additionalAbilities, AttackTargetRestriction.Side side) {
         TokenCreationEvent ordered = gameData.orderedTokenCreation;
         if (ordered != null && ordered.controllerId().equals(controllerId)) {
             gameData.orderedTokenCreation = null;
@@ -123,7 +134,8 @@ public class PermanentControlSupport {
         }
         TokenCreationEvent event = new TokenCreationEvent(
                 controllerId, Math.max(amount, 0), Set.of(), token, power, toughness, sourceSetCode,
-                additionalAbilities, token.primaryType() == CardType.CREATURE, simultaneousTokenGroups(token));
+                additionalAbilities, token.primaryType() == CardType.CREATURE, simultaneousTokenGroups(token))
+                .withAttackSide(side);
         if (event.amount() <= 0) {
             return List.of();
         }
@@ -298,11 +310,6 @@ public class PermanentControlSupport {
             }
             UUID enteringControllerId = gameQueryService.findPermanentController(gameData, tokenPermanent.getId());
 
-            if (tokenBlueprint.tappedAndAttacking()) {
-                tokenPermanent.enterAttacking(gameData.activePlayerId.equals(enteringControllerId)
-                        && gameData.currentStep != null && gameData.currentStep.isCombatPhase());
-            }
-
             Set<Keyword> blueprintGrantedKeywords = tokenBlueprint.grantedKeywordsUntilEndOfTurn();
             Set<Keyword> gainedKeywords = blueprintGrantedKeywords == null ? Set.of()
                     : GainableAbilities.keywords(gameQueryService, gameData, tokenPermanent, blueprintGrantedKeywords);
@@ -360,7 +367,8 @@ public class PermanentControlSupport {
 
     /**
      * A token of {@code event} made from {@code blueprint}, instructed to enter with its counters and, when it is
-     * created tapped, tapped: an instruction, over which an "enters untapped" replacement applies (CR 614.1d).
+     * created tapped, tapped: an instruction, over which an "enters untapped" replacement applies (CR 614.1d). What one
+     * created attacking attacks is settled with its other as-enters choices ({@code PreEntryChoiceSupport}, CR 508.4).
      */
     private Permanent prepareToken(TokenCreationEvent event, CreateTokenEffect blueprint, boolean originalBlueprint) {
         Card tokenCard = TokenCardFactory.create(blueprint, fixedStat(blueprint.power(), blueprint),
@@ -375,6 +383,10 @@ public class PermanentControlSupport {
         }
         if (blueprint.tappedAndAttacking() ? !blueprint.attackingUntapped() : blueprint.tapped()) {
             token.tap();
+        }
+        if (blueprint.tappedAndAttacking()) {
+            token.enterAttacking(true);
+            token.setEntryAttackSide(event.attackSide());
         }
         return token;
     }

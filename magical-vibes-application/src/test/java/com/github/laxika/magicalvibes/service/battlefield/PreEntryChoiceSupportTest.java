@@ -432,6 +432,29 @@ class PreEntryChoiceSupportTest {
         }
 
         @Test
+        @DisplayName("\"That player or a planeswalker they control\" offers the player and their planeswalker, but no battle")
+        void specifiedPlayerOrPlaneswalkerOffersNoBattle() {
+            Permanent battle = new Permanent(new Card());
+            battle.setProtectorPlayerId(opponentId);
+            gameData.playerBattlefields.get(opponentId).addAll(List.of(planeswalker, battle));
+            when(gameQueryService.isBattle(gameData, battle)).thenReturn(true);
+            entering.setEntryAttackSide(new AttackTargetRestriction.Side(opponentId, true));
+
+            assertThat(begin()).isTrue();
+
+            verify(playerInputService).beginRuleAnyTargetChoice(eq(gameData), eq(controllerId),
+                    eq(List.of(planeswalker.getId())), eq(List.of(opponentId)), any(), any(GameText.class));
+        }
+
+        @Test
+        @DisplayName("When the effect names no player to attack, it enters without attacking")
+        void noSpecifiedPlayer() {
+            entering.setEntryAttackSide(new AttackTargetRestriction.Side(null, true));
+
+            assertDoesNotAttack();
+        }
+
+        @Test
         @DisplayName("When what the effect specified is gone, it enters without attacking")
         void specifiedTargetGone() {
             entering.setAttackTarget(planeswalker.getId());

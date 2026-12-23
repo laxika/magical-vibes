@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.PermanentAuctionService;
@@ -24,7 +23,6 @@ import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentForTargetingRelayEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentGainsControlOfSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentThenSearchLandDifferenceEffectHandler;
@@ -446,19 +444,17 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
 
         private ResolutionCostPaymentService resolutionCostPaymentService;
         private ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
-        private ChooseAttackTargetsForCreatedTokensEffectHandler tokenAttackTargetsHandler;
         private FlowStepChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
             choosePermanentsEffectHandler = mock(ChoosePermanentsEffectHandler.class);
-            tokenAttackTargetsHandler = mock(ChooseAttackTargetsForCreatedTokensEffectHandler.class);
             continuation = new FlowStepChoiceContinuation(mock(BattlefieldEntryBatchSupport.class),
                     mock(InventoryManagementEffectHandler.class), mock(PermanentAuctionService.class),
                     mock(ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler.class),
-                    choosePermanentsEffectHandler, mock(JuxtaposeSupport.class), tokenAttackTargetsHandler,
-                    gameQueryService, provider(resolutionCostPaymentService),
+                    choosePermanentsEffectHandler, mock(JuxtaposeSupport.class),
+                    provider(resolutionCostPaymentService),
                     provider(mock(com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService.class)));
         }
 
@@ -498,21 +494,6 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             when(choosePermanentsEffectHandler.completeSingleChoice(gameData, chosenId, context)).thenReturn(true);
 
             assertThat(continuation.apply(gameData, alice, context, chosenId)).isEqualTo(Epilogue.PUBLISH_STATE);
-        }
-
-        @Test
-        @DisplayName("The first token attacks the chosen target, and the last one's answer ends with state-based actions")
-        void tokenAttackTarget() {
-            Permanent token = new Permanent(card("Token"));
-            when(gameQueryService.findPermanentById(gameData, token.getId())).thenReturn(token);
-            var side = new AttackTargetRestriction.Side(bob.getId(), true);
-            var context = new PermanentChoiceContext.TokenAttackTargetChoice(alice.getId(), List.of(token.getId()),
-                    side);
-
-            assertThat(continuation.apply(gameData, alice, context, bob.getId()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
-            assertThat(token.getAttackTarget()).isEqualTo(bob.getId());
-            verify(tokenAttackTargetsHandler).chooseAttackTargets(gameData, alice.getId(), List.of(), side);
         }
 
         @Test

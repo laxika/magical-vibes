@@ -210,6 +210,18 @@ public record CreateTokenEffect(
                 investigate, simultaneousTokens, true, manaCost, controller, attackTarget);
     }
 
+    /**
+     * This blueprint created attacking: "tapped and attacking" when it says so already, otherwise attacking and tapped
+     * only if it is created tapped.
+     */
+    public CreateTokenEffect attacking() {
+        return tappedAndAttacking ? this : new CreateTokenEffect(primaryType, amount, tokenName, power, toughness,
+                color, colors, subtypes, keywords, additionalTypes, true, tapped, tokenEffects,
+                tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
+                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter,
+                investigate, simultaneousTokens, !tapped, manaCost, controller, attackTarget);
+    }
+
     /** Other token profiles created simultaneously by this same instruction. */
     public CreateTokenEffect withSimultaneousTokens(List<CreateTokenEffect> otherTokens) {
         return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color, colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects, tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary, initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, otherTokens, attackingUntapped, manaCost, controller, attackTarget);

@@ -139,4 +139,26 @@ class BrimazKingOfOreskosTest extends BaseCardTest {
         harness.handleListChoice(player, choice.options().stream()
                 .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
+
+    @Test
+    @DisplayName("What the attacking token attacks is chosen before it enters (CR 508.4)")
+    void tokenAttackTargetIsChosenBeforeItEnters() {
+        addCreatureReady(player1, new BrimazKingOfOreskos());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2,
+                new com.github.laxika.magicalvibes.cards.g.GideonJura());
+        planeswalker.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY, 6);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.passBothPriorities();
+            assertThat(findPermanents(player1, "Cat Soldier")).isEmpty();
+            harness.handlePermanentChosen(player1, planeswalker.getId());
+        });
+
+        assertThat(findPermanents(player1, "Cat Soldier")).singleElement().satisfies(token -> {
+            assertThat(token.isAttacking()).isTrue();
+            assertThat(token.isTapped()).isFalse();
+            assertThat(token.getAttackTarget()).isEqualTo(planeswalker.getId());
+        });
+    }
 }

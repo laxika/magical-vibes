@@ -140,7 +140,6 @@ public class InteractionState {
         if (context instanceof PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger choice) return choice.deepCopy();
         if (context instanceof PermanentChoiceContext.AuraEntryBatchChoice batch) return batch.deepCopy();
         if (context instanceof PermanentChoiceContext.PreparedTokenCopyAttachments copies) return copies.deepCopy();
-        if (context instanceof PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking copies) return copies.deepCopy();
         if (context instanceof PermanentChoiceContext.SacrificePermanentToEnter sacrifice) {
             return new PermanentChoiceContext.SacrificePermanentToEnter(sacrifice.controllerId(),
                     sacrifice.entryRequest().deepCopy());

@@ -49,7 +49,6 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
     private final CreateTokenCopyOfTargetPermanentEffectHandler tokenCopyHandler;
     private final CreateTokenCopyOfChosenCreatureEffectHandler chosenCreatureTokenCopyHandler;
     private final EsixTokenReplacementSupport esixTokenReplacementSupport;
-    private final ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetsHandler;
     private final SubjectResolutionService subjectResolutionService;
 
     public CreateTokenEffectHandler(PermanentControlSupport permanentControlSupport,
@@ -58,7 +57,6 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                                     CreateTokenCopyOfTargetPermanentEffectHandler tokenCopyHandler,
                                     CreateTokenCopyOfChosenCreatureEffectHandler chosenCreatureTokenCopyHandler,
                                     EsixTokenReplacementSupport esixTokenReplacementSupport,
-                                    ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetsHandler,
                                     SubjectResolutionService subjectResolutionService) {
         this.permanentControlSupport = permanentControlSupport;
         this.gameQueryService = gameQueryService;
@@ -66,7 +64,6 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         this.tokenCopyHandler = tokenCopyHandler;
         this.chosenCreatureTokenCopyHandler = chosenCreatureTokenCopyHandler;
         this.esixTokenReplacementSupport = esixTokenReplacementSupport;
-        this.attackTargetsHandler = attackTargetsHandler;
         this.subjectResolutionService = subjectResolutionService;
     }
 
@@ -228,14 +225,17 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
 
         if (!e.simultaneousTokens().isEmpty()) amount = primaryAmount;
 
-        int createdFromIndex = entry.getCreatedPermanentIds().size();
         CardEffect deathReturn = deathReturn(e, entry);
         // That card as it is exiled now, with the ability that exiled it as a cost resolving (CR 400.7j, 603.7c).
         var deathReturnReferents = deathReturn == null ? null
                 : DelayedExiledCardReturns.exiled(gameData, List.of(entry.getCard().getId()));
-        List<UUID> createdIds = permanentControlSupport.applyCreateToken(gameData, controllerId,
-                deathReturn == null ? e : withoutDeathReturn(e), amount, entry.getCard().getSetCode(), power,
-                toughness);
+        CreateTokenEffect created = deathReturn == null ? e : withoutDeathReturn(e);
+        AttackTargetRestriction.Side side = attackSide(gameData, entry, e);
+        List<UUID> createdIds = side == null
+                ? permanentControlSupport.applyCreateToken(gameData, controllerId, created, amount,
+                entry.getCard().getSetCode(), power, toughness)
+                : permanentControlSupport.applyCreateTokenAttacking(gameData, controllerId, created, amount,
+                entry.getCard().getSetCode(), power, toughness, side);
         if (deathReturn != null) {
             // "Return [this] to the battlefield when that token dies" (Tatsumasa, the Dragon's Fang): a delayed triggered
             // ability about the token, with no stated duration, controlled by the resolving ability's controller
@@ -248,15 +248,6 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                             entry.getSourcePermanentId(), false).withReferents(deathReturnReferents));
                 }
             }
-        }
-        // The tokens' controller may differ from the one that created them (Crafty Cutpurse); only the active
-        // player's tokens attack, and their controller chooses what each one attacks once creation has finished (CR 508.4).
-        UUID tokenController = createdIds.isEmpty()
-                ? controllerId : gameQueryService.findPermanentController(gameData, createdIds.getFirst());
-        if (e.tappedAndAttacking() && tokenController.equals(gameData.activePlayerId)
-                && gameData.currentStep != null && gameData.currentStep.isCombatPhase()) {
-            attackTargetsHandler.createdTokensAttack(gameData, entry, tokenController, createdFromIndex, false,
-                    attackSide(gameData, entry, e));
         }
         entry.getCreatedPermanentIds().addAll(createdIds);
     }

@@ -152,7 +152,8 @@ public final class TokenCreationReplacementSupport {
                 groups.add(group.replacedBy(substitute, group.count(), true));
             }
             return new TokenCreationEvent(event.controllerId(), 0, event.appliedKeys(), substitute, cat ? 2 : 3,
-                    cat ? 2 : 1, event.sourceSetCode(), List.of(), true, groups, event.copyOf(), event.copyBatch());
+                    cat ? 2 : 1, event.sourceSetCode(), List.of(), true, groups, event.copyOf(), event.copyBatch(),
+                    event.attackSide());
         }
         CreateTokenEffect replacement = jinnieFayToken(event.token(), 1, cat);
         int added = event.addedTokens().stream().filter(TokenCreationEvent.TokenGroup::added)
