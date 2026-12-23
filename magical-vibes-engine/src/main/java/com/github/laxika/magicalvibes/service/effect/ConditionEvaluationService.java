@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -1789,15 +1790,11 @@ public class ConditionEvaluationService {
             case TargetGraveyardCardManaValueEqualsStepAmount c ->
                     targetGraveyardCardManaValueEqualsStepAmount(gameData, ctx, c.kind());
             case ColorSpentToCast c ->
-                    ctx.sourceCard() != null
-                            && gameData.getSpellCastManaSpentByColor(spellPaymentCardId(ctx), c.color())
-                            >= c.minimumAmount();
+                    manaSpentOnCast(gameData, ctx).ofColor(c.color()) >= c.minimumAmount();
             case SnowManaSpentToCast ignored ->
-                    ctx.sourceCard() != null && !ctx.copiedSpell()
-                            && gameData.getSpellCastSnowManaSpent(spellPaymentCardId(ctx)) > 0;
+                    manaSpentOnCast(gameData, ctx).snow() > 0;
             case TreasureManaSpentToCast ignored ->
-                    ctx.sourceCard() != null
-                            && gameData.getSpellCastTreasureManaSpent(spellPaymentCardId(ctx)) > 0;
+                    manaSpentOnCast(gameData, ctx).treasure() > 0;
             case TreasureManaSpentToActivate ignored ->
                     ctx.treasureManaSpentToActivate();
             case CastDuringMainPhase ignored ->
@@ -1856,9 +1853,9 @@ public class ConditionEvaluationService {
             }
             case TargetPermanentManaValueAtMostColorsSpent ignored -> {
                 Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-                yield target != null && ctx.sourceCard() != null
+                yield target != null
                         && gameQueryService.getPermanentManaValue(gameData, target)
-                        <= gameData.getSpellCastColorsSpent(spellPaymentCardId(ctx)).size();
+                        <= manaSpentOnCast(gameData, ctx).colorCount();
             }
             case TargetToughnessAtMostControllerGraveyardCount ignored ->
                     targetToughnessAtMostControllerGraveyardCount(gameData, ctx);
@@ -3015,12 +3012,16 @@ public class ConditionEvaluationService {
     }
 
     /**
-     * The card id the payment for {@code ctx}'s source card is recorded under: an entering permanent's physical card's,
-     * which its spell kept whichever face it shows (CR 712.8c).
+     * What mana was spent to cast {@code ctx}'s source: what the permanent the spell became recorded as it resolved
+     * (CR 400.7d); for a source that isn't a permanent, the payment of the spell that is cast or on the stack, none for
+     * a copy of a spell (CR 707.10).
      */
-    private static UUID spellPaymentCardId(ConditionContext ctx) {
-        return ctx.sourcePermanent() != null
-                ? ctx.sourcePermanent().spellPaymentCardId(ctx.sourceCard()) : ctx.sourceCard().getId();
+    private static ManaSpentOnCast manaSpentOnCast(GameData gameData, ConditionContext ctx) {
+        if (ctx.sourcePermanent() != null) {
+            return ctx.sourcePermanent().getManaSpentOnCast();
+        }
+        return ctx.sourceCard() == null || ctx.copiedSpell() ? ManaSpentOnCast.NONE
+                : gameData.manaSpentOnCast(ctx.sourceCard().getId());
     }
 
     /**

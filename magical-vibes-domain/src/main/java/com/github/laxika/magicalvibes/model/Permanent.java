@@ -479,15 +479,18 @@ public class Permanent {
     /** Mana spent to cast the spell that produced this permanent, for as-enters conditions. */
     @Setter private int manaSpentToCast;
     /**
-     * Mana of each color spent to cast the spell that produced this permanent, recorded as it resolves into this
-     * permanent; empty when it wasn't cast. Read by {@code ColorManaPairsSpentToCast} as each of its own enters
-     * abilities resolves, so one ability's resolution doesn't take the payment from the others (Bladecoil Serpent).
+     * What mana was spent to cast the spell that produced this permanent, recorded as it resolves into this permanent;
+     * {@link ManaSpentOnCast#NONE} when it wasn't cast. Its own "enters with" and enters abilities read it (CR 400.7d),
+     * so one ability's resolution doesn't take the payment from the others and an object that returns to the
+     * battlefield doesn't read its earlier self's.
      */
-    private Map<ManaColor, Integer> manaSpentByColorToCast = Map.of();
+    @Setter private ManaSpentOnCast manaSpentOnCast = ManaSpentOnCast.NONE;
     /** Total bloodthirst granted to the spell that produced this permanent while it was on the stack
      *  (Bloodlord of Vaasgoth). Read as an as-enters replacement alongside the card's printed
      *  bloodthirst; per CR 702.54c each instance applies separately, so grants simply add up. */
     @Setter private int grantedBloodthirst;
+    /** How many instances of sunburst the spell that produced this permanent gained; each works separately (CR 702.44d). */
+    @Setter private int grantedSunburst;
     /** Numeric devour grant carried from the spell that produced this permanent. */
     @Setter private int grantedDevour;
     /** Cards of the creatures sacrificed to this permanent's devour ability as it entered (CR 702.82).
@@ -743,7 +746,7 @@ public class Permanent {
         this.cast = source.cast;
         this.castControllerId = source.castControllerId;
         this.manaSpentToCast = source.manaSpentToCast;
-        this.manaSpentByColorToCast = source.manaSpentByColorToCast;
+        this.manaSpentOnCast = source.manaSpentOnCast;
         this.monstrous = source.monstrous;
         this.motivatedByPlayerId = source.motivatedByPlayerId;
         this.solved = source.solved;
@@ -751,6 +754,7 @@ public class Permanent {
         this.timesMutated = source.timesMutated;
         this.saddled = source.saddled;
         this.grantedBloodthirst = source.grantedBloodthirst;
+        this.grantedSunburst = source.grantedSunburst;
         this.grantedDevour = source.grantedDevour;
         this.devouredCreatures.addAll(source.devouredCreatures);
         this.meldComponentCards.addAll(source.meldComponentCards);
@@ -760,16 +764,6 @@ public class Permanent {
 
     public Card getOriginalCard() {
         return originalCard;
-    }
-
-    /**
-     * The card id that what was paid for {@code card} is recorded under: when {@code card} is the card this permanent
-     * shows, the physical card it entered as, whose id the spell kept on the stack whichever face was up
-     * (CR 712.8c) or whatever it entered as a copy of; otherwise {@code card}'s own id.
-     */
-    public UUID spellPaymentCardId(Card card) {
-        return originalCard != null && this.card != null && this.card.getId().equals(card.getId())
-                ? originalCard.getId() : card.getId();
     }
 
     /**
@@ -1842,21 +1836,6 @@ public class Permanent {
 
     public boolean isRoomFullyUnlocked() {
         return unlockedRoomDoors.contains(0) && unlockedRoomDoors.contains(1);
-    }
-
-    /** The mana of {@code color} spent to cast the spell that produced this permanent ({@link #manaSpentByColorToCast}). */
-    public int getManaSpentByColorToCast(ManaColor color) {
-        return manaSpentByColorToCast.getOrDefault(color, 0);
-    }
-
-    /** Whether the mana spent to cast this permanent's spell was recorded by color ({@link #manaSpentByColorToCast}). */
-    public boolean hasManaSpentByColorToCast() {
-        return !manaSpentByColorToCast.isEmpty();
-    }
-
-    public void setManaSpentByColorToCast(Map<ManaColor, Integer> manaSpentByColor) {
-        this.manaSpentByColorToCast = manaSpentByColor == null || manaSpentByColor.isEmpty()
-                ? Map.of() : Map.copyOf(manaSpentByColor);
     }
 
     /**

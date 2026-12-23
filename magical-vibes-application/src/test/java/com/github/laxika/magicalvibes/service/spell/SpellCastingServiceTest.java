@@ -655,7 +655,6 @@ class SpellCastingServiceTest {
 
         assertThat(gd.stack).singleElement().satisfies(entry ->
                 assertThat(entry.getXValue()).isEqualTo(2));
-        assertThat(gd.getSpellCastConvergeValue(spell.getId())).isEqualTo(2);
         assertThat(gd.getSpellCastColorsSpent(spell.getId()))
                 .containsExactlyInAnyOrder(ManaColor.RED, ManaColor.BLUE);
     }

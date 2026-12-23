@@ -394,7 +394,7 @@ Owner: `StackEntry`, `PermanentRemovalService`.
 Why: an ability of a sacrificed source still reads them.
 
 ### Cast-time snapshots belong to one cast (CR 400.7)
-The mana-spent, colour, converge and splice snapshots kept by card id are forgotten as a new cast of that card begins, so a spell returned to hand unresolved and cast again reads only its new cast.
+The mana-spent, colour and splice snapshots kept by card id are forgotten as a new cast of that card begins, so a spell returned to hand unresolved and cast again reads only its new cast. What was spent goes with the object: the `StackEntry` gets a `ManaSpentOnCast` as the spell becomes cast and the permanent it becomes gets that record, a permanent spell entering as a copy included, while a copy of a spell has none (CR 702.44b, 707.10). Amounts and conditions read the source permanent's record first and the maps only for a spell being cast.
 Owner: `GameData.forgetEarlierCastSnapshots`, called by each `SpellCastingService` cast path.
 Why: the Treasure and artifact maps merge, so Kalain read both casts' Treasure mana.
 

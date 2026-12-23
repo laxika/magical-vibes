@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -129,16 +130,18 @@ public class SpellEvents {
                 spell.setSourceZone(copyCreatedIn);
             }
             if (spell.getCard() != null && spell.getCard().getId().equals(spellCard.getId()) && !spell.isCopy()) {
-                // What was paid to cast it grants its permanent counters: they are the spell's from now on, so a
-                // countered spell's don't stay with its card.
-                Integer additionalEnterCounters = gameData.spellAdditionalEnterCounters.remove(spellCard.getId());
-                spell.setAdditionalEnterCounters(additionalEnterCounters == null ? 0 : additionalEnterCounters);
+                // The counters its mana, its casting permission and "next spell" effects have its permanent enter with
+                // are the spell's from now on, so a countered spell's don't stay with its card. They are effects on
+                // this spell, which a copy of it doesn't share (CR 106.6, 707.2), unlike those of a cost it paid.
+                Integer grantedEnterCounters = gameData.spellAdditionalEnterCounters.remove(spellCard.getId());
+                spell.addEnteringCounters(CounterType.PLUS_ONE_PLUS_ONE,
+                        grantedEnterCounters == null ? 0 : grantedEnterCounters);
                 // The mana spent to cast it, and the part of it creatures produced, as the spell becomes cast (CR
                 // 601.2i): the game's records are cleared once its cast triggers are collected, so the cast triggers
                 // read them from the spell's entry (or their snapshot of it) as they resolve.
                 spell.setManaSpentToCast(gameData.getSpellCastManaSpent(spellCard.getId()));
                 spell.setCreatureManaSpentToCast(gameData.getSpellCastCreatureManaSpent(spellCard.getId()));
-                spell.setManaSpentByColorToCast(gameData.spellCastManaSpentByColor.get(spellCard.getId()));
+                spell.setManaSpentOnCast(gameData.manaSpentOnCast(spellCard.getId()));
                 // The offspring a static ability gave the creature spell as it was cast stays with the permanent it
                 // becomes (CR 400.7b), whichever zone it was cast from.
                 additionalSpellCostService.grantedOffspringEntryAbilities(gameData, castingPlayerId, spellCard)

@@ -2036,7 +2036,6 @@ class GameDataDeepCopyTest {
     void deepCopyPreservesSpellCastPaymentTracking() {
         UUID cardId = UUID.randomUUID();
         gd.spellCastManaSpent.put(cardId, 5);
-        gd.spellCastConvergeValue.put(cardId, 3);
         gd.spellCastColorsSpent.put(cardId, EnumSet.of(ManaColor.RED, ManaColor.BLUE));
         EnumMap<ManaColor, Integer> spentByColor = new EnumMap<>(ManaColor.class);
         spentByColor.put(ManaColor.RED, 2);
@@ -2048,7 +2047,6 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
 
         assertThat(copy.spellCastManaSpent).containsEntry(cardId, 5);
-        assertThat(copy.spellCastConvergeValue).containsEntry(cardId, 3);
         assertThat(copy.spellCastColorsSpent.get(cardId)).containsExactlyInAnyOrder(ManaColor.RED, ManaColor.BLUE);
         assertThat(copy.spellCastManaSpentByColor.get(cardId)).containsEntry(ManaColor.RED, 2);
         assertThat(copy.spellCastManaSpentOnX.get(cardId)).containsEntry(ManaColor.GREEN, 2);
@@ -2406,5 +2404,32 @@ class GameDataDeepCopyTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
         gd.endSimultaneousTokenEntry();
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears, token);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the mana spent on spells and permanents and the sunburst given to them")
+    void deepCopyKeepsManaSpentAndGrantedSunburst() {
+        com.github.laxika.magicalvibes.model.ManaSpentOnCast spent =
+                new com.github.laxika.magicalvibes.model.ManaSpentOnCast(java.util.Map.of(
+                        com.github.laxika.magicalvibes.model.ManaColor.BLUE, 2), 1, 0, 0, 0, 0);
+        StackEntry spell = new StackEntry(StackEntryType.CREATURE_SPELL, new GrizzlyBears(),
+                player1.getId(), "Spell", List.of());
+        spell.setManaSpentOnCast(spent);
+        spell.setGrantedSunburst(2);
+        gd.stack.add(spell);
+        Permanent permanent = new Permanent(new GrizzlyBears());
+        permanent.setManaSpentOnCast(spent);
+        permanent.setGrantedSunburst(1);
+        gd.playerBattlefields.get(player1.getId()).add(permanent);
+        gd.cloneOperation.manaSpentOnCast = spent;
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.stack.getFirst().getManaSpentOnCast()).isEqualTo(spent);
+        assertThat(copy.stack.getFirst().getGrantedSunburst()).isEqualTo(2);
+        Permanent copied = copy.playerBattlefields.get(player1.getId()).getLast();
+        assertThat(copied.getManaSpentOnCast()).isEqualTo(spent);
+        assertThat(copied.getGrantedSunburst()).isEqualTo(1);
+        assertThat(copy.cloneOperation.manaSpentOnCast).isEqualTo(spent);
     }
 }

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -43,6 +44,9 @@ public class GrantKeywordsToCastSpellEffectHandler implements NormalEffectHandle
                 return;
             }
             spellEntry.getGrantedKeywordsOnEntry().addAll(grant.keywords());
+            if (grant.keywords().contains(Keyword.SUNBURST)) {
+                spellEntry.setGrantedSunburst(spellEntry.getGrantedSunburst() + 1);
+            }
             gameLogService.append(gameData, GameLog.cardThen(spellEntry.getCard(),
                     " gains " + grant.keywords() + " until end of turn."));
             log.info("Game {} - {} gains {} until end of turn",

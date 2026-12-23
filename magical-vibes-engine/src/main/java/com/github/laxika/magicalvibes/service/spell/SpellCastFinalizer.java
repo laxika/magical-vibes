@@ -203,6 +203,7 @@ public class SpellCastFinalizer {
         if (castEntry != null) {
             castEntry.setManaSpentToCast(gameData.getSpellCastManaSpent(card.getId()));
             castEntry.setColorsSpentToCast(gameData.getSpellCastColorsSpent(card.getId()));
+            castEntry.setManaSpentOnCast(gameData.manaSpentOnCast(card.getId()));
             castEntry.setControlledMountAsCast(controlsCreatureOfSubtype(gameData, playerId, CardSubtype.MOUNT));
             castEntry.setControlledDragonAsCast(controlsCreatureOfSubtype(gameData, playerId, CardSubtype.DRAGON));
             castEntry.setControlledModifiedCreatureAsCast(controlsModifiedCreature(gameData, playerId));

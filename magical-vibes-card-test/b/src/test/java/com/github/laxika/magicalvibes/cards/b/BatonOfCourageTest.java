@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.SolarArray;
 import com.github.laxika.magicalvibes.cards.g.GoblinBrawler;
 import com.github.laxika.magicalvibes.cards.g.GuardianIdol;
 import com.github.laxika.magicalvibes.cards.l.LithoformEngine;
@@ -18,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BatonOfCourage.class, GoblinBrawler.class, GuardianIdol.class, LithoformEngine.class})
+@CardUsed({BatonOfCourage.class, GoblinBrawler.class, GuardianIdol.class, LithoformEngine.class,
+        SolarArray.class})
 class BatonOfCourageTest extends BaseCardTest {
 
     @Test
@@ -210,5 +212,22 @@ class BatonOfCourageTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Each sunburst a Solar Array gives it counts the colors of mana spent again")
+    void eachGrantedSunburstCountsAgain() {
+        for (int i = 0; i < 2; i++) {
+            harness.addToBattlefield(player1, new SolarArray());
+            harness.activateAbility(player1, i, null, null);
+            harness.handleListChoice(player1, ManaColor.WHITE.name());
+        }
+        harness.setHand(player1, List.of(new BatonOfCourage()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castArtifact(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Baton of Courage").getCounterCount(CounterType.CHARGE)).isEqualTo(6);
     }
 }

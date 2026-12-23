@@ -595,28 +595,11 @@ public final class EffectResolution {
     }
 
     /**
-     * Returns true if the card uses Converge or Sunburst (keyword or converge-scaling spell effect).
+     * Returns true if the card has converge (the keyword or a converge-scaling spell effect).
      */
     public static boolean hasConvergeEffect(Card card) {
-        return (card.getKeywords().contains(Keyword.CONVERGE)
-                || card.getKeywords().contains(Keyword.SUNBURST))
+        return card.getKeywords().contains(Keyword.CONVERGE)
                 || hasConvergeEffect(card.getCastingCostsAndSpellEffects());
-    }
-
-    /**
-     * Returns true when an enter-with-counters effect gets its X value from distinct colors spent
-     * to cast the permanent.
-     */
-    public static boolean hasColorsSpentCounterEffect(Card card) {
-        return card.getStaticEffects().stream()
-                .anyMatch(effect -> {
-                    if (effect instanceof EnterWithCountersEffect enterWith) {
-                        return enterWith.countColorsSpent();
-                    }
-                    return effect instanceof ConditionalEffect conditional
-                            && conditional.wrapped() instanceof EnterWithCountersEffect wrapped
-                            && wrapped.countColorsSpent();
-                });
     }
 
     /**

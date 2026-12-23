@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToCast;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,13 +41,13 @@ class SpellPaymentCardIdTest {
     }
 
     @Test
-    @DisplayName("A permanent showing its back face reads the Treasure mana its physical card's spell spent")
+    @DisplayName("A permanent showing its back face reads the Treasure mana spent on the spell it was")
     void backFacePermanentReadsPhysicalCardPayment() {
         Card physical = card("Front");
         Card backFace = card("Back");
         Permanent permanent = new Permanent(physical);
         permanent.setCard(backFace);
-        gd.addSpellCastTreasureManaSpent(physical.getId(), 2);
+        permanent.setManaSpentOnCast(new ManaSpentOnCast(Map.of(), 0, 2, 2, 0, 0));
 
         assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),
                 AmountContext.forEnteringPermanent(controllerId, permanent, 0))).isEqualTo(2);
@@ -55,12 +57,13 @@ class SpellPaymentCardIdTest {
     }
 
     @Test
-    @DisplayName("A permanent doesn't read a payment recorded under its back face's own id")
-    void backFaceIdIsNotThePaymentKey() {
+    @DisplayName("A permanent that wasn't cast doesn't read a payment recorded for a spell with its card")
+    void uncastPermanentReadsNoPayment() {
         Card physical = card("Front");
         Card backFace = card("Back");
         Permanent permanent = new Permanent(physical);
         permanent.setCard(backFace);
+        gd.addSpellCastTreasureManaSpent(physical.getId(), 2);
         gd.addSpellCastTreasureManaSpent(backFace.getId(), 2);
 
         assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),

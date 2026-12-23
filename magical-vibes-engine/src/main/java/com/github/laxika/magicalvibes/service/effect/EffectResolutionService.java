@@ -701,13 +701,12 @@ public class EffectResolutionService {
         entry.setResolvingEffectIndex(-1);
         if (copySupport != null) copySupport.flushDeferredGraveyardCastCopies(gameData);
         entry.setResolvingEffectTargetGroup(null);
-        // Cast-time mana snapshots (converge, colors spent) live until resolution truly finishes.
+        // Cast-time mana snapshots (colors and kinds of mana spent) live until resolution truly finishes.
         // They must survive an async pause (e.g. a "you may" that re-runs a ColorSpentToCast
         // ConditionalEffect on resume, like Cankerous Thirst); StackResolutionService only clears
         // them when resolution is not paused, so clear here once the effect loop has fully drained.
         // A spell copy shares its original's card id, so its snapshots stay until the original resolves.
         if (entry.getCard() != null && !entry.isCopy() && !isAbilityOfSpellStillOnStack(gameData, entry)) {
-            gameData.clearSpellCastConvergeValue(entry.getCard().getId());
             gameData.clearSpellCastColorsSpent(entry.getCard().getId());
             gameData.clearSpellCastManaSpentByColor(entry.getCard().getId());
             gameData.clearSpellCastSnowManaSpent(entry.getCard().getId());

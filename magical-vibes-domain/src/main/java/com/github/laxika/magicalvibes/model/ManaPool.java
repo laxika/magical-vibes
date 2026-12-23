@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -602,52 +601,28 @@ public class ManaPool {
     }
 
     /**
-     * Counts distinct colors of mana spent between two snapshots, including convoke contributions.
-     * Colorless mana does not count toward Converge.
+     * Counts distinct colors of mana spent between two snapshots, for converge and sunburst. Colorless is no color. A
+     * creature tapped for convoke pays without mana, so it adds none (CR 702.51a).
      */
     public static int countDistinctColoredManaSpent(EnumMap<ManaColor, Integer> before,
-                                                   EnumMap<ManaColor, Integer> after,
-                                                   Collection<ManaColor> convokeContributions) {
-        EnumSet<ManaColor> colorsSpent = EnumSet.noneOf(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            if (color == ManaColor.COLORLESS) {
-                continue;
-            }
-            int spent = before.getOrDefault(color, 0) - after.getOrDefault(color, 0);
-            if (spent > 0) {
-                colorsSpent.add(color);
-            }
-        }
-        if (convokeContributions != null) {
-            for (ManaColor color : convokeContributions) {
-                if (color != null && color != ManaColor.COLORLESS) {
-                    colorsSpent.add(color);
-                }
-            }
-        }
-        return colorsSpent.size();
+                                                   EnumMap<ManaColor, Integer> after) {
+        return coloredManaSpent(before, after).size();
     }
 
     /**
-     * Returns the set of colors of mana spent between two snapshots, including convoke
-     * contributions. Colorless is never included. Used by "if {C} was spent to cast this
-     * spell" effects (e.g. Repel Intruders).
+     * Returns the set of colors of mana spent between two snapshots. Colorless is never included. Used by "if {C} was
+     * spent to cast this spell" effects (e.g. Repel Intruders).
      */
     public static EnumSet<ManaColor> coloredManaColorsSpent(EnumMap<ManaColor, Integer> before,
-                                                            EnumMap<ManaColor, Integer> after,
-                                                            Collection<ManaColor> convokeContributions) {
+                                                            EnumMap<ManaColor, Integer> after) {
         EnumSet<ManaColor> colorsSpent = EnumSet.noneOf(ManaColor.class);
-        colorsSpent.addAll(coloredManaSpent(before, after, convokeContributions).keySet());
+        colorsSpent.addAll(coloredManaSpent(before, after).keySet());
         return colorsSpent;
     }
 
-    /**
-     * Returns the amount of each color of mana spent between two snapshots, including convoke
-     * contributions. Colorless is never included.
-     */
+    /** Returns the amount of each color of mana spent between two snapshots. Colorless is never included. */
     public static EnumMap<ManaColor, Integer> coloredManaSpent(EnumMap<ManaColor, Integer> before,
-                                                               EnumMap<ManaColor, Integer> after,
-                                                               Collection<ManaColor> convokeContributions) {
+                                                               EnumMap<ManaColor, Integer> after) {
         EnumMap<ManaColor, Integer> manaSpent = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
             if (color == ManaColor.COLORLESS) {
@@ -658,21 +633,13 @@ public class ManaPool {
                 manaSpent.put(color, spent);
             }
         }
-        if (convokeContributions != null) {
-            for (ManaColor color : convokeContributions) {
-                if (color != null && color != ManaColor.COLORLESS) {
-                    manaSpent.merge(color, 1, Integer::sum);
-                }
-            }
-        }
         return manaSpent;
     }
 
     /** Records colored and colorless mana spent on a spell without treating colorless as a color. */
     public static EnumMap<ManaColor, Integer> manaSpentByColorIncludingColorless(
-            EnumMap<ManaColor, Integer> before, EnumMap<ManaColor, Integer> after,
-            Collection<ManaColor> convokeContributions) {
-        EnumMap<ManaColor, Integer> spent = coloredManaSpent(before, after, convokeContributions);
+            EnumMap<ManaColor, Integer> before, EnumMap<ManaColor, Integer> after) {
+        EnumMap<ManaColor, Integer> spent = coloredManaSpent(before, after);
         int colorless = before.getOrDefault(ManaColor.COLORLESS, 0)
                 - after.getOrDefault(ManaColor.COLORLESS, 0);
         if (colorless > 0) {

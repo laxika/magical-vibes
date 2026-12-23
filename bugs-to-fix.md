@@ -5715,36 +5715,6 @@ doors". It covers the token path; the nontoken path was confirmed by reading the
 
 ---
 
-## 312. A copy of a creature spell also gets the additional +1/+1 counter granted by the mana spent on the original
-
-**Found:** 2026-12-22, card review of TLE 128 (Animal Attendant).
-
-Animal Attendant (TLE 128) says "If that mana is spent to cast a non-Human creature spell, that creature enters with an
-additional +1/+1 counter on it." This is an additional effect that affects the spell the mana is spent on (CR 106.6). A
-copy of that spell isn't cast and no mana is spent on it (CR 707.10). A copy takes the copiable values and the choices
-made when casting the spell, but other effects are not copied (CR 707.2). If a player casts Grizzly Bears with Animal
-Attendant's mana and copies the spell with Double Major, the original must enter with one +1/+1 counter and the token
-with none.
-
-The engine gives the counter to both. ManaSpendRules.applySpellRiders records the counter in
-GameData.spellAdditionalEnterCounters, and SpellEvents moves it to StackEntry.additionalEnterCounters as the spell
-becomes cast. CopySupport.createCopyStackEntry then copies that field to the copy unconditionally, and
-StackResolutionService.createEnteringPermanent gives the token the counters. Biophagus and Guildmages' Forum use the
-same mana rider and have the same problem. Counters from a casting permission
-(CastingPermissionService.markTopLibraryCastPermissionUsed) and from a "next creature spell" effect
-(SpellEvents.applyNextSpellRiders) are stored in the same field, so they are copied as well.
-
-The field also holds counters from an additional cost that was paid, as with Chorus of the Conclave
-(SpellCastingService.addCreatureSpellAdditionalCounters). Additional costs are among the decisions a copy keeps, so
-simply no longer copying the field would change that case. The likely fix is to keep the counters that come from paid
-additional costs apart from the counters that mana, permissions and other effects gave the original spell, and to have
-CopySupport.createCopyStackEntry copy only the former.
-
-The failing test is in AnimalAttendantTest: "A copy of the creature spell its mana was spent on doesn't enter with the
-additional counter". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 313. Animal Magnetism puts the chosen creature card into the graveyard when it can't enter the battlefield
 
 **Found:** 2026-12-22, card review of ONS 245 (Animal Magnetism).
@@ -7174,89 +7144,6 @@ chosen color". It has not been run yet.
 
 ---
 
-## 395. A sunburst permanent put onto the battlefield after its spell was countered gets counters for the mana spent on the countered spell
-
-**Found:** 2026-12-22, card review of 5DN 103 (Arcbound Wanderer).
-
-Arcbound Wanderer (5DN 103) has modular—sunburst: it enters with a +1/+1 counter on it for each color of mana spent to
-cast it. Sunburst adds counters only if the object is entering the battlefield from the stack as a resolving spell (CR
-702.44b), and a card that changes zones becomes a new object with no memory of its previous existence (CR 400.7). If
-Arcbound Wanderer is cast with white and blue mana, is countered by Cancel, and is then returned with Beacon of Unrest,
-it must enter with no counters and die.
-
-The engine gives it two counters. SpellCastingService.recordManaSpent stores the number of colors in
-GameData.spellCastConvergeValue under the card's id. StackResolutionService and EffectResolutionService clear that value
-only for the entry that resolved, so countering the spell leaves it in place, and GameData.forgetEarlierCastSnapshots
-drops it only when the same card is cast again. When the card is put onto the battlefield,
-BattlefieldPlacementService.applyEnterWithCountersEffect reads the value by card id without checking that the permanent
-is entering as a resolving spell. The other cards whose EnterWithCountersEffect counts colors spent, such as Engineered
-Explosives and Skyrider Elf, are affected in the same way.
-
-The likely fix is to use the recorded value in applyEnterWithCountersEffect only when the permanent is entering from its
-own resolving cast spell, and 0 otherwise. Forgetting the cast snapshots whenever a spell leaves the stack without
-resolving would also remove the stale value.
-
-The failing test is in ArcboundWandererTest: "Returned from the graveyard after its spell was countered, it enters
-without counters and dies". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 396. Sunburst gained by a spell that already has sunburst adds no counters
-
-**Found:** 2026-12-22, card review of 5DN 103 (Arcbound Wanderer).
-
-Solar Array (EOC 18) says "When you next cast an artifact spell this turn, that spell gains sunburst." If an object has
-multiple instances of sunburst, each one works separately (CR 702.44d), and Solar Array's official ruling says that a
-spell with multiple instances applies each of them. Arcbound Wanderer (5DN 103) already has modular—sunburst, which
-gives it a +1/+1 counter for each color of mana spent (CR 702.44c). Cast with two colors of mana after Solar Array's
-ability, it must enter with four +1/+1 counters.
-
-The engine gives it only two. BattlefieldPlacementService.applySpellGrantedSunburst returns without adding counters when
-the permanent's card has the sunburst keyword itself, so the gained instance is dropped for every card that prints
-sunburst. The same method also adds the counters only once however many times sunburst was gained:
-GrantKeywordsToCastSpellEffectHandler adds the keyword to the stack entry's granted keywords, which
-StackResolutionService.createEnteringPermanent turns into a single GrantKeywordEffect with a set of keywords. The case
-in the ruling, two Solar Arrays and one spell, therefore also gives one counter for each color instead of two.
-
-The likely fix is to remove the check for the printed keyword, since the printed ability places its own counters through
-its EnterWithCountersEffect, and to carry the number of gained sunburst instances to the permanent so that
-applySpellGrantedSunburst multiplies the colors spent by it.
-
-The failing test is in ArcboundWandererTest: "Sunburst gained from Solar Array adds its own counters to those of
-modular—sunburst". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 397. A spell that enters as a copy of a sunburst permanent gets no counters for the colors of mana spent on it
-
-**Found:** 2026-12-22, card review of 5DN 103 (Arcbound Wanderer).
-
-When an object enters the battlefield as a copy, the "enters with" abilities it copies take effect (CR 707.5), and an
-ability of a permanent can reference what mana was spent to cast the spell that became that permanent (CR 400.7d). If a
-player casts Sculpting Steel (MRD 238) with white, blue and colorless mana and copies Arcbound Wanderer (5DN 103), the
-copy has modular—sunburst and enters from the stack as a resolving spell, so it must enter with two +1/+1 counters (CR
-702.44b, 702.44c).
-
-The engine puts no counters on it, and the 0/0 copy dies. SpellCastingService.needsConvergeValue looks only at the card
-being cast. Sculpting Steel has neither sunburst nor an effect counting colors spent, so
-SpellCastingService.recordManaSpent never stores a value in GameData.spellCastConvergeValue. When
-CloneService.completeCloneEntry places the copy, BattlefieldPlacementService.applyEnterWithCountersEffect asks for that
-value and gets 0. Clone, Phyrexian Metamorph and other spells that enter as a copy are affected in the same way, as are
-copies of the other cards whose EnterWithCountersEffect counts colors spent.
-
-Entry 247 describes how CloneService loses other cast information. Its fix alone would not correct this, because the
-number of colors is never recorded for the copying spell and is not read from the permanent or the stack entry.
-
-The likely fix is for applyEnterWithCountersEffect to count the colors spent on the spell that became the permanent.
-SpellCastingService already records them for every permanent spell in GameData.spellCastColorsSpent, under the physical
-card's id. StackResolutionService clears that record at the end of the resolution step, which may be before the copy
-choice is answered, so the colors would have to be carried on the clone operation, the stack entry or the permanent.
-
-The failing test is in ArcboundWandererTest: "Sculpting Steel copying it enters with a counter for each color of mana
-spent on Sculpting Steel". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 398. Arcee, Acrobatic Coupe gets a counter for each time a spell targets the same creature instead of one for that creature
 
 **Found:** 2026-12-22, card review of BOT 7 (Arcee, Sharpshooter // Arcee, Acrobatic Coupe).
@@ -7278,31 +7165,6 @@ judged in this review. Arcee is the only card that uses the filtered count today
 
 The failing test is ArceeSharpshooterTest, "A creature targeted several times by one spell counts only once". It was not
 run during the review; the defect was confirmed by reading the code.
-
----
-
-## 399. Creatures tapped for convoke add their colors to the number of colors of mana spent for converge and sunburst
-
-**Found:** 2026-12-22, card review of SOS 107 (Archaic's Agony).
-
-Archaic's Agony deals X damage, where X is the number of colors of mana spent to cast it. Convoke lets a player tap a
-creature rather than pay a mana (CR 702.51a), so a creature tapped this way is not mana spent and adds no color. With
-convoke granted by Wand of the Worldsoul, casting Archaic's Agony with one red mana, three colorless mana and a tapped
-green Grizzly Bears should give X = 1.
-
-The engine gives X = 2. SpellCastingService.recordManaSpent passes the convoke contributions to
-ManaPool.countDistinctColoredManaSpent, which adds the color of each contribution to the colors spent. The same count is
-stored as the spell's converge value, so other converge spells and sunburst permanents (CR 702.44a) are affected when
-they are convoked. The rest of the payment code is already right: recordManaSpent passes an empty list when it records
-the colors spent and the mana spent by color, and the mana total returned after payment leaves convoke out and cites CR
-702.51a.
-
-The likely fix is to count only the difference between the two pool snapshots, by dropping the contributions parameter
-from countDistinctColoredManaSpent or passing an empty list. The unit test ManaPoolConvergeTest, "Includes convoke
-contributions in Converge count", asserts the wrong behavior and must be changed or removed with it.
-
-The failing test is ArchaicsAgonyTest, "A creature tapped for convoke doesn't add its color to the colors of mana
-spent". It has not been run; the failure is expected from reading the code.
 
 ---
 
@@ -12256,71 +12118,6 @@ rooms 6 and 7.
 
 The failing test is BarrowinOfClanUndurrTest, "Venturing from Undercity's Trap! room leads only to Archives (CR
 701.49b)". It has not been run yet.
-
----
-
-## 668. An enters ability that counts the kind of mana spent to cast its permanent reads it by card id, so an additional trigger counts none and a flickered permanent counts mana spent on its earlier self
-
-**Found:** 2026-12-23, card review of LCI 5 (Bat Colony).
-
-Bat Colony (LCI 5) says "When this enchantment enters, create a 1/1 black Bat creature token with flying for each mana
-from a Cave spent to cast it." An ability of a permanent can reference what mana was spent to cast the spell that became
-that permanent (CR 400.7d), and a permanent that leaves and returns is a new object with no memory of its previous
-existence (CR 400.7). If an effect makes the ability trigger an additional time (CR 603.2d), as Elesh Norn, Mother of
-Machines (ONE 10) does, each instance must count the same mana: with two mana from Caves spent, the two instances create
-four Bats in total. If Bat Colony is flickered with Flicker of Fate (THB 16) in response to its enters ability, the
-ability of the returned Bat Colony must create no Bats, and the original ability must still create two.
-
-The engine creates two Bats in total with Elesh Norn. SpellCastingService.recordSpentManaSources stores the number in
-GameData.spellCastCaveManaSpent under the card's id, and AmountEvaluationService reads it by that id when the ability
-resolves. EffectResolutionService.resolveEffects then clears the record at the end of the first triggered ability whose
-source is that card, because isAbilityOfSpellStillOnStack only looks for the spell itself. The second instance therefore
-reads 0. In the flicker case the returned permanent has the same card id, so its ability, which resolves first, reads
-the old payment and creates two Bats, and the original ability then reads 0.
-
-The snow, Treasure, artifact and Desert mana counts are stored, read and cleared in the same way, so other permanents
-whose enters abilities use those counts are exposed to the same defect. Mana spent by color is already handled correctly
-when the permanent has it: StackResolutionService.createEnteringPermanent copies it to the permanent, and
-AmountEvaluationService.colorManaPairsSpentToCast reads it from there. Entry 395 describes a related stale record, for a
-spell that was countered, but its proposed fix would not correct either case here.
-
-The likely fix is to record the Cave, snow, Treasure, artifact and Desert mana on the permanent in
-createEnteringPermanent, as is done for the mana spent by color, and to have the amounts and conditions read it from the
-source permanent or its last-known snapshot. The record by card id would then be used only while the spell is on the
-stack.
-
-The failing tests are in BatColonyTest: "When its enters ability triggers an additional time, each instance creates a
-Bat for each Cave mana" and "Flickered in response to its enters ability, only the original ability counts the Cave
-mana". They were not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 669. A copy of a sunburst spell enters with counters for the colors of mana spent on the original spell
-
-**Found:** 2026-12-23, card review of 5DN 105 (Baton of Courage).
-
-Baton of Courage (5DN 105) has sunburst: it enters with a charge counter on it for each color of mana spent to cast it
-(CR 702.44a). Sunburst adds counters only if colored mana was spent on the object's costs (CR 702.44b). A copy of a
-spell isn't cast, and mana spent on the original isn't carried over to it, as the Dawnglow Infusion example in CR 707.10
-shows. If a player casts Baton of Courage with white, blue and black mana and copies the spell with Lithoform Engine
-(ZNR 245), the original must enter with three charge counters and the token with none.
-
-The engine gives the token three counters as well. SpellCastingService.recordManaSpent stores the number of colors spent
-as the X value of the stack entry when the mana cost has no {X}. CopySupport.createCopyStackEntry then passes that X
-value to the copy. It sets the value to 0 only for a card with the converge keyword or an X set by a cast trigger, and
-does not check for sunburst. When the copy resolves, StackResolutionService passes the entry's X value to the
-battlefield entry, and BattlefieldPlacementService.applyEnterWithCountersEffect uses it because Baton of Courage's
-EnterWithCountersEffect counts a plain XValue without the countColorsSpent flag. Clearwater Goblet, Opaline Bracers,
-Infused Arrows and Pentad Prism are built the same way and are affected too. Engineered Explosives sets the flag and
-reads the count by card id, so its copy does not take this path.
-
-The likely fix is for CopySupport.createCopyStackEntry to also use 0 for a spell with sunburst whose mana cost has no
-{X}; a sunburst spell with a real {X} must keep its chosen X. Alternatively, the sunburst cards could set
-countColorsSpent on their EnterWithCountersEffect as Engineered Explosives does, but they would then also be exposed to
-the stale count described in entry 395 until that is fixed.
-
-The failing test is in BatonOfCourageTest: "A copy of the spell enters without charge counters because no mana was spent
-to cast it". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

@@ -243,8 +243,8 @@ public class StackEntry {
     /** Controllers remembered before earlier effects in this resolution remove their permanents. */
     private final Map<UUID, UUID> removedPermanentControllers = new HashMap<>();
     private final Map<CounterType, Integer> counters = new EnumMap<>(CounterType.class);
-    /** Counters a permanent spell is instructed to enter with by the permission it was cast with: a copy of the spell
-     *  doesn't share them. */
+    /** Counters a permanent spell is instructed to enter with by the permission it was cast with, the mana spent on it
+     *  or a "next spell you cast" effect: a copy of the spell doesn't share them (CR 707.2). */
     private final Map<CounterType, Integer> enteringCounters = new EnumMap<>(CounterType.class);
     /** Card id of the spell whose stack object is the source of this ability. */
     @Setter private UUID sourceStackCardId;
@@ -274,11 +274,12 @@ public class StackEntry {
      */
     private Set<ManaColor> colorsSpentToCast = Set.of();
     /**
-     * The mana of each color spent to cast this spell, recorded as it becomes cast; the permanent it resolves into keeps
-     * it ({@code Permanent.manaSpentByColorToCast}) for its own enters abilities' {@code ColorManaPairsSpentToCast}.
+     * What mana was spent to cast this spell, recorded as it becomes cast; the permanent it resolves into keeps it
+     * ({@code Permanent.manaSpentOnCast}) for its own "enters with" and enters abilities.
      */
-    private Map<ManaColor, Integer> manaSpentByColorToCast = Map.of();
-    /** Additional entry counters granted by costs paid for the spell, also retained by copies. */
+    @Setter private ManaSpentOnCast manaSpentOnCast = ManaSpentOnCast.NONE;
+    /** The additional +1/+1 counters the additional costs paid for the spell have its permanent enter with, which its
+     *  copies keep (CR 707.10). */
     @Setter private int additionalEnterCounters;
     @Setter private Zone targetZone;
     @Setter private List<UUID> targetCardIds;
@@ -1287,6 +1288,8 @@ public class StackEntry {
      * {@code StackResolutionService} and turned into +1/+1 counters by the as-enters replacement.
      */
     @Setter private int grantedBloodthirst;
+    /** How many instances of sunburst this spell has gained; each works separately (CR 702.44d, Solar Array). */
+    @Setter private int grantedSunburst;
     /** Numeric devour grant carried by this creature spell while it is on the stack. */
     @Setter private int grantedDevour;
     /** Abilities granted until end of turn to the permanent as this spell enters the battlefield. */
@@ -1686,7 +1689,7 @@ public class StackEntry {
         this.manaSpentToCast = source.manaSpentToCast;
         this.creatureManaSpentToCast = source.creatureManaSpentToCast;
         this.colorsSpentToCast = source.colorsSpentToCast;
-        this.manaSpentByColorToCast = source.manaSpentByColorToCast;
+        this.manaSpentOnCast = source.manaSpentOnCast;
         this.additionalEnterCounters = source.additionalEnterCounters;
         this.targetZone = source.targetZone;
         this.targetCardIds = source.targetCardIds.isEmpty() ? List.of() : new ArrayList<>(source.targetCardIds);
@@ -1869,6 +1872,7 @@ public class StackEntry {
         this.baseToughnessOverrideOnEntry = source.baseToughnessOverrideOnEntry;
         this.grantedKeywordsWhileOnStack.addAll(source.grantedKeywordsWhileOnStack);
         this.grantedBloodthirst = source.grantedBloodthirst;
+        this.grantedSunburst = source.grantedSunburst;
         this.grantedDevour = source.grantedDevour;
         this.grantedAbilitiesOnEntry.addAll(source.grantedAbilitiesOnEntry);
         this.persistentAbilitiesOnEntry.addAll(source.persistentAbilitiesOnEntry);
@@ -2414,7 +2418,7 @@ public class StackEntry {
         this.manaSpentToCast = 0;
         this.creatureManaSpentToCast = 0;
         this.colorsSpentToCast = Set.of();
-        this.manaSpentByColorToCast = Map.of();
+        this.manaSpentOnCast = ManaSpentOnCast.NONE;
         this.copy = false;
         this.castCopy = false;
         this.nonTargeting = false;
@@ -3057,17 +3061,12 @@ public class StackEntry {
         return isUncastCopy() ? 0 : creatureManaSpentToCast;
     }
 
+    /** {@link #manaSpentOnCast}, but none for a copy that wasn't cast (CR 707.10). */
+    public ManaSpentOnCast manaSpentOnCastOfThisSpell() {
+        return isUncastCopy() ? ManaSpentOnCast.NONE : manaSpentOnCast;
+    }
+
     /** Records {@code colors} as the colors of mana spent to cast this spell; an immutable copy is kept. */
-    /** The mana of each color spent to cast this spell ({@link #manaSpentByColorToCast}). */
-    public Map<ManaColor, Integer> getManaSpentByColorToCast() {
-        return manaSpentByColorToCast;
-    }
-
-    public void setManaSpentByColorToCast(Map<ManaColor, Integer> manaSpentByColor) {
-        this.manaSpentByColorToCast = manaSpentByColor == null || manaSpentByColor.isEmpty()
-                ? Map.of() : Map.copyOf(manaSpentByColor);
-    }
-
     public void setColorsSpentToCast(Set<ManaColor> colors) {
         this.colorsSpentToCast = colors == null || colors.isEmpty() ? Set.of() : Set.copyOf(colors);
     }

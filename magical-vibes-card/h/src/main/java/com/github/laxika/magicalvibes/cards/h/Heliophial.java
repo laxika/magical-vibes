@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.amount.ColorsSpentToCast;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
-import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -17,7 +17,7 @@ public class Heliophial extends Card {
 
     public Heliophial() {
         addStaticEffect(new EnterWithCountersEffect(
-                        CounterType.CHARGE, new XValue()));
+                        CounterType.CHARGE, new ColorsSpentToCast()));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

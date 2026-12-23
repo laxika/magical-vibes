@@ -285,7 +285,7 @@ public class PreEntryChoiceSupport {
                 if (!(unless.payer() instanceof PlayerSubject.You) || unless.ifNotPaid() != null
                         || !(unless.ransom() instanceof ReturnPermanentToHandCost toHand)
                         || toHand.anyController() || toHand.anyNumber()
-                        || counters.cardPredicate() != null || counters.countColorsSpent()) {
+                        || counters.cardPredicate() != null) {
                     throw new IllegalStateException("No as-enters payment asks " + unless);
                 }
                 return unless;

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,19 +22,7 @@ class ManaPoolConvergeTest {
         after.put(ManaColor.WHITE, 1);
         after.put(ManaColor.BLACK, 2);
 
-        int converge = ManaPool.countDistinctColoredManaSpent(before, after, List.of());
-
-        assertThat(converge).isEqualTo(2);
-    }
-
-    @Test
-    @DisplayName("Includes convoke contributions in Converge count")
-    void includesConvokeContributions() {
-        EnumMap<ManaColor, Integer> totals = new EnumMap<>(ManaColor.class);
-        totals.put(ManaColor.BLACK, 5);
-
-        int converge = ManaPool.countDistinctColoredManaSpent(
-                totals, totals, List.of(ManaColor.RED, ManaColor.GREEN));
+        int converge = ManaPool.countDistinctColoredManaSpent(before, after);
 
         assertThat(converge).isEqualTo(2);
     }
@@ -51,7 +38,7 @@ class ManaPoolConvergeTest {
         pool.remove(ManaColor.BLACK);
         EnumMap<ManaColor, Integer> after = pool.getColoredManaTotals();
 
-        int converge = ManaPool.countDistinctColoredManaSpent(before, after, List.of());
+        int converge = ManaPool.countDistinctColoredManaSpent(before, after);
 
         assertThat(converge).isEqualTo(1);
     }

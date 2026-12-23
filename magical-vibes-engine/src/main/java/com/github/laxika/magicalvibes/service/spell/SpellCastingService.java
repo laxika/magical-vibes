@@ -5903,10 +5903,8 @@ public class SpellCastingService {
                 || additionalCosts.lifeOrManaCost() != null
                 || additionalCosts.additionalManaCost() != null
                 ? new ManaPool(gameData.playerManaPools.get(playerId)) : null;
-        // Converge or Sunburst on a permanent: snapshot the pool before payment so the number
-        // of distinct colors spent can be counted after it, then carry that count as the stack
-        // entry's X — which is what a static "enters with" EnterWithCountersEffect(XValue)
-        // reads. Sunburst still needs this snapshot when the card also has a real {X} cost.
+        // Converge on a permanent: snapshot the pool before payment so the number of distinct colors spent can be
+        // counted after it and carried as the stack entry's X, which its enters abilities read.
         if (permanentSpell) {
             needsConvergeValue = needsConvergeValue(gameData, card);
             convergeSnapshot = needsConvergeValue
@@ -6028,10 +6026,8 @@ public class SpellCastingService {
             payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
         }
         BeheldCardPayment beholdPayment = null;
-        // Only a permanent spell adds creature-spell counters and pays behold (refactors entry 100).
+        // Only a permanent spell pays behold (refactors entry 100).
         if (permanentSpell) {
-            addCreatureSpellAdditionalCounters(gameData, card, repeatedAdditionalCosts,
-                    choices.hasCreatureSpellAdditionalCountersCost());
             beholdPayment = payBeholdCost(
                     gameData, player, card, additionalCosts.beholdCost(), costSelection);
         }
@@ -6040,7 +6036,7 @@ public class SpellCastingService {
         payTargetingLifeCost(gameData, player, card, targetingLifeTax);
         paySourcePermissionCosts(gameData, player, card, sourceUse);
         resolvedXValue = recordManaSpent(gameData, playerId, card, convergeSnapshot, colorsSpentSnapshot,
-                convokeContributions, resolvedXValue);
+                resolvedXValue);
         deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
         if (choices.preservePrintedModeManaCost()) card.setManaCost(printedManaCost);
         return new CastPayment(additionalCostPayment, kickerEffect, waterbendCostPaid, chosenObject, beholdPayment,
@@ -6625,15 +6621,10 @@ public class SpellCastingService {
         }
     }
 
-    /**
-     * Whether the spell needs the pool snapshotted for converge or sunburst: it has sunburst or an effect counting the
-     * colors spent on it, or converge without an {X} in its mana cost.
-     */
+    /** Whether the spell's X is its converge count: it has converge and no {X} in its mana cost. */
     private static boolean needsConvergeValue(GameData gameData, Card card) {
-        return card.getKeywords().contains(Keyword.SUNBURST)
-                || EffectResolution.hasColorsSpentCounterEffect(card)
-                || (EffectResolution.hasConvergeEffect(card)
-                        && (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX()));
+        return EffectResolution.hasConvergeEffect(card)
+                && (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX());
     }
 
     /**
@@ -6703,29 +6694,24 @@ public class SpellCastingService {
     }
 
     /**
-     * Records the spell's converge count and the colors and mana spent on it, from the pool snapshots taken before its
-     * mana was paid, and returns the X its stack entry carries: the converge count when its mana cost has no {X}, or
-     * the mana spent where the card deals damage equal to it, else {@code resolvedXValue}.
+     * Records the colors and mana spent on the spell, from the pool snapshots taken before its mana was paid, and
+     * returns the X its stack entry carries: the converge count when it has converge and its mana cost has no {X}
+     * ({@code convergeSnapshot} is then given), or the mana spent where the card deals damage equal to it, else
+     * {@code resolvedXValue}.
      */
     private int recordManaSpent(GameData gameData, UUID playerId, Card card,
                                 java.util.EnumMap<ManaColor, Integer> convergeSnapshot,
-                                java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot,
-                                List<ManaColor> convokeContributions, int resolvedXValue) {
+                                java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot, int resolvedXValue) {
         if (convergeSnapshot != null) {
             ManaPool pool = gameData.playerManaPools.get(playerId);
-            int converge = ManaPool.countDistinctColoredManaSpent(
-                    convergeSnapshot, pool.getColoredManaTotals(), convokeContributions);
-            gameData.setSpellCastConvergeValue(card.getId(), converge);
-            if (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX()) {
-                resolvedXValue = converge;
-            }
+            resolvedXValue = ManaPool.countDistinctColoredManaSpent(convergeSnapshot, pool.getColoredManaTotals());
         }
         if (colorsSpentSnapshot != null) {
             ManaPool pool = gameData.playerManaPools.get(playerId);
             gameData.setSpellCastColorsSpent(card.getId(), ManaPool.coloredManaColorsSpent(
-                    colorsSpentSnapshot, pool.getColoredManaTotals(), List.of()));
+                    colorsSpentSnapshot, pool.getColoredManaTotals()));
             gameData.setSpellCastManaSpentByColor(card.getId(), ManaPool.manaSpentByColorIncludingColorless(
-                    colorsSpentSnapshot, pool.getAllManaTotals(), List.of()));
+                    colorsSpentSnapshot, pool.getAllManaTotals()));
         }
         if (EffectResolution.hasManaSpentToCastDamageEffect(card)) {
             resolvedXValue = gameData.getSpellCastManaSpent(card.getId());
@@ -7987,6 +7973,7 @@ public class SpellCastingService {
         }
         entry.setCastWithMutate(cast.usingAlternateCost() && alternateHandCast != null && alternateHandCast.mutate());
         entry.setSacrificedToughness(cast.alternateCostSacrificedToughness());
+        entry.setAdditionalEnterCounters(cast.paidEnterCounters());
         // Only a permanent spell is stamped with sneak, warp and web-slinging (refactors entry 100).
         if (permanentSpell) {
             if (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost() && isSneakAlternateCost(card)) {
@@ -14776,20 +14763,6 @@ public class SpellCastingService {
         if (discardHandCardIndex == null || hand == null
                 || discardHandCardIndex < 0 || discardHandCardIndex >= hand.size()) {
             throw new IllegalStateException("Must discard a card to jump-start " + card.getName());
-        }
-    }
-
-    private void addCreatureSpellAdditionalCounters(GameData gameData, Card card,
-                                                    List<String> repeatedAdditionalCosts,
-                                                    boolean applies) {
-        if (!applies || repeatedAdditionalCosts == null) {
-            return;
-        }
-        int counters = (int) repeatedAdditionalCosts.stream()
-                .filter("{1}"::equals)
-                .count();
-        if (counters > 0) {
-            gameData.spellAdditionalEnterCounters.merge(card.getId(), counters, Integer::sum);
         }
     }
 

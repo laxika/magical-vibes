@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.DepartureResult;
@@ -530,10 +531,9 @@ public class AmountEvaluationService {
                             ? ctx.stackEntry().getManaSpentToCast()
                             : ctx.xValue();
             case SnowManaSpentToCast ignored ->
-                    ctx.sourceCard() == null || ctx.stackEntry() != null && ctx.stackEntry().isUncastCopy() ? 0
-                            : gameData.getSpellCastSnowManaSpent(spellPaymentCardId(ctx));
+                    manaSpentOnCast(gameData, ctx).snow();
             case TreasureManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastTreasureManaSpent(spellPaymentCardId(ctx));
+                    manaSpentOnCast(gameData, ctx).treasure();
             case TreasureManaSpentToActivate ignored ->
                     ctx.stackEntry() == null ? 0 : ctx.stackEntry().getActivationTreasureManaSpent();
             case ColorsSpentToActivate ignored -> ctx.stackEntry() == null ? 0
@@ -541,11 +541,11 @@ public class AmountEvaluationService {
                             .filter(spent -> spent.getKey() != ManaColor.COLORLESS && spent.getValue() > 0)
                             .count();
             case ArtifactManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastArtifactManaSpent(spellPaymentCardId(ctx));
+                    manaSpentOnCast(gameData, ctx).artifact();
             case CaveManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastCaveManaSpent(spellPaymentCardId(ctx));
+                    manaSpentOnCast(gameData, ctx).cave();
             case DesertManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastDesertManaSpent(spellPaymentCardId(ctx));
+                    manaSpentOnCast(gameData, ctx).desert();
             case EventValue ignored ->
                     ctx.eventValue();
             case CardsLookedAtWhileScrying ignored ->
@@ -737,15 +737,14 @@ public class AmountEvaluationService {
                             gameData, ctx.controllerId(),
                             ManaColor.valueOf(gameData.chosenSpellColor.name()));
             case ColorManaPairsSpentToCast c ->
-                    colorManaPairsSpentToCast(gameData, c, ctx);
+                    manaSpentOnCast(gameData, ctx).ofColor(c.color()) / 2;
             // A cast trigger's "for each color of mana spent to cast that spell" (Magmablood Archaic) reads the colors
             // the triggering spell recorded as it was cast: from the spell on the stack, else as it last existed there.
             case ColorsSpentToCast ignored ->
                     ctx.stackEntry() != null && ctx.stackEntry().getEntryType() == StackEntryType.TRIGGERED_ABILITY
                             && ctx.stackEntry().getTriggeringCardId() != null
                             ? triggeringSpellColorsSpent(gameData, ctx.stackEntry())
-                            : ctx.sourceCard() == null ? 0
-                            : gameData.getSpellCastColorsSpent(spellPaymentCardId(ctx)).size();
+                            : manaSpentOnCast(gameData, ctx).colorCount();
             case ColorsAmongControlledPermanents count ->
                     countColorsAmongControlledPermanents(gameData, count, ctx);
             case ColorsAmongControlledPermanentsAndSpellsCastThisTurn ignored ->
@@ -2806,27 +2805,20 @@ public class AmountEvaluationService {
     }
 
     /**
-     * The card id the payment for {@code ctx}'s source card is recorded under: an entering permanent's physical card's,
-     * which its spell kept whichever face it shows (CR 712.8c).
+     * What mana was spent to cast the source: what the permanent the spell became recorded as it resolved, read by its
+     * "enters with" ability and by each of its own enters abilities as it resolves (its last-known information once it
+     * has left, CR 608.2h); for a source that isn't a permanent, the payment of the spell that is cast or on the stack,
+     * none for a copy of a spell (CR 707.10).
      */
-    private static UUID spellPaymentCardId(AmountContext ctx) {
-        return ctx.sourcePermanent() != null
-                ? ctx.sourcePermanent().spellPaymentCardId(ctx.sourceCard()) : ctx.sourceCard().getId();
-    }
-
-    /**
-     * The pairs of {@code amount}'s color of mana spent to cast the source: what the permanent the spell became recorded
-     * as it resolved (read by each of its own enters abilities as it resolves, Bladecoil Serpent; its last-known
-     * information once it has left, CR 608.2h), else the payment the spell still has on the stack (an "enters with"
-     * replacement as it enters).
-     */
-    private int colorManaPairsSpentToCast(
-            GameData gameData, ColorManaPairsSpentToCast amount, AmountContext ctx) {
-        if (ctx.sourcePermanent() != null && ctx.sourcePermanent().hasManaSpentByColorToCast()) {
-            return ctx.sourcePermanent().getManaSpentByColorToCast(amount.color()) / 2;
+    private static ManaSpentOnCast manaSpentOnCast(GameData gameData, AmountContext ctx) {
+        if (ctx.sourcePermanent() != null) {
+            return ctx.sourcePermanent().getManaSpentOnCast();
         }
-        if (ctx.sourceCard() == null) return 0;
-        return gameData.getSpellCastManaSpentByColor(spellPaymentCardId(ctx), amount.color()) / 2;
+        if (ctx.sourceCard() == null || ctx.stackEntry() != null && ctx.stackEntry().isCopy()
+                && !ctx.stackEntry().isCastCopy() && !StackEntryType.ABILITIES.contains(ctx.stackEntry().getEntryType())) {
+            return ManaSpentOnCast.NONE;
+        }
+        return gameData.manaSpentOnCast(ctx.sourceCard().getId());
     }
 
     private int countColorManaSymbolsInGraveyard(

@@ -2014,24 +2014,20 @@ public class BattlefieldPlacementService {
         }
 
         applyGrantedBloodthirst(gameData, controllerId, permanent, entryCounters);
-        applySpellGrantedSunburst(gameData, permanent, entryCounters);
+        applySpellGrantedSunburst(permanent, entryCounters);
         applySpellGrantedHaste(gameData, controllerId, permanent);
     }
 
     /**
-     * Sunburst granted to a spell while it was on the stack (Solar Array) — CR 702.44a: the permanent enters
-     * with a +1/+1 counter (creature) or charge counter (otherwise) for each color of mana spent to cast it.
-     * Cards that print Sunburst place their counters through their own enter-with-counters effect.
+     * Sunburst the spell gained while it was on the stack (Solar Array), which works separately from any it has printed
+     * (CR 702.44d): for each instance it enters with a +1/+1 counter, or a charge counter if it isn't entering as a
+     * creature, for each color of mana spent to cast it (CR 702.44a). Printed sunburst is the card's own "enters with"
+     * ability.
      */
-    private void applySpellGrantedSunburst(GameData gameData, Permanent permanent, EntryCounters entryCounters) {
-        if (gameData.floatingEffectsOnPermanent(permanent.getId(), GrantKeywordEffect.class).stream()
-                .noneMatch(floating -> ((GrantKeywordEffect) floating.effect()).keywords().contains(Keyword.SUNBURST))
-                || permanent.getCard().getKeywords().contains(Keyword.SUNBURST)) {
-            return;
-        }
-        int colorsSpent = gameData.getSpellCastColorsSpent(permanent.getOriginalCard().getId()).size();
+    private void applySpellGrantedSunburst(Permanent permanent, EntryCounters entryCounters) {
         entryCounters.add(permanent.getCard().hasType(CardType.CREATURE)
-                ? CounterType.PLUS_ONE_PLUS_ONE : CounterType.CHARGE, colorsSpent);
+                ? CounterType.PLUS_ONE_PLUS_ONE : CounterType.CHARGE,
+                permanent.getGrantedSunburst() * permanent.getManaSpentOnCast().colorCount());
     }
 
     /**
@@ -2127,13 +2123,8 @@ public class BattlefieldPlacementService {
                                               List<String> repeatedAdditionalCosts, int convokeCreatureCount,
                                               Card sourceCard, StackEntry sourceStackEntry,
                                               EntryCounters entryCounters) {
-        // Sunburst / Converge counters read the distinct colors spent on the casting, not the paid X,
-        // which is separate even when the card also has an {X} cost.
-        int counterX = enterWith.countColorsSpent()
-                ? gameData.getSpellCastConvergeValue(sourceCard.getId())
-                : xValue;
         int count = amountEvaluationService.evaluate(gameData, enterWith.count(),
-                new AmountContext(controllerId, permanent, null, counterX, 0, false, null,
+                new AmountContext(controllerId, permanent, null, xValue, 0, false, null,
                         repeatedAdditionalCosts == null ? List.of() : repeatedAdditionalCosts, sourceCard,
                         sourceStackEntry, null, null, 0, 0, List.of(), false, convokeCreatureCount,
                         List.of()));
@@ -2589,12 +2580,6 @@ public class BattlefieldPlacementService {
                                     counterType, Math.max(0, replacementCount), Integer::sum));
                 } else {
                     CounterType counterType = replacement.counterType();
-                    if (replacement.amountReadsEnteringPermanent() && !permanent.isCast()) {
-                        // Not entering as its cast spell: a new object (CR 400.7) no mana was spent to cast, whatever
-                        // an earlier spell of its card (one countered, say) had recorded.
-                        gameData.clearSpellCastTreasureManaSpent(permanent.getOriginalCard().getId());
-                        gameData.clearSpellCastArtifactManaSpent(permanent.getOriginalCard().getId());
-                    }
                     AmountContext amountContext = replacement.amountReadsEnteringPermanent()
                             ? AmountContext.forEnteringPermanent(controllerId, permanent, 0)
                             : new AmountContext(controllerId, source, null, 0, 0);

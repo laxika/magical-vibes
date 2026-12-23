@@ -352,11 +352,6 @@ public class GameData {
     /** Amount of mana produced by creatures and spent to cast each spell. */
     public final Map<UUID, Integer> spellCastCreatureManaSpent = new ConcurrentHashMap<>();
     /**
-     * Transient Converge value for a spell, keyed by spell card instance id.
-     * Populated during spell payment and consumed when the spell resolves.
-     */
-    public final Map<UUID, Integer> spellCastConvergeValue = new ConcurrentHashMap<>();
-    /**
      * Transient set of mana colors spent to cast a spell, keyed by spell card instance id.
      * Populated during spell payment and consumed when the spell resolves (e.g. Repel Intruders).
      */
@@ -1561,8 +1556,8 @@ public class GameData {
         return warpEntryVersion != null && warpEntryVersion.equals(exileEntryVersions.getOrDefault(cardId, 0L));
     }
 
-    /** Extra +1/+1 counters a spell being cast grants its permanent, by what is paid to cast it (Guildmages' Forum's
-     *  mana) or by the permission it is cast with, keyed by card id while the cast is under way. Moved onto the spell's
+    /** Extra +1/+1 counters a spell being cast grants its permanent, by the mana that pays for it (Guildmages' Forum's)
+     *  or by the permission it is cast with, keyed by card id while the cast is under way. Moved onto the spell's
      *  {@link StackEntry} as it becomes cast ({@code SpellEvents}), and dropped by {@link #clearSpellEntryGrants} as its
      *  card starts to be cast and at end of turn. */
     public final Map<UUID, Integer> spellAdditionalEnterCounters = new ConcurrentHashMap<>();
@@ -7032,7 +7027,7 @@ public class GameData {
 
     /**
      * Forgets every cast-time snapshot of {@code spellCardId} (the mana spent and its kinds, colours and sources, the
-     * converge value, the spliced names and keywords, the mana with riders its payments spent that the cast hasn't
+     * spliced names and keywords, the mana with riders its payments spent that the cast hasn't
      * claimed) as a new cast of that card begins: a card that left the stack unresolved (countered into its owner's
      * hand) is a new object (CR 400.7), so its next cast must not read what an earlier one spent. Does nothing while a
      * spell with that card is on the stack or resolving, since a copy cast shares its original's card id.
@@ -7043,7 +7038,6 @@ public class GameData {
         }
         spellCastManaSpent.remove(spellCardId);
         spellCastCreatureManaSpent.remove(spellCardId);
-        spellCastConvergeValue.remove(spellCardId);
         spellCastColorsSpent.remove(spellCardId);
         spellCastManaSpentByColor.remove(spellCardId);
         spellCastSnowManaSpent.remove(spellCardId);
@@ -7147,16 +7141,14 @@ public class GameData {
         spellCastCreatureManaSpent.remove(spellCardId);
     }
 
-    public void setSpellCastConvergeValue(UUID spellCardId, int convergeValue) {
-        spellCastConvergeValue.put(spellCardId, convergeValue);
-    }
-
-    public int getSpellCastConvergeValue(UUID spellCardId) {
-        return spellCastConvergeValue.getOrDefault(spellCardId, 0);
-    }
-
-    public void clearSpellCastConvergeValue(UUID spellCardId) {
-        spellCastConvergeValue.remove(spellCardId);
+    /**
+     * What mana was spent to cast the spell with card {@code spellCardId}, as its payment recorded it: read while the
+     * spell is cast or on the stack. Its stack entry and the permanent it becomes keep their own.
+     */
+    public ManaSpentOnCast manaSpentOnCast(UUID spellCardId) {
+        return new ManaSpentOnCast(spellCastManaSpentByColor.get(spellCardId), getSpellCastSnowManaSpent(spellCardId),
+                getSpellCastTreasureManaSpent(spellCardId), getSpellCastArtifactManaSpent(spellCardId),
+                getSpellCastCaveManaSpent(spellCardId), getSpellCastDesertManaSpent(spellCardId));
     }
 
     public void setSpellCastSplicedNames(UUID spellCardId, List<String> names) {
@@ -10823,6 +10815,7 @@ public class GameData {
         copy.cloneOperation.ninjutsuAttackTargetId = this.cloneOperation.ninjutsuAttackTargetId;
         copy.cloneOperation.landPlay = this.cloneOperation.landPlay;
         copy.cloneOperation.xValue = this.cloneOperation.xValue;
+        copy.cloneOperation.manaSpentOnCast = this.cloneOperation.manaSpentOnCast;
         copy.cloneOperation.copyCardFilter = this.cloneOperation.copyCardFilter;
         copy.cloneOperation.graveyardCopyChoicePending = this.cloneOperation.graveyardCopyChoicePending;
         copy.cloneOperation.graveyardCopyEffect = this.cloneOperation.graveyardCopyEffect;
@@ -11052,7 +11045,6 @@ public class GameData {
         // --- Spell-cast payment tracking (X / converge / colors spent) ---
         copy.spellCastManaSpent.putAll(this.spellCastManaSpent);
         copy.spellCastCreatureManaSpent.putAll(this.spellCastCreatureManaSpent);
-        copy.spellCastConvergeValue.putAll(this.spellCastConvergeValue);
         this.spellCastColorsSpent.forEach((k, v) ->
                 copy.spellCastColorsSpent.put(k, java.util.EnumSet.copyOf(v)));
         this.spellCastManaSpentByColor.forEach((k, v) ->

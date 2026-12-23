@@ -410,7 +410,7 @@ public class StackResolutionService {
         perm.setCast(!entry.isCopy() || entry.isCastCopy());
         perm.setCastControllerId(entry.isCopy() && !entry.isCastCopy() ? null : entry.getCasterId());
         perm.setManaSpentToCast(entry.getManaSpentToCast());
-        perm.setManaSpentByColorToCast(perm.isCast() ? entry.getManaSpentByColorToCast() : Map.of());
+        perm.setManaSpentOnCast(entry.manaSpentOnCastOfThisSpell());
         perm.setRevealCardFromHandCostPaid(entry.isRevealCardFromHandCostPaid());
         perm.setWaterbendCostPaid(entry.isWaterbendCostPaid());
         perm.setControlledDragonAsCast(entry.isControlledDragonAsCast());
@@ -433,6 +433,8 @@ public class StackResolutionService {
         }
         // Bloodthirst granted while the spell was on the stack (Bloodlord of Vaasgoth).
         perm.setGrantedBloodthirst(entry.getGrantedBloodthirst());
+        // Sunburst gained while the spell was on the stack (Solar Array).
+        perm.setGrantedSunburst(entry.getGrantedSunburst());
         // Devour granted while the spell was on the stack (Jund).
         perm.setGrantedDevour(entry.getGrantedDevour());
         // Abilities the spell grants the permanent as it enters (CR 611.2a): until end of turn, or indefinitely.
@@ -663,6 +665,7 @@ public class StackResolutionService {
         if (!entry.isCastFaceDown() && cloneService.prepareCloneReplacementEffect(
                 gameData, enteringControllerId, characteristics, entry.getTargetId(), entry.getXValue(),
                 entry.getManaSpentToCast(), entry.getPhysicalCard(), characteristics != card)) {
+            gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
             return;
         }
 
@@ -831,6 +834,7 @@ public class StackResolutionService {
 
         if (cloneService.prepareCloneReplacementEffect(gameData, controllerId, characteristics, entry.getTargetId(),
                 entry.getXValue())) {
+            gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
             emitSpellResolved(gameData, entry);
             return;
         }
@@ -1076,6 +1080,7 @@ public class StackResolutionService {
 
         if (cloneService.prepareCloneReplacementEffect(gameData, controllerId, characteristics, entry.getTargetId(),
                 entry.getXValue())) {
+            gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
             return;
         }
 
@@ -1356,7 +1361,6 @@ public class StackResolutionService {
         // resumed resolution drains — EffectResolutionService clears them at that point. Clearing
         // now would break a ColorSpentToCast condition re-checked on a "you may" resume.
         if (entry.getCard() != null && !entry.isCopy() && gameData.pendingEffectResolutionEntry == null) {
-            gameData.clearSpellCastConvergeValue(entry.getCard().getId());
             gameData.clearSpellCastColorsSpent(entry.getCard().getId());
             gameData.clearSpellCastManaSpentByColor(entry.getCard().getId());
             gameData.clearSpellCastSnowManaSpent(entry.getCard().getId());

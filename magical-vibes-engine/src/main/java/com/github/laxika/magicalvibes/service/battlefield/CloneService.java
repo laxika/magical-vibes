@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.PendingEntryCopyChoice;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -502,6 +503,7 @@ public class CloneService {
         UUID ninjutsuAttackTargetId = gameData.cloneOperation.ninjutsuAttackTargetId;
         boolean landPlay = gameData.cloneOperation.landPlay;
         int xValue = gameData.cloneOperation.xValue;
+        ManaSpentOnCast manaSpentOnCast = gameData.cloneOperation.manaSpentOnCast;
         Card graveyardCardToExile = exileCopiedGraveyardCard ? targetCard
                 : gameData.cloneOperation.graveyardCardToExileAfterEntry;
         gameData.cloneOperation.graveyardCardToExileAfterEntry = null;
@@ -547,6 +549,7 @@ public class CloneService {
         gameData.cloneOperation.ninjutsuAttackTargetId = null;
         gameData.cloneOperation.landPlay = false;
         gameData.cloneOperation.xValue = 0;
+        gameData.cloneOperation.manaSpentOnCast = ManaSpentOnCast.NONE;
         gameData.cloneOperation.copyCardFilter = null;
         gameData.cloneOperation.graveyardCopyChoicePending = false;
         gameData.cloneOperation.graveyardCopyEffect = null;
@@ -556,6 +559,9 @@ public class CloneService {
 
         Permanent perm = preparedPermanent != null ? preparedPermanent
                 : new Permanent(physicalCard != null ? physicalCard : card);
+        if (preparedPermanent == null) {
+            perm.setManaSpentOnCast(manaSpentOnCast);
+        }
         if (transformed) {
             perm.setCard(card);
             perm.setTransformed(true);
