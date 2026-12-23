@@ -160,7 +160,8 @@ public class CounterTriggers {
             case PLUS_ONE_ON_OTHER_HERO -> plusOneOnOtherHero(gameData, event.permanents(), amount, playerId);
             case PLUS_ONE_ON_ANOTHER_CREATURE -> youPutPlusOneOnAnotherCreature(gameData, permanent, amount,
                     playerId);
-            case PLUS_ONE_PLACED -> plusOnePlaced(gameData, permanent, playerId, event.excluded(), amount);
+            case PLUS_ONE_PLACED -> plusOnePlaced(gameData, permanent, playerId, event.excluded(), amount,
+                    event.first());
             case PLUS_ONE_ON_CONTROLLED_PERMANENT -> plusOneOnControlledPermanent(gameData, permanent,
                     event.controllerId(), amount, playerId, event.first());
             case GRAVEYARD_PLUS_ONE_ON_CREATURE -> graveyardPlusOneOnCreature(gameData, permanent,
@@ -545,8 +546,8 @@ public class CounterTriggers {
      * control". The number of counters put is the event's value; a placement that names none is one.
      */
     private void plusOnePlaced(GameData gameData, Permanent target, UUID placingPlayerId,
-                               List<Permanent> excludedSources, int count) {
-        plusOneOnSelf(gameData, target, placingPlayerId, count);
+                               List<Permanent> excludedSources, int count, boolean firstThisTurn) {
+        plusOneOnSelf(gameData, target, placingPlayerId, count, firstThisTurn);
         int placed = Math.max(1, count);
         plusOneOnAnotherNonHydra(gameData, target, placed, placingPlayerId, excludedSources);
         plusOneOnHuman(gameData, target, placingPlayerId, placed);
@@ -555,9 +556,12 @@ public class CounterTriggers {
     /**
      * {@code target}'s own +1/+1 counter abilities: "whenever a +1/+1 counter is put on this" (Fathom Mage, Bloodcrazed
      * Hoplite) once for each counter, "whenever you put one or more +1/+1 counters on this" (Exemplar of Light) only
-     * when its controller puts them, "whenever one or more +1/+1 counters are put on this" once.
+     * when its controller puts them, "whenever one or more +1/+1 counters are put on this" once, "for the first time
+     * each turn" (Axgard Artisan) only for the turn's first placement on it ({@code firstThisTurn}), whether or not it
+     * had the ability during an earlier one.
      */
-    private void plusOneOnSelf(GameData gameData, Permanent target, UUID placingPlayerId, int count) {
+    private void plusOneOnSelf(GameData gameData, Permanent target, UUID placingPlayerId, int count,
+                               boolean firstThisTurn) {
         if (target == null) {
             return;
         }
@@ -572,6 +576,9 @@ public class CounterTriggers {
         for (TriggeredAbility ability : found) {
             CounterTrigger trigger = counterTrigger(ability, PLUS_ONE_ON_THIS);
             requireNoQualifier(trigger, ability, PLUS_ONE_ON_THIS);
+            if (ability.options().limit() == TriggerLimit.FIRST_TIME_EACH_TURN && !firstThisTurn) {
+                continue;
+            }
             if (trigger.event() == CounterTrigger.CounterEvent.EACH_PLUS_ONE_COUNTER_PUT) {
                 for (int i = 0; i < count; i++) {
                     putPlacementAbility(gameData, ability, target, controllerId,

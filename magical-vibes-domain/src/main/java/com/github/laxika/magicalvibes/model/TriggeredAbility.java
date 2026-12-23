@@ -174,14 +174,15 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
 
     /**
      * Rejects "for the first time each turn" ({@link TriggerLimit#FIRST_TIME_EACH_TURN}) on an ability with a trigger
-     * other than a zone change, a combat event or "this becomes the target of a spell or ability": only the
-     * token-creation and land-to-graveyard collectors of the trigger pipeline, the "whenever you attack" and "whenever
-     * this creature attacks" collectors and the "becomes the target of a spell or ability" collector read it.
+     * other than a zone change, a combat event, "this becomes the target of a spell or ability" or "one or more +1/+1
+     * counters are put on this": only the token-creation and land-to-graveyard collectors of the trigger pipeline, the
+     * "whenever you attack" and "whenever this creature attacks" collectors and those two events' collectors read it.
      */
     private static void requireFirstTimeReader(List<TriggerCondition> conditions, TriggerOptions options) {
         if (options.limit() == TriggerLimit.FIRST_TIME_EACH_TURN && conditions.stream().map(TriggerCondition::trigger)
                 .anyMatch(trigger -> !(trigger instanceof ZoneChangeTrigger) && !(trigger instanceof CombatTrigger)
-                        && !trigger.equals(Triggers.becomesTargetOfSpellOrAbility()))) {
+                        && !trigger.equals(Triggers.becomesTargetOfSpellOrAbility())
+                        && !trigger.equals(Triggers.plusOneCountersPutOnThis()))) {
             throw new IllegalArgumentException("No collector of " + conditions + " reads " + options.limit());
         }
     }

@@ -12,7 +12,7 @@ public class AxgardArtisan extends Card {
 
     public AxgardArtisan() {
         addTrigger(Triggers.plusOneCountersPutOnThis(),
-                TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
+                TriggerOptions.DEFAULT.withLimit(TriggerLimit.FIRST_TIME_EACH_TURN),
                 CreateTokenEffect.ofTreasureToken(1));
     }
 }

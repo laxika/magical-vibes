@@ -59,8 +59,8 @@ or wording you are changing and read that section.
   Treasure mana spent to activate, Vazi) is an `EventFactCondition`, judged once.
 - **Limit** (`TriggerLimit`): `ONCE_EACH_TURN`; `DO_ONLY_ONCE_EACH_TURN` (CR 603.2h, marked only when the action is
   taken); `ONCE`; `ONCE_EACH_TURN_FOR_EACH_CREATURE` (Stensia, Stalwart Successor: by the creature the event names, the
-  request's `withLimitCreature`); `FIRST_TIME_EACH_TURN` (Glyph Keeper; counted even for events before the source
-  arrived). All are kept under `TriggeredAbility.limitKey()` for the source
+  request's `withLimitCreature`); `FIRST_TIME_EACH_TURN` (Glyph Keeper, Axgard Artisan; counted even for events
+  before the source arrived or while it had no abilities). All are kept under `TriggeredAbility.limitKey()` for the source
   (`GameData.keyedOncePerTurnTriggersFiredThisTurn` / `keyedOnceOnlyTriggersFired`); "do this only once" is marked from
   `StackEntry.onceEachTurnActionKey` (`TriggeredAbilityStackService.markActionTaken`). One key covers all conditions of
   an ability (MACH-1's "when this enters and whenever you gain life"). Never add a per-permanent limit set or flag.
@@ -70,7 +70,7 @@ or wording you are changing and read that section.
   `.firstTimeEachTurn()`, `LifeEvent.LOSES_FOR_FIRST_TIME_DURING_THEIR_TURN`.
 - The `TriggeredAbility` constructor rejects options no matcher reads: a multiplicity the trigger's events don't have
   ("one or more" only on batching combat events and the tap triggers that batch), `ONCE_EACH_TURN_FOR_EACH_CREATURE`
-  off damage and counter triggers, `FIRST_TIME_EACH_TURN` off zone-change, combat and becomes-the-target triggers, any
+  off damage and counter triggers, `FIRST_TIME_EACH_TURN` off zone-change, combat, becomes-the-target and "+1/+1 counters put on this" triggers, any
   limit but `ONCE_EACH_TURN` or any multiplicity on "when this enters", any option on a Saga chapter, everything but
   `ONCE_EACH_TURN` on a final-chapter trigger, everything but an intervening "if" on a state trigger, and a
   `targetFilter` off the triggers whose readers read one.

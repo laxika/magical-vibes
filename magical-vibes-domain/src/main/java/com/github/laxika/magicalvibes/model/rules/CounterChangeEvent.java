@@ -141,7 +141,10 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
         PLUS_ONE_ON_OTHER_HERO,
         /** {@code playerId} put {@code amount} +1/+1 counters on {@code permanent}, a creature, seen by their others. */
         PLUS_ONE_ON_ANOTHER_CREATURE,
-        /** A +1/+1 counter placement on {@code permanent}: its own, its controller's other creatures', Humans'. */
+        /**
+         * A +1/+1 counter placement on {@code permanent}: its own, its controller's other creatures', Humans'.
+         * {@code first}: no +1/+1 counter was put on it earlier this turn.
+         */
         PLUS_ONE_PLACED,
         /** {@code amount} +1/+1 counters on {@code permanent}, which {@code controllerId} controls. */
         PLUS_ONE_ON_CONTROLLED_PERMANENT,

@@ -29,9 +29,11 @@ public enum TriggerLimit {
      * for the first time each turn" (its total power the event condition), Glyph Keeper's "whenever this creature
      * becomes the target of a spell or ability for the first time each turn" (every targeting of the permanent counts),
      * Aurelia, the Warleader's "whenever Aurelia attacks for the first time each turn" (the creature's first attack of
-     * the turn, whatever the ability's "if" then says). Only the token-creation, land-to-graveyard, "whenever you
-     * attack", "whenever this creature attacks" and "becomes the target of a spell or ability" collectors know it; the
-     * trigger pipeline leaves it to them.
+     * the turn, whatever the ability's "if" then says), Axgard Artisan's "whenever one or more +1/+1 counters are put on
+     * this creature for the first time each turn" (every placement on the permanent counts). Only the token-creation,
+     * land-to-graveyard, "whenever you attack", "whenever this creature attacks", "becomes the target of a spell or
+     * ability" and "one or more +1/+1 counters are put on this" collectors know it; the trigger pipeline leaves it to
+     * them.
      */
     FIRST_TIME_EACH_TURN
 }

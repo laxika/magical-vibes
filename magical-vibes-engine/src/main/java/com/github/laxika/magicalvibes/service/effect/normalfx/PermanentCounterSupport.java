@@ -1145,7 +1145,8 @@ public class PermanentCounterSupport {
     private static void emitPlusOnePlaced(GameData gameData, Permanent target, UUID placingPlayerId,
                                           List<Permanent> excludedSources, int count) {
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.PLUS_ONE_PLACED, target, placingPlayerId,
-                CounterType.PLUS_ONE_PLUS_ONE, count).withPermanents(List.of(), excludedSources));
+                CounterType.PLUS_ONE_PLUS_ONE, count).withPermanents(List.of(), excludedSources)
+                .withPrevious(0, !CounterHistory.plusOneCountersPutOn(gameData.turnHistory(), target.getId())));
     }
 
     /**
