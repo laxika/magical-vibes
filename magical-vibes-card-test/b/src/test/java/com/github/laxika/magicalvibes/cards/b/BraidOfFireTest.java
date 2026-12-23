@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.r.RonomUnicorn;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -157,5 +158,19 @@ class BraidOfFireTest extends BaseCardTest {
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         });
+    }
+
+    @Test
+    @DisplayName("The mana is the cumulative upkeep's payment, so losing abilities in response doesn't stop it")
+    void addsManaAfterLosingAbilities() {
+        Permanent braid = harness.addToBattlefieldAndReturn(player1, new BraidOfFire());
+        gd.playerAutoStopSteps.put(player1.getId(), Set.of(TurnStep.UPKEEP));
+        advanceToUpkeep(player1);
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, braid);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BenalishKnight;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -174,5 +175,23 @@ class HeartOfBogardanTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Heart of Bogardan");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownKnight);
         assertThat(ownKnight.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Declining after Heart of Bogardan lost its abilities sacrifices it but triggers no damage")
+    void noDamageTriggerAfterLosingAbilities() {
+        Permanent heart = harness.addToBattlefieldAndReturn(player1, new HeartOfBogardan());
+        heart.setCounterCount(CounterType.AGE, 2);
+        harness.setLife(player2, 20);
+        advanceToUpkeep(player1);
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, heart);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertInGraveyard(player1, "Heart of Bogardan");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 20);
     }
 }

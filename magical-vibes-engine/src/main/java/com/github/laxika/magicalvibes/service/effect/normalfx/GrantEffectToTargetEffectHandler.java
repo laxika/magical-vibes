@@ -121,15 +121,21 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
     private boolean alreadyHasGrantedEffect(GameData gameData, Permanent target, Ability ability,
                                             CardEffect granted) {
         List<CardEffect> grantedEffects = gameQueryService.computeStaticBonus(gameData, target).grantedEffects();
+        boolean printed = hasItsPrintedAbilities(gameData, target);
         if (ability instanceof StaticAbility) {
-            return target.getCard().getStaticEffects().contains(granted) || grantedEffects.contains(granted);
+            return printed && target.getCard().getStaticEffects().contains(granted) || grantedEffects.contains(granted);
         }
         if (ability instanceof TriggeredAbility triggered) {
             Trigger trigger = triggered.conditions().getFirst().trigger();
-            return target.getCard().getTriggerEffects(trigger).contains(granted)
+            return printed && target.getCard().getTriggerEffects(trigger).contains(granted)
                     || grantedTriggerEffects(grantedEffects, trigger).contains(granted);
         }
         return false;
+    }
+
+    /** Whether {@code target} has its card's abilities: it isn't face down and no effect made it lose them. */
+    private boolean hasItsPrintedAbilities(GameData gameData, Permanent target) {
+        return !target.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, target);
     }
 
     private boolean alreadyHasRampage(GameData gameData, Permanent target, Ability ability,
@@ -139,7 +145,8 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
                 || !triggered.hasTrigger(becomesBlocked)) {
             return false;
         }
-        return containsRampage(target.getCard().getTriggerEffects(becomesBlocked))
+        return hasItsPrintedAbilities(gameData, target)
+                && containsRampage(target.getCard().getTriggerEffects(becomesBlocked))
                 || containsRampage(grantedTriggerEffects(
                 gameQueryService.computeStaticBonus(gameData, target).grantedEffects(), becomesBlocked));
     }

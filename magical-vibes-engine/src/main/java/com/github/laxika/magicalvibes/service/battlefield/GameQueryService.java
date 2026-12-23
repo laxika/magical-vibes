@@ -6911,7 +6911,9 @@ public class GameQueryService {
     public boolean hasCumulativeUpkeep(GameData gameData, Permanent permanent) {
         Trigger yourUpkeep = com.github.laxika.magicalvibes.model.trigger.Triggers.upkeep(
                 com.github.laxika.magicalvibes.model.trigger.ActivePlayer.YOU);
-        if (permanent.getCard().getTriggerEffects(yourUpkeep, Zone.BATTLEFIELD).stream()
+        boolean hasItsPrintedAbilities = !permanent.isFaceDown()
+                && (gameData == null || !hasLostPrintedAbilities(gameData, permanent));
+        if (hasItsPrintedAbilities && permanent.getCard().getTriggerEffects(yourUpkeep, Zone.BATTLEFIELD).stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect.class::isInstance)) {
             return true;
         }

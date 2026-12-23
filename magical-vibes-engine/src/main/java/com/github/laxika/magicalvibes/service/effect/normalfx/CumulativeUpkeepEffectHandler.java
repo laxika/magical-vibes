@@ -47,7 +47,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>"Whenever this permanent's cumulative upkeep is paid" and "when a player doesn't pay this permanent's cumulative
  * upkeep" (Balduvian Fallen, Hibernation's End; Heart of Bogardan, Thought Lash) are triggered abilities the choice
- * triggers, put on the stack after this one resolves ({@link QueueReflexiveAbilityEffect}, CR 603.2, 603.12). Braid of
+ * triggers, put on the stack after this one resolves ({@link QueueReflexiveAbilityEffect}, CR 603.2, 603.12), unless the
+ * permanent has lost its abilities by then. Braid of
  * Fire's "Add {R}" is the payment itself, so its mana is added as it is paid.
  */
 @Component
@@ -77,16 +78,25 @@ public class CumulativeUpkeepEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
+        // The companion abilities are the permanent's own: this ability is on the stack without it (CR 113.7a), but they
+        // trigger only if the permanent still has them as the choice is made (CR 603.10).
+        boolean companionsLost = self.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, self);
         List<CardEffect> unpaid = new ArrayList<>();
         unpaid.add(new SacrificeSelfEffect());
-        for (CardEffect unpaidEffect : snapshotAgeRelativeAmounts(gameData, entry, self, e.unpaidEffects())) {
-            unpaid.add(unpaidEffect instanceof QueueReflexiveAbilityEffect
-                    ? unpaidEffect : new QueueReflexiveAbilityEffect(unpaidEffect));
+        if (!companionsLost) {
+            for (CardEffect unpaidEffect : snapshotAgeRelativeAmounts(gameData, entry, self, e.unpaidEffects())) {
+                unpaid.add(unpaidEffect instanceof QueueReflexiveAbilityEffect
+                        ? unpaidEffect : new QueueReflexiveAbilityEffect(unpaidEffect));
+            }
         }
         List<CardEffect> paid = new ArrayList<>();
         for (CardEffect paidEffect : e.paidEffects()) {
-            paid.add(paidEffect instanceof AwardManaEffect || paidEffect instanceof QueueReflexiveAbilityEffect
-                    ? paidEffect : new QueueReflexiveAbilityEffect(paidEffect));
+            if (paidEffect instanceof AwardManaEffect) {
+                paid.add(paidEffect);
+            } else if (!companionsLost) {
+                paid.add(paidEffect instanceof QueueReflexiveAbilityEffect
+                        ? paidEffect : new QueueReflexiveAbilityEffect(paidEffect));
+            }
         }
 
         UnlessPaysEffect payOrSacrifice = new UnlessPaysEffect(Subjects.you(), ransom(e, ageCounters),

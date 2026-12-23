@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromCardTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
@@ -79,6 +80,12 @@ public final class PermanentGrants {
     public static FloatingContinuousEffect removeKeywordUntilEndOfTurn(GameData gd, Permanent permanent,
                                                                        Keyword keyword) {
         return untilEndOfTurn(gd, permanent, new RemoveKeywordEffect(keyword, Subjects.target()));
+    }
+
+    /** Makes {@code permanent} lose all abilities until end of turn. */
+    public static FloatingContinuousEffect losesAllAbilitiesUntilEndOfTurn(GameData gd, Permanent permanent) {
+        return untilEndOfTurn(gd, permanent,
+                new LosesAllAbilitiesEffect(Subjects.target(), Duration.UNTIL_END_OF_TURN));
     }
 
     /** Gives {@code permanent} protection from {@code color} until end of turn. */
