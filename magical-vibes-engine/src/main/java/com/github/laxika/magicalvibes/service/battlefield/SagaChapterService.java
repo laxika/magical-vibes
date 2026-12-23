@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SagaEvent;
@@ -63,13 +64,23 @@ public class SagaChapterService {
      * ({@code EtbTriggerService.processCreatureETBEffects}); a path that needs it earlier may call it before that.
      */
     public void initializeSaga(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId) {
+        initializeSaga(gameData, sagaPermanent, card, controllerId, null);
+    }
+
+    /**
+     * As above, for a caller that leaves the enter abilities to the read ahead choice when one is asked: {@code entry}
+     * goes on once the number is chosen (CR 603.6a).
+     */
+    public void initializeSaga(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId,
+                               ChoiceContext.EntryAfterChoice entry) {
         if (card.isBedtimeStory() || sagaPermanent.isSagaEntryBegun()) {
             return;
         }
         sagaPermanent.setSagaEntryBegun(true);
         int maximumChapter = card.getSagaFinalChapter();
         if (maximumChapter > 0 && hasReadAhead(gameData, controllerId, sagaPermanent)) {
-            playerInputService.beginNumberChoice(gameData, controllerId, sagaPermanent.getId(), 1, maximumChapter);
+            playerInputService.beginNumberChoice(gameData, controllerId, sagaPermanent.getId(), 1, maximumChapter,
+                    entry);
             return;
         }
 

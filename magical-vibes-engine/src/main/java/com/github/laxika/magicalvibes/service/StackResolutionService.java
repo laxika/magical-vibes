@@ -989,7 +989,8 @@ public class StackResolutionService {
 
             // Saga ETB: place first lore counter and trigger chapter I (CR 715.3a)
             if (enteredCard.isSaga()) {
-                sagaChapterService.initializeSaga(gameData, enchPerm, enteredCard, controllerId);
+                sagaChapterService.initializeSaga(gameData, enchPerm, enteredCard, controllerId,
+                        entryAfterChoice(enteredCard, entry));
             }
 
             // Check if enchantment has "as enters" color choice

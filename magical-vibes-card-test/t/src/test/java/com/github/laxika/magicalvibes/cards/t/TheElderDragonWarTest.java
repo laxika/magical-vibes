@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -135,5 +136,18 @@ class TheElderDragonWarTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+    }
+
+    @Test
+    @CardUsed({EidolonOfBlossoms.class})
+    @DisplayName("Cast, it triggers constellation once, after the read ahead number is chosen (CR 603.6a)")
+    void castEntryTriggersConstellation() {
+        harness.addToBattlefield(player1, new EidolonOfBlossoms());
+        harness.castFromHand(player1, new TheElderDragonWar(), "{2}{R}{R}");
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "2");
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactlyInAnyOrder("The Elder Dragon War", "Eidolon of Blossoms");
     }
 }
