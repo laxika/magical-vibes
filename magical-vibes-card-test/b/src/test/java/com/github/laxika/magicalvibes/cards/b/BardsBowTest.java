@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BardsBow.class, GrizzlyBears.class})
+@CardUsed({AnointedProcession.class, BardsBow.class, GrizzlyBears.class, LightningBolt.class})
 class BardsBowTest extends BaseCardTest {
 
     @Test
@@ -116,6 +118,57 @@ class BardsBowTest extends BaseCardTest {
         assertThat(gqs.effectiveCreatureSubtypes(gd, hero)).contains(CardSubtype.HERO)
                 .doesNotContain(CardSubtype.BARD);
         assertThat(gqs.hasKeyword(gd, hero, Keyword.REACH)).isFalse();
+    }
+
+    @Test
+    @DisplayName("When job select creates two Heroes, the Bow's controller chooses the one it is attached to")
+    void doubledHeroesOnlyChosenOneIsEquipped() {
+        harness.addToBattlefield(player1, new AnointedProcession());
+        harness.castFromHand(player1, new BardsBow(), "{2}{G}");
+        resolveAllTriggers();
+
+        List<Permanent> heroes = findPermanents(player1, "Hero");
+        assertThat(heroes).hasSize(2);
+        Permanent other = heroes.get(0);
+        Permanent chosen = heroes.get(1);
+        harness.handlePermanentChosen(player1, chosen.getId());
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Bard's Bow").getAttachedTo()).isEqualTo(chosen.getId());
+        assertThat(gqs.getEffectivePower(gd, chosen)).isEqualTo(3);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, chosen)).contains(CardSubtype.HERO, CardSubtype.BARD);
+        assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(1);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, other)).doesNotContain(CardSubtype.BARD);
+        assertThat(gqs.hasKeyword(gd, other, Keyword.REACH)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The Bow stays on the battlefield unattached when the Hero dies")
+    void bowStaysWhenHeroDies() {
+        harness.castFromHand(player1, new BardsBow(), "{2}{G}");
+        resolveAllTriggers();
+        Permanent hero = findPermanent(player1, "Hero");
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, hero.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Hero");
+        assertThat(findPermanent(player1, "Bard's Bow").getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("The Bow's bonuses apply to an equipped creature an opponent controls")
+    void bonusesApplyToCreatureControlledByOpponent() {
+        Permanent bow = harness.addToBattlefieldAndReturn(player1, new BardsBow());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        bow.setAttachedTo(creature.getId());
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.REACH)).isTrue();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, creature)).contains(CardSubtype.BEAR, CardSubtype.BARD);
     }
 
     @Test
