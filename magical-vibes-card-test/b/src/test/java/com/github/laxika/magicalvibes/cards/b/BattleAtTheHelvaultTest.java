@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -20,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BattleAtTheHelvault.class, GrizzlyBears.class, Forest.class, Naturalize.class})
+@CardUsed({BattleAtTheHelvault.class, GrizzlyBears.class, Forest.class, Naturalize.class,
+        RayOfCommand.class})
 class BattleAtTheHelvaultTest extends BaseCardTest {
 
     @Test
@@ -185,6 +187,92 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
                 .getCounterCount(CounterType.LORE)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bear);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(bear.getCard());
+    }
+
+    @Test
+    @DisplayName("Nothing is exiled if the Saga leaves the battlefield before its chapter resolves")
+    void exilesNothingIfSagaLeavesInResponse() {
+        Permanent saga = addSaga(0);
+        Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
+
+        triggerChapter();
+        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.setHand(player1, List.of(new Naturalize()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, saga.getId());
+        harness.assertInGraveyard(player1, "Battle at the Helvault");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentBear);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An exiled token doesn't return when the Saga leaves the battlefield")
+    void exiledTokenDoesNotReturn() {
+        addSaga(2);
+        triggerChapter();
+        harness.passBothPriorities();
+        Permanent avacyn = findPermanent(player1, "Avacyn");
+
+        Permanent secondSaga = addSaga(0);
+        triggerChapter();
+        harness.handlePermanentChosen(player1, avacyn.getId());
+        harness.passBothPriorities();
+        assertThat(countPermanents(player1, "Avacyn")).isZero();
+
+        harness.setHand(player1, List.of(new Naturalize()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveInstant(player1, 0, secondSaga.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(secondSaga);
+        assertThat(countPermanents(player1, "Avacyn")).isZero();
+    }
+
+    @Test
+    @DisplayName("A target that changed controller isn't exiled, but the other player's target still is")
+    void controlChangeMakesOnlyThatTargetIllegal() {
+        addSaga(0);
+        Permanent ownBear = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
+
+        triggerChapter();
+        harness.handlePermanentChosen(player1, ownBear.getId());
+        harness.handlePermanentChosen(player1, opponentBear.getId());
+        gainControlInResponse(opponentBear);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .contains(opponentBear)
+                .doesNotContain(ownBear);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ownBear.getCard());
+    }
+
+    @Test
+    @DisplayName("A single target that changed controller before resolution isn't exiled")
+    void singleTargetThatChangedControllerIsIllegal() {
+        addSaga(0);
+        Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
+
+        triggerChapter();
+        harness.handlePermanentChosen(player1, opponentBear.getId());
+        gainControlInResponse(opponentBear);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(opponentBear);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    private void gainControlInResponse(Permanent creature) {
+        harness.setHand(player1, List.of(new RayOfCommand()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+        assertThat(gd.stack).hasSize(1);
     }
 
     private Permanent addSaga(int loreCounters) {
