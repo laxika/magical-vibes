@@ -2854,7 +2854,9 @@ class PredicateEvaluationServiceTest {
         @DisplayName("PermanentControllerControlsPermanentPredicate matches when the target's controller controls a matching permanent")
         void controllerControlsPermanentMatches() {
             Permanent bear = addPermanent(player2Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-            addPermanent(player2Id, createCreatureWithSubtypes("Island", 0, 0, CardColor.BLUE, List.of(CardSubtype.ISLAND)));
+            Card island = createLand("Island");
+            island.setSubtypes(List.of(CardSubtype.ISLAND));
+            addPermanent(player2Id, island);
 
             assertThat(evaluator.matchesPermanentPredicate(bear,
                     new PermanentControllerControlsPermanentPredicate(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
@@ -2866,7 +2868,9 @@ class PredicateEvaluationServiceTest {
         void controllerControlsPermanentRejects() {
             Permanent bear = addPermanent(player2Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             // The Island belongs to player1, but the target creature is controlled by player2.
-            addPermanent(player1Id, createCreatureWithSubtypes("Island", 0, 0, CardColor.BLUE, List.of(CardSubtype.ISLAND)));
+            Card island = createLand("Island");
+            island.setSubtypes(List.of(CardSubtype.ISLAND));
+            addPermanent(player1Id, island);
 
             assertThat(evaluator.matchesPermanentPredicate(bear,
                     new PermanentControllerControlsPermanentPredicate(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
