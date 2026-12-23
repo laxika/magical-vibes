@@ -954,6 +954,9 @@ public class TriggeredAbilityStackService extends StackDoor {
         StackEntry entry = newTriggeredEntry(request.sourceCard(), request.controllerId(), request.description(),
                 new ArrayList<>(effects), 0, null, request.entrySourcePermanentId(), null, null, null);
         entry.setOnceEachTurnActionKey(onceEachTurnActionKey(request.ability()));
+        if (effects.stream().anyMatch(CardEffect::hasAbilityResolutionCondition)) {
+            entry.setResolutionCountKey(request.ability().limitKey());
+        }
         entry.setGiftAbility(request.ability().options().giftAbility());
         entry.setGrantingPermanentId(request.ability().grantingPermanentId());
         entry.setGainLink(request.ability().gainLink());

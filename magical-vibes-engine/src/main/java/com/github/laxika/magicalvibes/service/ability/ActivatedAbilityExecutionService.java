@@ -697,6 +697,7 @@ public class ActivatedAbilityExecutionService {
                         // The source of the damage of an ability an Equipment grants is that Equipment when a cost
                         // sacrificed or unattached it ("The source of the damage is Blazing Torch").
                         sacrificedEquipmentCard != null ? sacrificedEquipmentCard : costResults.unattachedEquipment()));
+        abilityEntry.setResolutionCountKey(paid.resolutionCountKey());
         if (!costResults.milledCards().isEmpty()) {
             abilityEntry.setCardsMilledAsActivationCost(costResults.milledCards());
         }

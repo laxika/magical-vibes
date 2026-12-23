@@ -55,15 +55,17 @@ public class GrantTriggeredAbilityEffectHandler implements StaticEffectHandlerBe
     }
 
     /**
-     * Makes a granted ability with a limit ("this ability triggers only once each turn") the instance its grantor
+     * Makes a granted ability with a limit ("this ability triggers only once each turn"), or one that counts its own
+     * resolutions ("if this is the second time this ability has resolved this turn"), the instance its grantor
      * grants ({@link TriggeredAbility#instance()}): a permanent several grantors give it to has an instance from each,
-     * and each triggers on its own (CR 113.2c), so each keeps its own limit. The grantor is the granting permanent
+     * and each triggers on its own (CR 113.2c), so each keeps its own limit or count. The grantor is the granting permanent
      * of a static grant, or the floating effect of a resolved one, so the same ability given twice until end of turn
      * is two instances too.
      */
     public static GrantTriggeredAbilityEffect asGrantedInstance(GrantTriggeredAbilityEffect grant, UUID grantorId) {
         if (!(grant.grantedAbility() instanceof TriggeredAbility ability)
-                || ability.options().limit() == TriggerLimit.NONE) {
+                || ability.options().limit() == TriggerLimit.NONE && ability.effects().stream()
+                .noneMatch(registration -> registration.effect().hasAbilityResolutionCondition())) {
             return grant;
         }
         return new GrantTriggeredAbilityEffect(ability.withInstance("granted-by:" + grantorId),

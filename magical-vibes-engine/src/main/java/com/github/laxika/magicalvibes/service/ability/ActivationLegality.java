@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -596,14 +597,20 @@ public class ActivationLegality {
      * source may have left its zone paying a cost, and is still counted under the stay it was activated from. Every
      * activation of a permanent's ability is counted, since "activated an ability this turn" reads them; an ability
      * of a card in another zone is counted only when a restriction limits it.
+     *
+     * @return which ability of its source it is, for one of a permanent that counts its own resolutions
+     *         ({@code StackEntry.getResolutionCountKey()}), else {@code null}
      */
-    public void recordUse(GameData gameData, ActivationSources.ResolvedSource source, ActivatedAbility ability,
+    public String recordUse(GameData gameData, ActivationSources.ResolvedSource source, ActivatedAbility ability,
                           int abilityIndex) {
         if (!source.useKey().isPermanent() && !ActivationUseLedger.isLimited(ability)) {
-            return;
+            return null;
         }
-        activationUseLedger.record(gameData, source.useKey(), ability, useIndex(gameData, source, ability,
-                abilityIndex));
+        int useIndex = useIndex(gameData, source, ability, abilityIndex);
+        activationUseLedger.record(gameData, source.useKey(), ability, useIndex);
+        return source.useKey().isPermanent()
+                && ability.getEffects().stream().anyMatch(CardEffect::hasAbilityResolutionCondition)
+                ? "activated:" + useIndex + ":" + ability.getDescription() : null;
     }
 
     /**

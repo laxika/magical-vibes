@@ -2816,11 +2816,12 @@ public class AbilityActivationService {
     private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
                                              int abilityIndex, PaidActivation paid) {
-        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, paid.xValue());
+        String resolutionCountKey = recordAbilityActivationUse(gameData, permanent, abilityIndex, ability,
+                paid.xValue());
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, paid.targetId(), paid.targetIds());
         activatedAbilityExecutionService.completeActivation(gameData, player, permanent, ability, abilityEffects,
-                paid);
+                paid.withResolutionCountKey(resolutionCountKey));
     }
 
     /**
@@ -2984,17 +2985,19 @@ public class AbilityActivationService {
                 ActivationUseKey.ofPermanent(permanent.getId()), getEffectiveActivatedAbilities(gameData, permanent));
     }
 
-    private void recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
+    /** Records the use, and returns {@link ActivationLegality#recordUse}'s key of an ability counting its resolutions. */
+    private String recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
                                             ActivatedAbility ability, int xValue) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        activationLegality.recordUse(gameData, activatedSource(gameData, controllerId, permanent), ability,
-                abilityIndex);
+        String resolutionCountKey = activationLegality.recordUse(gameData,
+                activatedSource(gameData, controllerId, permanent), ability, abilityIndex);
 
         if (ability.isModalModesMustBeUnused()) {
             ChooseOneEffect modal = ability.modalEffectAtActivation();
             int modeIndex = modal.decodeModeIndices(xValue).getFirst();
             permanent.getChosenModeLabels().add(modal.options().get(modeIndex).label());
         }
+        return resolutionCountKey;
     }
 
     /**

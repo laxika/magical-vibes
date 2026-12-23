@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -15,16 +17,25 @@ public final class AbilityResolutionHistory {
     }
 
     /**
-     * How many times an ability of the permanent {@code sourcePermanentId} that counts its own resolutions
-     * ({@link CardEffect#hasAbilityResolutionCondition}) resolved, the one resolving now included.
+     * How many times the ability of the permanent {@code sourcePermanentId} resolving now, which counts its own
+     * resolutions ({@link CardEffect#hasAbilityResolutionCondition}), resolved, this time included: the latest such
+     * resolution of that permanent, and the earlier ones of the same ability of it ({@code abilityKey}; CR 113.2c: a
+     * permanent's other abilities, and other instances of this one, count on their own).
      */
     public static int countedResolutions(TurnHistory history, UUID sourcePermanentId) {
         if (sourcePermanentId == null) {
             return 0;
         }
-        return (int) history.events(SpellEvent.AbilityResolved.class)
+        List<SpellEvent.AbilityResolved> counting = history.events(SpellEvent.AbilityResolved.class)
                 .filter(resolved -> sourcePermanentId.equals(resolved.sourcePermanentId())
                         && resolved.effects().stream().anyMatch(CardEffect::hasAbilityResolutionCondition))
+                .toList();
+        if (counting.isEmpty()) {
+            return 0;
+        }
+        String resolvingNow = counting.getLast().abilityKey();
+        return (int) counting.stream()
+                .filter(resolved -> Objects.equals(resolvingNow, resolved.abilityKey()))
                 .count();
     }
 }

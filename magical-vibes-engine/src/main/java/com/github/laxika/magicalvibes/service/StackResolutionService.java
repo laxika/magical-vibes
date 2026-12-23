@@ -1380,7 +1380,7 @@ public class StackResolutionService {
             return;
         }
         gameData.rulesEvents.occur(new SpellEvent.AbilityResolved(resolutionSourcePermanentId(entry),
-                entry.getControllerId(), entry.getEffectsToResolve()));
+                entry.getControllerId(), entry.getEffectsToResolve(), entry.getResolutionCountKey()));
     }
 
     private UUID resolutionSourcePermanentId(StackEntry entry) {

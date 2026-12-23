@@ -607,6 +607,13 @@ public class StackEntry {
      */
     @Setter private String onceEachTurnActionKey;
     /**
+     * Which of its source's abilities this entry is of, for an ability that counts its own resolutions ("if this is the
+     * third time this ability has resolved this turn", {@code CardEffect.hasAbilityResolutionCondition}): a triggered
+     * ability's {@code TriggeredAbility.limitKey()}, an activated one's index among the source's activated abilities and
+     * its text. The same whoever controls the source, and for a copy of the ability; {@code null} for any other entry.
+     */
+    @Setter private String resolutionCountKey;
+    /**
      * Whether this entry is a permanent's gift triggered ability ({@code TriggerOptions.GIFT}, CR 702.174b): its
      * resolving, with its gift promised, is its controller giving a gift (CR 702.174c).
      */
@@ -1961,6 +1968,7 @@ public class StackEntry {
         this.producedManaColors = source.producedManaColors;
         this.grantingPermanentId = source.grantingPermanentId;
         this.sourceTransformationsAsCreated = source.sourceTransformationsAsCreated;
+        this.resolutionCountKey = source.resolutionCountKey;
         this.gainLink = source.gainLink;
         this.dyingPermanentManaValue = source.dyingPermanentManaValue;
         this.graveyardTargetMaxManaValue = source.graveyardTargetMaxManaValue;

@@ -258,6 +258,30 @@ class AshlingThePilgrimTest extends BaseCardTest {
         harness.assertLife(player2, 20);
     }
 
+    @Test
+    @DisplayName("Two instances of the ability on one creature count their resolutions separately")
+    void twoInstancesOfTheAbilityCountSeparately() {
+        Permanent ooze = harness.addToBattlefieldAndReturn(player1, new NecroticOoze());
+        harness.setGraveyard(player1, List.of(new AshlingThePilgrim(), new AshlingThePilgrim()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        for (int ability : new int[]{1, 1, 0}) {
+            harness.withAutoStop(gd.currentStep, () -> {
+                harness.activateAbility(player1, 0, ability, null, null);
+                harness.passBothPriorities();
+            });
+        }
+        assertThat(ooze.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        harness.assertLife(player2, 20);
+
+        harness.withAutoStop(gd.currentStep, () -> {
+            harness.activateAbility(player1, 0, 1, null, null);
+            harness.passBothPriorities();
+        });
+
+        harness.assertLife(player2, 16);
+    }
+
     private void activateAndResolve() {
         harness.withAutoStop(gd.currentStep, () -> {
             harness.activateAbility(player1, 0, null, null);
