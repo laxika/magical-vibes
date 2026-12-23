@@ -6380,11 +6380,16 @@ public class GameQueryService {
         return false;
     }
 
-    /** Applies one counter replacement to a placement of {@code count} counters. */
+    /**
+     * Applies one counter replacement to a placement of {@code count} counters, of {@code counterType} on a permanent
+     * ({@code null} for a player's).
+     */
     public int applyCounterReplacement(GameData gameData, CounterType counterType, int count,
                                        com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement replacement) {
-        return MaroGoneNutsSupport.apply(gameData, replacement.effect(),
-                ((CounterReplacementEffect) replacement.effect()).replace(counterType, count));
+        int replaced = replacement.effect() instanceof EnergyCounterReplacementEffect energy
+                ? energy.replaceEnergy(count)
+                : ((CounterReplacementEffect) replacement.effect()).replace(counterType, count);
+        return MaroGoneNutsSupport.apply(gameData, replacement.effect(), replaced);
     }
 
     private List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> collectCounterReplacements(
@@ -6646,57 +6651,40 @@ public class GameQueryService {
         return Math.min(count, Math.max(0, maximum - permanent.getCounterCount(counterType)));
     }
 
-    /** Applies all poison-counter replacements for a player. */
+    /** Applies all poison-counter replacements for a player, whoever puts the counters. */
     public int replacePoisonCounters(GameData gameData, UUID playerId, int count) {
-        return replacePlayerCounters(gameData, playerId, count);
+        return replacePoisonCounters(gameData, playerId, count, null);
     }
 
     public int replacePoisonCounters(GameData gameData, UUID playerId, int count,
                                      UUID placingPlayerId) {
-        return replacePlayerCountersPlacedBy(gameData, playerId, count, placingPlayerId);
+        return replacePlayerCounters(gameData, playerId, PlayerCounterType.POISON, count, placingPlayerId);
     }
 
     /**
      * The number of {@code kind} counters {@code playerId} gets when {@code placingPlayerId} would put {@code count} on
-     * them: none if that player can't get counters (Solemnity, Suncleanser), else after the counter-placement
-     * replacements that apply to that placer (Vorinclex, Halving Season). Poison's own suppressions (Melira) are applied
-     * by {@code LifeSupport.applyPoisonCounters}, which every poison placement goes through.
+     * them: none if that player can't get counters (Solemnity, Suncleanser), else after the replacements
+     * {@link #playerCounterReplacementsFor} lists, in that order. Poison's own suppressions (Melira) are applied by
+     * {@code LifeSupport.applyPoisonCounters}, which every poison placement goes through.
      */
     public int replacePlayerCounters(GameData gameData, UUID playerId, PlayerCounterType kind, int count,
                                      UUID placingPlayerId) {
-        return kind == PlayerCounterType.ENERGY
-                ? replaceEnergyCounters(gameData, playerId, count, placingPlayerId)
-                : replacePlayerCountersPlacedBy(gameData, playerId, count, placingPlayerId);
+        if (count <= 0 || playerId == null) {
+            return count;
+        }
+        if (playerCantGetCounters(gameData, playerId)) {
+            return 0;
+        }
+        int result = count;
+        for (var replacement : playerCounterReplacementsFor(gameData, playerId, kind, placingPlayerId)) {
+            result = applyCounterReplacement(gameData, null, result, replacement);
+        }
+        return result;
     }
 
     /** Applies rad-counter replacements for a player receiving counters placed by {@code placingPlayerId}. */
     public int replaceRadCounters(GameData gameData, UUID playerId, int count, UUID placingPlayerId) {
-        return replacePlayerCountersPlacedBy(gameData, playerId, count, placingPlayerId);
-    }
-
-    private int replacePlayerCountersPlacedBy(GameData gameData, UUID playerId, int count,
-                                              UUID placingPlayerId) {
-        int result = replacePlayerCounters(gameData, playerId, count);
-        if (result <= 0 || placingPlayerId == null) {
-            return result;
-        }
-        final int[] replaced = {result};
-        gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
-            for (Permanent source : battlefield) {
-                for (CardEffect effect : staticEffectsIncludingTemporary(
-                        gameData, source, sourceControllerId)) {
-                    // The ones that don't care who puts them were applied with the player's own.
-                    if (effect instanceof AddOnePlusOneCountersEffect placement
-                            && placement.placedBy() != PlayerRelation.ANY
-                            && playerPlacementReplacementApplies(placement, sourceControllerId, playerId,
-                            placingPlayerId)) {
-                        replaced[0] = MaroGoneNutsSupport.apply(
-                                gameData, effect, placement.replace(null, replaced[0]));
-                    }
-                }
-            }
-        });
-        return replaced[0];
+        return replacePlayerCounters(gameData, playerId, PlayerCounterType.RAD, count, placingPlayerId);
     }
 
     /**
@@ -6709,81 +6697,50 @@ public class GameQueryService {
 
     /** Applies all energy-counter replacements for a player getting energy, who puts the counters on themself. */
     public int replaceEnergyCounters(GameData gameData, UUID playerId, int count) {
-        return replaceEnergyCounters(gameData, playerId, count, playerId);
+        return replacePlayerCounters(gameData, playerId, PlayerCounterType.ENERGY, count, playerId);
     }
 
-    /** Applies all energy-counter replacements for energy {@code placingPlayerId} would give {@code playerId}. */
-    public int replaceEnergyCounters(GameData gameData, UUID playerId, int count, UUID placingPlayerId) {
-        if (count <= 0 || playerId == null) {
-            return count;
-        }
-        if (playersCantGetCounters(gameData)) {
-            return 0;
-        }
-        if (playerCountersLocked(gameData, playerId)) {
-            return 0;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return count;
-        }
-        int result = count;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : staticEffectsIncludingTemporary(
-                    gameData, permanent, playerId)) {
-                if (effect instanceof EnergyCounterReplacementEffect replacement) {
-                    result = MaroGoneNutsSupport.apply(
-                            gameData, effect, replacement.replaceEnergy(result));
-                } else if (effect instanceof AddOnePlusOneCountersEffect placement
-                        && playerPlacementReplacementApplies(placement, playerId, playerId, placingPlayerId)) {
-                    // Winding Constrictor, level 3 of Innkeeper's Talent, Vorinclex.
-                    result = MaroGoneNutsSupport.apply(
-                            gameData, effect, placement.replace(null, result));
+    /**
+     * The individually applicable replacements for {@code kind} counters {@code placingPlayerId} ({@code null}: not
+     * known) would put on {@code playerId}, their own permanents' first: "twice that many {E}" (Aether Refinery) for
+     * energy, and those of every kind of counter a player would get (Winding Constrictor, Vorinclex). The player
+     * chooses their order (CR 616.1).
+     */
+    public List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> playerCounterReplacementsFor(
+            GameData gameData, UUID playerId, PlayerCounterType kind, UUID placingPlayerId) {
+        return withQueryScope(gameData, () -> {
+            List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> found = new ArrayList<>();
+            addPlayerCounterReplacements(gameData, playerId, gameData.playerBattlefields.get(playerId), playerId, kind,
+                    placingPlayerId, found);
+            gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
+                if (!Objects.equals(sourceControllerId, playerId)) {
+                    addPlayerCounterReplacements(gameData, sourceControllerId, battlefield, playerId, kind,
+                            placingPlayerId, found);
                 }
-            }
-        }
-        final int[] halved = {result};
-        gameData.forEachBattlefield((sourceControllerId, sourceBattlefield) -> {
-            if (Objects.equals(sourceControllerId, playerId)) {
-                return;
-            }
-            for (Permanent source : sourceBattlefield) {
-                for (CardEffect effect : staticEffectsIncludingTemporary(gameData, source, sourceControllerId)) {
-                    if (effect instanceof AddOnePlusOneCountersEffect placement
-                            && playerPlacementReplacementApplies(placement, sourceControllerId, playerId,
-                            placingPlayerId)) {
-                        halved[0] = MaroGoneNutsSupport.apply(gameData, effect, placement.replace(null, halved[0]));
-                    }
-                }
-            }
+            });
+            return List.copyOf(found);
         });
-        return halved[0];
     }
 
-    private int replacePlayerCounters(GameData gameData, UUID playerId, int count) {
-        if (count <= 0 || playerId == null) {
-            return count;
-        }
-        if (playerCantGetCounters(gameData, playerId)) {
-            return 0;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+    private void addPlayerCounterReplacements(
+            GameData gameData, UUID sourceControllerId, List<Permanent> battlefield, UUID playerId,
+            PlayerCounterType kind, UUID placingPlayerId,
+            List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> replacements) {
         if (battlefield == null) {
-            return count;
+            return;
         }
-        int result = count;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : staticEffectsIncludingTemporary(
-                    gameData, permanent, playerId)) {
-                // Placer unknown: only the ones that don't care who puts them (Winding Constrictor).
-                if (effect instanceof AddOnePlusOneCountersEffect placement
-                        && playerPlacementReplacementApplies(placement, playerId, playerId, null)) {
-                    result = MaroGoneNutsSupport.apply(
-                            gameData, effect, placement.replace(null, result));
+        for (Permanent source : battlefield) {
+            for (CardEffect effect : staticEffectsIncludingTemporary(gameData, source, sourceControllerId)) {
+                boolean applies = effect instanceof EnergyCounterReplacementEffect
+                        ? kind == PlayerCounterType.ENERGY && Objects.equals(sourceControllerId, playerId)
+                        : effect instanceof AddOnePlusOneCountersEffect placement
+                        && playerPlacementReplacementApplies(placement, sourceControllerId, playerId, placingPlayerId);
+                if (applies) {
+                    replacements.add(counterReplacement(replacements.size() + 1,
+                            GameText.of(FaceDownVisibility.ref(gameData, source)), effect));
                 }
             }
         }
-        return result;
     }
 
     /**

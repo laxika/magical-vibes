@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
@@ -14,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * "You get {E}" ({@link EnergyCountersEffect}): the ability's controller puts the energy counters on themselves through
- * {@link LifeSupport#givePlayerCounters}, its lock, replacements, log and "you put counters" event (All Will Be One);
+ * {@link SimultaneousCounterSupport#put}, its lock, replacements, log and "you put counters" event (All Will Be One);
  * a negative amount removes that many, to none.
  */
 @Component
@@ -23,7 +25,7 @@ public class EnergyCountersEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
     private final AmountEvaluationService amountEvaluationService;
-    private final LifeSupport lifeSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -40,8 +42,8 @@ public class EnergyCountersEffectHandler implements NormalEffectHandlerBean {
         }
         if (amount > 0) {
             // "You get" is put by the ability's controller (CR 608.2c).
-            lifeSupport.givePlayerCounters(gameData, entry.getControllerId(), PlayerCounterType.ENERGY, amount,
-                    entry.getCard().getName(), entry.getControllerId());
+            simultaneousCounterSupport.put(gameData, entry, List.of(ChoiceContext.PlannedCounters.onPlayer(
+                    entry.getControllerId(), PlayerCounterType.ENERGY, amount, entry.getControllerId())));
             return;
         }
 

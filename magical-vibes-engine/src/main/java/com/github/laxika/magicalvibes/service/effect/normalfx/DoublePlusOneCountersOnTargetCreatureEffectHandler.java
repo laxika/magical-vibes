@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Resolves {@link DoublePlusOneCountersOnTargetCreatureEffect}: each named permanent with +1/+1 counters gets as many
- * more (CR 701.10e), placed through {@link PermanentCounterSupport#placeCounterOnPermanent}, so can't-have-counters,
+ * more (CR 701.10e), placed through {@link SimultaneousCounterSupport#put}, so can't-have-counters,
  * counter replacements and the counter-placement triggers apply as for any other placement. A target that is no
  * longer a creature is not affected (CR 608.2b).
  */
@@ -28,7 +29,7 @@ import java.util.UUID;
 public class DoublePlusOneCountersOnTargetCreatureEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -39,13 +40,15 @@ public class DoublePlusOneCountersOnTargetCreatureEffectHandler implements Norma
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var doubling = (DoublePlusOneCountersOnTargetCreatureEffect) effect;
+        List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
         for (Permanent permanent : doubledPermanents(gameData, entry, doubling)) {
             int current = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
             if (current > 0) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, entry, permanent,
-                        CounterType.PLUS_ONE_PLUS_ONE, current * MaroGoneNutsSupport.apply(gameData, effect, 2) - current);
+                counters.add(new ChoiceContext.PlannedCounters(permanent.getId(), CounterType.PLUS_ONE_PLUS_ONE,
+                        current * MaroGoneNutsSupport.apply(gameData, effect, 2) - current, entry.getControllerId()));
             }
         }
+        simultaneousCounterSupport.put(gameData, entry, counters);
     }
 
     private List<Permanent> doubledPermanents(GameData gameData, StackEntry entry,

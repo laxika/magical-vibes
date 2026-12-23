@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -334,6 +335,45 @@ class AllWillBeOneTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Proliferating two kinds of counters on one player triggers it once with their total")
+    void proliferatingTwoKindsOnAPlayerTriggersOnce() {
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        gd.playerPoisonCounters.put(player2.getId(), 1);
+        gd.playerRadCounters.put(player2.getId(), 1);
+        castExperimentalAuguryProliferating(player2.getId());
+
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        resolveAllTriggers();
+
+        assertThat(gd.playerPoisonCounters.get(player2.getId())).isEqualTo(2);
+        assertThat(gd.playerRadCounters.get(player2.getId())).isEqualTo(2);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Proliferating a Saga triggers the chapter ability it reaches")
+    void proliferatingASagaTriggersItsChapter() {
+        Permanent saga = harness.addToBattlefieldAndReturn(player1, new HistoryOfBenalia());
+        saga.setCounterCount(CounterType.LORE, 1);
+        castExperimentalAuguryProliferating(saga.getId());
+        resolveAllTriggers();
+
+        assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
+        assertThat(findPermanents(player1, "Knight")).hasSize(1);
+    }
+
+    private void castExperimentalAuguryProliferating(UUID chosenId) {
+        PrologueToPhyresis topCard = new PrologueToPhyresis();
+        harness.setLibrary(player1, List.of(topCard, new PrologueToPhyresis()));
+        harness.setHand(player1, List.of(new ExperimentalAugury()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(topCard.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosenId));
     }
 
     @Test

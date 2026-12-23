@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -18,7 +20,7 @@ public class ExperienceCountersEffectHandler implements NormalEffectHandlerBean 
 
     private final GameLogService gameLogService;
     private final AmountEvaluationService amountEvaluationService;
-    private final LifeSupport lifeSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -35,8 +37,8 @@ public class ExperienceCountersEffectHandler implements NormalEffectHandlerBean 
         }
         if (amount > 0) {
             // "You get" is put by the ability's controller (CR 608.2c).
-            lifeSupport.givePlayerCounters(gameData, entry.getControllerId(), PlayerCounterType.EXPERIENCE, amount,
-                    entry.getCard().getName(), entry.getControllerId());
+            simultaneousCounterSupport.put(gameData, entry, List.of(ChoiceContext.PlannedCounters.onPlayer(
+                    entry.getControllerId(), PlayerCounterType.EXPERIENCE, amount, entry.getControllerId())));
             return;
         }
 

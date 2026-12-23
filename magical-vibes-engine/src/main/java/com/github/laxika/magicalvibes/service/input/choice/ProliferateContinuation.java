@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatDamageService;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -32,8 +34,8 @@ import java.util.UUID;
 /**
  * The permanents and players a player proliferates (CR 701.34a): each chosen permanent gets another counter of each
  * kind it already has, each chosen player another of each kind of theirs, all put by the proliferating player once the
- * controllers of the permanents have ordered the replacements of their counters (CR 616.1). A "proliferate, then
- * proliferate again" asks the next proliferate, state-based actions waiting until the last is done (CR 704.3), and ends
+ * controllers of the permanents and the players have ordered the replacements of their counters (CR 616.1). A
+ * "proliferate, then proliferate again" asks the next proliferate, state-based actions waiting until the last is done (CR 704.3), and ends
  * with that prompt. A proliferate made before combat damage is checked for lethality (Proliferatelink) carries on the
  * parked combat damage step itself; any other last proliferate ends keeping the priority passes after state-based
  * actions.
@@ -97,7 +99,7 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
     /** Puts {@code counters}, the chosen permanents' with their replacements applied, and goes on proliferating. */
     Epilogue putCountersAndGoOn(GameData gameData, ChoiceContext.AfterPlannedCounters.Proliferate proliferate,
                                 List<ChoiceContext.PlannedCounters> counters) {
-        proliferate(gameData, proliferate.playerId(), proliferate.chosenIds(), counters);
+        proliferate(gameData, proliferate.chosenIds(), counters);
         return goOn(gameData, proliferate.playerId(), proliferate.remainingProliferates());
     }
 
@@ -117,7 +119,10 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
         return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
     }
 
-    /** One more counter of each kind each chosen permanent has, put by {@code playerId}, before replacements. */
+    /**
+     * One more counter of each kind each chosen permanent or player has, put by {@code playerId}, before
+     * replacements.
+     */
     private List<ChoiceContext.PlannedCounters> countersToPut(GameData gameData, UUID playerId,
                                                               List<UUID> chosenIds) {
         List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
@@ -129,12 +134,18 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
                         counters.add(new ChoiceContext.PlannedCounters(chosenId, type, 1, playerId));
                     }
                 });
+            } else if (gameData.playerIds.contains(chosenId)) {
+                for (PlayerCounterType kind : PlayerCounterType.values()) {
+                    if (gameData.playerCounterCount(chosenId, kind) > 0) {
+                        counters.add(ChoiceContext.PlannedCounters.onPlayer(chosenId, kind, 1, playerId));
+                    }
+                }
             }
         }
         return counters;
     }
 
-    private void proliferate(GameData gameData, UUID playerId, List<UUID> chosenIds,
+    private void proliferate(GameData gameData, List<UUID> chosenIds,
                              List<ChoiceContext.PlannedCounters> counters) {
         // Proliferatelink proliferates outside any resolving ability, so there is no entry to record it on.
         StackEntry entry = gameData.pendingEffectResolutionEntry;
@@ -145,19 +156,19 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
                         controllerId == null ? List.of() : List.of(controllerId)));
             }
         });
+        Map<UUID, Integer> putOnPlayers = lifeSupport.putPlannedPlayerCounters(gameData, counters,
+                GameText.plain("Proliferate"));
         List<Card> proliferatedCards = new ArrayList<>();
         List<String> proliferatedPlayers = new ArrayList<>();
         for (UUID permId : chosenIds) {
             Permanent perm = gameQueryService.findPermanentById(gameData, permId);
             if (perm != null) {
                 proliferatedCards.add(perm.getCard());
-            } else if (gameData.playerIds.contains(permId)) {
-                int playerCountersBefore = playerCounterTotal(gameData, permId);
-                proliferatePlayer(gameData, playerId, permId, proliferatedPlayers);
-                int playerCountersPut = playerCounterTotal(gameData, permId) - playerCountersBefore;
-                if (playerCountersPut > 0 && entry != null) {
+            } else if (putOnPlayers.containsKey(permId)) {
+                proliferatedPlayers.add(gameData.playerIdToName.get(permId));
+                if (entry != null) {
                     entry.addToStep(StepKind.PUT_COUNTERS,
-                            new StepOutcome(playerCountersPut, List.of(), List.of(permId)));
+                            new StepOutcome(putOnPlayers.get(permId), List.of(), List.of(permId)));
                 }
             }
         }
@@ -215,22 +226,6 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
                     "Proliferate: Choose permanents and/or players to add counters to.");
         }
         return true;
-    }
-
-    /**
-     * Gives player {@code permId} another counter of each kind the player already has (CR 701.34a), put by the
-     * proliferating player {@code playerId}.
-     */
-    private void proliferatePlayer(GameData gameData, UUID playerId, UUID permId, List<String> proliferatedPlayers) {
-        boolean placed = false;
-        for (PlayerCounterType kind : PlayerCounterType.values()) {
-            if (gameData.playerCounterCount(permId, kind) > 0) {
-                placed |= lifeSupport.givePlayerCounters(gameData, permId, kind, 1, "Proliferate", playerId) > 0;
-            }
-        }
-        if (placed) {
-            proliferatedPlayers.add(gameData.playerIdToName.get(permId));
-        }
     }
 
     private static int playerCounterTotal(GameData gameData, UUID playerId) {

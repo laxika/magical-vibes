@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.cards.m.MelirasKeepers;
 import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -190,6 +192,33 @@ class NestingGroundsTest extends BaseCardTest {
 
         assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(destination.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({CorpsejackMenace.class, HardenedScales.class})
+    @DisplayName("After the kind is chosen, the destination's controller orders the replacements of the moved counter")
+    void destinationControllerOrdersReplacementsAfterKindChoice() {
+        addReadyGrounds(player1);
+        Permanent source = addCreatureReady(player1, new GrizzlyBears());
+        source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        source.setCounterCount(CounterType.CHARGE, 1);
+        harness.addToBattlefield(player2, new CorpsejackMenace());
+        harness.addToBattlefield(player2, new HardenedScales());
+        Permanent destination = addCreatureReady(player2, new GrizzlyBears());
+
+        activateMoveAbility(source, destination);
+        harness.handleListChoice(player1, "+1/+1 counters");
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(destination.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        // The options are numbered in battlefield order: Hardened Scales is the second.
+        harness.handleListChoice(player2, "2");
+
+        assertThat(destination.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
     }
 
     private Permanent addReadyGrounds(Player player) {

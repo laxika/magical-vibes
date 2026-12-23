@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class PutCountersOnTargetForEachLeavingSourceCountersEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -28,11 +29,10 @@ public class PutCountersOnTargetForEachLeavingSourceCountersEffectHandler implem
             return;
         }
 
-        entry.triggeringPermanentCounters().forEach((counterType, count) -> {
-            if (count > 0) {
-                permanentCounterSupport.placeCounterOnPermanent(
-                        gameData, entry, target, counterType, count);
-            }
-        });
+        simultaneousCounterSupport.put(gameData, entry, entry.triggeringPermanentCounters().entrySet().stream()
+                .filter(counter -> counter.getValue() > 0)
+                .map(counter -> new ChoiceContext.PlannedCounters(target.getId(), counter.getKey(), counter.getValue(),
+                        entry.getControllerId()))
+                .toList());
     }
 }

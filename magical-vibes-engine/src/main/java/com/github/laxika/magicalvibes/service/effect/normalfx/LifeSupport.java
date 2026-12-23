@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerCantGainLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
@@ -729,15 +730,7 @@ public class LifeSupport {
         amount = gameQueryService.replacePoisonCounters(gameData, playerId, amount, placingPlayerId);
         if (amount <= 0) return;
 
-        int currentPoison = gameData.playerPoisonCounters.getOrDefault(playerId, 0);
-        gameData.playerPoisonCounters.put(playerId, SaturatingMath.add(currentPoison, amount));
-
-        String playerName = gameData.playerIdToName.get(playerId);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(playerName + " gets " + amount + " poison counter" + (amount > 1 ? "s" : "") + " (")
-                .text(source).text(").").build());
-
-        log.info("Game {} - {} gets {} poison counter(s) from {}", gameData.id, playerName, amount, source);
+        putPlayerCounters(gameData, playerId, PlayerCounterType.POISON, amount, source);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                 placingPlayerId, amount));
     }
@@ -775,25 +768,65 @@ public class LifeSupport {
                 if (placed <= 0) {
                     return 0;
                 }
-                int updated = SaturatingMath.add(before, placed);
-                switch (kind) {
-                    case ENERGY -> gameData.setPlayerEnergyCounters(playerId, updated);
-                    case EXPERIENCE -> gameData.playerExperienceCounters.put(playerId, updated);
-                    default -> gameData.playerSparkCounters.put(playerId, updated);
-                }
-                String playerName = gameData.playerIdToName.getOrDefault(playerId, "Player");
-                gameLogService.append(gameData, GameLog.builder().text(playerName + " gets " + placed + " "
-                        + kind.name().toLowerCase(java.util.Locale.ROOT) + " counter" + (placed > 1 ? "s" : "")
-                        + " (").text(source).text(").").build());
-                if (kind == PlayerCounterType.ENERGY) {
-                    gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.ENERGY, playerId,
-                            placed));
-                }
+                putPlayerCounters(gameData, playerId, kind, placed, source);
                 gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                         placingPlayerId, placed));
             }
         }
         return gameData.playerCounterCount(playerId, kind) - before;
+    }
+
+    /**
+     * Puts the players' counters among {@code placements}, whose replacements have applied, all at once: those one
+     * player puts on another (or on themself) are one placement whatever their kinds, so "whenever you put one or more
+     * counters on a permanent or player" triggers once with their total (CR 603.2c). Returns how many counters each
+     * player got; the permanents' are {@link PermanentCounterSupport#putPlannedCounters}'s.
+     */
+    public Map<UUID, Integer> putPlannedPlayerCounters(GameData gameData,
+                                                       List<ChoiceContext.PlannedCounters> placements,
+                                                       GameText source) {
+        Map<UUID, Integer> putOn = new LinkedHashMap<>();
+        Map<UUID, Map<UUID, Integer>> byPlayerAndPlacer = new LinkedHashMap<>();
+        for (ChoiceContext.PlannedCounters placement : placements) {
+            if (!placement.onPlayer() || placement.count() <= 0) {
+                continue;
+            }
+            UUID playerId = placement.recipientId();
+            putPlayerCounters(gameData, playerId, placement.playerKind(), placement.count(), source);
+            putOn.merge(playerId, placement.count(), SaturatingMath::add);
+            if (placement.placerId() != null) {
+                byPlayerAndPlacer.computeIfAbsent(playerId, ignored -> new LinkedHashMap<>())
+                        .merge(placement.placerId(), placement.count(), SaturatingMath::add);
+            }
+        }
+        byPlayerAndPlacer.values().forEach(byPlacer -> byPlacer.forEach((placerId, count) ->
+                gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
+                        placerId, count))));
+        return putOn;
+    }
+
+    /**
+     * Adds {@code count} {@code kind} counters to those {@code playerId} has, with the log line and the event of
+     * getting {E}; the caller raises the "you put counters" event.
+     */
+    private void putPlayerCounters(GameData gameData, UUID playerId, PlayerCounterType kind, int count,
+                                   GameText source) {
+        int updated = SaturatingMath.add(gameData.playerCounterCount(playerId, kind), count);
+        switch (kind) {
+            case POISON -> gameData.playerPoisonCounters.put(playerId, updated);
+            case RAD -> gameData.playerRadCounters.put(playerId, updated);
+            case ENERGY -> gameData.setPlayerEnergyCounters(playerId, updated);
+            case EXPERIENCE -> gameData.playerExperienceCounters.put(playerId, updated);
+            case SPARK -> gameData.playerSparkCounters.put(playerId, updated);
+        }
+        String playerName = gameData.playerIdToName.getOrDefault(playerId, "Player");
+        String kindName = kind.name().toLowerCase(java.util.Locale.ROOT);
+        gameLogService.append(gameData, GameLog.builder().text(playerName + " gets " + count + " " + kindName
+                + " counter" + (count > 1 ? "s" : "") + " (").text(source).text(").").build());
+        log.info("Game {} - {} gets {} {} counter(s) from {}", gameData.id, playerName, count, kindName, source);
+        if (kind == PlayerCounterType.ENERGY) {
+            gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.ENERGY, playerId, count));
+        }
     }
 
     public void applyRadCounters(GameData gameData, UUID playerId, int amount, String sourceName,
@@ -809,14 +842,7 @@ public class LifeSupport {
                                  UUID placingPlayerId) {
         if (amount <= 0 || gameQueryService.playerCantGetCounters(gameData, playerId)) return;
 
-        int currentRad = gameData.playerRadCounters.getOrDefault(playerId, 0);
-        gameData.playerRadCounters.put(playerId, currentRad + amount);
-
-        String playerName = gameData.playerIdToName.get(playerId);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(playerName + " gets " + amount + " rad counter" + (amount > 1 ? "s" : "") + " (")
-                .text(source).text(").").build());
-        log.info("Game {} - {} gets {} rad counter(s) from {}", gameData.id, playerName, amount, source);
+        putPlayerCounters(gameData, playerId, PlayerCounterType.RAD, amount, source);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                 placingPlayerId, amount));
     }

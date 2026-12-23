@@ -306,12 +306,45 @@ public sealed interface ChoiceContext {
         }
     }
 
-    /** {@code count} counters of {@code type} that {@code placerId} is to put on {@code permanentId}. */
-    record PlannedCounters(UUID permanentId, CounterType type, int count, UUID placerId) {}
+    /**
+     * {@code count} counters that {@code placerId} is to put on {@code recipientId}: of {@code type} on a permanent, or
+     * of {@code playerKind} on a player ({@code null} for a permanent). {@code modular} says a modular ability puts
+     * them, which some replacements ask.
+     */
+    record PlannedCounters(UUID recipientId, CounterType type, PlayerCounterType playerKind, int count, UUID placerId,
+                           boolean modular) {
+
+        public PlannedCounters {
+            if ((type == null) == (playerKind == null)) {
+                throw new IllegalArgumentException("Counters are put on a permanent or on a player: " + type + " "
+                        + playerKind);
+            }
+        }
+
+        /** Counters of {@code type} put on the permanent {@code permanentId}. */
+        public PlannedCounters(UUID permanentId, CounterType type, int count, UUID placerId) {
+            this(permanentId, type, null, count, placerId, false);
+        }
+
+        /** Counters of {@code kind} the player {@code playerId} gets. */
+        public static PlannedCounters onPlayer(UUID playerId, PlayerCounterType kind, int count, UUID placerId) {
+            return new PlannedCounters(playerId, null, kind, count, placerId, false);
+        }
+
+        public boolean onPlayer() {
+            return playerKind != null;
+        }
+
+        /** This placement of {@code count} counters. */
+        public PlannedCounters withCount(int count) {
+            return new PlannedCounters(recipientId, type, playerKind, count, placerId, modular);
+        }
+    }
 
     /**
-     * Holds counters that several placements put at once (proliferate, CR 701.34a), none of them put yet, while the
-     * controller of a permanent orders the counter replacements of one placement (CR 616.1): the one at {@code index},
+     * Holds counters that one or more placements put at once (proliferate, CR 701.34a; doubling each kind of counter,
+     * CR 701.10e), none of them put yet, while the controller of a permanent, or the player who gets them, orders the
+     * counter replacements of one placement (CR 616.1): the one at {@code index},
      * whose count has the replacements already chosen and {@code remaining} still to come. The placements before it have
      * their final counts. {@code then} puts them all and goes on.
      */
@@ -331,6 +364,16 @@ public sealed interface ChoiceContext {
                 implements AfterPlannedCounters {
             public Proliferate {
                 chosenIds = List.copyOf(chosenIds);
+            }
+        }
+
+        /**
+         * The counters are those the resolving {@code entry} puts, which goes on with its next instruction. {@code logs}
+         * are the lines about a recipient ("doubled the number of counters on ...") that got any.
+         */
+        record Resolution(StackEntry entry, Map<UUID, GameLogEntry> logs) implements AfterPlannedCounters {
+            public Resolution {
+                logs = Map.copyOf(logs);
             }
         }
     }

@@ -79,6 +79,14 @@ class AetherRefineryTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.getOrDefault(player1.getId(), 0)).isZero();
         assertThat(gd.interaction.activeInteraction()).isNotNull()
                 .isNotInstanceOf(PendingInteraction.XValueChoice.class);
+
+        // The options are numbered in battlefield order: Winding Constrictor is the second.
+        harness.handleListChoice(player1, "2");
+
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(4);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
+        harness.handleXValueChosen(player1, 4);
+        assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "Aetherborn"))).isEqualTo(4);
     }
 
     @Test

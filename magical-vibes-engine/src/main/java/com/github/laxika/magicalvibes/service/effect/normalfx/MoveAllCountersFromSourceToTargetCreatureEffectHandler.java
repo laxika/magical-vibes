@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CounterType;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -33,9 +33,7 @@ public class MoveAllCountersFromSourceToTargetCreatureEffectHandler implements N
         }
         // Each kind moves on its own: a kind the target can't have stays on the source, and nothing moves onto the
         // source itself (CR 122.5).
-        for (CounterType counterType : source.getCounters().keySet().stream().toList()) {
-            permanentCounterSupport.moveCounters(gameData, entry, source, target, counterType,
-                    source.getCounterCount(counterType));
-        }
+        permanentCounterSupport.moveAllCounters(gameData, entry, source, target,
+                List.copyOf(source.getCounters().keySet()));
     }
 }

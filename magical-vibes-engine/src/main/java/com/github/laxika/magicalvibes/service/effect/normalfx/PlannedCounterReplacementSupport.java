@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -15,14 +16,16 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Works out how many counters each of several placements made at once puts, before any of them is put: each placement's
- * counter replacements apply to it, in the order the controller of its permanent chooses where the order changes the
- * result (CR 616.1). {@link PermanentCounterSupport#putPlannedCounters} then puts them all.
+ * Works out how many counters each of the placements made at once puts, before any of them is put: each placement's
+ * counter replacements apply to it, in the order the controller of its permanent, or the player who gets the counters,
+ * chooses where the order changes the result (CR 616.1). {@link PermanentCounterSupport#putPlannedCounters} and
+ * {@link LifeSupport#putPlannedPlayerCounters} then put them all.
  */
 @Component
 @RequiredArgsConstructor
@@ -34,15 +37,15 @@ public class PlannedCounterReplacementSupport {
     /**
      * {@code placements} with the counts their replacements leave (a placement that puts none is left out), or empty
      * when a player is asked for an order first; {@link #resolveOrder} goes on with the answer and {@code then} says
-     * what the counters are for. The active player orders their permanents' counters before the other players do theirs
-     * (CR 101.4).
+     * what the counters are for. The active player orders the replacements that are theirs to order before the other
+     * players do (CR 101.4).
      */
     public Optional<List<ChoiceContext.PlannedCounters>> applyReplacements(
             GameData gameData, List<ChoiceContext.PlannedCounters> placements,
             ChoiceContext.AfterPlannedCounters then) {
         List<ChoiceContext.PlannedCounters> inTurnOrder = new ArrayList<>(placements);
         inTurnOrder.sort(Comparator.comparing(placement -> !Objects.equals(gameData.activePlayerId,
-                gameQueryService.findPermanentController(gameData, placement.permanentId()))));
+                affectedPlayer(gameData, placement))));
         return applyReplacementsFrom(gameData, inTurnOrder, 0, then);
     }
 
@@ -68,13 +71,23 @@ public class PlannedCounterReplacementSupport {
             ChoiceContext.AfterPlannedCounters then) {
         for (int index = from; index < placements.size(); index++) {
             ChoiceContext.PlannedCounters placement = placements.get(index);
-            Permanent permanent = gameQueryService.findPermanentById(gameData, placement.permanentId());
+            if (placement.onPlayer()) {
+                int count = countForPlayer(gameData, placement);
+                List<ChoiceContext.CounterReplacement> replacements = count <= 0 ? List.of()
+                        : gameQueryService.playerCounterReplacementsFor(gameData, placement.recipientId(),
+                        placement.playerKind(), placement.placerId());
+                if (orderOrApply(gameData, placements, index, count, replacements, then)) {
+                    return Optional.empty();
+                }
+                continue;
+            }
+            Permanent permanent = gameQueryService.findPermanentById(gameData, placement.recipientId());
             if (permanent == null || cantHave(gameData, permanent, placement.type())) {
-                placements.set(index, withCount(placement, 0));
+                placements.set(index, placement.withCount(0));
                 continue;
             }
             List<ChoiceContext.CounterReplacement> replacements = gameQueryService.counterReplacementsFor(
-                    gameData, permanent, placement.type(), placement.placerId(), false);
+                    gameData, permanent, placement.type(), placement.placerId(), placement.modular());
             if (orderOrApply(gameData, placements, index, placement.count(), replacements, then)) {
                 return Optional.empty();
             }
@@ -83,32 +96,60 @@ public class PlannedCounterReplacementSupport {
     }
 
     /**
-     * Asks the controller of the placement at {@code index} which of {@code remaining} applies next to its
+     * How many counters the player of {@code placement} would get before the replacements they order: none if they can't
+     * get counters, and for poison what its own suppressions (Melira) leave.
+     */
+    private int countForPlayer(GameData gameData, ChoiceContext.PlannedCounters placement) {
+        if (gameQueryService.playerCantGetCounters(gameData, placement.recipientId())) {
+            return 0;
+        }
+        return placement.playerKind() == PlayerCounterType.POISON
+                ? gameQueryService.applyPoisonCounterReplacement(gameData, placement.recipientId(), placement.count())
+                : placement.count();
+    }
+
+    /** Who orders the replacements of {@code placement}: the player who gets it, or its permanent's controller. */
+    private UUID affectedPlayer(GameData gameData, ChoiceContext.PlannedCounters placement) {
+        return placement.onPlayer() ? placement.recipientId()
+                : gameQueryService.findPermanentController(gameData, placement.recipientId());
+    }
+
+    /**
+     * Asks the player affected by the placement at {@code index} which of {@code remaining} applies next to its
      * {@code count} counters and returns whether it asked; with nothing to choose they all apply.
      */
     private boolean orderOrApply(GameData gameData, List<ChoiceContext.PlannedCounters> placements, int index,
                                  int count, List<ChoiceContext.CounterReplacement> remaining,
                                  ChoiceContext.AfterPlannedCounters then) {
         ChoiceContext.PlannedCounters placement = placements.get(index);
-        Permanent permanent = gameQueryService.findPermanentById(gameData, placement.permanentId());
-        UUID controllerId = gameQueryService.findPermanentController(gameData, placement.permanentId());
-        if (count > 0 && controllerId != null && gameQueryService.counterReplacementOrderMatters(
+        Permanent permanent = placement.onPlayer() ? null
+                : gameQueryService.findPermanentById(gameData, placement.recipientId());
+        UUID affectedPlayerId = affectedPlayer(gameData, placement);
+        if (count > 0 && affectedPlayerId != null && gameQueryService.counterReplacementOrderMatters(
                 gameData, placement.type(), count, remaining)) {
-            placements.set(index, withCount(placement, count));
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(controllerId, null, null,
+            placements.set(index, placement.withCount(count));
+            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(affectedPlayerId, null, null,
                     new ChoiceContext.PlannedCountersOrder(placements, index, remaining, then),
                     remaining.stream().map(ChoiceContext.CounterReplacement::option).toList(),
-                    GameText.builder().text("Choose the counter replacement effect to apply next to the "
-                                    + counterName(placement.type()) + " counters put on ")
-                            .ref(FaceDownVisibility.ref(gameData, permanent)).text(".").build()));
+                    prompt(gameData, placement, permanent)));
             return true;
         }
         for (ChoiceContext.CounterReplacement replacement : remaining) {
             count = gameQueryService.applyCounterReplacement(gameData, placement.type(), count, replacement);
         }
-        placements.set(index, withCount(placement,
-                gameQueryService.limitCounters(gameData, permanent, controllerId, placement.type(), count)));
+        placements.set(index, placement.withCount(placement.onPlayer() ? count
+                : gameQueryService.limitCounters(gameData, permanent, affectedPlayerId, placement.type(), count)));
         return false;
+    }
+
+    private static GameText prompt(GameData gameData, ChoiceContext.PlannedCounters placement, Permanent permanent) {
+        String kind = "Choose the counter replacement effect to apply next to the ";
+        if (placement.onPlayer()) {
+            return GameText.plain(kind + placement.playerKind().name().toLowerCase(Locale.ROOT)
+                    + " counters you would get.");
+        }
+        return GameText.builder().text(kind + counterName(placement.type()) + " counters put on ")
+                .ref(FaceDownVisibility.ref(gameData, permanent)).text(".").build();
     }
 
     private boolean cantHave(GameData gameData, Permanent permanent, CounterType type) {
@@ -125,10 +166,5 @@ public class PlannedCounterReplacementSupport {
             case MINUS_ONE_MINUS_ONE -> "-1/-1";
             default -> type.name().toLowerCase().replace('_', ' ');
         };
-    }
-
-    private static ChoiceContext.PlannedCounters withCount(ChoiceContext.PlannedCounters placement, int count) {
-        return new ChoiceContext.PlannedCounters(placement.permanentId(), placement.type(), count,
-                placement.placerId());
     }
 }

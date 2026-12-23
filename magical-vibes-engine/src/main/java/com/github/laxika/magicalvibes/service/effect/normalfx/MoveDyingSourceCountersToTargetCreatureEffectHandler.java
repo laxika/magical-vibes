@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -11,14 +11,13 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
 public class MoveDyingSourceCountersToTargetCreatureEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -36,8 +35,10 @@ public class MoveDyingSourceCountersToTargetCreatureEffectHandler implements Nor
             return;
         }
 
-        for (Map.Entry<CounterType, Integer> counter : entry.triggeringPermanentCounters().entrySet()) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, counter.getKey(), counter.getValue());
-        }
+        simultaneousCounterSupport.put(gameData, entry, entry.triggeringPermanentCounters().entrySet().stream()
+                .filter(counter -> counter.getValue() > 0)
+                .map(counter -> new ChoiceContext.PlannedCounters(target.getId(), counter.getKey(), counter.getValue(),
+                        entry.getControllerId()))
+                .toList());
     }
 }

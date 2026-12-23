@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,6 +20,7 @@ public class DoublePlusOneCountersOrKeepOneAndGainLifeEffectHandler implements N
 
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final LifeSupport lifeSupport;
 
     @Override
@@ -62,6 +65,7 @@ public class DoublePlusOneCountersOrKeepOneAndGainLifeEffectHandler implements N
         }
 
         int placedCounters = currentCounters * (MaroGoneNutsSupport.apply(gameData, effect, 2) - 1);
-        permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, entry, source, placedCounters);
+        simultaneousCounterSupport.put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(source.getId(),
+                CounterType.PLUS_ONE_PLUS_ONE, placedCounters, entry.getControllerId())));
     }
 }

@@ -42,19 +42,7 @@ public class MoveAllCountersFromTargetPermanentToTargetPermanentEffectHandler
         }
 
         var move = (MoveAllCountersFromTargetPermanentToTargetPermanentEffect) effect;
-        int available = source.getCounterCount(move.counterType());
-        if (available <= 0) {
-            entry.setEventValue(0);
-            return;
-        }
-
-        int moved = permanentCounterSupport.placeCounterOnPermanent(
-                gameData, entry, destination, move.counterType(), available);
-        int removed = moved > 0 ? available : 0;
-        if (removed > 0) {
-            permanentCounterSupport.removeCounterFromPermanent(
-                    gameData, source, move.counterType(), removed);
-        }
-        entry.setEventValue(removed);
+        entry.setEventValue(permanentCounterSupport.moveCounters(gameData, entry, source, destination, move.counterType(),
+                source.getCounterCount(move.counterType())));
     }
 }

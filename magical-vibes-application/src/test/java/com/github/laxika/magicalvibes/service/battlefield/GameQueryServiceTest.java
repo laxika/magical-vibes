@@ -1911,6 +1911,24 @@ class GameQueryServiceTest {
         }
 
         @Test
+        @DisplayName("Lists the replacements of a player's counters to order, the energy ones only for energy")
+        void listsEachReplacementToOrder() {
+            Card refinery = createCreature("Aether Refinery", 0, 1, CardColor.BLACK);
+            refinery.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.DoubleEnergyCountersEffect());
+            addPermanent(player1Id, refinery);
+            Card constrictor = createCreature("Winding Constrictor", 2, 3, CardColor.BLACK);
+            constrictor.addStaticEffect(AddOnePlusOneCountersEffect.plusOneForYou());
+            addPermanent(player1Id, constrictor);
+
+            var energy = gqs.playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.ENERGY, player1Id);
+            assertThat(energy).hasSize(2);
+            assertThat(gqs.counterReplacementOrderMatters(gd, null, 1, energy)).isTrue();
+            assertThat(gqs.applyCounterReplacement(gd, null, 3, energy.getFirst())).isEqualTo(6);
+            assertThat(gqs.playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.POISON, player1Id)).hasSize(1);
+            assertThat(gqs.playerCounterReplacementsFor(gd, player2Id, PlayerCounterType.ENERGY, player2Id)).isEmpty();
+        }
+
+        @Test
         @DisplayName("A player who can't get counters gets none of any kind")
         void playerWhoCantGetCountersGetsNone() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Suncleanser", null, player1Id,

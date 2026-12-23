@@ -18,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AethericAmplifier.class, DoublingSeason.class, GenerousPatron.class, GrizzlyBears.class,
+@CardUsed({AethericAmplifier.class, AllWillBeOne.class, DoublingSeason.class, GenerousPatron.class, GrizzlyBears.class,
         WindingConstrictor.class})
 class AethericAmplifierTest extends BaseCardTest {
 
@@ -179,6 +179,31 @@ class AethericAmplifierTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+
+        // The options are numbered in battlefield order: Winding Constrictor is the second.
+        harness.handleListChoice(player1, "2");
+
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Doubling several kinds of counters you have triggers All Will Be One once with their total")
+    void doublingYourCountersIsOnePlacementEvent() {
+        addReadyAmplifier();
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        gd.playerPoisonCounters.put(player1.getId(), 2);
+        gd.playerEnergyCounters.put(player1.getId(), 3);
+        addFourMana();
+
+        harness.activateAbility(player1, 0, 1, 1, null);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 15);
     }
 
     @Test

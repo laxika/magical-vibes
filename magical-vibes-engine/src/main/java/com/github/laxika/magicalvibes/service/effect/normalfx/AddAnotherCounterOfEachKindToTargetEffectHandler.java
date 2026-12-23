@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
@@ -22,8 +23,7 @@ import java.util.UUID;
 public class AddAnotherCounterOfEachKindToTargetEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
-    private final LifeSupport lifeSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -38,34 +38,19 @@ public class AddAnotherCounterOfEachKindToTargetEffectHandler implements NormalE
             return;
         }
 
+        List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
         Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
         if (permanent != null) {
-            addCountersToPermanent(gameData, entry, permanent);
+            for (CounterType kind : PermanentCounterSupport.counterKindsOn(permanent)) {
+                counters.add(new ChoiceContext.PlannedCounters(targetId, kind, 1, entry.getControllerId()));
+            }
         } else if (gameData.playerIdToName.containsKey(targetId)) {
-            addCountersToPlayer(gameData, entry, targetId);
-        }
-    }
-
-    private void addCountersToPermanent(GameData gameData, StackEntry entry, Permanent target) {
-        List<CounterType> counterTypes = new ArrayList<>();
-        for (CounterType counterType : CounterType.values()) {
-            if (counterType != CounterType.ANY && counterType != CounterType.SILVER
-                    && target.getCounterCount(counterType) > 0) {
-                counterTypes.add(counterType);
+            for (PlayerCounterType kind : PlayerCounterType.values()) {
+                if (gameData.playerCounterCount(targetId, kind) > 0) {
+                    counters.add(ChoiceContext.PlannedCounters.onPlayer(targetId, kind, 1, entry.getControllerId()));
+                }
             }
         }
-
-        for (CounterType counterType : counterTypes) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, counterType, 1);
-        }
-    }
-
-    private void addCountersToPlayer(GameData gameData, StackEntry entry, UUID playerId) {
-        for (PlayerCounterType kind : PlayerCounterType.values()) {
-            if (gameData.playerCounterCount(playerId, kind) > 0) {
-                lifeSupport.givePlayerCounters(gameData, playerId, kind, 1, entry.getCard().getName(),
-                        entry.getControllerId());
-            }
-        }
+        simultaneousCounterSupport.put(gameData, entry, counters);
     }
 }

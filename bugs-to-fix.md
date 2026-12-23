@@ -2666,35 +2666,6 @@ The failing tests are in AetherPoisonerTest: "A player without energy isn't offe
 
 ---
 
-## 114. A player getting energy doesn't choose the order of the replacement effects that change how much they get
-
-**Found:** 2026-12-22, card review of M3C 54 (Aether Refinery).
-
-Aether Refinery says "If you would get one or more {E} (energy counters), you get twice that many {E} instead." Winding
-Constrictor says that if you would get one or more counters, you get that many plus one of each of those kinds instead.
-When both apply to the same energy, CR 616.1 has the affected player choose which to apply first, and CR 616.1f repeats
-the process for the rest. Aether Refinery's official ruling (2024-06-07) says the same: the player getting the energy
-chooses the order, no matter who controls the sources. For one energy, applying Winding Constrictor first gives 4 and
-applying Aether Refinery first gives 3.
-
-The engine never asks. GameQueryService.replaceEnergyCounters loops over the player's own battlefield in list order and
-applies each replacement as it finds it, then applies those of other players' permanents, such as Vorinclex, Monstrous
-Raider. If Aether Refinery entered first, its ability always gives 3 energy, and the player can't choose the order that
-gives 4. LifeSupport.givePlayerCounters puts the returned number on the player at once, so there is no point at which a
-choice could be made. Counters put on permanents already offer this choice, through
-GameQueryService.counterReplacementOrderMatters and ChoiceContext.CounterReplacementOrder in PutCountersEffectHandler.
-
-The likely fix is to collect the replacements that apply to the player's counters as a list, check whether their order
-changes the result, and if so ask the affected player to pick the next one before the counters are put on them. The
-resolving effect then has to wait for that answer before its later steps, here the energy payment.
-EnergyCounterReplacementEffect has its own replaceEnergy method, so the existing order check, which casts to
-CounterReplacementEffect, needs to handle it too.
-
-The failing test is AetherRefineryTest, "The player getting energy chooses the order of Aether Refinery and Winding
-Constrictor".
-
----
-
 ## 116. "If you discard a [quality] card this way" still reads the characteristics of a card Library of Leng put into the library unrevealed
 
 **Found:** 2026-12-22, card review of INV 227 (Aether Rift).
@@ -2845,38 +2816,6 @@ expects the same number prompt that spells use.
 
 ---
 
-## 121. A player moving counters onto a permanent doesn't choose the order of the replacement effects that change how many are put
-
-**Found:** 2026-12-22, card review of KLD 71 (Aetherborn Marauder).
-
-Aetherborn Marauder (KLD 71) says "When this creature enters, move any number of +1/+1 counters from other permanents
-you control onto this creature." CR 122.5 says that moving a counter means removing it from one object and putting it
-onto another, so effects that replace putting counters apply to the second half. Corpsejack Menace puts twice that many
-+1/+1 counters instead, and Hardened Scales puts that many plus one. When both apply, CR 616.1 has the controller of the
-affected permanent choose which to apply first, and CR 616.1f repeats the process for the rest. For one moved counter,
-applying Hardened Scales first gives 4 and applying Corpsejack Menace first gives 3.
-
-The engine never asks. PermanentCounterSupport.putMovedCounters, which finishes an "any number" or "all" move, and
-PermanentCounterSupport.moveCounters, which makes a move of a fixed amount, both call placeCounterOnPermanent directly.
-That method calls GameQueryService.replaceCounters, which applies the replacements in the order the permanents are on
-the battlefield. If Corpsejack Menace is listed first, the Marauder always gets 3 counters.
-PutCountersEffectHandler.placeOnTarget does offer the choice for ordinary placements, through
-GameQueryService.counterReplacementOrderMatters and ChoiceContext.CounterReplacementOrder, but that context is tied to
-PutCountersEffect and the move code doesn't use it.
-
-The defect is in the shared code of MoveCounterFromSourceToTargetCreatureEffectHandler, so it also covers other cards
-using that effect, such as Bioshift, Forgotten Ancient, Fate Transfer, Simic Guildmage and Scrounging Bandar.
-
-The likely fix is to check counterReplacementsFor and counterReplacementOrderMatters before the moved counters are put
-on each destination, and to ask the destination's controller when the order matters. The remaining destinations and
-kinds have to wait for the answer, so the replacement-order context needs to work for a placement that doesn't come from
-a PutCountersEffect. The chosen total is then placed with the replacements marked as already applied.
-
-The failing test is in AetherbornMarauderTest: "Controller chooses the order of Corpsejack Menace and Hardened Scales
-for the moved counters".
-
----
-
 ## 122. A land card with an Adventure in hand is never offered by effects that let a player cast spells from hand without paying their mana costs
 
 **Found:** 2026-12-22, card review of DRC 17 (Aetherflux Conduit).
@@ -2902,67 +2841,6 @@ characteristics before its own land check, so that check should not reject the c
 
 The failing test is AetherfluxConduitTest, "A land card with an Adventure in hand may be cast for free as its Adventure
 (CR 716.3a)". It has not been run yet.
-
----
-
-## 123. Doubling each kind of counter on a permanent or player triggers "whenever you put one or more counters" abilities once per kind instead of once
-
-**Found:** 2026-12-22, card review of DRC 18 (Aetheric Amplifier).
-
-Aetheric Amplifier says "Double the number of each kind of counter on target permanent" or "Double the number of each
-kind of counter you have." Under CR 701.10e, doubling a kind of counter gives the permanent or player as many of those
-counters as it already has. The single instruction covers every kind, so all the counters are put at the same time. An
-ability triggers only once each time its trigger event occurs (CR 603.2c), so Generous Patron's "Whenever you put one or
-more counters on a creature you don't control, draw a card" must trigger once for a creature that has both a +1/+1
-counter and a charge counter. All Will Be One must likewise trigger once, for the total number of counters put.
-
-The engine makes a separate placement for each kind. DoubleCountersOnTargetPermanentEffectHandler.doubleCounters loops
-over CounterType.values() and calls PermanentCounterSupport.placeCounterOnPermanent for each kind the permanent has.
-Each call raises its own events through emitCountersPut, and CounterTriggers.placed then puts the "you put one or more
-counters" abilities on the stack again, so Generous Patron draws two cards.
-DoubleCountersOnControllerEffectHandler.resolve has the same problem: it calls LifeSupport.givePlayerCounters for each
-PlayerCounterType, and each call raises its own CounterChangeEvent of kind YOU_PUT_COUNTERS. All Will Be One therefore
-triggers once per kind, each time with only that kind's number. Other cards that double every kind of counter with
-DoubleCountersOnTargetPermanentEffect share the first path.
-
-The likely fix is to place all the kinds as one batch. The replacement effects and the abilities that watch a particular
-kind still apply to each kind, while the abilities that watch "one or more counters" of any kind are raised once per
-permanent or player afterwards, with the summed number. The existing placeCounterInBatch and firePlacementBatchEvents
-only hold back the Hero and loyalty events of one kind, so they need to be extended.
-
-The failing test is AethericAmplifierTest, "Doubling several kinds of counters on one creature triggers Generous Patron
-only once".
-
----
-
-## 124. Doubling the counters on a permanent doesn't let its controller choose the order of the replacement effects that change how many are put
-
-**Found:** 2026-12-22, card review of DRC 18 (Aetheric Amplifier).
-
-Doubling the counters on a permanent puts that many more counters on it (CR 701.10e), and Aetheric Amplifier's official
-ruling (2025-02-07) says that other cards that interact with putting counters on it interact with the doubling
-accordingly. When two or more replacement effects would modify that placement, CR 616.1 has the affected permanent's
-controller choose one to apply, and CR 616.1f repeats the process for the rest. With Doubling Season and Winding
-Constrictor on the battlefield, doubling one +1/+1 counter on a creature puts one more counter. Applying Winding
-Constrictor first makes that four counters, and applying Doubling Season first makes it three.
-
-The engine never asks. DoubleCountersOnTargetPermanentEffectHandler.doubleCounters calls
-PermanentCounterSupport.placeCounterOnPermanent, which calls GameQueryService.replaceCounters. That method applies the
-replacements from counterReplacementsFor in the order the permanents are on the battlefield, so if Doubling Season
-entered first the creature always gets three counters. Only PutCountersEffectHandler checks
-GameQueryService.counterReplacementOrderMatters and opens a ChoiceContext.CounterReplacementOrder choice for a permanent
-already on the battlefield. Every card that uses DoubleCountersOnTargetPermanentEffect is affected. This is separate
-from the entry about a player getting energy, which concerns counters on players and goes through
-GameQueryService.replaceEnergyCounters.
-
-The likely fix is for the doubling handler to make the same check for each permanent and kind before it places anything,
-ask the permanent's controller when the order matters, and then continue with the remaining kinds and permanents through
-placeCounterOnPermanentAfterReplacements. ChoiceContext.CounterReplacementOrder currently carries a PutCountersEffect,
-so it has to be generalized, or the doubling has to be routed through the PutCountersEffectHandler placement with the
-calculated number.
-
-The failing test is AethericAmplifierTest, "The target's controller chooses the order of Doubling Season and Winding
-Constrictor".
 
 ---
 
@@ -9242,35 +9120,6 @@ The failing test is ArcanumThingsTest, "An Equipment attached by Equipment swap 
 
 ---
 
-## 391. Modular doesn't let the target's controller choose the order of the replacement effects that change how many counters are put
-
-**Found:** 2026-12-22, card review of DST 96 (Arcbound Fiend).
-
-Arcbound Fiend (DST 96) has modular 3. When it dies, its controller may put a +1/+1 counter on target artifact creature
-for each +1/+1 counter on it (CR 702.43a). When two or more replacement effects would modify that placement, CR 616.1
-has the affected permanent's controller choose one to apply, and CR 616.1f repeats the process for the rest. Hardened
-Scales puts that many plus one, and Corpsejack Menace puts twice that many. If Arcbound Fiend dies with three +1/+1
-counters, applying Hardened Scales first gives 8 counters and applying Corpsejack Menace first gives 7.
-
-The engine never asks. PutCounterOnTargetForEachDyingSourceCounterEffectHandler.resolve calls
-PermanentCounterSupport.placeCounterOnPermanent directly, which calls GameQueryService.replaceCounters. That method
-applies the replacements from counterReplacementsFor in the order the permanents are on the battlefield, so if
-Corpsejack Menace is listed first the target always gets 7 counters. Every card using
-PutCounterOnTargetForEachDyingSourceCounterEffect is affected, which includes the other modular cards, Soulstinger and
-Grief Tyrant. The documented entries about moved counters, doubled counters, proliferate and energy describe the same
-missing choice in other code paths, and none of them goes through this handler.
-
-The likely fix is for the handler to collect the replacements with counterReplacementsFor, passing the placing player
-and the effect's modular flag so that Zabaz, the Glimmerwasp is included, and to ask the target's controller when
-counterReplacementOrderMatters says the order changes the result. The chosen total is then placed with
-placeCounterOnPermanentAfterReplacements. ChoiceContext.CounterReplacementOrder is tied to PutCountersEffect today, so
-it has to be generalized for this.
-
-The failing test is in ArcboundFiendTest: "The target's controller chooses the order of Corpsejack Menace and Hardened
-Scales for modular's counters".
-
----
-
 ## 392. Arcbound Reclaimer's ability can be activated without choosing a target artifact card
 
 **Found:** 2026-12-22, card review of DST 101 (Arcbound Reclaimer).
@@ -9296,38 +9145,6 @@ should keep accepting zero targets when their text says "up to" or "any number o
 
 The failing test is ArcboundReclaimerTest, "Can't be activated without choosing a target, and no counter is removed". It
 has not been run yet.
-
----
-
-## 393. Modular and other dies abilities that put the dying creature's counters on a target don't let the target's controller choose the order of the replacement effects that change how many are put
-
-**Found:** 2026-12-22, card review of MH2 184 (Arcbound Shikari).
-
-Modular's triggered ability says "When this permanent is put into a graveyard from the battlefield, you may put a +1/+1
-counter on target artifact creature for each +1/+1 counter on this permanent" (CR 702.43a). When several replacement
-effects would modify that placement, CR 616.1 has the controller of the affected permanent choose one to apply, and CR
-616.1f repeats the process for the rest. Corpsejack Menace puts twice that many +1/+1 counters on a creature its
-controller controls, and Hardened Scales puts that many plus one. When Arcbound Shikari (MH2 184) dies with two +1/+1
-counters and its controller targets their own artifact creature, applying Hardened Scales first gives six counters and
-applying Corpsejack Menace first gives five.
-
-The engine never asks. PutCounterOnTargetForEachDyingSourceCounterEffectHandler.resolve calls
-PermanentCounterSupport.placeCounterOnPermanent, which calls GameQueryService.replaceCounters. That method applies the
-replacements from counterReplacementsFor in the order the permanents are on the battlefield, so if Corpsejack Menace is
-listed first the target always gets five counters. PutCountersEffectHandler.placeOnTarget does check
-GameQueryService.counterReplacementOrderMatters and opens a ChoiceContext.CounterReplacementOrder choice, but this
-handler doesn't go through it. Every card using PutCounterOnTargetForEachDyingSourceCounterEffect is affected, including
-all the modular cards and Servant of the Scale. The documented entries about moved counters, doubled counters and
-proliferating describe the same missing choice in other code paths, and none of them goes through this handler.
-
-The likely fix is for the handler to collect the replacements with counterReplacementsFor, passing the ability's
-controller as the placing player and the effect's modular flag, so that Zabaz, the Glimmerwasp's replacement is among
-the options. When counterReplacementOrderMatters says the order changes the result, it should ask the target's
-controller and then place the chosen total through placeCounterOnPermanentAfterReplacements.
-ChoiceContext.CounterReplacementOrder carries a PutCountersEffect today, so it has to be generalized for this.
-
-The failing test is in ArcboundShikariTest: "The target's controller chooses the order of Corpsejack Menace and Hardened
-Scales for modular's counters". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

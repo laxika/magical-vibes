@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import java.util.List;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +21,7 @@ public class MoveCountersFromAllCreaturesToSourceEffectHandler implements Normal
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -58,8 +60,8 @@ public class MoveCountersFromAllCreaturesToSourceEffectHandler implements Normal
         }
 
         if (total > 0) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, source,
-                    move.counterType(), total);
+            simultaneousCounterSupport.put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(source.getId(),
+                    move.counterType(), total, entry.getControllerId())));
             gameLogService.append(gameData, GameLog.builder()
                     .card(source.getCard())
                     .text(" moves all " + move.counterType() + " counters from creatures onto itself.")

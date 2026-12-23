@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,7 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
 
     private final PlannedCounterReplacementSupport plannedCounterReplacementSupport;
     private final ProliferateContinuation proliferateContinuation;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Set<Class<? extends ChoiceContext.PlannedCountersOrder>> contextTypes() {
@@ -38,6 +40,10 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
         return switch (order.then()) {
             case ChoiceContext.AfterPlannedCounters.Proliferate proliferate ->
                     proliferateContinuation.putCountersAndGoOn(gameData, proliferate, counters.get());
+            case ChoiceContext.AfterPlannedCounters.Resolution resolution -> {
+                simultaneousCounterSupport.putReplaced(gameData, resolution, counters.get());
+                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            }
         };
     }
 }

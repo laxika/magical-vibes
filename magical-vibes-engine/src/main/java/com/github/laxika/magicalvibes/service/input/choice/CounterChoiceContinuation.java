@@ -352,7 +352,8 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         permanentCounterSupport.moveCounters(gameData, gameData.pendingEffectResolutionEntry, source, target,
                 counterType, 1);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        // The target's controller may be ordering the replacements of the moved counter (CR 616.1).
+        return gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
     }
 
     /** Moves or removes the answered number of counters for one slot, then asks the next slot. */

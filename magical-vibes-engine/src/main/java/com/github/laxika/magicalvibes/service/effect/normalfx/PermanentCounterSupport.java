@@ -64,6 +64,12 @@ public class PermanentCounterSupport {
     private final PlayerInputService playerInputService;
     private SagaChapterService sagaChapterService;
     private TriggeredAbilityStackService triggeredAbilityStackService;
+    private SimultaneousCounterSupport simultaneousCounterSupport;
+
+    @Autowired
+    void setSimultaneousCounterSupport(@Lazy SimultaneousCounterSupport simultaneousCounterSupport) {
+        this.simultaneousCounterSupport = simultaneousCounterSupport;
+    }
 
     @Autowired
     void setSagaChapterService(@Lazy SagaChapterService sagaChapterService) {
@@ -314,14 +320,17 @@ public class PermanentCounterSupport {
      * Puts {@code placements}, whose replacements have applied, on their permanents all at once: the counters are on
      * before any event about them is raised, those a player puts on one permanent are one placement whatever their
      * kinds, and the "one or more" events about several permanents are raised once
-     * ({@link #firePlacementBatchEvents}). Returns how many counters each permanent got.
+     * ({@link #firePlacementBatchEvents}). Lore counters trigger the chapter abilities they reach (CR 715.2b). Returns
+     * how many counters each permanent got; the players' among them are {@link LifeSupport#putPlannedPlayerCounters}'s.
      */
     public Map<UUID, Integer> putPlannedCounters(GameData gameData, List<ChoiceContext.PlannedCounters> placements) {
         Map<UUID, Integer> putOn = new LinkedHashMap<>();
         Map<UUID, Map<UUID, Map<CounterType, Integer>>> byPermanentAndPlacer = new LinkedHashMap<>();
         Map<CounterType, List<ChoiceContext.CounterPlacement>> batches = new EnumMap<>(CounterType.class);
+        Map<UUID, Integer> lorePut = new LinkedHashMap<>();
         for (ChoiceContext.PlannedCounters placement : placements) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, placement.permanentId());
+            Permanent permanent = placement.onPlayer() ? null
+                    : gameQueryService.findPermanentById(gameData, placement.recipientId());
             if (permanent == null || placement.count() <= 0) {
                 continue;
             }
@@ -330,6 +339,9 @@ public class PermanentCounterSupport {
             // CR 613.7c: each counter receives a timestamp as it's put on an object.
             permanent.setCounterTimestamp(type, gameData.nextTimestamp());
             putOn.merge(permanent.getId(), placement.count(), SaturatingMath::add);
+            if (type == CounterType.LORE) {
+                lorePut.merge(permanent.getId(), placement.count(), SaturatingMath::add);
+            }
             byPermanentAndPlacer.computeIfAbsent(permanent.getId(), ignored -> new LinkedHashMap<>())
                     .computeIfAbsent(placement.placerId(), ignored -> new EnumMap<>(CounterType.class))
                     .merge(type, placement.count(), SaturatingMath::add);
@@ -342,7 +354,44 @@ public class PermanentCounterSupport {
                 emitCountersPut(gameData, gameQueryService.findPermanentById(gameData, permanentId), counters,
                         placerId, true, List.of())));
         batches.forEach((type, batch) -> firePlacementBatchEvents(gameData, type, batch));
+        lorePut.forEach((permanentId, count) -> triggerSagaChaptersReached(gameData,
+                gameQueryService.findPermanentById(gameData, permanentId), count));
         return putOn;
+    }
+
+    /** {@link #putPlannedCounters(GameData, List)} for the resolving {@code entry}, with a log line for each placement. */
+    public Map<UUID, Integer> putPlannedCounters(GameData gameData, List<ChoiceContext.PlannedCounters> placements,
+                                                 StackEntry entry) {
+        Map<UUID, Integer> putOn = putPlannedCounters(gameData, placements);
+        for (ChoiceContext.PlannedCounters placement : placements) {
+            Permanent permanent = placement.onPlayer() ? null
+                    : gameQueryService.findPermanentById(gameData, placement.recipientId());
+            if (permanent != null && placement.count() > 0) {
+                logCountersPut(gameData, entry, permanent, counterTypeName(placement.type()), placement.count());
+            }
+        }
+        return putOn;
+    }
+
+    private void logCountersPut(GameData gameData, StackEntry entry, Permanent target, String counterName, int count) {
+        Card card = target.getCard();
+        String counterText = count == 1 ? "a " + counterName + " counter" : count + " " + counterName + " counters";
+        Card sourceCard = entry != null && entry.getCard() != null ? entry.getCard() : card;
+        gameLogService.append(gameData, GameLog.cardTextCard(sourceCard, " puts " + counterText + " on ", card, "."));
+        log.info("Game {} - {} puts {} {} counter(s) on {}", gameData.id,
+                sourceCard.getName(), count, counterName, card.getName());
+    }
+
+    /** Triggers the chapter abilities {@code saga} reached with its last {@code count} lore counters (CR 715.2b). */
+    private void triggerSagaChaptersReached(GameData gameData, Permanent saga, int count) {
+        if (saga == null || !saga.getCard().isSaga()) {
+            return;
+        }
+        int finalLoreCount = saga.getCounterCount(CounterType.LORE);
+        for (int loreCount = finalLoreCount - count + 1; loreCount <= finalLoreCount; loreCount++) {
+            sagaChapterService.triggerSagaChapter(gameData, saga, saga.getCard(),
+                    gameQueryService.findPermanentController(gameData, saga.getId()), loreCount);
+        }
     }
 
     private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
@@ -592,15 +641,10 @@ public class PermanentCounterSupport {
             return count;
         }
 
-        Card card = target.getCard();
-        String counterText = count == 1 ? "a " + counterName + " counter" : count + " " + counterName + " counters";
-        Card sourceCard = entry != null ? entry.getCard() : card;
-        gameLogService.append(gameData, GameLog.cardTextCard(sourceCard, " puts " + counterText + " on ", card, "."));
-        log.info("Game {} - {} puts {} {} counter(s) on {}", gameData.id,
-                sourceCard.getName(), count, counterName, card.getName());
+        logCountersPut(gameData, entry, target, counterName, count);
 
         // Lore counters on Sagas trigger chapter abilities (CR 715.2b)
-        if (entry != null && counterType == CounterType.LORE && card.isSaga()) {
+        if (entry != null && counterType == CounterType.LORE && target.getCard().isSaga()) {
             int finalLoreCount = target.getCounterCount(CounterType.LORE);
             for (int loreCount = previousLoreCount + 1; loreCount <= finalLoreCount; loreCount++) {
                 triggerSagaChapter(gameData, entry, target, loreCount);
@@ -726,16 +770,32 @@ public class PermanentCounterSupport {
     /**
      * Moves up to {@code amount} counters of {@code counterType} from {@code from} onto {@code to}, put by the
      * entry's controller (CR 122.5): nothing when both are one permanent, {@code from} has none, or {@code to} can't
-     * have it. Returns how many were removed from {@code from}.
+     * have it. {@code to}'s controller is asked for the order of the counter replacements where it matters
+     * ({@link SimultaneousCounterSupport}). Returns how many were removed from {@code from}.
      */
     public int moveCounters(GameData gameData, StackEntry entry, Permanent from, Permanent to,
                             CounterType counterType, int amount) {
         int moved = removeCountersForMove(gameData, from, to, counterType, amount,
                 entry == null ? null : entry.getControllerId());
         if (moved > 0) {
-            placeCounterOnPermanent(gameData, entry, to, counterType, moved);
+            simultaneousCounterSupport.put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(to.getId(),
+                    counterType, moved, placingPlayerId(gameData, entry, to))));
         }
         return moved;
+    }
+
+    /** {@link #moveCounters} of every counter of each of {@code kinds}, put on {@code to} at once. */
+    public void moveAllCounters(GameData gameData, StackEntry entry, Permanent from, Permanent to,
+                                List<CounterType> kinds) {
+        List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
+        for (CounterType kind : kinds) {
+            int moved = removeCountersForMove(gameData, from, to, kind, from.getCounterCount(kind),
+                    entry.getControllerId());
+            if (moved > 0) {
+                placements.add(new ChoiceContext.PlannedCounters(to.getId(), kind, moved, entry.getControllerId()));
+            }
+        }
+        simultaneousCounterSupport.put(gameData, entry, placements);
     }
 
     /**
@@ -776,7 +836,8 @@ public class PermanentCounterSupport {
 
     /**
      * Asks the controller the first slot from {@code index} on that can still move a counter (its first permanent has
-     * one of the kind, its second can have it), or puts what was moved and returns {@code false} when none is left.
+     * one of the kind, its second can have it), or puts what was moved when none is left. Returns whether a question
+     * is open, a slot's or the order of the replacements of what was moved.
      */
     public boolean askNextCounterMove(GameData gameData, StackEntry entry, UUID controllerId,
                                       List<ChoiceContext.CounterMoveSlot> slots, int index, List<Integer> moved,
@@ -800,13 +861,12 @@ public class PermanentCounterSupport {
                     counterTypeName(slot.counterType()), max);
             return true;
         }
-        putMovedCounters(gameData, entry, slots, moved);
-        return false;
+        return !putMovedCounters(gameData, entry, slots, moved);
     }
 
     /**
      * Applies the answer to the slot {@code ctx} asked: removes that many counters (at most what is there now), then
-     * asks the next slot or puts everything moved. Returns whether another slot was asked.
+     * asks the next slot or puts everything moved. Returns whether another question was asked.
      */
     public boolean answerCounterMove(GameData gameData, StackEntry entry, UUID controllerId,
                                      ChoiceContext.MoveCountersAmountChoice ctx, int chosen) {
@@ -820,23 +880,29 @@ public class PermanentCounterSupport {
                 ctx.sourceCardName());
     }
 
-    /** Puts the counters the answered slots removed on their destinations: one placement per destination and kind. */
-    private void putMovedCounters(GameData gameData, StackEntry entry, List<ChoiceContext.CounterMoveSlot> slots,
-                                  List<Integer> moved) {
-        Map<UUID, Map<CounterType, Integer>> placements = new LinkedHashMap<>();
+    /**
+     * Puts the counters the answered slots removed on their destinations at once: one placement per destination and
+     * kind. Returns {@code false} when a destination's controller is asked for a replacement order first.
+     */
+    private boolean putMovedCounters(GameData gameData, StackEntry entry, List<ChoiceContext.CounterMoveSlot> slots,
+                                     List<Integer> moved) {
+        Map<UUID, Map<CounterType, Integer>> counters = new LinkedHashMap<>();
         for (int i = 0; i < moved.size() && i < slots.size(); i++) {
             if (moved.get(i) > 0) {
                 ChoiceContext.CounterMoveSlot slot = slots.get(i);
-                placements.computeIfAbsent(slot.toPermanentId(), id -> new java.util.EnumMap<>(CounterType.class))
+                counters.computeIfAbsent(slot.toPermanentId(), id -> new EnumMap<>(CounterType.class))
                         .merge(slot.counterType(), moved.get(i), Integer::sum);
             }
         }
-        placements.forEach((toId, kinds) -> {
+        List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
+        counters.forEach((toId, kinds) -> {
             Permanent to = gameQueryService.findPermanentById(gameData, toId);
             if (to != null) {
-                kinds.forEach((kind, count) -> placeCounterOnPermanent(gameData, entry, to, kind, count));
+                kinds.forEach((kind, count) -> placements.add(new ChoiceContext.PlannedCounters(toId, kind, count,
+                        placingPlayerId(gameData, entry, to))));
             }
         });
+        return simultaneousCounterSupport.put(gameData, entry, placements);
     }
 
     public String counterTypeName(CounterType counterType) {
