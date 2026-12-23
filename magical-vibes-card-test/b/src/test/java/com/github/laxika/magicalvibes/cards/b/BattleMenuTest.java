@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BattleMenu.class, CrawWurm.class, GrizzlyBears.class})
+@CardUsed({BattleMenu.class, CrawWurm.class, GrizzlyBears.class, Plains.class})
 class BattleMenuTest extends BaseCardTest {
 
     @Test
@@ -126,6 +127,18 @@ class BattleMenuTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
+    }
+
+    @Test
+    @CardUsed({BattleMenu.class, Plains.class})
+    @DisplayName("Ability cannot target a noncreature permanent")
+    void abilityRejectsNoncreaturePermanent() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
+        prepareCard();
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, 1, land.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must be a creature");
     }
 
     @Test
