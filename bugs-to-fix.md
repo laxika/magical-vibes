@@ -5079,34 +5079,6 @@ The failing test is ArcanumThingsTest, "An Equipment attached by Equipment swap 
 
 ---
 
-## 392. Arcbound Reclaimer's ability can be activated without choosing a target artifact card
-
-**Found:** 2026-12-22, card review of DST 101 (Arcbound Reclaimer).
-
-Arcbound Reclaimer (DST 101) has "Remove a +1/+1 counter from this creature: Put target artifact card from your
-graveyard on top of your library." The ability requires exactly one target. A player activating an ability announces a
-choice for each target it requires (CR 601.2c, applied to activated abilities by CR 602.2b), and only an ability that
-allows zero targets may be activated with none (CR 115.6). Without a legal target the ability can't be activated and its
-cost can't be paid.
-
-The engine accepts the activation with an empty list of graveyard targets. The ArcboundReclaimer constructor uses
-PutTargetCardsFromGraveyardOnTopOfLibraryEffect with a maxTargets of 1, and that effect only has a maximum, so it means
-"up to one target". ActivationTargets.validatePermanentAbilityTargets passes the empty list to
-TargetLegalityService.validateMultiTargetGraveyardAbility, which sets zeroTargetsAllowed for every
-TargetedGraveyardCardsEffect that doesn't target a player. The +1/+1 counter is then removed and an ability that does
-nothing goes on the stack, so the creature can be made to die for free whenever its controller wants. ValidTargetService
-also reports a minimum of 0 targets for such an effect and prompts with "Select up to 1 target cards from a graveyard".
-
-The likely fix is to build the ability like Academy Ruins, which has the same instruction: ReturnCardFromGraveyardEffect
-with the destination TOP_OF_OWNERS_LIBRARY, the artifact filter and targetGraveyard set to true. That effect requires
-its one target unless it is marked as "up to". The other cards that use PutTargetCardsFromGraveyardOnTopOfLibraryEffect
-should keep accepting zero targets when their text says "up to" or "any number of".
-
-The failing test is ArcboundReclaimerTest, "Can't be activated without choosing a target, and no counter is removed". It
-has not been run yet.
-
----
-
 ## 394. Eloren Wilds doesn't trigger when the permanent tapped for mana was sacrificed to pay for that mana ability
 
 **Found:** 2026-12-22, card review of INV 320 (Archaeological Dig).
