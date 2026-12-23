@@ -1296,19 +1296,38 @@ public class GameQueryService {
     }
 
     /**
-     * Whether the static ability {@code effect} of {@code source} applies now: the source isn't face down and hasn't
-     * lost the ability (CR 613.1f), and a {@link ConditionalEffect}'s condition is met.
+     * Whether the static ability {@code effect} of {@code source}, which changes types or colors, applies now to cards
+     * outside the battlefield: the source has it when type-changing effects apply
+     * ({@link #hasTypeGrantingAbilities}), and a {@link ConditionalEffect}'s condition is met.
      */
     private boolean outsideTheBattlefieldGrantApplies(GameData gameData, Permanent source, UUID controllerId,
                                                       CardEffect effect) {
-        if (source.isFaceDown() || gameData.removesOwnStaticAbility(source.getId(), effect.getClass())) {
+        return hasTypeGrantingAbilities(gameData, source)
+                && (!(effect instanceof ConditionalEffect conditional) || conditionEvaluationService.isMet(gameData,
+                conditional.condition(), ConditionContext.forStaticEffect(source, controllerId)));
+    }
+
+    /**
+     * Whether the printed static abilities of {@code source} that change types or colors (layers 4 and 5, CR 613.1d,
+     * 613.1e) apply, as the layered pass judges them for permanents: not while it is face down (CR 708.2) or has
+     * become a basic land type, which took its rules text's abilities away in layer 4 (CR 305.7). An effect that
+     * makes it lose its abilities (Dress Down) applies only in layer 6 (CR 613.1f), after those changes.
+     */
+    private boolean hasTypeGrantingAbilities(GameData gameData, Permanent source) {
+        if (source.isFaceDown()) {
             return false;
         }
-        if (effect instanceof ConditionalEffect conditional && !conditionEvaluationService.isMet(gameData,
-                conditional.condition(), ConditionContext.forStaticEffect(source, controllerId))) {
-            return false;
+        CharacteristicState activeState = LayerSystemService.activeStateFor(source.getId());
+        if (activeState != null) {
+            return !activeState.isPrintedAbilitiesRemoved();
         }
-        return !hasLostPrintedAbilities(gameData, source);
+        LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
+        try {
+            CharacteristicState state = pass.board().states().get(source.getId());
+            return state == null || !state.isPrintedAbilitiesRemoved();
+        } finally {
+            layerSystemService.endPass(pass);
+        }
     }
 
     /**
@@ -1719,7 +1738,7 @@ public class GameQueryService {
             boolean overrides = source.getCard().getStaticEffects().stream()
                     .anyMatch(effect -> effect instanceof GrantChosenSubtypeToOwnCreaturesEffect grant
                             && grant.affectsAllZones() && grant.overriding());
-            if (overrides && !hasLostPrintedAbilities(gameData, source)) return true;
+            if (overrides && hasTypeGrantingAbilities(gameData, source)) return true;
         }
         return false;
     }
@@ -1848,7 +1867,7 @@ public class GameQueryService {
                         break;
                     }
                 }
-                if (!grants || perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) continue;
+                if (!grants || !hasTypeGrantingAbilities(gameData, perm)) continue;
                 if (granting == null) granting = new ArrayList<>();
                 granting.add(new SubtypeGrantSource(perm, controllerId));
             }

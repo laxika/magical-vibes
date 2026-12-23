@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
+import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.a.ArtificialEvolution;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -235,5 +237,32 @@ class RoshanHiddenMagisterTest extends BaseCardTest {
         assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.ASSASSIN, gd, player1.getId())).isFalse();
         assertThat(gqs.getCardSubtypes(handCreature, gd, player1.getId()))
                 .contains(CardSubtype.ELF).doesNotContain(CardSubtype.ASSASSIN);
+    }
+
+    @Test
+    @DisplayName("Gives creature cards outside the battlefield the type even after losing its abilities to Dress Down")
+    @CardUsed(DressDown.class)
+    void stillGivesTheTypeOutsideTheBattlefieldUnderDressDown() {
+        addCreatureReady(player1, new RoshanHiddenMagister());
+        Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
+        GrizzlyBears handCreature = new GrizzlyBears();
+        harness.setHand(player1, List.of(handCreature));
+        harness.addToBattlefield(player2, new DressDown());
+
+        assertThat(gqs.hasEffectiveSubtype(gd, ownCreature, CardSubtype.ASSASSIN)).isTrue();
+        assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.ASSASSIN, gd, player1.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Gives cards outside the battlefield no type while Song of the Dryads makes it a Forest")
+    @CardUsed(SongOfTheDryads.class)
+    void givesNoTypeOutsideTheBattlefieldAsAForest() {
+        Permanent roshan = addCreatureReady(player1, new RoshanHiddenMagister());
+        GrizzlyBears handCreature = new GrizzlyBears();
+        harness.setHand(player1, List.of(handCreature));
+        Permanent song = harness.addToBattlefieldAndReturn(player2, new SongOfTheDryads());
+        song.setAttachedTo(roshan.getId());
+
+        assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.ASSASSIN, gd, player1.getId())).isFalse();
     }
 }
