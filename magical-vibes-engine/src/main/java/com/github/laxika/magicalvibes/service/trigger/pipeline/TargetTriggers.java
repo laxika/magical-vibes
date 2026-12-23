@@ -164,7 +164,7 @@ public class TargetTriggers {
                 StackEntry targetedEntry = findStackEntryByCardId(gameData, spellEntry.getTargetId());
                 collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, spellEntry);
             } else {
-                for (UUID targetId : spellEntry.getTargetIds()) {
+                for (UUID targetId : new java.util.LinkedHashSet<>(spellEntry.getTargetIds())) {
                     StackEntry targetedEntry = findStackEntryByCardId(gameData, targetId);
                     collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, spellEntry);
                 }
@@ -297,7 +297,7 @@ public class TargetTriggers {
                 StackEntry targetedEntry = findStackEntryByCardId(gameData, abilityEntry.getTargetId());
                 collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, abilityEntry);
             } else {
-                for (UUID targetId : abilityEntry.getTargetIds()) {
+                for (UUID targetId : new java.util.LinkedHashSet<>(abilityEntry.getTargetIds())) {
                     StackEntry targetedEntry = findStackEntryByCardId(gameData, targetId);
                     collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, abilityEntry);
                 }
@@ -326,7 +326,8 @@ public class TargetTriggers {
         Set<UUID> targetsWithAllyTrigger = new HashSet<>();
         Set<List<Object>> collectedAllyTargetTriggers = new HashSet<>();
 
-        for (UUID targetId : targetIds) {
+        // An ability that targets one object more than once makes it become its target once (CR 115.3).
+        for (UUID targetId : new java.util.LinkedHashSet<>(targetIds)) {
             if (gameData.playerIds.contains(targetId)) {
                 if (targetsWithAllyTrigger.add(targetId)) {
                     collectAllyPermanentOrPlayerBecomesTargetOfOpponentTriggers(
