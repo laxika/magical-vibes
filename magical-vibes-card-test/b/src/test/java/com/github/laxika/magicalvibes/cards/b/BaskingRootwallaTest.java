@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.cards.u.Unhinge;
+import com.github.laxika.magicalvibes.cards.w.WildMongrel;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BaskingRootwalla.class, Unhinge.class})
+@CardUsed({BaskingRootwalla.class, Unhinge.class, Threaten.class, WildMongrel.class})
 class BaskingRootwallaTest extends BaseCardTest {
 
     @Test
@@ -202,6 +204,65 @@ class BaskingRootwallaTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(rootwalla.getId()));
     }
+
+    @Test
+    @DisplayName("A new controller can't activate the pump again in the same turn")
+    void activationLimitPersistsThroughControlChange() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Permanent rootwalla = addCreatureReady(player1, new BaskingRootwalla());
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.ensurePriority(player1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, rootwalla)).isEqualTo(3);
+
+        harness.setHand(player2, List.of(new Threaten()));
+        harness.addMana(player2, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player2, 0, rootwalla.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(rootwalla);
+        harness.addMana(player2, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("only once each turn");
+        assertThat(gqs.getEffectivePower(gd, rootwalla)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, rootwalla)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Discarded as a cost, Basking Rootwalla enters before the ability it paid for resolves")
+    void madnessFromDiscardCostResolvesBeforeTheAbility() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Permanent mongrel = addCreatureReady(player1, new WildMongrel());
+        BaskingRootwalla rootwalla = new BaskingRootwalla();
+        harness.setHand(player1, List.of(rootwalla));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getId().equals(rootwalla.getId()));
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(rootwalla.getId()));
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gqs.getEffectivePower(gd, mongrel)).isEqualTo(2);
+
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gqs.getEffectivePower(gd, mongrel)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, mongrel)).isEqualTo(3);
+    }
+
     private BaskingRootwalla discardViaUnhinge() {
         BaskingRootwalla rootwalla = new BaskingRootwalla();
         harness.setHand(player1, List.of(rootwalla));
