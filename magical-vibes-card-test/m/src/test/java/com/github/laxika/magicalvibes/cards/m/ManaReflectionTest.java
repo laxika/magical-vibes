@@ -81,7 +81,7 @@ class ManaReflectionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SapseepForest());
         harness.addToBattlefield(player1, new ManaReflection());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
@@ -137,7 +137,7 @@ class ManaReflectionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ManaReflection());
         harness.addToBattlefield(player2, new DampingSphere());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
