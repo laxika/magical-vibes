@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SphinxOfTheGuildpact;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -24,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KayaBaneOfTheDead.class, GrizzlyBears.class, GlaringSpotlight.class,
-        IntoTheRoil.class, LeylineOfSanctity.class, Shock.class, KnightOfGrace.class})
+        IntoTheRoil.class, LeylineOfSanctity.class, Shock.class, KnightOfGrace.class,
+        SphinxOfTheGuildpact.class})
 class KayaBaneOfTheDeadTest extends BaseCardTest {
 
     @Test
@@ -164,5 +166,18 @@ class KayaBaneOfTheDeadTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return kaya;
+    }
+
+    @Test
+    @DisplayName("The static ability allows targeting an opponent's creature with hexproof from monocolored")
+    void targetsOpponentCreatureWithHexproofFromMonocolored() {
+        addReadyKaya(5);
+        Permanent sphinx = harness.addToBattlefieldAndReturn(player2, new SphinxOfTheGuildpact());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, sphinx.getId());
+
+        assertThat(sphinx.getMarkedDamage()).isEqualTo(2);
     }
 }

@@ -8,8 +8,13 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,6 +32,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GrantControllerAndPermanentsHexproofFromColorsEffectHandler implements NormalEffectHandlerBean {
 
+    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final SubjectResolutionService subjectResolutionService;
 
@@ -57,9 +63,15 @@ public class GrantControllerAndPermanentsHexproofFromColorsEffectHandler impleme
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
                     entry.getSourcePermanentId(), controllerId, granted, controllerId, Duration.UNTIL_END_OF_TURN));
         }
+        // On a permanent it is an ability the permanent gains: a layer-6 effect other effects can remove (CR 613.1f).
+        var hexproof = TargetingRestrictionEffect.hexproofFromColors(colors);
         for (Permanent permanent : permanents) {
+            if (!GainableAbilities.canGain(gameQueryService, gameData, permanent, hexproof)) {
+                continue;
+            }
             gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(entry.getCard().getName(),
-                    entry.getSourcePermanentId(), controllerId, granted, permanent.getId(), Duration.UNTIL_END_OF_TURN));
+                    entry.getSourcePermanentId(), controllerId, new GrantEffectEffect(hexproof, Subjects.target()),
+                    permanent.getId(), Duration.UNTIL_END_OF_TURN));
             if (!e.controllerToo()) {
                 gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(),
                         " gains hexproof from " + colorNames + " until end of turn."));

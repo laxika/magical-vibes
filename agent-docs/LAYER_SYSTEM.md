@@ -539,7 +539,16 @@ timestamp order (CR 613.1f, 613.7): a triggered ability as `GrantTriggeredAbilit
 grant older than a removal is gone and a newer one stays; a rules restriction added as a non-ability
 (`CharacteristicState.addNonAbilityEffect`, `GrantNonAbilityEffectEffect`: a resolution's "it can't be the target of …",
 "it can't be sacrificed this turn", or another permanent's static rule about it, Zilortha) is never removed by a loss on
-the permanent it applies to; a static one ends as its source loses its abilities (CR 613.8a). Readers ask the layered state
+the permanent it applies to; a static one ends as its source loses its abilities (CR 613.8a).
+"Can't have [keyword]" (`CantHaveOrGainKeywordEffect`) is such a stated quality (CR 113.12), however it is granted: it takes the keyword
+away and blocks every grant of it in the pass, older or newer, even after the permanent loses all abilities (CR 113.11).
+A resolving effect gives a permanent only what it can gain (`GainableAbilities`, asked by every handler that creates a keyword
+grant): it creates no floating effect for the rest, which therefore never appears once the restriction ends.
+"Hexproof from [quality]" (a hexproof-like `TargetingRestrictionEffect`) is a hexproof ability (CR 702.11d): losing hexproof, being unable to
+have it and "as though it didn't have hexproof" apply to it too (CR 702.11e). Readers ask
+`GameQueryService.hexproofVariants` / `opponentHexproofLifted`; hexproof itself is always `Keyword.HEXPROOF`.
+A suspected permanent's menace and "can't block" (CR 701.60c) are layer-6 grants with the timestamp at which it became suspected
+(`Permanent.becomeSuspected`), so a later loss of all abilities removes them and an earlier one doesn't. Readers ask the layered state
 (`computeStaticBonus(...).grantedEffects()`, `grantedActivatedAbilities()`, `losesAllAbilities()`,
 `GrantedTriggeredAbilitySupport`); the permanent's own abilities precede every effect, so readers of printed abilities
 may ask `GameData.losesAllAbilitiesByEffect` / `removesOwnStaticAbility` instead. "Then this creature loses this ability"

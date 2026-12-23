@@ -11,11 +11,13 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect;
+import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -81,7 +83,10 @@ public class CharacteristicState {
      */
     private final Map<Keyword, Integer> triggerKeywordInstances = new EnumMap<>(Keyword.class);
     private boolean seeded;
-    /** Keywords this permanent is prohibited from having or gaining by a granted restriction. */
+    /**
+     * Keywords an effect says this permanent can't have (CR 113.11). The restriction is a stated quality, not an
+     * ability (CR 113.12), so losing abilities doesn't lift it.
+     */
     private final Set<Keyword> blockedKeywords = new HashSet<>();
     /** The keywords the state was seeded with (printed + persistent one-shot grants),
      *  snapshotted by {@link #snapshotSeededCharacteristics()} before layer 6 runs. */
@@ -480,7 +485,7 @@ public class CharacteristicState {
         if (keyword == Keyword.MELEE) meleeInstances = 0;
         triggerKeywordInstances.remove(keyword);
         keywords.remove(keyword);
-        removeGrantedWard(keyword);
+        removeGrantedAbilitiesOfKeyword(keyword);
     }
 
     /**
@@ -505,11 +510,22 @@ public class CharacteristicState {
                 && restriction.unblockableIfDefenderControlsIsLandwalk();
     }
 
-    /** A granted ward is its triggered ability, so losing ward removes every such ability (CR 113.10b). */
-    private void removeGrantedWard(Keyword removed) {
+    /**
+     * Removes each granted ability that is an instance or a variant of {@code removed} without being stored as the
+     * keyword (CR 113.10b): a granted ward is its triggered ability, and "hexproof from [quality]" is a hexproof
+     * ability (CR 702.11e).
+     */
+    private void removeGrantedAbilitiesOfKeyword(Keyword removed) {
         if (removed == Keyword.WARD) {
             grantedStaticEffects.removeIf(CharacteristicState::isWard);
+        } else if (removed == Keyword.HEXPROOF) {
+            grantedStaticEffects.removeIf(CharacteristicState::isHexproofVariant);
         }
+    }
+
+    /** Whether {@code effect} is a "hexproof from [quality]" ability, which is a hexproof ability (CR 702.11d). */
+    public static boolean isHexproofVariant(CardEffect effect) {
+        return effect instanceof TargetingRestrictionEffect restriction && restriction.hexproofLike();
     }
 
     private static boolean isWard(CardEffect effect) {
@@ -537,11 +553,13 @@ public class CharacteristicState {
 
     /**
      * Whether {@code keyword} granted to the object at {@code grantTimestamp} outside the layered pass is still its
-     * own after the pass's effects that remove all abilities or that keyword (CR 613.7).
+     * own after the pass's effects that remove all abilities or that keyword (CR 613.7), or that say the object can't
+     * have it (CR 113.11).
      */
     public boolean keepsKeywordGrantedAt(Keyword keyword, long grantTimestamp) {
         Long removed = keywordRemovalTimestamps.get(keyword);
-        return keepsAbilityGrantedAt(grantTimestamp, false) && (removed == null || grantTimestamp >= removed);
+        return !blockedKeywords.contains(keyword) && keepsAbilityGrantedAt(grantTimestamp, false)
+                && (removed == null || grantTimestamp >= removed);
     }
 
     /** As {@link #keepsKeywordGrantedAt}, for protection from {@code color}. */
@@ -558,10 +576,11 @@ public class CharacteristicState {
 
     /**
      * Whether an effect removed {@code keyword} from the object, so that the ability its card prints is gone. An
-     * object has its printed abilities before any effect applies, so nothing gives that instance back.
+     * object has its printed abilities before any effect applies, so nothing gives that instance back. An effect that
+     * says the object can't have the keyword removes it too (CR 113.11).
      */
     public boolean isPrintedKeywordRemoved(Keyword keyword) {
-        return keywordRemovalTimestamps.containsKey(keyword);
+        return keywordRemovalTimestamps.containsKey(keyword) || blockedKeywords.contains(keyword);
     }
 
     /** Applies a keyword restriction and removes the keyword already present, if any. */
@@ -571,7 +590,7 @@ public class CharacteristicState {
         triggerKeywordInstances.remove(keyword);
         blockedKeywords.add(keyword);
         keywords.remove(keyword);
-        removeGrantedWard(keyword);
+        removeGrantedAbilitiesOfKeyword(keyword);
     }
 
     public void addProtectionColors(Collection<CardColor> colors) {
@@ -638,7 +657,13 @@ public class CharacteristicState {
     }
 
     public void addStaticEffect(CardEffect effect) {
+        if (effect instanceof CantHaveOrGainKeywordEffect) {
+            // "Can't have [keyword]" states a quality of the object, however the effect applies it (CR 113.12).
+            addNonAbilityEffect(effect);
+            return;
+        }
         if (abilityGainProhibited) return;
+        if (isHexproofVariant(effect) && blockedKeywords.contains(Keyword.HEXPROOF)) return;
         if (isWard(effect)) {
             if (blockedKeywords.contains(Keyword.WARD)) return;
             keywords.add(Keyword.WARD);
@@ -670,8 +695,14 @@ public class CharacteristicState {
         grantedStaticEffects.removeIf(effect -> !nonAbilityEffects.contains(effect) && effect.getClass() == type);
     }
 
-    /** Adds a rules restriction that is not an ability, so a later "loses all abilities" does not remove it. */
+    /**
+     * Adds a rules restriction that is not an ability, so a later "loses all abilities" does not remove it. "Can't
+     * have [keyword]" also takes the keyword away and keeps every later effect from adding it (CR 113.11).
+     */
     public void addNonAbilityEffect(CardEffect effect) {
+        if (effect instanceof CantHaveOrGainKeywordEffect restriction) {
+            blockKeyword(restriction.keyword());
+        }
         nonAbilityEffects.add(effect);
         grantedStaticEffects.add(effect);
     }
@@ -687,7 +718,6 @@ public class CharacteristicState {
         meleeInstances = 0;
         triggerKeywordInstances.clear();
         keywords.clear();
-        blockedKeywords.clear();
         protectionColors.clear();
         grantedActivatedAbilities.clear();
         grantedStaticEffects.removeIf(effect -> !nonAbilityEffects.contains(effect));
@@ -709,7 +739,6 @@ public class CharacteristicState {
         meleeInstances = 0;
         triggerKeywordInstances.clear();
         keywords.clear();
-        blockedKeywords.clear();
         protectionColors.clear();
         grantedActivatedAbilities.removeIf(ability -> !ability.isManaAbility());
         grantedStaticEffects.removeIf(effect -> !nonAbilityEffects.contains(effect));

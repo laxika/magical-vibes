@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.c.CarnageTyrant;
 import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KnightOfGrace;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +17,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Shadowspear.class, GrizzlyBears.class, CarnageTyrant.class, DarksteelCitadel.class})
+@CardUsed({Shadowspear.class, GrizzlyBears.class, CarnageTyrant.class, DarksteelCitadel.class,
+        KnightOfGrace.class, SphinxOfTheGuildpact.class})
 class ShadowspearTest extends BaseCardTest {
 
     @Test
@@ -158,5 +161,22 @@ class ShadowspearTest extends BaseCardTest {
 
     private Permanent addShadowspearReady(Player player) {
         return addCreatureReady(player, new Shadowspear());
+    }
+
+    @Test
+    @DisplayName("Losing hexproof removes hexproof from black and hexproof from monocolored")
+    void removesHexproofFromQualities() {
+        addShadowspearReady(player1);
+        Permanent knight = harness.addToBattlefieldAndReturn(player2, new KnightOfGrace());
+        Permanent sphinx = harness.addToBattlefieldAndReturn(player2, new SphinxOfTheGuildpact());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThat(gqs.hasHexproofFromColor(gd, knight, CardColor.BLACK)).isTrue();
+        assertThat(gqs.hasHexproofFromMonocolored(gd, sphinx)).isTrue();
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasHexproofFromColor(gd, knight, CardColor.BLACK)).isFalse();
+        assertThat(gqs.hasHexproofFromMonocolored(gd, sphinx)).isFalse();
     }
 }

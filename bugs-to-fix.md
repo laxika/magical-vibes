@@ -2078,60 +2078,6 @@ controller only".
 
 ---
 
-## 385. An effect that makes a creature lose hexproof, such as Arcane Lighthouse's, doesn't remove hexproof from monocolored, from multicolored or from a card type
-
-**Found:** 2026-12-22, card review of C14 59 (Arcane Lighthouse).
-
-Arcane Lighthouse says "Until end of turn, creatures your opponents control lose hexproof and shroud and can't have
-hexproof or shroud." A "hexproof from [quality]" ability is a hexproof ability (CR 702.11d), and any effect that causes
-an object to lose hexproof causes it to lose all "hexproof from [quality]" abilities (CR 702.11e). After the ability
-resolves, an opponent's Sphinx of the Guildpact must be a legal target for a monocolored spell such as Shock.
-
-The engine only does this for hexproof from a color. GameQueryService.hasHexproofFromColor returns false when HEXPROOF
-is among the removed keywords or cantHaveOrGainKeyword reports it as blocked.
-GameQueryService.hasColorModeSourceRestriction, which answers hasHexproofFromMonocolored and
-hasHexproofFromMulticolored, has no such check, and neither has hasHexproofFromCardType. They find the printed or
-granted TargetingRestrictionEffect and still report the restriction, so TargetLegalityService.validateHexproofFromColor
-rejects the target. Sphinx of the Guildpact, General Ferrous Rokiric, Niv-Mizzet, Guildpact, Niv-Mizzet, Supreme and
-Elenda, Saint of Dusk are affected, and so is every other effect that removes or forbids hexproof, such as Archetype of
-Endurance.
-
-The likely fix is to move the check at the start of hasHexproofFromColor into a shared helper and use it in
-hasHexproofFromCardType, hasAnyHexproofVariant and the opponent-only case of hasColorModeSourceRestriction. The
-restrictions that aren't hexproof, which also stop the permanent's own controller, must stay unaffected.
-
-The failing test is ArcaneLighthouseTest, "Losing hexproof also removes hexproof from monocolored". It was written from
-reading the code and had not been run when this was reported.
-
----
-
-## 386. A "can't have hexproof" restriction, such as Arcane Lighthouse's, is erased when the affected creature later loses all abilities
-
-**Found:** 2026-12-22, card review of C14 59 (Arcane Lighthouse).
-
-Arcane Lighthouse stops the affected creatures from having hexproof or shroud until end of turn. While an effect says an
-object "can't have" an ability, no effect or keyword counter can add that ability to it, and the part of a resolving
-spell that would add it doesn't apply (CR 113.11). The restriction is not an ability the creature gained; a stated
-quality of an object is different from a granted ability (CR 113.12). So if Turn to Frog makes the creature lose all
-abilities and its controller then casts Ranger's Guile on it, the creature must get +1/+1 but not hexproof.
-
-The engine treats the restriction as a granted ability. For a floating CantHaveOrGainKeywordEffect,
-LayerSystemService.applyL6Instance calls CharacteristicState.blockKeyword and then addStaticEffect. When a later
-LosesAllAbilitiesEffect applies, CharacteristicState.loseAllAbilities clears blockedKeywords and removes every granted
-static effect that isn't registered as a non-ability effect. GameQueryService.cantHaveOrGainKeyword then returns false,
-so GrantKeywordEffectHandler creates the hexproof grant and the later layer 6 pass applies it. loseAllNonManaAbilities
-clears the restriction in the same way. The static form used by the Archetype cards, such as Archetype of Endurance,
-goes through the same blockKeyword and addStaticEffect calls, so it is lost too when the ability removal has the later
-timestamp.
-
-The likely fix is to register the restriction with addNonAbilityEffect instead of addStaticEffect in both places in
-applyL6Instance, and to stop clearing blockedKeywords in loseAllAbilities and loseAllNonManaAbilities.
-
-The failing test is ArcaneLighthouseTest, "A creature that later loses all abilities still can't gain hexproof". It was
-written from reading the code and had not been run when this was reported.
-
----
-
 ## 394. Eloren Wilds doesn't trigger when the permanent tapped for mana was sacrificed to pay for that mana ability
 
 **Found:** 2026-12-22, card review of INV 320 (Archaeological Dig).
@@ -2189,70 +2135,6 @@ The test had not been run when this was reported.
 
 ---
 
-## 407. A static "can't have" keyword rule, such as Archetype of Courage's, doesn't stop a later static grant during layer 6, so other continuous effects still see the forbidden keyword
-
-**Found:** 2026-12-22, card review of BNG 4 (Archetype of Courage).
-
-Archetype of Courage says "Creatures your opponents control lose first strike and can't have or gain first strike."
-Continuous effects created by static abilities that would add the forbidden ability don't apply to such an object (CR
-113.11), and effects that say an object can't have an ability are applied in layer 6 (CR 613.1f). So if one player
-controls Archetype of Courage and the opponent controls a later Archetype of Courage, a Zhalfirin Knight and Kwende,
-Pride of Femeref ("Creatures you control with first strike have double strike"), the Knight has no first strike and must
-not get double strike from Kwende.
-
-The engine gives the Knight double strike. The Archetype cards register the rule as a GrantNonAbilityEffectEffect around
-a CantHaveOrGainKeywordEffect. LayerSystemService.applyL6Instance harvests it through getNonAbilityEffects and calls
-only CharacteristicState.addNonAbilityEffect. The call to CharacteristicState.blockKeyword exists only in the branches
-for floating restrictions and for getGrantedEffects. The first Archetype's RemoveKeywordEffect takes away the first
-strike present at its timestamp, but the opponent's later grant then adds it to the layered state again, because nothing
-is blocked. GameQueryService removes the forbidden keywords only when it merges the finished result into the
-StaticBonus. A direct query for first strike is therefore correct, but
-PredicateEvaluationService.matchesPermanentPredicate answers PermanentHasKeywordPredicate from the in-flight state,
-where the keyword is still present, and Kwende's grant applies.
-
-Archetype of Aggression, Archetype of Endurance, Archetype of Finality and Archetype of Imagination use the same
-construction. With Archetype of Imagination, for example, a creature with a later static flying grant would still be
-counted by a continuous effect that changes creatures with flying.
-
-The likely fix is to call blockKeyword in applyL6Instance when a harvested non-ability effect is a
-CantHaveOrGainKeywordEffect, and to keep those blocked keywords in CharacteristicState.loseAllAbilities and
-loseAllNonManaAbilities, since the restriction is not an ability of the affected creature (CR 113.12).
-
-The failing test is ArchetypeOfCourageTest, "A later static first-strike grant that can't apply doesn't let Kwende give
-double strike". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 408. Effects that stop a creature from having hexproof, such as Archetype of Endurance's, don't suppress the hexproof granted by Asceticism
-
-**Found:** 2026-12-22, card review of BNG 116 (Archetype of Endurance).
-
-Archetype of Endurance (BNG 116) says "Creatures your opponents control lose hexproof and can't have or gain hexproof."
-Asceticism says "Creatures you control have hexproof." CR 113.11 says that while an effect says an object can't have an
-ability, continuous effects created by static abilities that would add that ability don't apply to that object. An
-opponent's creatures must therefore be legal targets for the Archetype's controller even while that opponent controls
-Asceticism.
-
-Asceticism doesn't grant Keyword.HEXPROOF. It grants TargetingRestrictionEffect.hexproof() through a GrantEffectEffect.
-LayerSystemService.applyL6Instance adds that effect with CharacteristicState.addStaticEffect, which doesn't look at
-blocked keywords. GameQueryService.computeStaticBonus removes only keywords for a CantHaveOrGainKeywordEffect, so the
-granted restriction stays among the granted effects. GameQueryService.cantBeTargetedByOpponentSpellsOrAbilities then
-finds it and returns true without calling cantHaveOrGainKeyword, and TargetLegalityService.untargetableReason rejects
-the target as having hexproof. Other effects that forbid hexproof, such as Arcane Lighthouse's, reach the same check.
-This is a different code path from the "hexproof from [quality]" checks in entry 385.
-
-The likely fix is to make Asceticism grant the keyword with GrantKeywordEffect(Keyword.HEXPROOF,
-Subjects.creaturesYouControl()), as the other cards with that wording do, and to update the AsceticismTest assertions
-that read the marker through cantBeTargetedBySpellsOrAbilities. If the marker is kept,
-cantBeTargetedByOpponentSpellsOrAbilities and cantBeTargetedBySpellsOrAbilities should ignore hexproofLike restrictions
-when the permanent can't have hexproof. Restrictions that aren't hexproof, such as the one from Vines of Vastwood, must
-stay unaffected.
-
-The failing test is ArchetypeOfEnduranceTest, "An opposing creature can be targeted despite its controller's
-Asceticism". It was written from reading the code and had not been run when this was reported.
-
----
-
 ## 409. A boost that also grants a keyword, such as Hedron Blade's deathtouch, is still created on a creature that can't gain that keyword, and appears when the restriction ends
 
 **Found:** 2026-12-22, card review of BNG 58 (Archetype of Finality).
@@ -2278,34 +2160,6 @@ should name only the keywords that were granted.
 
 The failing test is ArchetypeOfFinalityTest, "Hedron Blade's prevented deathtouch does not appear after the restriction
 leaves". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 411. A creature that can't have flying because of Archetype of Imagination still gets bonuses for creatures with flying when a later effect grants it flying
-
-**Found:** 2026-12-22, card review of BNG 32 (Archetype of Imagination).
-
-Archetype of Imagination says "Creatures your opponents control lose flying and can't have or gain flying." While an
-effect says an object can't have an ability, continuous effects from static abilities that would add it don't apply to
-that object (CR 113.11). The restriction is applied in layer 6 (CR 613.1f), before power and toughness changes in layer
-7 (CR 613.1g). So an opponent's Great Hart enchanted with a Stratus Walk that entered after Archetype has no flying, and
-that opponent's Favorable Winds must not give it +1/+1.
-
-The engine gives it the bonus. The Archetype cards apply the restriction through GrantNonAbilityEffectEffect. For that
-static form, LayerSystemService.applyL6Instance only calls CharacteristicState.addNonAbilityEffect and never
-CharacteristicState.blockKeyword. The keyword is blocked there only when a CantHaveOrGainKeywordEffect arrives as a
-granted ability or as a floating effect. RemoveKeywordEffect removes flying at Archetype's timestamp, but the later Aura
-then adds it back to the state. GameQueryService.computeStaticBonus removes the blocked keyword only when it assembles
-the final keyword set, so hasKeyword answers correctly. The filter of a static boost is answered by
-PredicateEvaluationService.matchesPermanentPredicate from CharacteristicState.hasKeyword, which still reports flying.
-The same happens with the other Archetype cards and their keywords.
-
-The likely fix is to call state.blockKeyword in applyL6Instance when a harvested non-ability effect is a
-CantHaveOrGainKeywordEffect. The block must also survive a later loss of all abilities, because loseAllAbilities and
-loseAllNonManaAbilities clear blockedKeywords.
-
-The failing test is ArchetypeOfImaginationTest, "An opposing creature whose later Aura can't give it flying gets no
-bonus for creatures with flying". It was written from reading the code and had not been run when this was reported.
 
 ---
 

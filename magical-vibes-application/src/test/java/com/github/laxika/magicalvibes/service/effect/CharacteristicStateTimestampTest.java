@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -75,6 +77,45 @@ class CharacteristicStateTimestampTest {
         assertThat(state.hasKeyword(Keyword.SWAMPWALK)).isFalse();
         assertThat(state.keepsLandwalkGrantedAt(9L)).isFalse();
         assertThat(state.keepsLandwalkGrantedAt(11L)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Losing all abilities doesn't lift a restriction on having a keyword")
+    void keywordRestrictionSurvivesAbilityLoss() {
+        CharacteristicState state = state();
+        state.addStaticEffect(new CantHaveOrGainKeywordEffect(Keyword.FLYING));
+        state.loseAllAbilities(10);
+        state.addKeywords(Set.of(Keyword.FLYING, Keyword.HASTE), 12);
+
+        assertThat(state.hasKeyword(Keyword.FLYING)).isFalse();
+        assertThat(state.hasKeyword(Keyword.HASTE)).isTrue();
+        assertThat(state.keepsKeywordGrantedAt(Keyword.FLYING, 12)).isFalse();
+        assertThat(state.isPrintedKeywordRemoved(Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Losing hexproof removes hexproof from a quality, which a later grant can give again")
+    void losingHexproofRemovesItsVariants() {
+        TargetingRestrictionEffect fromMonocolored = TargetingRestrictionEffect.hexproofFromMonocolored();
+        CharacteristicState state = state();
+        state.addStaticEffect(fromMonocolored);
+        state.removeKeyword(Keyword.HEXPROOF, 10);
+        assertThat(state.getGrantedStaticEffects()).doesNotContain(fromMonocolored);
+
+        state.addStaticEffect(fromMonocolored);
+        assertThat(state.getGrantedStaticEffects()).contains(fromMonocolored);
+    }
+
+    @Test
+    @DisplayName("A permanent that can't have hexproof can't gain hexproof from a quality")
+    void restrictionOnHexproofCoversItsVariants() {
+        TargetingRestrictionEffect fromRed = TargetingRestrictionEffect.hexproofFromColors(Set.of(CardColor.RED));
+        CharacteristicState state = state();
+        state.addStaticEffect(fromRed);
+        state.addStaticEffect(new CantHaveOrGainKeywordEffect(Keyword.HEXPROOF));
+        state.addStaticEffect(fromRed);
+
+        assertThat(state.getGrantedStaticEffects()).doesNotContain(fromRed);
     }
 
     private static CharacteristicState state() {

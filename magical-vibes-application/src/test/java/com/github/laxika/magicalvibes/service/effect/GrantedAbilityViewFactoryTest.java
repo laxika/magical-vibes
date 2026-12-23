@@ -64,7 +64,7 @@ class GrantedAbilityViewFactoryTest {
     void formatsCurrentGrantedEffectShapes() {
         List<CardEffect> effects = List.of(
                 new CantBeBlockedEffect(),
-                TargetingRestrictionEffect.hexproof(),
+                TargetingRestrictionEffect.hexproofFromMonocolored(),
                 TargetingRestrictionEffect.spells(),
                 new CantBeEnchantedByOtherAurasEffect(),
                 CantHaveCountersEffect.ofKind(CounterType.MINUS_ONE_MINUS_ONE));
@@ -74,7 +74,7 @@ class GrantedAbilityViewFactoryTest {
 
         assertThat(views).extracting(GrantedAbilityView::text).containsExactly(
                 "Can't be blocked",
-                "Hexproof",
+                "Hexproof from monocolored",
                 "Can't be the target of spells",
                 "Can't be enchanted by other Auras",
                 "Can't have \u22121/\u22121 counters put on it");

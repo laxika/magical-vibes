@@ -1808,8 +1808,7 @@ public class ValidTargetService {
         // Hexproof from color (blocks opponent's abilities of the specified color)
         Set<CardColor> effectiveSourceColors = targetLegalityService.effectiveSourceColors(gameData, sourceCard);
         if (gameQueryService.hasHexproofFromColorCount(gameData, perm, effectiveSourceColors.size())
-                && !(gameQueryService.isCreature(gameData, perm)
-                && gameQueryService.ignoresOpponentCreatureHexproof(gameData, controllerId))) {
+                && !targetLegalityService.opponentHexproofLifted(gameData, perm, controllerId)) {
             UUID targetController = gameQueryService.findPermanentController(gameData, perm.getId());
             if (targetController != null && !targetController.equals(controllerId)) {
                 return false;
@@ -2484,8 +2483,8 @@ public class ValidTargetService {
     }
 
     /**
-     * Checks shroud, "can't be chosen" (a target is chosen, CR 601.2c), hexproof, and granted hexproof
-     * (TargetingRestrictionEffect) on a permanent. Returns true if the permanent is blocked from being targeted by the
+     * Checks shroud, "can't be chosen" (a target is chosen, CR 601.2c), hexproof, and granted
+     * "can't be the target of" restrictions (TargetingRestrictionEffect) on a permanent. Returns true if the permanent is blocked from being targeted by the
      * given controller.
      */
     public boolean isBlockedByHexproofOrGrantedEffect(GameData gameData, Permanent perm, UUID controllerId) {
@@ -2504,9 +2503,7 @@ public class ValidTargetService {
         }
 
         // Glaring Spotlight: opponents' hexproof creatures are targetable as though they had none.
-        boolean hexproofLifted = gameQueryService.ignoresOpponentPermanentHexproof(gameData, controllerId)
-                || (gameQueryService.isCreature(gameData, perm)
-                && gameQueryService.ignoresOpponentCreatureHexproof(gameData, controllerId));
+        boolean hexproofLifted = targetLegalityService.opponentHexproofLifted(gameData, perm, controllerId);
 
         // Hexproof (only blocks if target is opponent's)
         if (!hexproofLifted && gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)) {
@@ -2516,7 +2513,7 @@ public class ValidTargetService {
             }
         }
 
-        // Granted hexproof-like effect (TargetingRestrictionEffect hexproof, e.g. Asceticism)
+        // A granted "can't be the target of spells or abilities your opponents control" (Vines of Vastwood)
         if (gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(gameData, perm, controllerId)) {
             return true;
         }

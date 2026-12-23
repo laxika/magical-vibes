@@ -928,18 +928,17 @@ class TargetLegalityServiceTest {
         }
 
         @Test
-        @DisplayName("throws when opponent's creature has granted hexproof")
+        @DisplayName("throws when opponent's creature has a granted restriction against opponents' spells and abilities")
         void throwsWhenTargetHasCantBeTargetEffect() {
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
                     gd, target, player1Id)).thenReturn(true);
-            when(gameQueryService.cantBeTargetedBySpellsOrAbilities(gd, target)).thenReturn(true);
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+                    .hasMessageContaining("can't be targeted by this player's spells or abilities");
         }
 
         @Test
@@ -1300,7 +1299,7 @@ class TargetLegalityServiceTest {
         }
 
         @Test
-        @DisplayName("throws when opponent's target has granted hexproof")
+        @DisplayName("throws when opponent's target has a granted restriction against opponents' spells and abilities")
         void throwsWhenTargetHasCantBeTargetEffect() {
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Card sourceCard = createCreature("Source", CardColor.RED);
@@ -1308,12 +1307,11 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
                     gd, target, player1Id)).thenReturn(true);
-            when(gameQueryService.cantBeTargetedBySpellsOrAbilities(gd, target)).thenReturn(true);
 
             assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
                     List.of(), target.getId(), null, sourceCard, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+                    .hasMessageContaining("can't be targeted by this player's spells or abilities");
         }
 
         @Test
@@ -1704,7 +1702,7 @@ class TargetLegalityServiceTest {
         }
 
         @Test
-        @DisplayName("throws when opponent's creature has granted hexproof")
+        @DisplayName("throws when opponent's creature has a granted restriction against opponents' spells and abilities")
         void throwsWhenTargetHasCantBeTargetEffect() {
             Card source = createCreature("Source", CardColor.RED);
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
@@ -1712,12 +1710,11 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
                     gd, target, player1Id)).thenReturn(true);
-            when(gameQueryService.cantBeTargetedBySpellsOrAbilities(gd, target)).thenReturn(true);
 
             assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
                     List.of(target.getId()), source))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+                    .hasMessageContaining("can't be targeted by this player's spells or abilities");
         }
 
         @Test
@@ -2129,7 +2126,6 @@ class TargetLegalityServiceTest {
             Card spell = anyTargetSpell(2);
             Permanent bear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Permanent other = addPermanent(player2Id, createCreature("Other", CardColor.GREEN));
-            when(gameQueryService.isCreature(gd, bear)).thenReturn(true);
 
             MultiSpellTargetLegality legality = legality(spell, 2);
 

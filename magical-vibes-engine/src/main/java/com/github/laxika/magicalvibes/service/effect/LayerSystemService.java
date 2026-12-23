@@ -3589,8 +3589,7 @@ public class LayerSystemService {
                                 provenanceSourceName(gameData, instance), protection);
                     }
                     case CantHaveOrGainKeywordEffect restriction -> {
-                        state.blockKeyword(restriction.keyword());
-                        state.addStaticEffect(restriction, instance.timestamp());
+                        state.addNonAbilityEffect(restriction);
                         board.recordGrantedEffect(target.permanent().getId(),
                                 provenanceSourceName(gameData, instance), restriction);
                     }
@@ -3747,9 +3746,6 @@ public class LayerSystemService {
             if (!harvested.getGrantedEffects().isEmpty()) {
                 harvested.getGrantedEffects().forEach(effect -> {
                     state.addStaticEffect(effect, instance.timestamp());
-                    if (effect instanceof CantHaveOrGainKeywordEffect restriction) {
-                        state.blockKeyword(restriction.keyword());
-                    }
                     board.recordGrantedEffect(target.permanent().getId(),
                             provenanceSourceName(gameData, instance), effect);
                     // The granted ability's own layer-6 part (an Equipment's "equipped creature has trample")

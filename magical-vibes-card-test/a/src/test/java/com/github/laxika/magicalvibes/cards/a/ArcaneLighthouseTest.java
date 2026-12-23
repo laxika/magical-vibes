@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CarnageTyrant;
 import com.github.laxika.magicalvibes.cards.c.CrystallineSliver;
+import com.github.laxika.magicalvibes.cards.e.ElendaSaintOfDusk;
 import com.github.laxika.magicalvibes.cards.h.HorrorOfTheDim;
 import com.github.laxika.magicalvibes.cards.k.KnightOfGrace;
 import com.github.laxika.magicalvibes.cards.l.LightningGreaves;
@@ -25,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArcaneLighthouse.class, CarnageTyrant.class, CrystallineSliver.class,
         HorrorOfTheDim.class, Shock.class, KnightOfGrace.class, ViciousOffering.class,
-        SphinxOfTheGuildpact.class, TurnToFrog.class, RangersGuile.class, LightningGreaves.class})
+        SphinxOfTheGuildpact.class, TurnToFrog.class, RangersGuile.class, LightningGreaves.class,
+        ElendaSaintOfDusk.class})
 class ArcaneLighthouseTest extends BaseCardTest {
 
     @Test
@@ -206,5 +208,21 @@ class ArcaneLighthouseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, opponent, Keyword.SHROUD)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Losing hexproof also removes hexproof from instants")
+    void removesHexproofFromInstants() {
+        harness.addToBattlefield(player1, new ArcaneLighthouse());
+        Permanent elenda = harness.addToBattlefieldAndReturn(player2, new ElendaSaintOfDusk());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, elenda.getId());
+
+        assertThat(elenda.getMarkedDamage()).isEqualTo(2);
     }
 }

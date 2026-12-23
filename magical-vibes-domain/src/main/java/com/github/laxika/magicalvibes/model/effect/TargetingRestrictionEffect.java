@@ -13,7 +13,6 @@ import java.util.UUID;
  * Collapses the former "this permanent can't be targeted by X" record family:
  * <ul>
  *   <li>{@link #opponentAbilities()} — opponents' abilities can't target (Shanna, Sisay's Legacy).</li>
- *   <li>{@link #hexproof()} — opponents' spells and abilities can't target (granted by Asceticism).</li>
  *   <li>{@link #fromNonColorSources(CardColor)} — only sources of the given color may target (Gaea's Revenge).</li>
  *   <li>{@link #spells()} — no spell may target, abilities still can (Dense Foliage).</li>
  *   <li>{@link #fromSpellColors(Set)} — spells of the given colors can't target (Karplusan Strider).</li>
@@ -30,7 +29,8 @@ import java.util.UUID;
  *                     or everyone including the controller
  * @param colors       the colors relevant to {@code mode} (empty when {@code mode == ANY})
  * @param mode         how {@code colors} is interpreted
- * @param hexproofLike whether hexproof-ignoring effects may bypass this restriction
+ * @param hexproofLike whether this is a "hexproof from [quality]" ability, which an effect that removes, forbids or
+ *                     ignores hexproof affects too (CR 702.11d, 702.11e); hexproof itself is {@code Keyword.HEXPROOF}
  * @param sourceCardTypes card types relevant to a card-type restriction; empty for color-based restrictions
  * @param opponentsOf  when non-null, an {@code opponentOnly} restriction blocks every player other than this
  *                     one rather than the opponents of the protected permanent's controller ("spells or
@@ -77,12 +77,6 @@ public record TargetingRestrictionEffect(
     public static TargetingRestrictionEffect opponentAbilities() {
         return new TargetingRestrictionEffect(
                 TargetingSourceKind.ABILITIES, true, Set.of(), TargetColorMode.ANY, false);
-    }
-
-    /** Hexproof — opponents' spells and abilities can't target this permanent. Granted by Asceticism. */
-    public static TargetingRestrictionEffect hexproof() {
-        return new TargetingRestrictionEffect(
-                TargetingSourceKind.SPELLS_AND_ABILITIES, true, Set.of(), TargetColorMode.ANY, true);
     }
 
     /** Opponents' spells and abilities can't target this permanent, without granting hexproof. */

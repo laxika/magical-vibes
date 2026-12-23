@@ -263,10 +263,6 @@ public class GrantedAbilityViewFactory {
                     + types + (restriction.opponentOnly() ? "s" : " spells");
         }
         if (restriction.mode() == TargetColorMode.ANY) {
-            if (restriction.kind() == TargetingSourceKind.SPELLS_AND_ABILITIES
-                    && restriction.opponentOnly() && restriction.hexproofLike()) {
-                return "Hexproof";
-            }
             if (restriction.kind() == TargetingSourceKind.SPELLS) {
                 return "Can't be the target of spells";
             }

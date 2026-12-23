@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GalvanicBlast;
 import com.github.laxika.magicalvibes.cards.m.MoriokReaver;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -30,34 +31,34 @@ class AsceticismTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Creatures you control gain can't-be-targeted effect")
-    void ownCreaturesGainCantBeTargeted() {
+    @DisplayName("Creatures you control have hexproof")
+    void ownCreaturesHaveHexproof() {
         Permanent bears = addCreatureReady(player1, new MoriokReaver());
         harness.addToBattlefield(player1, new Asceticism());
 
-        assertThat(gqs.cantBeTargetedBySpellsOrAbilities(gd, bears)).isTrue();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.HEXPROOF)).isTrue();
     }
 
     @Test
-    @DisplayName("Opponent creatures do not gain can't-be-targeted effect")
+    @DisplayName("Opponents' creatures don't have hexproof")
     void opponentCreaturesDoNotGainEffect() {
         Permanent opponentBears = addCreatureReady(player2, new MoriokReaver());
         harness.addToBattlefield(player1, new Asceticism());
 
-        assertThat(gqs.cantBeTargetedBySpellsOrAbilities(gd, opponentBears)).isFalse();
+        assertThat(gqs.hasKeyword(gd, opponentBears, Keyword.HEXPROOF)).isFalse();
     }
 
     @Test
-    @DisplayName("Can't-be-targeted effect is removed when Asceticism leaves the battlefield")
+    @DisplayName("Creatures lose the hexproof when Asceticism leaves the battlefield")
     void effectRemovedWhenSourceLeaves() {
         Permanent bears = addCreatureReady(player1, new MoriokReaver());
         harness.addToBattlefield(player1, new Asceticism());
-        assertThat(gqs.cantBeTargetedBySpellsOrAbilities(gd, bears)).isTrue();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.HEXPROOF)).isTrue();
 
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(p -> p.getCard().getName().equals("Asceticism"));
 
-        assertThat(gqs.cantBeTargetedBySpellsOrAbilities(gd, bears)).isFalse();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.HEXPROOF)).isFalse();
     }
 
     @Test

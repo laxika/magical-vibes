@@ -5547,17 +5547,14 @@ public class TargetLegalityService {
      * (CR 702.11d, 702.11e).
      */
     public boolean opponentHexproofLifted(GameData gameData, Permanent target, UUID sourcePlayerId) {
-        return gameQueryService.ignoresOpponentPermanentHexproof(gameData, sourcePlayerId)
-                || (gameQueryService.isCreature(gameData, target)
-                && gameQueryService.ignoresOpponentCreatureHexproof(gameData, sourcePlayerId));
+        return gameQueryService.opponentHexproofLifted(gameData, target, sourcePlayerId);
     }
 
     private boolean isHexproofFromColorBlocked(GameData gameData, Permanent targetPerm, StackEntry entry) {
         if (entry.getCard() == null) return false;
         Set<CardColor> sourceColors = effectiveSourceColors(gameData, entry);
         if (gameQueryService.hasHexproofFromColorCount(gameData, targetPerm, sourceColors.size())
-                && !(gameQueryService.isCreature(gameData, targetPerm)
-                && gameQueryService.ignoresOpponentCreatureHexproof(gameData, entry.getControllerId()))) {
+                && !opponentHexproofLifted(gameData, targetPerm, entry.getControllerId())) {
             UUID targetController = gameQueryService.findPermanentController(gameData, targetPerm.getId());
             if (targetController != null && !targetController.equals(entry.getControllerId())) {
                 return true;
@@ -5581,8 +5578,7 @@ public class TargetLegalityService {
         if (sourceCard == null) return;
         int sourceColorCount = effectiveSourceColors(gameData, sourceCard).size();
         if (gameQueryService.hasHexproofFromColorCount(gameData, target, sourceColorCount)
-                && !(gameQueryService.isCreature(gameData, target)
-                && gameQueryService.ignoresOpponentCreatureHexproof(gameData, sourcePlayerId))) {
+                && !opponentHexproofLifted(gameData, target, sourcePlayerId)) {
             UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
             if (targetController != null && !targetController.equals(sourcePlayerId)) {
                 throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
@@ -5610,8 +5606,7 @@ public class TargetLegalityService {
         if (sourceCard == null) return null;
         int sourceColorCount = effectiveSourceColors(gameData, sourceCard).size();
         if (gameQueryService.hasHexproofFromColorCount(gameData, target, sourceColorCount)
-                && !(gameQueryService.isCreature(gameData, target)
-                && gameQueryService.ignoresOpponentCreatureHexproof(gameData, sourcePlayerId))) {
+                && !opponentHexproofLifted(gameData, target, sourcePlayerId)) {
             UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
             if (targetController != null && !targetController.equals(sourcePlayerId)) {
                 return GameText.of(FaceDownVisibility.ref(gameData, target),
@@ -5707,20 +5702,15 @@ public class TargetLegalityService {
         UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
         if (gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(gameData, target, sourcePlayerId)) {
             return GameText.of(FaceDownVisibility.ref(gameData, target),
-                    (gameQueryService.cantBeTargetedBySpellsOrAbilities(gameData, target)
-                    ? " has hexproof and can't be targeted"
-                    : " can't be targeted by this player's spells or abilities"));
+                    " can't be targeted by this player's spells or abilities");
         }
         if (gameQueryService.cantBeAffectedByOwnEffects(gameData, target, sourcePlayerId)) {
             return GameText.of(FaceDownVisibility.ref(gameData, target),
                     " can't be targeted by its controller's spells or abilities");
         }
-        // Glaring Spotlight: opponents' hexproof creatures are targetable as though they had none.
-        boolean hexproofLifted = gameQueryService.ignoresOpponentPermanentHexproof(gameData, sourcePlayerId)
-                || (gameQueryService.isCreature(gameData, target)
-                && gameQueryService.ignoresOpponentCreatureHexproof(gameData, sourcePlayerId));
         if (targetController != null && !targetController.equals(sourcePlayerId)) {
-            if (!hexproofLifted && gameQueryService.hasKeyword(gameData, target, Keyword.HEXPROOF)) {
+            // Glaring Spotlight: opponents' hexproof creatures are targetable as though they had none.
+            if (!opponentHexproofLifted(gameData, target, sourcePlayerId) && gameQueryService.hasKeyword(gameData, target, Keyword.HEXPROOF)) {
                 return GameText.of(FaceDownVisibility.ref(gameData, target), " has hexproof and can't be targeted");
             }
         }

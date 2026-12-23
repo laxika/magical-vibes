@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.r.ResoundingThunder;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.w.WalkThePlank;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -18,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ElendaSaintOfDusk.class, Shock.class, WalkThePlank.class, ResoundingThunder.class})
+@CardUsed({ElendaSaintOfDusk.class, Shock.class, WalkThePlank.class, ResoundingThunder.class,
+        TurnToFrog.class})
 class ElendaSaintOfDuskTest extends BaseCardTest {
 
     @Test
@@ -156,5 +158,20 @@ class ElendaSaintOfDuskTest extends BaseCardTest {
 
         assertThat(elenda.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player2, "Elenda, Saint of Dusk");
+    }
+
+    @Test
+    @DisplayName("Loses hexproof from instants along with all her other abilities")
+    void losingAllAbilitiesRemovesHexproofFromInstants() {
+        Permanent elenda = harness.addToBattlefieldAndReturn(player1, new ElendaSaintOfDusk());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, elenda.getId());
+
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player2, 0, elenda.getId());
+
+        harness.assertNotOnBattlefield(player1, "Elenda, Saint of Dusk");
     }
 }

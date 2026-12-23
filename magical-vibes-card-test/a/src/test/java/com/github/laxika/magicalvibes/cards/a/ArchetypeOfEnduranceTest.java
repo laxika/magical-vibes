@@ -1,13 +1,19 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.h.HorrorOfTheDim;
+import com.github.laxika.magicalvibes.cards.k.KnightOfGrace;
+import com.github.laxika.magicalvibes.cards.m.MondoGecko;
+import com.github.laxika.magicalvibes.cards.o.OdricLunarchMarshal;
 import com.github.laxika.magicalvibes.cards.r.RangersGuile;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.x.XathridSlyblade;
+import com.github.laxika.magicalvibes.cards.z.ZooEscapees;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArchetypeOfEndurance.class, HorrorOfTheDim.class, XathridSlyblade.class, Asceticism.class,
-        Shock.class, TurnToFrog.class, RangersGuile.class})
+        Shock.class, TurnToFrog.class, RangersGuile.class,
+        MondoGecko.class, ZooEscapees.class, OdricLunarchMarshal.class, KnightOfGrace.class})
 class ArchetypeOfEnduranceTest extends BaseCardTest {
 
     @Test
@@ -152,5 +159,63 @@ class ArchetypeOfEnduranceTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(archetype);
 
         assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.HEXPROOF)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Hexproof from a color that was prevented does not appear after the restriction leaves")
+    void preventedHexproofFromColorDoesNotAppearLater() {
+        Permanent archetype = addCreatureReady(player1, new ArchetypeOfEndurance());
+        Permanent mondo = addCreatureReady(player2, new MondoGecko());
+
+        giveMondoHexproofFromRed();
+        assertThat(gqs.getEffectiveColors(gd, mondo)).containsExactly(CardColor.RED);
+        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isFalse();
+
+        gd.playerBattlefields.get(player1.getId()).remove(archetype);
+
+        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Hexproof from a color gained earlier is suppressed and resumes when the restriction leaves")
+    void earlierHexproofFromColorResumes() {
+        Permanent mondo = addCreatureReady(player2, new MondoGecko());
+        giveMondoHexproofFromRed();
+        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isTrue();
+
+        Permanent archetype = addCreatureReady(player1, new ArchetypeOfEndurance());
+        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isFalse();
+
+        gd.playerBattlefields.get(player1.getId()).remove(archetype);
+        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A suppressed hexproof from black isn't shared with other creatures")
+    void suppressedHexproofFromColorIsNotShared() {
+        Permanent archetype = addCreatureReady(player1, new ArchetypeOfEndurance());
+        Permanent odric = addCreatureReady(player2, new OdricLunarchMarshal());
+        Permanent knight = addCreatureReady(player2, new KnightOfGrace());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.passUntil(player2, TurnStep.BEGINNING_OF_COMBAT);
+        harness.passBothPriorities();
+
+        gd.playerBattlefields.get(player1.getId()).remove(archetype);
+
+        assertThat(gqs.hasHexproofFromColor(gd, odric, CardColor.BLACK)).isFalse();
+        assertThat(gqs.hasHexproofFromColor(gd, knight, CardColor.BLACK)).isTrue();
+    }
+
+    private void giveMondoHexproofFromRed() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new ZooEscapees()));
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player2, 0, null, null);
+        harness.handleCardChosen(player2, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, "RED");
     }
 }

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetColorMode;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -43,15 +44,7 @@ public class GrantHexproofVariantsSharedByOwnCreaturesUntilEndOfTurnEffectHandle
 
         Set<TargetingRestrictionEffect> variants = new LinkedHashSet<>();
         for (Permanent creature : creatures) {
-            GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, creature);
-            if (!bonus.losesAllAbilities()) {
-                for (CardEffect staticEffect : creature.getCard().getStaticEffects()) {
-                    addIfVariant(staticEffect, variants);
-                }
-            }
-            for (CardEffect grantedEffect : bonus.grantedEffects()) {
-                addIfVariant(grantedEffect, variants);
-            }
+            gameQueryService.hexproofVariants(gameData, creature).forEach(variant -> addIfShared(variant, variants));
         }
         if (variants.isEmpty()) {
             return;
@@ -59,6 +52,9 @@ public class GrantHexproofVariantsSharedByOwnCreaturesUntilEndOfTurnEffectHandle
 
         for (Permanent recipient : creatures) {
             for (TargetingRestrictionEffect variant : variants) {
+                if (!GainableAbilities.canGain(gameQueryService, gameData, recipient, variant)) {
+                    continue;
+                }
                 gameData.addFloatingEffect(new FloatingContinuousEffect(
                         UUID.randomUUID(), entry.getCard().getName(), null, entry.getControllerId(),
                         new GrantEffectEffect(variant, Subjects.target()), recipient.getId(), null, null,
@@ -67,10 +63,8 @@ public class GrantHexproofVariantsSharedByOwnCreaturesUntilEndOfTurnEffectHandle
         }
     }
 
-    private static void addIfVariant(CardEffect effect, Set<TargetingRestrictionEffect> variants) {
-        if (effect instanceof TargetingRestrictionEffect restriction
-                && restriction.hexproofLike()
-                && restriction.opponentOnly()
+    private static void addIfShared(TargetingRestrictionEffect restriction, Set<TargetingRestrictionEffect> variants) {
+        if (restriction.opponentOnly()
                 && (restriction.mode() != TargetColorMode.ANY || !restriction.sourceCardTypes().isEmpty())) {
             variants.add(restriction);
         }

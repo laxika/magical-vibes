@@ -5322,9 +5322,21 @@ public class GameQueryService {
 
     /** Returns whether a static effect prevents the permanent from having or gaining a keyword. */
     public boolean cantHaveOrGainKeyword(GameData gameData, Permanent permanent, Keyword keyword) {
-        return computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                .anyMatch(effect -> effect instanceof CantHaveOrGainKeywordEffect restriction
-                        && restriction.keyword() == keyword);
+        return forbidsKeyword(computeStaticBonus(gameData, permanent).grantedEffects(), keyword);
+    }
+
+    /**
+     * As {@link #cantHaveOrGainKeyword(GameData, Permanent, Keyword)} for a permanent that is entering under
+     * {@code controllerId}'s control and isn't on the battlefield yet.
+     */
+    public boolean cantHaveOrGainKeywordAsEntering(GameData gameData, Permanent permanent, UUID controllerId,
+                                                   Keyword keyword) {
+        return forbidsKeyword(getGrantedEffects(gameData, permanent, controllerId), keyword);
+    }
+
+    private static boolean forbidsKeyword(List<CardEffect> effects, Keyword keyword) {
+        return effects.stream().anyMatch(effect -> effect instanceof CantHaveOrGainKeywordEffect restriction
+                && restriction.keyword() == keyword);
     }
 
     /** Returns whether a static effect prevents the permanent from becoming suspected. */
@@ -5645,6 +5657,11 @@ public class GameQueryService {
             restrictions.addAll(target.getCard().getStaticEffects());
         }
         restrictions.addAll(computeStaticBonus(gameData, target).grantedEffects());
+        // "Hexproof from instants" covers abilities from instant sources too (Elenda, Saint of Dusk).
+        restrictions.removeIf(CharacteristicState::isHexproofVariant);
+        if (!opponentHexproofLifted(gameData, target, sourceControllerId)) {
+            restrictions.addAll(hexproofVariants(gameData, target));
+        }
         attachedPermanentRestrictions(gameData, target).forEach(attached -> restrictions.add(attached.restriction()));
         return restrictions.stream()
                 .filter(TargetingRestrictionEffect.class::isInstance)
@@ -5706,22 +5723,9 @@ public class GameQueryService {
     }
 
     /**
-     * Returns {@code true} if the permanent has been granted hexproof (opponents' spells and
-     * abilities can't target it), e.g. by Asceticism. Only checks effects granted by other
-     * permanents, matching the historical behavior of this shroud/hexproof-like marker.
-     */
-    public boolean cantBeTargetedBySpellsOrAbilities(GameData gameData, Permanent permanent) {
-        return computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                .anyMatch(e -> e instanceof TargetingRestrictionEffect r
-                        && r.kind() == TargetingSourceKind.SPELLS_AND_ABILITIES
-                        && r.mode() == TargetColorMode.ANY
-                        && r.hexproofLike());
-    }
-
-    /**
      * Returns whether an opponent-controlled spell or ability is blocked by a granted targeting
-     * restriction on this permanent. Hexproof-ignoring effects bypass only restrictions marked as
-     * hexproof-like; cards that use the same wording without granting hexproof remain protected.
+     * restriction on this permanent that isn't hexproof, which effects that ignore or remove hexproof don't lift.
+     * Hexproof itself is always {@link Keyword#HEXPROOF}.
      */
     public boolean cantBeTargetedByOpponentSpellsOrAbilities(GameData gameData, Permanent permanent,
                                                                UUID targetingControllerId) {
@@ -5742,10 +5746,6 @@ public class GameQueryService {
             return false;
         }
         boolean opponentOfController = !targetControllerId.equals(targetingControllerId);
-        boolean hexproofLifted = opponentOfController
-                && (ignoresOpponentPermanentHexproof(gameData, targetingControllerId)
-                || (isCreature(gameData, permanent)
-                && ignoresOpponentCreatureHexproof(gameData, targetingControllerId)));
         return computeStaticBonus(gameData, permanent).grantedEffects().stream()
                 .anyMatch(e -> e instanceof TargetingRestrictionEffect r
                         && r.kind() == TargetingSourceKind.SPELLS_AND_ABILITIES
@@ -5753,8 +5753,7 @@ public class GameQueryService {
                         && r.mode() == TargetColorMode.ANY
                         && (r.opponentsOf() != null
                         ? !r.opponentsOf().equals(targetingControllerId)
-                        : opponentOfController)
-                        && (!hexproofLifted || !r.hexproofLike()));
+                        : opponentOfController));
     }
 
     /** Returns whether this permanent is protected from spells and abilities controlled by its controller. */
@@ -8644,7 +8643,10 @@ public class GameQueryService {
                     } else {
                         Long grantedAt = accumulator.getGrantedEffectTimestamps().get(i);
                         boolean ward = effect instanceof GrantTriggeredAbilityEffect grant && grant.grantsWard();
-                        if (ward && grantedAt != null ? state.keepsKeywordGrantedAt(Keyword.WARD, grantedAt)
+                        Keyword instanceOf = ward ? Keyword.WARD
+                                : CharacteristicState.isHexproofVariant(effect) ? Keyword.HEXPROOF : null;
+                        if (instanceOf != null && grantedAt != null
+                                ? state.keepsKeywordGrantedAt(instanceOf, grantedAt)
                                 : state.keepsAbilityGrantedAt(grantedAt, false)
                                 && (!CharacteristicState.isLandwalk(effect) || state.keepsLandwalkGrantedAt(grantedAt))) {
                             mergedEffects.add(effect);
@@ -8672,6 +8674,9 @@ public class GameQueryService {
                     .map(effect -> ((CantHaveOrGainKeywordEffect) effect).keyword())
                     .collect(java.util.stream.Collectors.toSet());
             mergedKeywords.removeAll(blockedKeywords);
+            if (blockedKeywords.contains(Keyword.HEXPROOF)) {
+                mergedEffects.removeIf(CharacteristicState::isHexproofVariant);
+            }
             keywords = mergedKeywords;
             losesAllAbilities = state.isLosesAllAbilities() || accumulator.isLosesAllAbilities();
             losesAllNonManaAbilities = state.isLosesAllNonManaAbilities()
@@ -10282,9 +10287,7 @@ public class GameQueryService {
         boolean opponentControlled = isOpponentControlledSpell(gameData, target, spellControllerId);
         // "Hexproof from [color]" is a hexproof ability, so an effect that lets the spell's
         // controller target opponents' permanents as though they didn't have hexproof lifts it.
-        boolean hexproofLifted = opponentControlled
-                && (ignoresOpponentPermanentHexproof(gameData, spellControllerId)
-                || (isCreature(gameData, target) && ignoresOpponentCreatureHexproof(gameData, spellControllerId)));
+        boolean hexproofLifted = opponentControlled && opponentHexproofLifted(gameData, target, spellControllerId);
         for (CardEffect effect : getActiveStaticEffects(gameData, target)) {
             if (isSpellColorRestriction(effect, spellColor, opponentControlled, sourceIsSpell)
                     && (!isHexproofFromColorRestriction(effect, spellColor)
@@ -10369,20 +10372,51 @@ public class GameQueryService {
      */
     public boolean hasHexproofFromCardType(GameData gameData, Permanent target, CardType sourceCardType,
                                            UUID spellControllerId) {
-        if (sourceCardType == null || !isOpponentControlledSpell(gameData, target, spellControllerId)) {
-            return false;
+        return sourceCardType != null && isOpponentControlledSpell(gameData, target, spellControllerId)
+                && !opponentHexproofLifted(gameData, target, spellControllerId)
+                && hexproofVariants(gameData, target).stream()
+                .anyMatch(variant -> isHexproofFromCardTypeRestriction(variant, sourceCardType));
+    }
+
+    /**
+     * Whether an effect lets {@code targetingPlayerId} target the opponent's permanent as though it didn't have
+     * hexproof (Detection Tower). "Hexproof from [quality]" is a hexproof ability, so it is lifted too (CR 702.11e).
+     */
+    public boolean opponentHexproofLifted(GameData gameData, Permanent target, UUID targetingPlayerId) {
+        return targetingPlayerId != null
+                && (ignoresOpponentPermanentHexproof(gameData, targetingPlayerId)
+                || (isCreature(gameData, target) && ignoresOpponentCreatureHexproof(gameData, targetingPlayerId)));
+    }
+
+    /**
+     * The "hexproof from [quality]" abilities {@code permanent} has: its own, unless it lost its abilities or hexproof
+     * or can't have hexproof (CR 702.11e, 113.11), and those granted to it that the layered pass left it.
+     */
+    public List<TargetingRestrictionEffect> hexproofVariants(GameData gameData, Permanent permanent) {
+        List<CardEffect> own = getActiveStaticEffects(gameData, permanent).stream()
+                .filter(CharacteristicState::isHexproofVariant)
+                .toList();
+        if (!own.isEmpty() && hasLostPrintedHexproof(gameData, permanent)) {
+            own = List.of();
         }
-        for (CardEffect effect : target.getCard().getStaticEffects()) {
-            if (isHexproofFromCardTypeRestriction(effect, sourceCardType)) {
-                return true;
-            }
+        return Stream.concat(own.stream(), computeStaticBonus(gameData, permanent).grantedEffects().stream()
+                        .filter(CharacteristicState::isHexproofVariant))
+                .map(TargetingRestrictionEffect.class::cast)
+                .toList();
+    }
+
+    private boolean hasLostPrintedHexproof(GameData gameData, Permanent permanent) {
+        if (computeStaticBonus(gameData, permanent).removedKeywords().contains(Keyword.HEXPROOF)
+                || cantHaveOrGainKeyword(gameData, permanent, Keyword.HEXPROOF)) {
+            return true;
         }
-        for (CardEffect effect : computeStaticBonus(gameData, target).grantedEffects()) {
-            if (isHexproofFromCardTypeRestriction(effect, sourceCardType)) {
-                return true;
-            }
+        LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
+        try {
+            CharacteristicState state = pass.board().states().get(permanent.getId());
+            return state != null && state.isPrintedKeywordRemoved(Keyword.HEXPROOF);
+        } finally {
+            layerSystemService.endPass(pass);
         }
-        return false;
     }
 
     private static boolean isHexproofFromCardTypeRestriction(CardEffect effect, CardType sourceCardType) {
@@ -10501,30 +10535,8 @@ public class GameQueryService {
      * of the specified color(s). Only blocks opponent-controlled sources.
      */
     public boolean hasHexproofFromColor(GameData gameData, Permanent target, CardColor sourceColor) {
-        if (sourceColor == null || computeStaticBonus(gameData, target).removedKeywords().contains(Keyword.HEXPROOF)
-                || cantHaveOrGainKeyword(gameData, target, Keyword.HEXPROOF)) {
-            return false;
-        }
-        for (FloatingContinuousEffect turnGrant : gameData.floatingEffectsOnPermanent(target.getId(),
-                GrantControllerAndPermanentsHexproofFromColorsEffect.class)) {
-            // An ability a resolution granted; a later "loses all abilities" removes it (CR 613.1f, 613.7).
-            if (((GrantControllerAndPermanentsHexproofFromColorsEffect) turnGrant.effect()).colors()
-                    .contains(sourceColor)
-                    && grantedAbilitySurvivesRemoval(gameData, target, turnGrant.timestamp())) {
-                return true;
-            }
-        }
-        for (CardEffect effect : getActiveStaticEffects(gameData, target)) {
-            if (isHexproofFromColorRestriction(effect, sourceColor)) {
-                return true;
-            }
-        }
-        for (CardEffect effect : computeStaticBonus(gameData, target).grantedEffects()) {
-            if (isHexproofFromColorRestriction(effect, sourceColor)) {
-                return true;
-            }
-        }
-        return false;
+        return sourceColor != null && hexproofVariants(gameData, target).stream()
+                .anyMatch(variant -> isHexproofFromColorRestriction(variant, sourceColor));
     }
 
     private static boolean isHexproofFromColorRestriction(CardEffect effect, CardColor sourceColor) {
@@ -10533,35 +10545,28 @@ public class GameQueryService {
 
     /** Returns whether opponents' monocolored spells and abilities can't target this permanent. */
     public boolean hasHexproofFromMonocolored(GameData gameData, Permanent target) {
-        return hasColorModeSourceRestriction(gameData, target, true, TargetColorMode.MONOCOLORED);
+        return hasHexproofFromColorMode(gameData, target, TargetColorMode.MONOCOLORED);
     }
 
     /** Returns whether opponents' multicolored spells and abilities can't target this permanent. */
     public boolean hasHexproofFromMulticolored(GameData gameData, Permanent target) {
-        return hasColorModeSourceRestriction(gameData, target, true, TargetColorMode.MULTICOLORED);
+        return hasHexproofFromColorMode(gameData, target, TargetColorMode.MULTICOLORED);
+    }
+
+    private boolean hasHexproofFromColorMode(GameData gameData, Permanent target, TargetColorMode mode) {
+        return hexproofVariants(gameData, target).stream()
+                .anyMatch(variant -> isColorModeSourceRestriction(variant, true, mode));
+    }
+
+    /** Whether the permanent has hexproof or any "hexproof from [quality]" ability (CR 702.11e). */
+    public boolean hasAnyHexproofVariant(GameData gameData, Permanent permanent) {
+        return hasKeyword(gameData, permanent, Keyword.HEXPROOF) || !hexproofVariants(gameData, permanent).isEmpty();
     }
 
     /**
      * Returns whether opponents' spells and abilities from a source with {@code sourceColorCount} colors
      * can't target this permanent under a hexproof-from-monocolored or hexproof-from-multicolored effect.
      */
-    public boolean hasAnyHexproofVariant(GameData gameData, Permanent permanent) {
-        if (hasKeyword(gameData, permanent, Keyword.HEXPROOF)) {
-            return true;
-        }
-        if (gameData.losesAllAbilitiesByEffect(permanent)) {
-            return false;
-        }
-        StaticBonus bonus = computeStaticBonus(gameData, permanent);
-        if (bonus.losesAllAbilities()) {
-            return false;
-        }
-        boolean printedVariant = permanent.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof TargetingRestrictionEffect r && r.hexproofLike());
-        return printedVariant || bonus.grantedEffects().stream()
-                .anyMatch(effect -> effect instanceof TargetingRestrictionEffect r && r.hexproofLike());
-    }
-
     public boolean hasHexproofFromColorCount(GameData gameData, Permanent target, int sourceColorCount) {
         if (sourceColorCount == 1) {
             return hasHexproofFromMonocolored(gameData, target);
@@ -10569,24 +10574,11 @@ public class GameQueryService {
         return sourceColorCount >= 2 && hasHexproofFromMulticolored(gameData, target);
     }
 
-    /** Returns whether monocolored spells and abilities can't target this permanent. */
+    /** Returns whether monocolored spells and abilities can't target this permanent, whoever controls them. */
     public boolean cantBeTargetedByMonocoloredSources(GameData gameData, Permanent target) {
-        return hasColorModeSourceRestriction(gameData, target, false, TargetColorMode.MONOCOLORED);
-    }
-
-    private boolean hasColorModeSourceRestriction(GameData gameData, Permanent target, boolean opponentOnly,
-                                                  TargetColorMode mode) {
-        for (CardEffect effect : getActiveStaticEffects(gameData, target)) {
-            if (isColorModeSourceRestriction(effect, opponentOnly, mode)) {
-                return true;
-            }
-        }
-        for (CardEffect effect : computeStaticBonus(gameData, target).grantedEffects()) {
-            if (isColorModeSourceRestriction(effect, opponentOnly, mode)) {
-                return true;
-            }
-        }
-        return false;
+        return Stream.concat(getActiveStaticEffects(gameData, target).stream(),
+                        computeStaticBonus(gameData, target).grantedEffects().stream())
+                .anyMatch(effect -> isColorModeSourceRestriction(effect, false, TargetColorMode.MONOCOLORED));
     }
 
     private static boolean isColorModeSourceRestriction(CardEffect effect, boolean opponentOnly,

@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -83,6 +84,11 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
             gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
                     entry.getControllerId(), entry.getCard(), (TriggeredAbility) e.grantedAbility(),
                     null, false, false, gameData.turnNumber, null, target.getId()));
+            return;
+        }
+
+        if (e.grantedAbility() instanceof StaticAbility ability && ability.effects().stream()
+                .anyMatch(granted -> !GainableAbilities.canGain(gameQueryService, gameData, target, granted))) {
             return;
         }
 
