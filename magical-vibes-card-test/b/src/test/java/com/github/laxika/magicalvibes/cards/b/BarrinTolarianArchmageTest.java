@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.j.JaceMemoryAdept;
+import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BarrinTolarianArchmage.class, Forest.class, GrizzlyBears.class,
-        Island.class, JaceMemoryAdept.class, Unsummon.class})
+        Island.class, JaceMemoryAdept.class, RaiseTheAlarm.class, Unsummon.class})
 class BarrinTolarianArchmageTest extends BaseCardTest {
 
     @Test
@@ -223,6 +225,86 @@ class BarrinTolarianArchmageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("The ETB doesn't offer Barrin itself and can be declined with a legal target available")
+    void etbExcludesBarrinAndCanBeDeclined() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.castFromHand(player1, new BarrinTolarianArchmage(), "{1}{U}{U}");
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validPermanentIds()).containsExactly(bear.getId());
+        // Choosing yourself stops choosing targets.
+        harness.handlePermanentChosen(player1, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Barrin, Tolarian Archmage");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertNotInHand(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Returning a token to your hand enables the end-step draw")
+    void returnedTokenEnablesDraw() {
+        harness.addToBattlefield(player1, new BarrinTolarianArchmage());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of(new RaiseTheAlarm(), new Unsummon()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0);
+        Permanent token = findPermanents(player1, "Soldier").getFirst();
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, token.getId());
+        assertThat(findPermanents(player1, "Soldier")).hasSize(1);
+        harness.assertNotInHand(player1, "Soldier");
+
+        advanceToEndStep(player1);
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Draws when a permanent you own but an opponent controls is returned to your hand")
+    void drawsForOwnedPermanentControlledByOpponent() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        setOwnerAndController(bear, player1, player2);
+        harness.addToBattlefield(player1, new BarrinTolarianArchmage());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, bear.getId());
+        harness.assertInHand(player1, "Grizzly Bears");
+
+        advanceToEndStep(player1);
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Does not draw when a permanent you control is returned to its opposing owner's hand")
+    void doesNotDrawForControlledPermanentOwnedByOpponent() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        setOwnerAndController(bear, player2, player1);
+        harness.addToBattlefield(player1, new BarrinTolarianArchmage());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, bear.getId());
+        harness.assertInHand(player2, "Grizzly Bears");
+
+        advanceToEndStep(player1);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
 
     private void castBarrin(UUID targetId) {
