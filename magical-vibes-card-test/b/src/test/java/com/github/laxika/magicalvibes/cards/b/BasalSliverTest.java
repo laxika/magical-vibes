@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.s.SidewinderSliver;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -114,6 +115,27 @@ class BasalSliverTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(otherSliver);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(AmoeboidChangeling.class)
+    @DisplayName("A Basal Sliver that is no longer a Sliver loses its own ability but still grants it to other Slivers")
+    void losingSliverTypeOnlyStopsTheGrantToItself() {
+        Permanent basalSliver = addCreatureReady(player1, new BasalSliver());
+        Permanent otherSliver = addCreatureReady(player1, new SidewinderSliver());
+        addCreatureReady(player1, new AmoeboidChangeling());
+
+        harness.activateAbility(player1, 2, 1, null, basalSliver.getId());
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(basalSliver);
+
+        harness.activateAbility(player1, 1, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(2);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(otherSliver.getCard());
     }
 
 }
