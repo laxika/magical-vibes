@@ -45,6 +45,6 @@ public class LordOfTheNazgL extends Card {
                         List.of(CardSubtype.WRAITH), Set.of(Keyword.MENACE), Set.of()),
                 new ConditionalEffect(
                         new ControlsPermanentCount(9, wraiths),
-                        new SetAllOwnCreaturesBasePowerToughnessEffect(9, 9, wraiths)));
+                        SetAllOwnCreaturesBasePowerToughnessEffect.permanentsYouControl(9, 9, wraiths)));
     }
 }

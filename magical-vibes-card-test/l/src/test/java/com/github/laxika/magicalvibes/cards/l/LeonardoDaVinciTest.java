@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.b.BlightKeeper;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Haystack;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
+import com.github.laxika.magicalvibes.cards.s.SleekSchooner;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -177,5 +179,30 @@ class LeonardoDaVinciTest extends BaseCardTest {
         card.setToken(true);
         card.setKeywords(Set.of(Keyword.FLYING));
         return addCreatureReady(player1, card);
+    }
+
+    @Test
+    @CardUsed({LeonardoDaVinci.class, BlightKeeper.class, SleekSchooner.class})
+    @DisplayName("First ability also sets the base power and toughness of a noncreature Thopter")
+    void firstAbilityAffectsNoncreatureThopter() {
+        Permanent leonardo = addCreatureReady(player1, new LeonardoDaVinci());
+        SleekSchooner thopterVehicle = new SleekSchooner();
+        thopterVehicle.setSubtypes(List.of(CardSubtype.VEHICLE, CardSubtype.THOPTER));
+        Permanent schooner = addCreatureReady(player1, thopterVehicle);
+        addCreatureReady(player1, new BlightKeeper());
+        harness.setHand(player1, List.of(new Haystack(), new Haystack()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(leonardo),
+                0, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.isCreature(gd, schooner)).isFalse();
+        leonardo.tap();
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(schooner), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, schooner)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, schooner)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, schooner)).isEqualTo(2);
     }
 }

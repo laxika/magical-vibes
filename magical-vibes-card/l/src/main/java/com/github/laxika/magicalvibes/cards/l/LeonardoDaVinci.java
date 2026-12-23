@@ -20,9 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 import java.util.Map;
@@ -37,12 +35,10 @@ public class LeonardoDaVinci extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}{U}{U}",
-                List.of(new SetAllOwnCreaturesBasePowerToughnessEffect(
+                List.of(SetAllOwnCreaturesBasePowerToughnessEffect.permanentsYouControl(
                         cardsInHand,
                         cardsInHand,
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.THOPTER))))),
+                        new PermanentHasSubtypePredicate(CardSubtype.THOPTER))),
                 "{3}{U}{U}: Until end of turn, Thopters you control have base power and toughness X/X, "
                         + "where X is the number of cards in your hand."));
 

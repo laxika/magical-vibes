@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.b.BlightKeeper;
 import com.github.laxika.magicalvibes.cards.e.Earthquake;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SleekSchooner;
 import com.github.laxika.magicalvibes.model.RingState;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -195,5 +198,31 @@ class LordOfTheNazgLTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
         resolveAllTriggers();
+    }
+
+    @Test
+    @CardUsed({LordOfTheNazgL.class, BlightKeeper.class, SleekSchooner.class})
+    @DisplayName("A noncreature Wraith has base power and toughness 9/9 once it becomes a creature that turn")
+    void noncreatureWraithIsNineNineOnceItBecomesACreature() {
+        Permanent lord = addLord();
+        SleekSchooner wraithVehicle = new SleekSchooner();
+        wraithVehicle.setSubtypes(List.of(CardSubtype.VEHICLE, CardSubtype.WRAITH));
+        Permanent schooner = harness.addToBattlefieldAndReturn(player1, wraithVehicle);
+        Permanent crew = addCreatureReady(player1, new BlightKeeper());
+        for (int i = 0; i < 7; i++) {
+            castShockAndResolveTrigger();
+        }
+        assertThat(gqs.getEffectivePower(gd, lord)).isEqualTo(9);
+        assertThat(gqs.isCreature(gd, schooner)).isFalse();
+
+        findPermanents(player1, "Wraith").forEach(Permanent::tap);
+        lord.tap();
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(schooner), null, null);
+        harness.passBothPriorities();
+
+        assertThat(crew.isTapped()).isTrue();
+        assertThat(gqs.isCreature(gd, schooner)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, schooner)).isEqualTo(9);
+        assertThat(gqs.getEffectiveToughness(gd, schooner)).isEqualTo(9);
     }
 }
