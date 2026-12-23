@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.a.AerialBoost;
 import com.github.laxika.magicalvibes.cards.b.BeaconOfTomorrows;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
@@ -7,9 +8,12 @@ import com.github.laxika.magicalvibes.cards.c.CastOff;
 import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
 import com.github.laxika.magicalvibes.cards.g.GoblinHeelcutter;
 import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RealmCloakedGiant;
+import com.github.laxika.magicalvibes.cards.t.ThornOfAmethyst;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
@@ -26,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FistOfSuns.class, Tyrranax.class, BeaconOfTomorrows.class, EngineeredExplosives.class,
         BurstLightning.class, RealmCloakedGiant.class, CastOff.class, GitaxianProbe.class, Blaze.class,
-        GoblinHeelcutter.class})
+        GoblinHeelcutter.class, AerialBoost.class, GrizzlyBears.class, ThornOfAmethyst.class})
 class FistOfSunsTest extends BaseCardTest {
 
     @Test
@@ -40,6 +44,34 @@ class FistOfSunsTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertWubrgSpent();
+    }
+
+    @Test
+    @DisplayName("Convoke pays a color of its cost and a cost increase on it")
+    void convokePaysForItsCost() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.addToBattlefield(player2, new ThornOfAmethyst());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AerialBoost()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> castForFistsCost(() -> harness.castInstantWithConvoke(player1, 0,
+                List.of(first.getId()), List.of(first.getId(), second.getId()))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(first.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        castForFistsCost(() -> harness.castInstantWithConvoke(player1, 0, List.of(first.getId()),
+                List.of(first.getId(), second.getId())));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(first.isTapped()).isTrue();
+        assertThat(second.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @Test

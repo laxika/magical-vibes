@@ -2293,6 +2293,8 @@ public class CastingCostService {
     /**
      * {@link #namedAlternativeCostSelection(GameData, UUID, Card, ManaPool, int, Zone)} with the generic mana the named
      * cost adds priced by {@code additionalCostFor} from the {@link AlternativeCostSelection#paidManaCost} it pays.
+     * With a null {@code pool} its mana isn't checked: creatures or artifacts tapped for convoke or improvise pay a part
+     * of it (CR 702.51a), so its payment checks it.
      */
     public AlternativeCostSelection namedAlternativeCostSelection(GameData gameData, UUID playerId, Card card,
                                                                   ManaPool pool,
@@ -2433,9 +2435,9 @@ public class CastingCostService {
             ManaCost alternativeManaCost = applyColoredManaCostReductions(
                     gameData, playerId, card, new ManaCost(alternativeCostString));
             int additionalCost = additionalCostFor.applyAsInt(alternativeCostString);
-            if (alternativeManaCost.getManaValue() > 0 && alternativeManaCost.canPay(pool,
+            if (alternativeManaCost.getManaValue() > 0 && (pool == null || alternativeManaCost.canPay(pool,
                     spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card)
-                            .withCast(ManaPaidFor.CastFacts.from(sourceZone))), additionalCost)) {
+                            .withCast(ManaPaidFor.CastFacts.from(sourceZone))), additionalCost))) {
                 return new AlternativeCostSelection(alternativeCostString, altCost.castsWithWarp(),
                         null, perm.getId(), altCost.oncePerTurn());
             }
@@ -2473,7 +2475,7 @@ public class CastingCostService {
 
     private boolean canPayWithoutOwnMana(GameData gameData, UUID playerId, Card card, ManaPool pool, Zone sourceZone,
                                          ToIntFunction<String> additionalCostFor) {
-        return costWithoutOwnMana(gameData, playerId, card, "").canPay(pool,
+        return pool == null || costWithoutOwnMana(gameData, playerId, card, "").canPay(pool,
                 spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card)
                         .withCast(ManaPaidFor.CastFacts.from(sourceZone))), additionalCostFor.applyAsInt(""));
     }

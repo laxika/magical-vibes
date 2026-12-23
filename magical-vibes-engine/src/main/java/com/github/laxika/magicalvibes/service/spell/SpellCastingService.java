@@ -5269,7 +5269,9 @@ public class SpellCastingService {
                             chosenAlternativeCost.exileManaCost() != null
                             ? new CastingCostService.AlternativeCostSelection(
                                     exileAlternativeManaCost(chosenAlternativeCost, sourceUse), false)
-                            : castingCostService.namedAlternativeCostSelection(gameData, playerId, castFace, pool,
+                            : castingCostService.namedAlternativeCostSelection(gameData, playerId, castFace,
+                                    ctx.convokeCreatureIds() == null || ctx.convokeCreatureIds().isEmpty()
+                                            ? pool : null,
                                     paid -> castingCostService.getTotalCostChange(gameData, playerId,
                                             castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid,
                                             paid, changeOutsideModifiers), castSourceZone);
@@ -13506,7 +13508,9 @@ public class SpellCastingService {
             // The permanent's or "next spell" permission's cost the cast names, paid rather than the mana cost
             // (CR 118.9); a cast pays one only when it names it (CR 601.2b, 118.9a).
             CastingCostService.AlternativeCostSelection named = castingCostService.namedAlternativeCostSelection(
-                    gameData, playerId, card, pool, additionalCostFor, sourceZone);
+                    gameData, playerId, card,
+                    convokeContributions == null || convokeContributions.isEmpty() ? pool : null,
+                    additionalCostFor, sourceZone);
             if (named == null) {
                 throw new IllegalStateException("Cannot pay the alternative cost");
             }
