@@ -91,7 +91,11 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
         return new RepeatableAdditionalManaCost(manaCosts, false, Integer.MAX_VALUE, null, 0, 1);
     }
 
-    /** Creates an optional additional cost that may be paid at most once. */
+    /**
+     * Creates an optional additional cost that may be paid at most once and isn't a kicker cost, such as offspring
+     * (CR 702.175a). A second kicker cost (CR 702.33b) is {@code new RepeatableAdditionalManaCost(manaCosts, true, 1)},
+     * so that paying it kicks the spell (CR 702.33d).
+     */
     public static RepeatableAdditionalManaCost singlePayment(List<String> manaCosts) {
         return new RepeatableAdditionalManaCost(manaCosts, false, 1);
     }

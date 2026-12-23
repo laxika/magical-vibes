@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.e.ErtaisTrickery;
 import com.github.laxika.magicalvibes.cards.m.MaggotCarrier;
 import com.github.laxika.magicalvibes.cards.m.ManaCylix;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -190,5 +191,25 @@ class ThornscapeBattlemageTest extends BaseCardTest {
         } else {
             harness.castCreatureWithRepeatedCosts(player1, 0, targetId, payments);
         }
+    }
+
+    @Test
+    @CardUsed({ErtaisTrickery.class})
+    @DisplayName("Paying only the white kicker makes it a kicked spell that Ertai's Trickery counters")
+    void whiteKickerAloneCountsAsKickedSpell() {
+        ThornscapeBattlemage spell = new ThornscapeBattlemage();
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{W}"));
+        harness.passPriority(player1);
+        harness.setHand(player2, List.of(new ErtaisTrickery()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player2, 0, spell.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(spell);
     }
 }

@@ -19,7 +19,7 @@ public class ArchangelOfWrath extends Card {
 
     public ArchangelOfWrath() {
         addStaticEffect(new KickerEffect("{B}"));
-        addCastingCost(RepeatableAdditionalManaCost.singlePayment(List.of("{R}")));
+        addCastingCost(new RepeatableAdditionalManaCost(List.of("{R}"), true, 1));
 
         targetWhenKicked(null, 0, 0, 1, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),

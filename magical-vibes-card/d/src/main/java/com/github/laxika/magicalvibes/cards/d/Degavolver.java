@@ -25,7 +25,7 @@ public class Degavolver extends Card {
 
     public Degavolver() {
         addStaticEffect(new KickerEffect("{1}{B}"));
-        addCastingCost(RepeatableAdditionalManaCost.singlePayment(List.of("{R}")));
+        addCastingCost(new RepeatableAdditionalManaCost(List.of("{R}"), true, 1));
 
         addStaticEffect(new ConditionalEffect(new Kicked(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2))));

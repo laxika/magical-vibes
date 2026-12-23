@@ -7645,33 +7645,6 @@ creature (CR 205.3d)". It has not been run; the defect was confirmed by reading 
 
 ---
 
-## 402. Archangel of Wrath and three other cards with two kicker costs don't count as kicked when only the second kicker is paid
-
-**Found:** 2026-12-22, card review of DMU 3 (Archangel of Wrath).
-
-Archangel of Wrath (DMU 3) has "Kicker {B} and/or {R}", which means the same as kicker {B}, kicker {R} (CR 702.33b). A
-spell has been kicked if its controller declares the intention to pay any of its kicker costs, and a spell with two
-kicker costs may be kicked multiple times (CR 702.33d). Paying only {R} must therefore make it a kicked spell, and
-paying both must count as kicking it twice.
-
-The ArchangelOfWrath constructor declares {B} as a KickerEffect but {R} as
-RepeatableAdditionalManaCost.singlePayment(List.of("{R}")). That factory builds the cost with multikicker set to false,
-so RepeatableAdditionalManaCost.multikickerPaymentCount returns 0 for the {R} payment. StackEntry.wasKicked then returns
-false for a spell kicked only with {R}, and SpellTriggers.kickedCount leaves the {R} payment out of the number of times
-the spell was kicked. As a result Ertai's Trickery ("Counter target spell if it was kicked") doesn't counter the spell,
-and abilities such as that of Roost of Drakes don't trigger on it. The Archangel's own enters abilities are unaffected,
-because they read the {B} and {R} payments separately.
-
-The likely fix is to declare the cost as new RepeatableAdditionalManaCost(List.of("{R}"), true, 1), as Stormscape
-Battlemage, Anavolver and the other cards with two kicker costs already do. Thornscape Battlemage ({W}), Degavolver
-({R}) and Necravolver ({W}) use singlePayment for their second kicker too and need the same change. No other card class
-calls that factory, so it could be removed or replaced by one that marks the payment as a kicker payment.
-
-The failing test is ArchangelOfWrathTest, "Paying only the red kicker makes it a kicked spell that Ertai's Trickery
-counters".
-
----
-
 ## 403. Archdruid's Charm puts a found land card into hand when it can't enter the battlefield
 
 **Found:** 2026-12-22, card review of MKM 151 (Archdruid's Charm).

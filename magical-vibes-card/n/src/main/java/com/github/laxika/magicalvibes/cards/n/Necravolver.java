@@ -26,7 +26,7 @@ public class Necravolver extends Card {
 
     public Necravolver() {
         addStaticEffect(new KickerEffect("{1}{G}"));
-        addCastingCost(RepeatableAdditionalManaCost.singlePayment(List.of("{W}")));
+        addCastingCost(new RepeatableAdditionalManaCost(List.of("{W}"), true, 1));
 
         addStaticEffect(new ConditionalEffect(new Kicked(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2))));

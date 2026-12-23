@@ -24,7 +24,7 @@ public class ThornscapeBattlemage extends Card {
 
     public ThornscapeBattlemage() {
         addStaticEffect(new KickerEffect("{R}"));
-        addCastingCost(RepeatableAdditionalManaCost.singlePayment(List.of("{W}")));
+        addCastingCost(new RepeatableAdditionalManaCost(List.of("{W}"), true, 1));
 
         targetWhenKicked(null, 0, 0, 1, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),

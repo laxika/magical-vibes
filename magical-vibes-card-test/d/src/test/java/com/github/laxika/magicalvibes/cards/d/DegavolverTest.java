@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.e.ErtaisTrickery;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -134,5 +135,25 @@ class DegavolverTest extends BaseCardTest {
 
     private Permanent findDegavolver() {
         return findPermanent(player1, "Degavolver");
+    }
+
+    @Test
+    @CardUsed({ErtaisTrickery.class})
+    @DisplayName("Paying only the red kicker makes it a kicked spell that Ertai's Trickery counters")
+    void redKickerAloneCountsAsKickedSpell() {
+        Degavolver spell = new Degavolver();
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{R}"));
+        harness.passPriority(player1);
+        harness.setHand(player2, List.of(new ErtaisTrickery()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player2, 0, spell.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(spell);
     }
 }
