@@ -2366,38 +2366,6 @@ Oko is not a legal target". It was not run during the review; the defect was con
 
 ---
 
-## 530. A player choosing a card from the looked-at top cards of their library is shown only the eligible cards, not all the cards they look at
-
-**Found:** 2026-12-22, card review of M13 43 (Augur of Bolas).
-
-Augur of Bolas (M13 43) says "look at the top three cards of your library. You may reveal an instant or sorcery card
-from among them and put it into your hand. Put the rest on the bottom of your library in any order." CR 701.20e says
-that looking at a card follows the same rules as revealing it, except that the card is shown only to the specified
-player, and CR 608.2c has the instructions followed in the order written. The controller must therefore see all three
-cards before deciding whether to take one.
-
-LookAtTopCardsEffectHandler.resolveMayRevealToHand opens a LibrarySearch prompt for a single pick whose rest is ordered
-on the bottom. It passes only the matching cards as the offered cards and keeps all the looked-at cards in sourceCards.
-InteractionPromptProjectionRegistry.projectLibrarySearch builds the message from params().cards() alone and never reads
-sourceCards, and no private reveal is sent. The controller decides without knowing the other cards. They see them only
-afterwards, in the ordering prompt, and if a single card is left over
-LibraryChoiceHandlerService.handleLibraryCardChosen puts it on the bottom without a prompt, so it is never shown at all.
-Other effects that open a LibrarySearch prompt over a filtered part of privately looked-at cards have the same gap.
-
-This differs from the documented case in which no looked-at card is eligible: there no choice is opened, while here the
-choice prompt itself leaves cards out. The LibraryRevealChoice prompt used for several picks or a random bottom order
-carries all the looked-at cards together with the ids that may be chosen.
-
-The likely fix is to show every card in sourceCards in the prompt with only the matching ones selectable, or to open a
-LibraryRevealChoice for this case as orderedBottomViaRevealChoice already does. Sending the looked-at cards to the
-controller privately before the prompt opens would also work, and could share the fix for the case with no eligible
-card.
-
-The failing test is AugurOfBolasTest, "All looked-at cards are shown to the controller only before they choose". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 531. Printed prowl checks the creature types written in the card class instead of the types the spell currently has
 
 **Found:** 2026-12-22, card review of MMA 72 (Auntie's Snitch).

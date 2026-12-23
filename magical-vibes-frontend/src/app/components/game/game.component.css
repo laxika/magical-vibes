@@ -453,7 +453,12 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.library-search-card:hover {
+.library-search-card-unavailable {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.library-search-card:not(.library-search-card-unavailable):hover {
   transform: translateY(-6px);
   box-shadow: 0 0 12px rgba(44, 94, 162, 0.6);
 }

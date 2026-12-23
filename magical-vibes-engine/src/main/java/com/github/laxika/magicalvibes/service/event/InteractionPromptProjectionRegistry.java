@@ -1457,8 +1457,15 @@ public class InteractionPromptProjectionRegistry {
     /** The library pick, its prompt rendered for {@code recipientId} (CR 708.5, 708.6). */
     private InteractionPromptMessage projectLibrarySearch(
             GameData gameData, PendingInteraction.LibrarySearch interaction, UUID recipientId) {
+        List<Card> offered = interaction.params().cards();
+        List<Card> shown = new ArrayList<>(offered);
+        List<Card> lookedAt = interaction.params().sourceCards();
+        // The cards looked at that can't be chosen are shown too (CR 701.20e), after those that can.
+        if (lookedAt != null && lookedAt.containsAll(offered)) {
+            lookedAt.stream().filter(card -> !offered.contains(card)).forEach(shown::add);
+        }
         return InteractionPromptMessage.libraryIndexPick(
-                cardViews(interaction.params().cards()),
+                cardViews(shown), offered.size(),
                 renderFor(interaction.messagePrompt(), recipientId),
                 interaction.messageCanFailToFind());
     }

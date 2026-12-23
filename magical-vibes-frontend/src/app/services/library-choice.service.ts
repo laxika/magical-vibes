@@ -22,6 +22,8 @@ export class LibraryChoiceService {
   // --- Library search state ---
   searchingLibrary = false;
   librarySearchCards: Card[] = [];
+  /** How many of the shown cards may be chosen: the first ones. The others are only looked at. */
+  librarySearchSelectableCount = 0;
   librarySearchPrompt = '';
   librarySearchCanFailToFind = false;
 
@@ -49,6 +51,7 @@ export class LibraryChoiceService {
     this.scryToGraveyard = false;
     this.searchingLibrary = false;
     this.librarySearchCards = [];
+    this.librarySearchSelectableCount = 0;
     this.librarySearchPrompt = '';
     this.librarySearchCanFailToFind = false;
     this.reorderingLibrary = false;
@@ -82,6 +85,7 @@ export class LibraryChoiceService {
   handleChooseCardFromLibrary(msg: InteractionPromptNotification): void {
     this.searchingLibrary = true;
     this.librarySearchCards = msg.cards ?? [];
+    this.librarySearchSelectableCount = msg.cardIndices?.length ?? this.librarySearchCards.length;
     this.librarySearchPrompt = msg.prompt;
     this.librarySearchCanFailToFind = msg.declinable ?? false;
   }
@@ -190,7 +194,7 @@ export class LibraryChoiceService {
   // ========== Library search ==========
 
   chooseLibraryCard(index: number): void {
-    if (!this.searchingLibrary) return;
+    if (!this.searchingLibrary || index >= this.librarySearchSelectableCount) return;
     this.websocketService.send({
       type: MessageType.INTERACTION_ANSWER,
       shape: 'LIBRARY_INDEX_PICK',
@@ -198,6 +202,7 @@ export class LibraryChoiceService {
     });
     this.searchingLibrary = false;
     this.librarySearchCards = [];
+    this.librarySearchSelectableCount = 0;
     this.librarySearchPrompt = '';
     this.librarySearchCanFailToFind = false;
   }
@@ -211,6 +216,7 @@ export class LibraryChoiceService {
     });
     this.searchingLibrary = false;
     this.librarySearchCards = [];
+    this.librarySearchSelectableCount = 0;
     this.librarySearchPrompt = '';
     this.librarySearchCanFailToFind = false;
   }

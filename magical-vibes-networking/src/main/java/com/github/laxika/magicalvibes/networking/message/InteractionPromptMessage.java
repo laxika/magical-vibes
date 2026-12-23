@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.networking.model.MessageType;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /**
  * The single server-to-client prompt for every pending interaction. The {@link InteractionShape}
@@ -111,9 +112,14 @@ public record InteractionPromptMessage(
                 null, null, null, null, null, null, null, true, null);
     }
 
-    public static InteractionPromptMessage libraryIndexPick(List<CardView> cards, String prompt,
+    /**
+     * Pick one of the first {@code selectable} of {@code cards}, by index. The others are cards the player looks at but
+     * can't choose; {@code cardIndices} names the selectable ones only when there are such others.
+     */
+    public static InteractionPromptMessage libraryIndexPick(List<CardView> cards, int selectable, String prompt,
                                                             boolean canFailToFind) {
-        return of(InteractionShape.LIBRARY_INDEX_PICK, prompt, null, cards, null, null, null,
+        return of(InteractionShape.LIBRARY_INDEX_PICK, prompt,
+                selectable == cards.size() ? null : IntStream.range(0, selectable).boxed().toList(), cards, null, null, null,
                 null, null, canFailToFind, null, null, null, null, null);
     }
 

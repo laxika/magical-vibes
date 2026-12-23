@@ -281,6 +281,7 @@
             @for (card of choice.library.librarySearchCards; track $index) {
               <app-card-display [card]="card"
                 class="library-search-card"
+                [class.library-search-card-unavailable]="$index >= choice.library.librarySearchSelectableCount"
                 (click)="choice.library.chooseLibraryCard($index)"
                 (mouseenter)="onCardHover(card)"
                 (mouseleave)="onCardHoverEnd()" />
