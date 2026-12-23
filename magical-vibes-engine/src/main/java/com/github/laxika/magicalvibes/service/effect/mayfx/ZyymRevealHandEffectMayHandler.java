@@ -1,23 +1,17 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.ZyymRevealHandEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -31,10 +25,8 @@ import java.util.List;
 public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
 
     private final CardRevealService cardRevealService;
-    private final BattlefieldEntryService battlefieldEntryService;
     private final GameLogService gameLogService;
-    private final GameQueryService gameQueryService;
-    private final GraveyardService graveyardService;
+    private final PlayerInteractionSupport playerInteractionSupport;
     private final InputCompletionService inputCompletionService;
 
     @Override
@@ -67,7 +59,7 @@ public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
                             effect.targetPlayerId(), effect.orderedCardIds(), revealed, nextIndex));
                 } else {
                     discardMostRecentlyRevealed(gameData, effect.targetPlayerId(), revealed.getLast(),
-                            ability.sourceCard(), ability.controllerId());
+                            ability.controllerId());
                     inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
                 }
                 return;
@@ -76,7 +68,7 @@ public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
 
         if (!effect.revealedCardIds().isEmpty()) {
             discardMostRecentlyRevealed(gameData, effect.targetPlayerId(),
-                    effect.revealedCardIds().getLast(), ability.sourceCard(), ability.controllerId());
+                    effect.revealedCardIds().getLast(), ability.controllerId());
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
@@ -98,46 +90,14 @@ public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
     }
 
     private void discardMostRecentlyRevealed(GameData gameData, java.util.UUID playerId,
-                                             java.util.UUID cardId, Card sourceCard,
+                                             java.util.UUID cardId,
                                              java.util.UUID sourceControllerId) {
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null) {
-            return;
-        }
         Card card = findCard(gameData, playerId, cardId);
         if (card == null) {
             return;
         }
-
         gameData.discardCausedByOpponent = sourceControllerId != null
                 && !sourceControllerId.equals(playerId);
-        if (gameData.discardCausedByOpponent && gameQueryService.isDiscardPrevented(gameData, playerId)) {
-            return;
-        }
-
-        hand.remove(card);
-        gameData.beginDiscardEvent(playerId);
-
-        boolean replacedByBattlefield = gameData.discardCausedByOpponent
-                && card.getStaticEffects(Zone.HAND).stream()
-                .anyMatch(EnterBattlefieldOnDiscardEffect.class::isInstance);
-        if (replacedByBattlefield) {
-            battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
-                    gameData, playerId, new Permanent(card));
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(playerId) + " discards ", card,
-                    " — it enters the battlefield instead."));
-        } else {
-            graveyardService.discardCard(gameData, playerId, card);
-            gameLogService.append(gameData, GameLog.playerDiscards(
-                    gameData.playerIdToName.get(playerId), card));
-        }
-
-        gameData.discarded(playerId, card);
-        gameData.finishDiscardEvent();
-        if (replacedByBattlefield && card.hasType(CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, playerId, card, null, false);
-        }
+        playerInteractionSupport.discardCards(gameData, playerId, List.of(card));
     }
 }

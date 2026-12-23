@@ -384,8 +384,7 @@ public class LibraryTriggers {
     private void discarded(GameData gameData, LibraryEvent.Discarded event) {
         UUID discardingPlayerId = event.playerId();
         Card discardedCard = event.card();
-        boolean characteristicsKnown = discardedCard != null
-                && !isDiscardedToLibraryUnrevealed(gameData, discardedCard);
+        boolean characteristicsKnown = discardedCard != null && !event.unrevealed();
         List<Card> cards = discardedCard == null ? List.of() : List.of(discardedCard);
         boolean anyTriggered = false;
         int pendingMayAbilitiesBefore = gameData.pendingMayAbilities.size();
@@ -559,20 +558,6 @@ public class LibraryTriggers {
         }
         throw new IllegalStateException("The \"you discard a card\" matcher counts only the first cycling and the "
                 + "first nonland discard of the turn: " + read.ability());
-    }
-
-    /**
-     * Whether a discarded card sits in a library instead of a graveyard: a discard replacement (Library of Leng) put
-     * it there without revealing it, so its characteristics are undefined (CR 701.9c).
-     */
-    private static boolean isDiscardedToLibraryUnrevealed(GameData gameData, Card discardedCard) {
-        boolean inGraveyard = gameData.playerGraveyards.values().stream()
-                .anyMatch(graveyard -> graveyard.stream().anyMatch(card -> card.getId().equals(discardedCard.getId())));
-        if (inGraveyard) {
-            return false;
-        }
-        return gameData.playerDecks.values().stream()
-                .anyMatch(deck -> deck.stream().anyMatch(card -> card.getId().equals(discardedCard.getId())));
     }
 
     /**

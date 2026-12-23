@@ -25,8 +25,7 @@ public class DiscardToTopOfLibraryInsteadHandler implements MayEffectHandlerBean
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
         if (ability.targetCardId() != null) {
             cardChoiceHandlerServiceProvider.getObject()
-                    .completeDiscardToLibraryChoice(gameData, player, accepted, ability.targetCardId(),
-                            ability.eventValue() == 0);
+                    .completeDiscardToLibraryChoice(gameData, accepted, ability.targetCardId());
             return;
         }
         cardChoiceHandlerServiceProvider.getObject()

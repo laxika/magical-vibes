@@ -55,12 +55,14 @@ public class CaitCageBrawlerEffectHandler implements NormalEffectHandlerBean {
             }
         } else if (state.currentPlayerId != null) {
             UUID selectingPlayerId = state.currentPlayerId;
+            // A card that goes on top of the library unrevealed has an undefined mana value (CR 701.9c).
             gameData.eachPlayerRummage.selectedDiscards.stream()
                     .filter(selection -> selection.playerId().equals(selectingPlayerId))
                     .findFirst()
-                    .flatMap(selection -> gameData.playerHands.get(selectingPlayerId).stream()
-                            .filter(card -> card.getId().equals(selection.cardId())).findFirst())
-                    .ifPresent(card -> state.discardedManaValues.put(selectingPlayerId, gameData.manaValueOf(card)));
+                    .ifPresent(selection -> gameData.playerHands.get(selectingPlayerId).stream()
+                            .filter(card -> card.getId().equals(selection.cardId())).findFirst()
+                            .ifPresent(card -> state.discardedManaValues.put(selectingPlayerId,
+                                    selection.applyDiscardToLibraryReplacement() ? 0 : gameData.manaValueOf(card))));
             state.currentPlayerId = null;
         }
 

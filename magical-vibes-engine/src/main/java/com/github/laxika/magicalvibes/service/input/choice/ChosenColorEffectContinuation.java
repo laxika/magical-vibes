@@ -6,10 +6,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
@@ -20,14 +18,12 @@ import com.github.laxika.magicalvibes.model.effect.ProtectionFromMulticoloredEff
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,10 +51,10 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final CardRevealService cardRevealService;
-    private final GraveyardService graveyardService;
     private final LifeSupport lifeSupport;
     private final BecomeColorsEffectHandler becomeColorsEffectHandler;
     private final PlayerInputService playerInputService;
+    private final PlayerInteractionSupport playerInteractionSupport;
 
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
@@ -197,47 +193,17 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
         cardRevealService.revealToAllPlayers(gameData, targetPlayerId, GameEventFact.RevealZone.HAND,
                 hand == null ? List.of() : hand);
 
-        List<Card> toDiscard = hand == null ? List.of()
-                : new ArrayList<>(hand.stream()
+        List<Card> toDiscard = hand == null ? List.of() : hand.stream()
                 .filter(c -> gameQueryService.getEffectiveCardColors(gameData, c).contains(color))
-                .toList());
-        boolean nothingMatched = toDiscard.isEmpty();
-        if (!toDiscard.isEmpty()) {
-            gameData.discardCausedByOpponent = !targetPlayerId.equals(controllerId);
-            Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, targetPlayerId);
-            if (replacementSource != null) {
-                for (Card card : List.copyOf(toDiscard)) {
-                    if (card.isToken()) {
-                        continue;
-                    }
-                    toDiscard.remove(card);
-                    gameData.pendingMayAbilities.add(new PendingMayAbility(
-                            replacementSource, targetPlayerId,
-                            List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                            GameText.builder()
-                                    .text("Put ")
-                                    .ref(FaceDownVisibility.ref(gameData, card))
-                                    .text(" on top of your library instead of into your graveyard?")
-                                    .build(),
-                            card.getId(), null, null, 0, 0, null, null, null, null, null, null, 1));
-                }
-            }
-        }
-        if (!toDiscard.isEmpty()) {
-            hand.removeAll(toDiscard);
-            gameData.beginDiscardEvent(targetPlayerId);
-            for (Card card : toDiscard) {
-                graveyardService.discardCard(gameData, targetPlayerId, card);
-                gameData.discarded(targetPlayerId, card);
-            }
-            gameData.finishDiscardEvent();
-            gameLogService.append(gameData, GameLog.text(targetName + " discards " + toDiscard.size()
-                    + " " + colorLabel + " card" + (toDiscard.size() != 1 ? "s" : "") + "."));
-            log.info("Game {} - {} discards {} {} card(s) to Persecute-style effect",
-                    gameData.id, targetName, toDiscard.size(), colorLabel);
-        } else if (nothingMatched) {
+                .toList();
+        if (toDiscard.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(targetName + " has no " + colorLabel
                     + " cards to discard."));
+        } else {
+            gameData.discardCausedByOpponent = !targetPlayerId.equals(controllerId);
+            playerInteractionSupport.discardCards(gameData, targetPlayerId, toDiscard, null,
+                    targetName + " discards " + toDiscard.size() + " " + colorLabel + " card"
+                            + (toDiscard.size() != 1 ? "s" : "") + ".");
         }
         return Epilogue.MAY_THEN_AUTO_PASS;
     }

@@ -53,10 +53,10 @@ class DiscardHandEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
         Card handCard2 = createCard("Forest");
         gd.playerHands.get(player1Id).addAll(List.of(handCard1, handCard2));
 
-        int discardCount = new DiscardHandEffectHandler(gameLogService, graveyardService,
+        int discardCount = new DiscardHandEffectHandler(gameLogService,
                 new SubjectResolutionService(gameQueryService, predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)),
-                gameQueryService)
+                gameQueryService, support)
                 .discardHand(gd, player1Id, player1Id, "One with Nothing");
 
         assertThat(discardCount).isEqualTo(2);
@@ -132,10 +132,10 @@ class DiscardHandEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
         gd.playerHands.get(player2Id).add(handCard);
         when(gameQueryService.canEffectCauseDiscard(gd, player2Id, player1Id)).thenReturn(false);
 
-        int discardCount = new DiscardHandEffectHandler(gameLogService, graveyardService,
+        int discardCount = new DiscardHandEffectHandler(gameLogService,
                 new SubjectResolutionService(gameQueryService, predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)),
-                gameQueryService)
+                gameQueryService, support)
                 .discardHand(gd, player2Id, player1Id, "Windfall");
 
         assertThat(discardCount).isZero();

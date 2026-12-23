@@ -1,27 +1,19 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealHandAndDiscardDuplicateNonlandCardsEffect;
 import com.github.laxika.magicalvibes.service.CardRevealService;
-import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,16 +21,13 @@ import org.springframework.stereotype.Component;
  * revealed hand. Duplicate names are determined before any card is discarded, so every matching
  * nonland card is discarded.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RevealHandAndDiscardDuplicateNonlandCardsEffectHandler implements NormalEffectHandlerBean {
 
     private final CardRevealService cardRevealService;
     private final GameQueryService gameQueryService;
-    private final BattlefieldEntryService battlefieldEntryService;
-    private final GameLogService gameLogService;
-    private final GraveyardService graveyardService;
+    private final PlayerInteractionSupport playerInteractionSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -74,34 +63,6 @@ public class RevealHandAndDiscardDuplicateNonlandCardsEffectHandler implements N
                 toDiscard.add(card);
             }
         }
-        gameData.beginDiscardEvent(targetPlayerId);
-        for (Card card : toDiscard) {
-            discardCard(gameData, targetPlayerId, card, entry.getCard());
-        }
-        gameData.finishDiscardEvent();
-    }
-
-    private void discardCard(GameData gameData, UUID playerId, Card card, Card sourceCard) {
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || !hand.remove(card)) {
-            return;
-        }
-        boolean entersBattlefield = gameData.discardCausedByOpponent
-                && card.getStaticEffects(Zone.HAND).stream()
-                .anyMatch(EnterBattlefieldOnDiscardEffect.class::isInstance);
-        if (entersBattlefield) {
-            battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
-                    gameData, playerId, new Permanent(card));
-        } else {
-            graveyardService.discardCard(gameData, playerId, card);
-        }
-        gameLogService.append(gameData, GameLog.textCardText(
-                gameData.playerIdToName.get(playerId) + " discards ", card, "."));
-        log.info("Game {} - {} discards {} ({})", gameData.id,
-                gameData.playerIdToName.get(playerId), card.getName(), sourceCard.getName());
-        gameData.discarded(playerId, card);
-        if (entersBattlefield && card.hasType(CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
-        }
+        playerInteractionSupport.discardCards(gameData, targetPlayerId, toDiscard);
     }
 }

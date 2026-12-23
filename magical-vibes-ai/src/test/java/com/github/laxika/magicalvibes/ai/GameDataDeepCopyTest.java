@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.PendingDiscard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
@@ -2050,7 +2051,9 @@ class GameDataDeepCopyTest {
         UUID playerId = UUID.randomUUID();
         Card card = new GrizzlyBears();
         gd.deferredDiscardChooserId = playerId;
-        gd.deferredDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(playerId, card.getId()));
+        gd.deferredDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(playerId, card.getId(), true));
+        gd.pendingDiscards.add(new PendingDiscard(playerId, List.of(card), true, List.of(card.getId()), Map.of(),
+                null, null));
         gd.stagedHandExiles.add(new StagedHandExile(playerId, card, null));
         gd.holdingHandBattlefieldPuts = true;
         gd.heldHandBattlefieldPuts.add(new BattlefieldEntryCard(playerId, playerId, card, Zone.HAND, null));
@@ -2059,13 +2062,16 @@ class GameDataDeepCopyTest {
 
         assertThat(copy.deferredDiscardChooserId).isEqualTo(playerId);
         assertThat(copy.deferredDiscardSelections).containsExactlyElementsOf(gd.deferredDiscardSelections);
+        assertThat(copy.pendingDiscards).containsExactlyElementsOf(gd.pendingDiscards);
         assertThat(copy.stagedHandExiles).containsExactlyElementsOf(gd.stagedHandExiles);
         assertThat(copy.holdingHandBattlefieldPuts).isTrue();
         assertThat(copy.heldHandBattlefieldPuts).containsExactlyElementsOf(gd.heldHandBattlefieldPuts);
         copy.deferredDiscardSelections.clear();
+        copy.pendingDiscards.clear();
         copy.stagedHandExiles.clear();
         copy.heldHandBattlefieldPuts.clear();
         assertThat(gd.deferredDiscardSelections).hasSize(1);
+        assertThat(gd.pendingDiscards).hasSize(1);
         assertThat(gd.stagedHandExiles).hasSize(1);
         assertThat(gd.heldHandBattlefieldPuts).hasSize(1);
     }

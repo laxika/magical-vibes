@@ -1092,6 +1092,8 @@ public class GameData {
      * in the graveyard (CR 404.3) and "one or more" abilities see one event (CR 603.2c).
      */
     public final List<StagedDiscard> stagedDiscards = new ArrayList<>();
+    /** The discards waiting for their players' answers whether cards go on top of the library instead. */
+    public final List<PendingDiscard> pendingDiscards = new ArrayList<>();
     /**
      * Cards chosen so far in an each-player exile from hand (Mind Swords). They leave the hand when
      * chosen so later picks index the remaining cards, but stay hidden and are exiled together once
@@ -3371,8 +3373,6 @@ public class GameData {
     }
 
     /**
-     * Ends a card's continuous stay in a graveyard. The card is a new object once it has left, so
-    /**
      * As the madness ability of {@code cardId}, discarded into exile, puts it into its owner's graveyard: the waiting
      * abilities about that discard find it there, as the object it became (CR 400.7k, 702.35c). Their record names the
      * stay {@code stayAtDiscard}, the last the card had when it was discarded, which no graveyard object has any more.
@@ -3387,6 +3387,8 @@ public class GameData {
                 .forEach(entry -> entry.setTriggeringCardGraveyardEntryVersion(version));
     }
 
+    /**
+     * Ends a card's continuous stay in a graveyard. The card is a new object once it has left, so
      * anything remembering the old stay's identity no longer refers to it.
      */
     public synchronized void markGraveyardExit(UUID cardId) {
@@ -6656,13 +6658,16 @@ public class GameData {
     /**
      * Adds a discard to the {@link StepKind#DISCARD} step result of the resolution it happens in (the resolving entry,
      * else the one parked on its discard prompt), once a discard step of that resolution has begun, as one card of
-     * {@code playerId}'s ({@link StepOutcome#amountByPlayer()}: "then draws that many cards" for each player).
+     * {@code playerId}'s ({@link StepOutcome#amountByPlayer()}: "then draws that many cards" for each player). A card
+     * discarded {@code unrevealed} counts, but isn't named as an object: no later step can judge its characteristics
+     * (CR 701.9c) or find it.
      */
-    private void addToDiscardStep(UUID playerId, Card card) {
+    private void addToDiscardStep(UUID playerId, Card card, boolean unrevealed) {
         StackEntry stepEntry = resolvingEntry != null ? resolvingEntry : pendingEffectResolutionEntry;
         if (stepEntry != null && card != null
                 && stepEntry.getResolutionResults().outcomes().containsKey(StepKind.DISCARD)) {
-            stepEntry.addToStep(StepKind.DISCARD, new StepOutcome(1, List.of(card.getId()), List.of(playerId), List.of(),
+            stepEntry.addToStep(StepKind.DISCARD, new StepOutcome(1,
+                    unrevealed ? List.of() : List.of(card.getId()), List.of(playerId), List.of(),
                     List.of(), List.of(), 0, Map.of(playerId, 1)));
         }
     }
@@ -6676,15 +6681,17 @@ public class GameData {
      * Records that {@code playerId} discarded {@code card} (CR 701.9a), {@code cycled} when to pay a cycling cost
      * (CR 702.29a), in the last-discarded card's values, and emits the discard as an occurrence of its own
      * ({@link LibraryEvent.Discarded}), which is the turn's record of it ({@link LibraryHistory}). Every discard path
-     * calls this after moving the card.
+     * calls this after moving the card. A card a replacement put into the library without revealing it has undefined
+     * characteristics (CR 701.9c), its mana value among them.
      */
     public void discarded(UUID playerId, Card card, boolean cycled) {
+        boolean unrevealed = isDiscardedIntoLibrary(playerId, card);
         if (cycled) {
             recordCardCycled(playerId, card);
         }
-        addToDiscardStep(playerId, card);
+        addToDiscardStep(playerId, card, unrevealed);
         if (card != null) {
-            lastDiscardedCardManaValue = manaValueOf(card);
+            lastDiscardedCardManaValue = unrevealed ? 0 : manaValueOf(card);
             greatestDiscardedCardManaValue = Math.max(greatestDiscardedCardManaValue, lastDiscardedCardManaValue);
         }
         if (card != null && discardEventPlayerId != null) {
@@ -6692,7 +6699,16 @@ public class GameData {
             discardEventCards.add(card);
         }
         rulesEvents.occur(new LibraryEvent.Discarded(playerId, card, cycled, discardCausedByOpponent,
-                discardEventPlayerId == null));
+                discardEventPlayerId == null, unrevealed));
+    }
+
+    /**
+     * Whether {@code card}, which {@code playerId} has just discarded, is in their library: a replacement put it there
+     * instead of into the graveyard, without revealing it (Library of Leng).
+     */
+    public boolean isDiscardedIntoLibrary(UUID playerId, Card card) {
+        return card != null && playerDecks.getOrDefault(playerId, List.of()).stream()
+                .anyMatch(inLibrary -> inLibrary.getId().equals(card.getId()));
     }
 
     /**
@@ -10248,6 +10264,7 @@ public class GameData {
         copy.deferredDiscardChooserId = this.deferredDiscardChooserId;
         copy.deferredDiscardSelections.addAll(this.deferredDiscardSelections);
         copy.stagedDiscards.addAll(this.stagedDiscards);
+        copy.pendingDiscards.addAll(this.pendingDiscards);
         copy.stagedHandExiles.addAll(this.stagedHandExiles);
         copy.scytheSpecter.active = this.scytheSpecter.active;
         copy.scytheSpecter.controllerId = this.scytheSpecter.controllerId;

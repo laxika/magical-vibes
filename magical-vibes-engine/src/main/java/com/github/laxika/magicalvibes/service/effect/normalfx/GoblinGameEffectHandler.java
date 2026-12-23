@@ -8,8 +8,10 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GoblinGameEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -40,7 +42,6 @@ public class GoblinGameEffectHandler implements NormalEffectHandlerBean, AsksDea
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
     private final DiscardHandEffectHandler discardHandEffectHandler;
-    private final PlayerInteractionSupport playerInteractionSupport;
     private final DamageSupport damageSupport;
     private final GameOutcomeService gameOutcomeService;
 
@@ -141,11 +142,16 @@ public class GoblinGameEffectHandler implements NormalEffectHandlerBean, AsksDea
             }
             gameOutcomeService.checkWinCondition(gameData);
 
+            List<CardEffect> draws = new ArrayList<>();
             for (UUID playerId : state.order) {
                 if (state.itemCounts.get(playerId) != lowestNumber) {
                     discardHandEffectHandler.discardHand(gameData, playerId, entry.getControllerId(), cardName);
-                    playerInteractionSupport.applyDrawCards(gameData, playerId, 7);
+                    draws.add(new DrawCardEffect(7, Subjects.player(playerId)));
                 }
+            }
+            // The draws follow the discards, which may wait for their players' answers (Library of Leng).
+            if (!draws.isEmpty()) {
+                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, draws);
             }
         } else {
             lifeSupport.applyLifeLosses(gameData, revealLifeLosses(state.order, state.itemCounts, effect), cardName);

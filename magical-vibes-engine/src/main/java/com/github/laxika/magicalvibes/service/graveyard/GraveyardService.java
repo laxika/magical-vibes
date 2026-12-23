@@ -381,17 +381,19 @@ public class GraveyardService {
     }
 
     /**
-     * Moves a discarded card to its owner's graveyard, applying Library of Leng's replacement first:
-     * if the owner controls a permanent with {@link DiscardToTopOfLibraryInsteadEffect}, the card is
-     * put on top of their library instead. Returns true if the card actually entered the graveyard,
-     * false if the library-top replacement was applied (callers should skip graveyard-entry triggers,
-     * but discard triggers still fire â€” the card was still discarded). Tokens cease to exist and never
-     * see the replacement (they still go through the normal path).
+     * Moves a discarded card to its owner's graveyard, or into exile when it has madness (CR 702.35a). Returns whether
+     * it entered the graveyard. The owner of a card a {@link DiscardToTopOfLibraryInsteadEffect} applies to is asked
+     * before this whether it goes on top of the library ({@link #findDiscardToLibraryReplacementSource}).
      */
     public boolean discardCard(GameData gameData, UUID ownerId, Card card) {
-        return discardCard(gameData, ownerId, card, true);
+        return discardCard(gameData, ownerId, card, false);
     }
 
+    /**
+     * {@link #discardCard(GameData, UUID, Card)}, where {@code applyDiscardToLibraryReplacement} is whether its owner
+     * chose to put it on top of their library instead; {@code false} is then returned. Discard triggers still fire, as
+     * the card was still discarded.
+     */
     public boolean discardCard(GameData gameData, UUID ownerId, Card card,
                                boolean applyDiscardToLibraryReplacement) {
         ZoneChangeCause previousCause = gameData.rulesEvents.setCause(card.getId(), ZoneChangeCause.DISCARD);
@@ -466,8 +468,6 @@ public class GraveyardService {
         gameData.priorityPassedBy.clear();
     }
 
-    /** Applies the madness cost the discarding card's owner picked from a {@link ChoiceContext.MadnessCostChoice}. */
-    public void resolveMadnessCostChoice(GameData gameData, ChoiceContext.MadnessCostChoice choice, boolean nativeCost) {
     /**
      * Puts {@code card}, just taken out of the exile its madness put it into, into its owner's graveyard, as it wasn't
      * cast (CR 702.35a); what refers to the discarded card can find it there (CR 400.7k, 702.35c).
@@ -478,6 +478,8 @@ public class GraveyardService {
         gameData.followDiscardedCardIntoGraveyard(card.getId(), stayAtDiscard);
     }
 
+    /** Applies the madness cost the discarding card's owner picked from a {@link ChoiceContext.MadnessCostChoice}. */
+    public void resolveMadnessCostChoice(GameData gameData, ChoiceContext.MadnessCostChoice choice, boolean nativeCost) {
         exileForMadness(gameData, choice.ownerId(), choice.card(),
                 nativeCost ? choice.nativeCost() : choice.grantedCost());
     }

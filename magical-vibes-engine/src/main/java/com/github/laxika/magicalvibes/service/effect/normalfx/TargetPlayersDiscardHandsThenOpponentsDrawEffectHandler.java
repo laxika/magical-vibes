@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import java.util.ArrayList;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayersDiscardHandsThenOpponentsDrawEffect;
-import com.github.laxika.magicalvibes.service.DrawService;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +20,6 @@ import org.springframework.stereotype.Component;
 public class TargetPlayersDiscardHandsThenOpponentsDrawEffectHandler implements NormalEffectHandlerBean {
 
     private final DiscardHandEffectHandler discardHandEffectHandler;
-    private final DrawService drawService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -44,23 +45,18 @@ public class TargetPlayersDiscardHandsThenOpponentsDrawEffectHandler implements 
             discardedCounts.merge(targetPlayerId, discarded, Integer::sum);
         }
 
-        int controllerDiscarded = discardedCounts.getOrDefault(entry.getControllerId(), 0);
-        for (Map.Entry<UUID, Integer> discarded : discardedCounts.entrySet()) {
-            UUID playerId = discarded.getKey();
-            if (playerId.equals(entry.getControllerId())) {
-                continue;
+        // The draws follow the discards, which may wait for their players' answers (Library of Leng).
+        List<CardEffect> draws = new ArrayList<>();
+        discardedCounts.forEach((playerId, discarded) -> {
+            if (!playerId.equals(entry.getControllerId()) && discarded > 1) {
+                draws.add(new DrawCardEffect(discarded - 1, Subjects.player(playerId)));
             }
-            int drawCount = Math.max(0, discarded.getValue() - 1);
-            drawCards(gameData, playerId, drawCount);
+        });
+        if (discardedCounts.getOrDefault(entry.getControllerId(), 0) > 0) {
+            draws.add(new DrawCardEffect(7, Subjects.you()));
         }
-        if (controllerDiscarded > 0) {
-            drawCards(gameData, entry.getControllerId(), 7);
-        }
-    }
-
-    private void drawCards(GameData gameData, UUID playerId, int count) {
-        for (int i = 0; i < count; i++) {
-            drawService.resolveDrawCard(gameData, playerId);
+        if (!draws.isEmpty()) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, draws);
         }
     }
 }

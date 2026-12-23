@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.PendingDiscard;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -39,7 +40,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
@@ -364,77 +367,141 @@ public class PlayerInteractionSupport {
             return;
         }
 
-        gameData.beginDiscardEvent(playerId);
-        Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
-        List<Card> awaitingReplacementChoice = new ArrayList<>();
-        for (int i = 0; i < amount; i++) {
-            List<Card> candidates = gameData.playerHands.get(playerId).stream()
-                    .filter(card -> !awaitingReplacementChoice.contains(card))
-                    .toList();
-            if (candidates.isEmpty()) break;
-            Card discarded = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
-            if (!discardOrAskReplacement(gameData, playerId, discarded, replacementSource, " at random.")) {
-                awaitingReplacementChoice.add(discarded);
-            } else {
-                log.info("Game {} - {} discards {} at random ({})", gameData.id, playerName, discarded.getName(), sourceName);
-            }
-        }
-        gameData.finishDiscardEvent();
-
-        // Process any pending self-discard triggers (e.g. Guerrilla Tactics)
-
+        List<Card> randomOrder = new ArrayList<>(hand);
+        Collections.shuffle(randomOrder, ThreadLocalRandom.current());
+        List<Card> discarded = randomOrder.subList(0, Math.clamp(amount, 0, randomOrder.size()));
+        log.info("Game {} - {} discards {} at random ({})", gameData.id, playerName,
+                discarded.stream().map(Card::getName).toList(), sourceName);
+        discardCards(gameData, playerId, discarded, " at random.", null);
     }
 
     /** {@code playerId} discards exactly these cards from their hand, as one event. */
     public void discardCards(GameData gameData, UUID playerId, List<Card> cards) {
-        if (cards.isEmpty()
-                || gameData.discardCausedByOpponent && gameQueryService.isDiscardPrevented(gameData, playerId)) {
-            return;
-        }
-        gameData.beginDiscardEvent(playerId);
-        Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
-        for (Card card : cards) {
-            if (gameData.playerHands.get(playerId).contains(card)) {
-                discardOrAskReplacement(gameData, playerId, card, replacementSource, ".");
-            }
-        }
-        gameData.finishDiscardEvent();
+        discardCards(gameData, playerId, cards, ".", null);
     }
 
-    /** Discards the card; {@code false} where its owner is asked first whether it goes on top of the library. */
-    private boolean discardOrAskReplacement(GameData gameData, UUID playerId, Card discarded, Card replacementSource,
-                                            String logEnd) {
-        boolean entersBattlefield = gameData.discardCausedByOpponent
-                && discarded.getStaticEffects(Zone.HAND).stream()
-                .anyMatch(EnterBattlefieldOnDiscardEffect.class::isInstance);
-        if (replacementSource != null && !entersBattlefield && !discarded.isToken()) {
-            // The owner chooses whether each such card goes on top of the library instead of into the graveyard;
-            // the card stays in hand until that choice is made.
+    /**
+     * {@code playerId} discards exactly these cards from their hand, as one event. Where a replacement lets them put a
+     * discarded card on top of their library instead (Library of Leng), they are first asked about each card, and no
+     * card leaves the hand before the last answer ({@link GameData#pendingDiscards}): the resolution then waits, as for
+     * any "you may" it queues.
+     *
+     * @param cardLogEnd how the log line of each card ends, or {@code null} for no line per card
+     * @param summaryLog the log line of the whole discard, or {@code null} for none
+     * @return whether the cards are discarded or will be once those questions are answered; {@code false} when nothing
+     *         can make the player discard them
+     */
+    public boolean discardCards(GameData gameData, UUID playerId, List<Card> cards, String cardLogEnd,
+                                String summaryLog) {
+        if (cards.isEmpty()
+                || gameData.discardCausedByOpponent && gameQueryService.isDiscardPrevented(gameData, playerId)) {
+            return false;
+        }
+        Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
+        List<Card> asked = replacementSource == null ? List.of() : cards.stream()
+                .filter(card -> !card.isToken() && !entersInsteadOfBeingDiscarded(gameData, card))
+                .toList();
+        PendingDiscard discard = new PendingDiscard(playerId, cards, gameData.discardCausedByOpponent,
+                asked.stream().map(Card::getId).toList(), Map.of(), cardLogEnd, summaryLog);
+        if (asked.isEmpty() && gameData.pendingDiscards.isEmpty()) {
+            discardTogether(gameData, discard);
+            return true;
+        }
+        gameData.pendingDiscards.add(discard);
+        for (Card card : asked) {
             gameData.pendingMayAbilities.add(new PendingMayAbility(
                     replacementSource, playerId,
                     List.of(new DiscardToTopOfLibraryInsteadEffect()),
                     GameText.builder()
                             .text("Put ")
-                            .ref(FaceDownVisibility.ref(gameData, discarded))
+                            .ref(FaceDownVisibility.ref(gameData, card))
                             .text(" on top of your library instead of into your graveyard?")
                             .build(),
-                    discarded.getId(), (String) null, (UUID) null));
-            return false;
-        }
-        gameData.playerHands.get(playerId).remove(discarded);
-        if (entersBattlefield) {
-            battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
-                    gameData, playerId, new Permanent(discarded));
-        } else {
-            graveyardService.discardCard(gameData, playerId, discarded);
-        }
-        gameLogService.append(gameData, GameLog.textCardText(
-                gameData.playerIdToName.get(playerId) + " discards ", discarded, logEnd));
-        gameData.discarded(playerId, discarded);
-        if (entersBattlefield && discarded.hasType(CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, discarded, null, false);
+                    card.getId(), (String) null, (UUID) null));
         }
         return true;
+    }
+
+    /**
+     * Records whether the player who discards {@code cardId} puts it on top of their library instead of into their
+     * graveyard. After the last such answer every waiting discard happens (CR 101.4); a player who put two or more
+     * cards on top is then asked for their order (CR 401.4).
+     */
+    public void answerDiscardToLibrary(GameData gameData, UUID cardId, boolean onLibrary) {
+        for (int i = 0; i < gameData.pendingDiscards.size(); i++) {
+            PendingDiscard pending = gameData.pendingDiscards.get(i);
+            if (pending.awaits(cardId)) {
+                gameData.pendingDiscards.set(i, pending.withAnswer(cardId, onLibrary));
+                break;
+            }
+        }
+        if (gameData.pendingDiscards.stream().anyMatch(PendingDiscard::awaitsAnswer)) {
+            return;
+        }
+        List<PendingDiscard> discards = List.copyOf(gameData.pendingDiscards);
+        gameData.pendingDiscards.clear();
+        gameData.rulesEvents.beginBatch();
+        try {
+            for (PendingDiscard discard : discards) {
+                gameData.discardCausedByOpponent = discard.causedByOpponent();
+                discardTogether(gameData, discard);
+            }
+        } finally {
+            gameData.rulesEvents.endBatch();
+        }
+    }
+
+    private void discardTogether(GameData gameData, PendingDiscard discard) {
+        UUID playerId = discard.playerId();
+        List<Card> hand = gameData.playerHands.get(playerId);
+        List<Card> discarded = discard.cards().stream().filter(hand::remove).toList();
+        List<Card> onLibrary = new ArrayList<>();
+        gameData.beginDiscardEvent(playerId);
+        for (Card card : discarded) {
+            if (entersInsteadOfBeingDiscarded(gameData, card)) {
+                battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
+                        gameData, playerId, new Permanent(card));
+                gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId)
+                        + " discards ", card, " — it enters the battlefield instead."));
+                gameData.discarded(playerId, card);
+                if (card.hasType(CardType.CREATURE)) {
+                    battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
+                }
+                continue;
+            }
+            boolean goesOnLibrary = discard.goesOnLibrary(card.getId());
+            if (goesOnLibrary) {
+                graveyardService.discardCard(gameData, playerId, card, true);
+                if (gameData.isDiscardedIntoLibrary(playerId, card)) {
+                    onLibrary.addFirst(card);
+                }
+            } else {
+                graveyardService.discardCard(gameData, playerId, card);
+            }
+            if (discard.cardLogEnd() != null) {
+                // A card put on top of the library isn't revealed, so the log doesn't name it.
+                gameLogService.append(gameData, goesOnLibrary
+                        ? GameLog.text(gameData.playerIdToName.get(playerId) + " discards a card" + discard.cardLogEnd())
+                        : GameLog.textCardText(gameData.playerIdToName.get(playerId) + " discards ", card,
+                                discard.cardLogEnd()));
+            }
+            gameData.discarded(playerId, card);
+        }
+        gameData.finishDiscardEvent();
+        if (discard.summaryLog() != null) {
+            gameLogService.append(gameData, GameLog.text(discard.summaryLog()));
+        }
+        if (onLibrary.size() > 1) {
+            gameData.queueInteraction(new PendingInteraction.LibraryReorder(playerId, onLibrary, false, playerId,
+                    "Put the cards you discarded on top of your library in any order.", 0, null, false, false,
+                    Zone.LIBRARY, null));
+        }
+    }
+
+    /** Whether {@code card} enters the battlefield instead, as an opponent makes its owner discard it (Obstinate Baloth). */
+    private static boolean entersInsteadOfBeingDiscarded(GameData gameData, Card card) {
+        return gameData.discardCausedByOpponent && card.getStaticEffects(Zone.HAND).stream()
+                .anyMatch(EnterBattlefieldOnDiscardEffect.class::isInstance);
     }
 
     /**

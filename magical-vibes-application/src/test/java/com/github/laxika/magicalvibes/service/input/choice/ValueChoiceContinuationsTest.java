@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffect
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutChosenTypeSupport;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
@@ -613,8 +614,8 @@ class ValueChoiceContinuationsTest {
         void setUp() {
             lifeSupport = mock(LifeSupport.class);
             continuation = new ChosenColorEffectContinuation(gameQueryService, gameLogService,
-                    mock(CardRevealService.class), mock(GraveyardService.class), lifeSupport,
-                    mock(BecomeColorsEffectHandler.class), playerInputService);
+                    mock(CardRevealService.class), lifeSupport,
+                    mock(BecomeColorsEffectHandler.class), playerInputService, mock(PlayerInteractionSupport.class));
         }
 
         @Test

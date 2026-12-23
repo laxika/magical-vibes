@@ -1,35 +1,26 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
-import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link DiscardHandEffect}: each player {@link SubjectResolutionService} names discards their entire hand,
- * in APNAP order. There is no player choice, so nothing is asked before the discards (CR 101.4); every card goes to
+ * in APNAP order. Which cards are discarded is no choice; every card goes to
  * the graveyard, firing discard triggers per card, except that one an opponent's spell or ability makes its owner
  * discard and that says so (Obstinate Baloth, Wilt-Leaf Liege) enters the battlefield instead. It is a
  * {@link StepKind#DISCARD} step: it opens the step as it begins and each card discarded adds to it, with the player
@@ -42,12 +33,9 @@ import org.springframework.stereotype.Component;
 public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final GraveyardService graveyardService;
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
-    @Autowired
-    @Lazy
-    private BattlefieldEntryService battlefieldEntryService;
+    private final PlayerInteractionSupport playerInteractionSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -61,19 +49,26 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
 
-        if (e.player() instanceof PlayerSubject.You) {
-            entry.setEventValue(discardHand(gameData, controllerId, controllerId, cardName));
-            return;
-        }
-        for (UUID playerId : subjectResolutionService.players(gameData, entry, e, e.player())) {
-            discardHand(gameData, playerId, controllerId, cardName);
+        gameData.discardPaidAsCost = e.paidAsCost();
+        try {
+            if (e.player() instanceof PlayerSubject.You) {
+                entry.setEventValue(discardHand(gameData, controllerId, controllerId, cardName));
+                return;
+            }
+            for (UUID playerId : subjectResolutionService.players(gameData, entry, e, e.player())) {
+                discardHand(gameData, playerId, controllerId, cardName);
+            }
+        } finally {
+            gameData.discardPaidAsCost = false;
         }
     }
 
     /**
      * Discards one player's entire hand for a spell or ability {@code controllerId} controls and returns the number
      * of cards discarded. A player an opponent's effects can't cause to discard ("spells and abilities your opponents
-     * control can't cause you to discard cards") discards nothing (Tamiyo, Collector of Tales' ruling).
+     * control can't cause you to discard cards") discards nothing (Tamiyo, Collector of Tales' ruling). A player who
+     * may put the cards on top of their library instead (Library of Leng) discards them only once they have answered for
+     * each card, so what follows the discard is a later step of the resolution.
      */
     public int discardHand(GameData gameData, UUID playerId, UUID controllerId, String cardName) {
         String playerName = gameData.playerIdToName.get(playerId);
@@ -89,34 +84,11 @@ public class DiscardHandEffectHandler implements NormalEffectHandlerBean {
             return 0;
         }
 
-        List<Card> discarded = new ArrayList<>(hand);
-        hand.clear();
+        int count = hand.size();
         gameData.discardCausedByOpponent = !playerId.equals(controllerId);
-
-        gameData.beginDiscardEvent(playerId);
-        for (Card card : discarded) {
-            if (gameData.discardCausedByOpponent && card.getStaticEffects(Zone.HAND).stream()
-                    .anyMatch(EnterBattlefieldOnDiscardEffect.class::isInstance)) {
-                enterInstead(gameData, playerId, card);
-            } else {
-                graveyardService.discardCard(gameData, playerId, card);
-            }
-            gameData.discarded(playerId, card);
-        }
-        gameData.finishDiscardEvent();
-
-        gameLogService.append(gameData, GameLog.text(playerName + " discards their hand ("
-                + discarded.size() + " card" + (discarded.size() != 1 ? "s" : "") + ") (" + cardName + ")."));
-        log.info("Game {} - {} discards hand of {} cards for {}", gameData.id, playerName, discarded.size(), cardName);
-        return discarded.size();
-    }
-
-    private void enterInstead(GameData gameData, UUID playerId, Card card) {
-        battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(gameData, playerId, new Permanent(card));
-        gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId) + " discards ",
-                card, " — it enters the battlefield instead."));
-        if (card.hasType(CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
-        }
+        playerInteractionSupport.discardCards(gameData, playerId, hand, null, playerName + " discards their hand ("
+                + count + " card" + (count != 1 ? "s" : "") + ") (" + cardName + ").");
+        log.info("Game {} - {} discards hand of {} cards for {}", gameData.id, playerName, count, cardName);
+        return count;
     }
 }

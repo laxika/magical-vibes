@@ -258,6 +258,7 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
 
     /** The indices of the cards in {@code playerId}'s hand that match the discard's card filter. */
     private List<Integer> matchingIndices(GameData gameData, StackEntry entry, DiscardEffect e, UUID playerId) {
+            gameData.discardCausedByOpponent = !playerId.equals(controllerId);
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
         List<Integer> indices = new ArrayList<>();

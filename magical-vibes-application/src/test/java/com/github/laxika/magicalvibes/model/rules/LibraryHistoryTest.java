@@ -46,6 +46,16 @@ class LibraryHistoryTest {
     }
 
     @Test
+    @DisplayName("A card discarded into the library unrevealed is a discarded card but no nonland card")
+    void unrevealedDiscardIsNoNonlandCard() {
+        TurnHistory history = TurnHistory.EMPTY.append(new LibraryEvent.Discarded(player,
+                card("Shock", CardType.INSTANT), false, true, true, true), player);
+
+        assertThat(LibraryHistory.countDiscarded(history, player)).isEqualTo(1);
+        assertThat(LibraryHistory.countNonlandDiscarded(history, player)).isZero();
+    }
+
+    @Test
     @DisplayName("Discards count cyclings, nonland discards and cyclings are counted apart")
     void discardCounts() {
         Card land = card("Forest", CardType.LAND);

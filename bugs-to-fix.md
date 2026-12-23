@@ -1504,36 +1504,6 @@ The failing tests are in AetherPoisonerTest: "A player without energy isn't offe
 
 ---
 
-## 116. "If you discard a [quality] card this way" still reads the characteristics of a card Library of Leng put into the library unrevealed
-
-**Found:** 2026-12-22, card review of INV 227 (Aether Rift).
-
-Aether Rift says "If you discard a creature card this way, return it from your graveyard to the battlefield unless any
-player pays 5 life." CR 701.9c says that if a card is discarded, but an effect causes it to be put into a hidden zone
-instead of into its owner's graveyard without being revealed, all values of that card's characteristics are considered
-to be undefined. Library of Leng's ruling confirms that the card goes directly to the library and is not revealed unless
-the spell or ability requiring the discard says it is. Such a card is therefore not a creature card discarded this way,
-and no player should be offered the payment.
-
-The engine offers it anyway. ConditionEvaluationService.isMet, in its HappenedThisWay case with a card filter, looks up
-each card recorded by the DISCARD step with GameQueryService.findCardById, which also searches libraries, and matches
-the filter against the card's real characteristics. With Library of Leng's replacement accepted, Aether Rift asks each
-player to pay 5 life, a player can pay for nothing, and the prompt reveals that the hidden card is a creature. The same
-condition, HappenedThisWay.toACard(StepKind.DISCARD, ...), is used by about thirty cards, such as Lumengrid Augur,
-Civilized Scholar and Seasoned Cryomancer. Discard triggers already follow the rule through
-LibraryTriggers.isDiscardedToLibraryUnrevealed.
-
-The likely fix is to leave out, for a DISCARD step with a card filter, every recorded card that a discard replacement
-put into a library unrevealed, sharing the check LibraryTriggers uses. The unfiltered "if you discarded a card this way"
-must keep counting such a card, because it was still discarded. twoCardsShareTypes in the same class looks up discarded
-cards the same way and needs the same exclusion.
-
-The failing test is AetherRiftTest, "A creature card discarded unrevealed onto the library by Library of Leng isn't a
-creature card discarded this way: no payment is offered". It replaces an earlier test that expected the payment to be
-offered.
-
----
-
 ## 117. Resolving spells and abilities that look for tokens ignore creatures made tokens by Intangible Vibes
 
 **Found:** 2026-12-22, card review of DST 37 (Aether Snap).
@@ -3040,57 +3010,6 @@ Soldier". It was written from reading the code and had not been run when this wa
 
 ---
 
-## 232. "Discard two cards unless you discard an artifact card" ignores card types granted to cards in hand, so Encroaching Mycosynth doesn't let the player stop after one card
-
-**Found:** 2026-12-22, card review of EOE 212 (Alpharael, Dreaming Acolyte).
-
-Alpharael, Dreaming Acolyte (EOE 212) says "draw two cards. Then discard two cards unless you discard an artifact card."
-Encroaching Mycosynth makes nonland permanent cards its controller owns that aren't on the battlefield artifacts in
-addition to their other types, and Biotransference does the same for creature cards. Such an effect applies at any given
-moment to whatever its text indicates (CR 611.3a), so a Crawling Chorus in hand is an artifact card and discarding it
-alone is enough.
-
-The engine demands a second discard. CardChoiceHandlerService.handleDiscardCardChosen computes matchesStopCondition for
-DiscardEffect.stopAfterDiscardingType with card.hasType(...), which reads only the card's own types. The next pick is
-then not declinable. The neighbouring stopAfterDiscardingPredicate branch goes through PredicateEvaluationService, whose
-CardTypePredicate case calls GameQueryService.cardHasType and counts the granted types. Thirst for Knowledge, Compulsive
-Research and Wrench Mind also use the card type form and share the code path.
-
-The likely fix is to call GameQueryService.cardHasType(card, type, gameData, playerId) there, preferably before the card
-is removed from the hand.
-
-The failing test is in AlpharaelDreamingAcolyteTest: "Discarding a creature card that Encroaching Mycosynth makes an
-artifact is enough". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 233. A card Library of Leng puts on the library unrevealed still satisfies "discard two cards unless you discard an artifact card"
-
-**Found:** 2026-12-22, card review of EOE 212 (Alpharael, Dreaming Acolyte).
-
-Alpharael, Dreaming Acolyte (EOE 212) lets its controller discard only one card if that card is an artifact card. CR
-701.9c says that if a card is discarded, but an effect causes it to be put into a hidden zone instead of into its
-owner's graveyard without being revealed, all values of that card's characteristics are considered to be undefined.
-Library of Leng's rulings confirm that the card goes directly to the library and is not revealed. A card discarded that
-way is therefore not a discarded artifact card, and the player must discard a second card. Using Library of Leng on an
-artifact card is fine when two cards are discarded.
-
-The engine lets the player stop after the one hidden card. CardChoiceHandlerService.handleDiscardCardChosen stages the
-pick with the player's answer to the library replacement, then computes matchesStopCondition from the card's real
-characteristics without looking at that answer. The next pick becomes declinable, and declining it ends the discard with
-only the hidden card discarded. Both the stopAfterDiscardingType and the stopAfterDiscardingPredicate forms are
-affected, so Thirst for Knowledge, Compulsive Research and similar cards behave the same way. This is separate from the
-documented defect in ConditionEvaluationService about "if you discard a [quality] card this way", because the stop check
-does not use that condition.
-
-The likely fix is to treat the stop condition as unmet when the player accepted putting the picked card on top of the
-library, that is when discardToLibraryDecision is true.
-
-The failing test is in AlpharaelDreamingAcolyteTest: "An artifact card put unrevealed on the library by Library of Leng
-doesn't end the discard". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 234. A "choose a nonbasic land card name" prompt refuses the name of a land that is the back face of a double-faced card
 
 **Found:** 2026-12-22, card review of M19 128 (Alpine Moon).
@@ -3383,34 +3302,6 @@ stamps every control effect first, and recomputeControls then reports all the ch
 
 The failing test is AminatouTheFateshifterTest, "-6 changes control of all the permanents simultaneously, so a departing
 Zidane sees the other creature leave". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 259. A player who puts several cards discarded by one effect on top of their library with Library of Leng can't choose their order
-
-**Found:** 2026-12-22, card review of DRK 20 (Amnesia).
-
-Amnesia (DRK 20) says "Target player reveals their hand and discards all nonland cards." If that player controls Library
-of Leng, they may put each discarded card on top of their library instead of into their graveyard. CR 401.4 says that if
-an effect puts two or more cards in a specific position in a library at the same time, the owner of those cards may
-arrange them in any order. Library of Leng's 2004-10-04 ruling says the same: "You get to decide the order the cards are
-placed on the library if more than one goes there."
-
-The engine never offers that choice. PlayerInteractionSupport.discardCards calls discardOrAskReplacement for each card
-in hand order, which queues one PendingMayAbility per card. PlayerInputService.processNextMayAbility always asks the
-first queued question, and each answer goes to CardChoiceHandlerService.completeDiscardToLibraryChoice, which moves that
-card at once. GraveyardService.discardCardFor puts it at index 0 of the library. The last nonland card in hand order
-that the player accepts is therefore always on top, and the player can't change that.
-PlayerInteractionSupport.resolveRandomDiscardCards uses the same path, so random discards of several cards have the same
-problem.
-
-The likely fix is to collect the answers for all cards of the discard first and then discard the cards together as one
-event. When two or more of them go on top of the library, their owner should then be asked for the order with a
-LibraryReorder interaction, without revealing that order to the other players. This would also stop the cards from being
-discarded one after another as each question is answered.
-
-The failing test is AmnesiaTest, "A player putting several discarded cards on top with Library of Leng chooses their
-order". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -6863,31 +6754,6 @@ your hand. If you do" is a cost". It was not run during the review; the defect w
 
 ---
 
-## 513. Library of Leng puts every card of a discarded hand on top of the library without asking its controller
-
-**Found:** 2026-12-22, card review of MSC 740 (Astonishing Spider-Man).
-
-Library of Leng (5ED 387) lets its controller choose to put a card an effect makes them discard on top of their library
-instead of into their graveyard. Its 2004-10-04 ruling says that if more than one card is discarded due to a single
-effect, the player decides whether or not to use it on each of the cards. A player discarding their hand to an effect
-such as One with Nothing should therefore be asked about each card and may let any of them go to the graveyard.
-
-The engine never asks when a whole hand is discarded. DiscardHandEffectHandler.discardHand calls
-GraveyardService.discardCard for each card, and GraveyardService.discardCardFor puts the card on top of the library
-whenever findDiscardToLibraryReplacementSource finds a replacement. The question is only asked on the other discard
-paths, such as PlayerInteractionSupport.discardOrAskReplacement and CardChoiceHandlerService. Every spell or ability
-that uses DiscardHandEffect as an effect rather than a cost is affected, as are the other callers of discardHand. This
-is separate from the missing choice of order when several cards go on top, which concerns the paths that do ask.
-
-The likely fix is to have discardHand collect the player's answer for each card before the hand is discarded, then
-discard all the cards together as one event, and to hold the rest of the resolution, such as a following draw, until the
-answers are in.
-
-No failing test was added, because Astonishing Spider-Man's own discard is a cost that Library of Leng doesn't apply to.
-The defect was found during its review and confirmed by reading the code.
-
----
-
 ## 516. Targeting an opponent's activated or triggered ability on the stack isn't treated as committing a crime
 
 **Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
@@ -6935,34 +6801,6 @@ ids are unique, so checking each kind should not give false matches.
 
 The failing test is AtKnifepointTest, "A spell that targets a card in your graveyard and an opponent is a crime". It was
 not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 519. Connive gives a +1/+1 counter for a nonland card that Library of Leng put on the library unrevealed
-
-**Found:** 2026-12-22, card review of MSC 616 (Atlantean Skirmisher).
-
-Atlantean Skirmisher (MSC 616) connives whenever it attacks. CR 701.50a puts a +1/+1 counter on the conniving permanent
-only if a nonland card is discarded this way. CR 701.9c says that if a card is discarded, but an effect causes it to be
-put into a hidden zone instead of into its owner's graveyard without being revealed, all values of that card's
-characteristics are considered to be undefined. Library of Leng's ruling confirms that the card goes directly to the
-library and is not revealed. Such a card is therefore not a nonland card discarded this way, and the creature gets no
-counter.
-
-The engine adds the counter anyway. CardChoiceHandlerService.discardChosenCard works out that the card went to the
-library hidden (putOnLibraryHidden) and uses that to clear the discarded card's mana value, but then calls
-checkPendingConniveOnDiscard with only the card. That method counts a nonland discard whenever the card's real types
-don't include land. The counter is wrong and shows the opponent that the hidden card is not a land. Every connive card
-shares this path. It is separate from entry 116, which is about ConditionEvaluationService, and from entry 233, which is
-about the stop condition of a discard choice, because connive uses neither.
-
-The likely fix is to pass putOnLibraryHidden to checkPendingConniveOnDiscard and not count a hidden card as nonland. The
-card must still count toward the remaining discards, so that the permanent still connives and abilities that trigger on
-conniving still trigger. The other caller of checkPendingConniveOnDiscard in the same class should be given the same
-information.
-
-The failing test is AtlanteanSkirmisherTest, "A nonland card Library of Leng puts on the library unrevealed gives no
-+1/+1 counter". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -8167,35 +8005,6 @@ of these methods should use it.
 
 The failing test is BackwoodsSurvivalistsTest, "Grist in the graveyard counts as both a planeswalker and a creature card
 for delirium". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 608. A player with Library of Leng is never asked whether to use it when an "each opponent discards" or "each player discards" effect makes them discard, and every chosen card goes on top of their library
-
-**Found:** 2026-12-23, card review of M21 89 (Bad Deal).
-
-Bad Deal (M21 89) makes each opponent discard two cards. Library of Leng says that if an effect causes you to discard a
-card, you may put it on top of your library instead of into your graveyard. Its 2004-10-04 ruling says that when a
-single effect discards more than one card, the player decides for each card whether to use it. An opponent who controls
-Library of Leng must therefore be asked about each chosen card and may let any of them go to the graveyard.
-
-The engine never asks. DiscardEffectHandler.resolveEachPlayer collects the choices through GameData.eachPlayerRummage
-with deferDiscards set, and CardChoiceHandlerService.handleDeferredEachPlayerDiscardCardChosen records each pick with
-the two-argument SelectedDiscard constructor, which sets applyDiscardToLibraryReplacement to true.
-CardChoiceHandlerService.discardCollectedCards passes that value to GraveyardService.discardCard, and discardCardFor
-then puts the card on top of the library whenever findDiscardToLibraryReplacementSource finds Library of Leng. The
-sibling methods handleDeferredDiscardCardChosen and handleEachPlayerQueueDiscardCardChosen do ask the question for each
-pick. Every card whose DiscardEffect names each player or each opponent is affected, as is CaitCageBrawlerEffectHandler,
-which uses the same state. This is separate from entry 513, which concerns DiscardHandEffectHandler discarding a whole
-hand without a choice of cards.
-
-The likely fix is to ask the DiscardToTopOfLibraryInsteadEffect question in handleDeferredEachPlayerDiscardCardChosen in
-the same way as handleDeferredDiscardCardChosen does, and to store the answer in the SelectedDiscard.
-GameData.discardCausedByOpponent should also be set for the choosing player before the replacement is looked up, because
-findDiscardToLibraryReplacementSource reads it for replacements that only apply to discards caused by an opponent.
-
-The failing test is BadDealTest, "An opponent with Library of Leng may let the discarded card go to their graveyard". It
-was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

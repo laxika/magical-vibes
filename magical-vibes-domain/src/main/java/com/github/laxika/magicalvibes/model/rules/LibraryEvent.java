@@ -64,9 +64,16 @@ public sealed interface LibraryEvent extends RulesEvent {
      * @param causedByOpponent whether a spell or ability an opponent of the player controls caused the discard
      * @param alone            whether the discard is a discard event of its own ("whenever you discard one or more
      *                         cards"), not one card of a {@link DiscardedCards} event
+     * @param unrevealed       whether a replacement put the card into a library without revealing it, so that its
+     *                         characteristics are undefined (CR 701.9c)
      */
-    record Discarded(UUID playerId, Card card, boolean cycled, boolean causedByOpponent, boolean alone)
-            implements LibraryEvent {
+    record Discarded(UUID playerId, Card card, boolean cycled, boolean causedByOpponent, boolean alone,
+                     boolean unrevealed) implements LibraryEvent {
+
+        /** A discard of a card whose characteristics are known. */
+        public Discarded(UUID playerId, Card card, boolean cycled, boolean causedByOpponent, boolean alone) {
+            this(playerId, card, cycled, causedByOpponent, alone, false);
+        }
 
         public Discarded {
             Objects.requireNonNull(playerId, "playerId");

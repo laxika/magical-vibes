@@ -7,16 +7,19 @@ import com.github.laxika.magicalvibes.model.effect.DiscardHandAsEntersEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.EntryReplacementHandlerBean;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiscardHandEffectHandler;
-import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
 @Component
-@RequiredArgsConstructor
 public class DiscardHandAsEntersEffectHandler implements EntryReplacementHandlerBean {
 
     private final DiscardHandEffectHandler discardHandEffectHandler;
+
+    public DiscardHandAsEntersEffectHandler(@Lazy DiscardHandEffectHandler discardHandEffectHandler) {
+        this.discardHandEffectHandler = discardHandEffectHandler;
+    }
 
     @Override
     public Class<? extends CardEffect> handledEffect() {

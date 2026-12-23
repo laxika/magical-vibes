@@ -110,10 +110,14 @@ public final class LibraryHistory {
         return history.events(LibraryEvent.Discarded.class).findAny().isPresent();
     }
 
-    /** How many nonland cards {@code playerId} discarded, as they were discarded. */
+    /**
+     * How many nonland cards {@code playerId} discarded, as they were discarded; one put into a library unrevealed is
+     * none (CR 701.9c).
+     */
     public static int countNonlandDiscarded(TurnHistory history, UUID playerId) {
         return (int) discardsBy(history, playerId)
-                .filter(discard -> discard.card() != null && !discard.card().hasType(CardType.LAND)).count();
+                .filter(discard -> discard.card() != null && !discard.unrevealed()
+                        && !discard.card().hasType(CardType.LAND)).count();
     }
 
     /** How many cards {@code playerId} cycled (CR 702.29a). */

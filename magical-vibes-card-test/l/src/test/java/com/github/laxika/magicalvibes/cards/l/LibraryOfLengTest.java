@@ -8,9 +8,12 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.n.NullProfusion;
+import com.github.laxika.magicalvibes.cards.o.OneWithNothing;
 import com.github.laxika.magicalvibes.cards.p.PainfulQuandary;
 import com.github.laxika.magicalvibes.cards.p.PossessedPortal;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.Thoughtseize;
+import com.github.laxika.magicalvibes.cards.t.TolarianWinds;
 import com.github.laxika.magicalvibes.cards.w.WildMongrel;
 import com.github.laxika.magicalvibes.cards.p.PackGuardian;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -18,6 +21,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +33,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({LibraryOfLeng.class, BurningInquiry.class, Catalog.class, GrizzlyBears.class, Island.class, NullProfusion.class,
         WildMongrel.class, LurchingRotbeast.class, CollectiveBrutality.class, Shock.class, PainfulQuandary.class,
-        CarapaceForger.class, Memnite.class, PossessedPortal.class, PackGuardian.class, Forest.class})
+        CarapaceForger.class, Memnite.class, PossessedPortal.class, PackGuardian.class, Forest.class,
+        OneWithNothing.class, TolarianWinds.class, Thoughtseize.class})
 class LibraryOfLengTest extends BaseCardTest {
 
     @Test
@@ -107,6 +112,8 @@ class LibraryOfLengTest extends BaseCardTest {
             assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
             harness.handleMayAbilityChosen(player1, true);
         }
+        harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardOrder(List.of(0, 1, 2)));
 
         // Player 1 drew 3 and discarded 3 at random; with Library of Leng they go back on top of
         // the library, so the deck size is unchanged and only Burning Inquiry hits the graveyard.
@@ -317,5 +324,76 @@ class LibraryOfLengTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).noneMatch(card -> card instanceof Forest);
         harness.assertOnBattlefield(player1, "Wolf");
         assertThat(gd.discardPaidAsCost).isFalse();
+    }
+
+    @Test
+    @DisplayName("A player who discards their hand is asked about each card, and the cards are discarded together")
+    void handDiscardAsksForEachCard() {
+        GrizzlyBears bears = new GrizzlyBears();
+        Shock shock = new Shock();
+        harness.addToBattlefield(player1, new LibraryOfLeng());
+        harness.setLibrary(player1, List.of(new Island()));
+        harness.setHand(player1, List.of(new OneWithNothing(), bears, shock));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+
+        // Nothing is discarded before the last answer.
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears, shock);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears).doesNotContain(shock);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(shock);
+        harness.assertInGraveyard(player1, "One with Nothing");
+    }
+
+    @Test
+    @DisplayName("The cards drawn after a discarded hand are drawn once the hand is on the library in the chosen order")
+    void drawWaitsForTheHandDiscard() {
+        GrizzlyBears bears = new GrizzlyBears();
+        Shock shock = new Shock();
+        harness.addToBattlefield(player1, new LibraryOfLeng());
+        harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
+        harness.setHand(player1, List.of(new TolarianWinds(), bears, shock, new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, false);
+        PendingInteraction.LibraryReorder reorder =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(
+                List.of(reorder.cards().indexOf(shock), reorder.cards().indexOf(bears))));
+
+        // Three cards were discarded, so three are drawn: the two put on top and one more.
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3).contains(bears, shock)
+                .hasAtLeastOneElementOfType(Island.class);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        harness.assertInGraveyard(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("The rest of a spell that discards a chosen card follows the choice whether it goes on the library")
+    void revealedHandDiscardWaitsForTheAnswer() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.addToBattlefield(player2, new LibraryOfLeng());
+        harness.setHand(player2, List.of(bears));
+        harness.setHand(player1, List.of(new Thoughtseize()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.assertLife(player1, 20);
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(bears);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        harness.assertLife(player1, 18);
+        harness.assertInGraveyard(player1, "Thoughtseize");
     }
 }

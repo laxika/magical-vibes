@@ -7,12 +7,10 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnThisSpellToHandThenDiscardAtRandomEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,13 +23,12 @@ import org.springframework.stereotype.Component;
  * then sets the spell's disposition: return-to-hand when some other card was discarded, the default
  * graveyard when the spell picked itself.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ReturnThisSpellToHandThenDiscardAtRandomEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final GraveyardService graveyardService;
+    private final PlayerInteractionSupport playerInteractionSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -66,21 +63,15 @@ public class ReturnThisSpellToHandThenDiscardAtRandomEffectHandler implements No
         gameData.discardCausedByOpponent = false;
         int randomIndex = ThreadLocalRandom.current().nextInt(candidates);
 
-        Card discarded;
-        if (randomIndex == handSize) {
-            // The spell discarded itself: leave the default graveyard disposition in place.
-            discarded = spellCard;
-        } else {
-            discarded = hand.remove(randomIndex);
-            graveyardService.discardCard(gameData, controllerId, discarded);
+        if (randomIndex < handSize) {
             entry.setReturnToHandAfterResolving(true);
+            playerInteractionSupport.discardCards(gameData, controllerId, List.of(hand.get(randomIndex)),
+                    " at random.", null);
+            return;
         }
 
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " discards ", discarded, " at random."));
-        log.info("Game {} - {} discards {} at random ({})", gameData.id, playerName, discarded.getName(),
-                spellCard.getName());
-        gameData.discarded(controllerId, discarded);
-
-        // Process any pending self-discard triggers (e.g. Guerrilla Tactics).
+        // The spell discarded itself: leave the default graveyard disposition in place.
+        gameLogService.append(gameData, GameLog.textCardText(playerName + " discards ", spellCard, " at random."));
+        gameData.discarded(controllerId, spellCard);
     }
 }

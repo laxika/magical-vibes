@@ -41,14 +41,8 @@ public class EachPlayerRummageState {
     }
 
     /**
-     * A card chosen for a deferred discard. {@code applyDiscardToLibraryReplacement} records the
-     * owner's answer to an optional "put it on top of your library instead" replacement, taken when
-     * the card was chosen.
+     * A card chosen for a deferred discard. {@code applyDiscardToLibraryReplacement} is whether the
+     * owner, asked as the card was chosen, puts it on top of their library instead of into their graveyard.
      */
-    public record SelectedDiscard(UUID playerId, UUID cardId, boolean applyDiscardToLibraryReplacement) {
-
-        public SelectedDiscard(UUID playerId, UUID cardId) {
-            this(playerId, cardId, true);
-        }
-    }
+    public record SelectedDiscard(UUID playerId, UUID cardId, boolean applyDiscardToLibraryReplacement) {    }
 }

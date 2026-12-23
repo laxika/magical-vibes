@@ -755,48 +755,33 @@ public class CardChoiceHandlerService {
         List<Card> hand = gameData.playerHands.get(playerId);
         Card card = hand.get(cardIndex);
 
-        Boolean discardToLibraryDecision = gameData.pendingDiscardToLibraryDecision;
-        if (discardToLibraryDecision == null && !card.isToken()) {
-            Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
-            if (replacementSource != null) {
-                gameData.pendingDiscardToLibraryChoice = discardChoice;
-                gameData.pendingDiscardToLibraryCardIndex = cardIndex;
-                gameData.interaction.clearAwaitingInput();
-                gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                        replacementSource,
-                        playerId,
-                        List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                        GameText.builder()
-                                .text("Put ")
-                                .ref(FaceDownVisibility.ref(gameData, card))
-                                .text(" on top of your library instead of into your graveyard?")
-                                .build()));
-                playerInputService.processNextMayAbility(gameData);
-                return;
-            }
+        if (asksDiscardToLibrary(gameData, discardChoice, cardIndex, card)) {
+            return;
         }
-        gameData.pendingDiscardToLibraryDecision = null;
+        boolean onLibrary = takeDiscardToLibraryAnswer(gameData);
         if (discardChoice.followUp().targetOpponentsDiscardThenDraw()) {
             // Every chosen opponent picks before any card is discarded (CR 701.9a: the discards
             // happen together), so only record the pick; finishDiscardChoice discards them all.
             gameData.interaction.clearAwaitingInput();
             gameData.eachPlayerDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
-                    playerId, card.getId(), discardToLibraryDecision == null || discardToLibraryDecision));
+                    playerId, card.getId(), onLibrary));
             finishDiscardChoice(gameData, player, playerId, discardChoice.followUp(), card);
             return;
         }
+        // A card put on top of the library isn't revealed: its characteristics are undefined (CR 701.9c), so it doesn't
+        // end the discard as a card with the quality.
+        boolean matchesStopCondition = !onLibrary && (discardChoice.stopAfterDiscardingPredicate() != null
+                ? predicateEvaluationService.matchesCardPredicate(
+                        card, discardChoice.stopAfterDiscardingPredicate(), null, gameData, playerId)
+                : discardChoice.stopAfterDiscardingType() != null
+                && gameQueryService.cardHasType(card, discardChoice.stopAfterDiscardingType(), gameData, playerId));
         // The card leaves the hand, hidden, until the last pick; the picks are then discarded together.
         hand.remove(cardIndex);
         gameData.stagedDiscards.add(new StagedDiscard(
-                playerId, card, discardToLibraryDecision == null || discardToLibraryDecision));
+                playerId, card, onLibrary));
         DiscardFollowUp followUp = discardChoice.followUp().withDiscardedCard(card.getId());
 
         int remainingDiscards = Math.max(discardChoice.remainingCount() - 1, 0);
-        boolean matchesStopCondition = discardChoice.stopAfterDiscardingPredicate() != null
-                ? predicateEvaluationService.matchesCardPredicate(
-                        card, discardChoice.stopAfterDiscardingPredicate(), null, gameData)
-                : discardChoice.stopAfterDiscardingType() != null
-                && card.hasType(discardChoice.stopAfterDiscardingType());
         boolean mayDecline = remainingDiscards > 0 && matchesStopCondition;
 
         List<Integer> remainingValidIndices = validIndices.stream()
@@ -857,7 +842,6 @@ public class CardChoiceHandlerService {
         Card card = pick.card();
 
         boolean replacedByBattlefield = false;
-        boolean putOnLibraryHidden = false;
         if (hasEnterBattlefieldOnDiscardEffect(card) && gameData.discardCausedByOpponent) {
             // Replacement effect: put onto battlefield instead of graveyard (e.g. Obstinate Baloth)
             Permanent permanent = new Permanent(card);
@@ -867,28 +851,57 @@ public class CardChoiceHandlerService {
             log.info("Game {} - {} discards {} — replacement effect puts it onto the battlefield", gameData.id, player.getUsername(), card.getName());
             replacedByBattlefield = true;
         } else {
-            boolean enteredGraveyard = graveyardService.discardCard(gameData, playerId, card,
-                    pick.applyDiscardToLibraryReplacement());
-            List<Card> library = gameData.playerDecks.get(playerId);
-            boolean putOnLibrary = !enteredGraveyard && library != null && !library.isEmpty()
-                    && library.getFirst() == card;
-            putOnLibraryHidden = putOnLibrary;
-            gameLogService.append(gameData, putOnLibrary
+            graveyardService.discardCard(gameData, playerId, card, pick.applyDiscardToLibraryReplacement());
+            gameLogService.append(gameData, gameData.isDiscardedIntoLibrary(playerId, card)
                     ? GameLog.text(player.getUsername() + " discards a card.")
                     : GameLog.playerDiscards(player.getUsername(), card));
             log.info("Game {} - {} discards {}", gameData.id, player.getUsername(), card.getName());
         }
 
         gameData.discarded(playerId, card);
-        if (putOnLibraryHidden) {
-            gameData.lastDiscardedCardManaValue = 0;
-        }
 
         if (replacedByBattlefield && card.hasType(CardType.CREATURE)) {
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
         }
 
-        checkPendingConniveOnDiscard(gameData, card);
+        checkPendingConniveOnDiscard(gameData, playerId, card);
+    }
+
+    /**
+     * Whether the player picking {@code card} is now asked if it goes on top of their library instead of into their
+     * graveyard (Library of Leng); the answer makes the same pick again ({@link #resumeDiscardToLibraryChoice}).
+     */
+    private boolean asksDiscardToLibrary(GameData gameData, PendingInteraction.DiscardChoice discardChoice,
+                                         int cardIndex, Card card) {
+        if (gameData.pendingDiscardToLibraryDecision != null || card.isToken()) {
+            return false;
+        }
+        UUID playerId = discardChoice.playerId();
+        Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
+        if (replacementSource == null) {
+            return false;
+        }
+        gameData.pendingDiscardToLibraryChoice = discardChoice;
+        gameData.pendingDiscardToLibraryCardIndex = cardIndex;
+        gameData.interaction.clearAwaitingInput();
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
+                replacementSource,
+                playerId,
+                List.of(new DiscardToTopOfLibraryInsteadEffect()),
+                GameText.builder()
+                        .text("Put ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" on top of your library instead of into your graveyard?")
+                        .build()));
+        playerInputService.processNextMayAbility(gameData);
+        return true;
+    }
+
+    /** Takes the answer {@link #asksDiscardToLibrary} asked for the pick being made; {@code false} if none was asked. */
+    private static boolean takeDiscardToLibraryAnswer(GameData gameData) {
+        boolean onLibrary = Boolean.TRUE.equals(gameData.pendingDiscardToLibraryDecision);
+        gameData.pendingDiscardToLibraryDecision = null;
+        return onLibrary;
     }
 
     public void resumeDiscardToLibraryChoice(GameData gameData, Player player, boolean accepted) {
@@ -905,42 +918,11 @@ public class CardChoiceHandlerService {
     }
 
     /**
-     * Completes a random discard whose card stayed in hand while its owner decided whether to put
-     * it on top of their library instead of into their graveyard. A card put on top of the library
-     * stays hidden, so the log doesn't name it.
+     * Takes the answer whether {@code cardId}, waiting in hand to be discarded with others, goes on top of its owner's
+     * library instead of into their graveyard.
      */
-    public void completeRandomDiscardToLibraryChoice(GameData gameData, Player player, boolean accepted,
-                                                     UUID cardId) {
-        completeDiscardToLibraryChoice(gameData, player, accepted, cardId, true);
-    }
-
-    /**
-     * Completes a discard whose card stayed in hand while its owner decided whether to put it on
-     * top of their library instead of into their graveyard.
-     *
-     * @param atRandom whether the card was chosen at random (the log then doesn't name a card put
-     *                 on top of the library)
-     */
-    public void completeDiscardToLibraryChoice(GameData gameData, Player player, boolean accepted,
-                                               UUID cardId, boolean atRandom) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        Card card = hand == null ? null : hand.stream()
-                .filter(handCard -> handCard.getId().equals(cardId))
-                .findFirst()
-                .orElse(null);
-        if (card != null) {
-            hand.remove(card);
-            graveyardService.discardCard(gameData, playerId, card, accepted);
-            String suffix = atRandom ? " at random." : ".";
-            if (accepted) {
-                gameLogService.append(gameData, GameLog.text(player.getUsername() + " discards a card" + suffix));
-            } else {
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " discards ", card, suffix));
-            }
-            gameData.discarded(playerId, card);
-        }
+    public void completeDiscardToLibraryChoice(GameData gameData, boolean accepted, UUID cardId) {
+        playerInteractionSupport.answerDiscardToLibrary(gameData, cardId, accepted);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -962,31 +944,14 @@ public class CardChoiceHandlerService {
         }
 
         Card pickedCard = hand.get(cardIndex);
-        Boolean discardToLibraryDecision = gameData.pendingDiscardToLibraryDecision;
-        if (discardToLibraryDecision == null && !pickedCard.isToken()) {
-            Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, player.getId());
-            if (replacementSource != null) {
-                gameData.pendingDiscardToLibraryChoice = discardChoice;
-                gameData.pendingDiscardToLibraryCardIndex = cardIndex;
-                gameData.interaction.clearAwaitingInput();
-                gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                        replacementSource,
-                        player.getId(),
-                        List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                        GameText.builder()
-                                .text("Put ")
-                                .ref(FaceDownVisibility.ref(gameData, pickedCard))
-                                .text(" on top of your library instead of into your graveyard?")
-                                .build()));
-                playerInputService.processNextMayAbility(gameData);
-                return;
-            }
+        if (asksDiscardToLibrary(gameData, discardChoice, cardIndex, pickedCard)) {
+            return;
         }
-        gameData.pendingDiscardToLibraryDecision = null;
+        boolean onLibrary = takeDiscardToLibraryAnswer(gameData);
         gameData.interaction.clearAwaitingInput();
         gameData.deferredDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
                 player.getId(), pickedCard.getId(),
-                discardToLibraryDecision == null || discardToLibraryDecision));
+                onLibrary));
         int remainingDiscards = Math.max(discardChoice.remainingCount() - 1, 0);
         List<Integer> remainingValidIndices = discardChoice.validIndices().stream()
                 .filter(index -> index != cardIndex)
@@ -1012,9 +977,13 @@ public class CardChoiceHandlerService {
             throw new IllegalStateException("Invalid discard card index: " + cardIndex);
         }
 
+        Card pickedCard = hand.get(cardIndex);
+        if (asksDiscardToLibrary(gameData, discardChoice, cardIndex, pickedCard)) {
+            return;
+        }
         gameData.interaction.clearAwaitingInput();
         gameData.eachPlayerRummage.selectedDiscards.add(new EachPlayerRummageState.SelectedDiscard(
-                player.getId(), hand.get(cardIndex).getId()));
+                player.getId(), pickedCard.getId(), takeDiscardToLibraryAnswer(gameData)));
         int remainingDiscards = Math.max(discardChoice.remainingCount() - 1, 0);
         List<Integer> remainingValidIndices = discardChoice.validIndices().stream()
                 .filter(index -> index != cardIndex)
@@ -1043,30 +1012,13 @@ public class CardChoiceHandlerService {
         }
         Card card = hand.get(cardIndex);
 
-        Boolean discardToLibraryDecision = gameData.pendingDiscardToLibraryDecision;
-        if (discardToLibraryDecision == null && !card.isToken()) {
-            Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
-            if (replacementSource != null) {
-                gameData.pendingDiscardToLibraryChoice = discardChoice;
-                gameData.pendingDiscardToLibraryCardIndex = cardIndex;
-                gameData.interaction.clearAwaitingInput();
-                gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                        replacementSource,
-                        playerId,
-                        List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                        GameText.builder()
-                                .text("Put ")
-                                .ref(FaceDownVisibility.ref(gameData, card))
-                                .text(" on top of your library instead of into your graveyard?")
-                                .build()));
-                playerInputService.processNextMayAbility(gameData);
-                return;
-            }
+        if (asksDiscardToLibrary(gameData, discardChoice, cardIndex, card)) {
+            return;
         }
-        gameData.pendingDiscardToLibraryDecision = null;
+        boolean onLibrary = takeDiscardToLibraryAnswer(gameData);
         gameData.interaction.clearAwaitingInput();
         gameData.eachPlayerDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
-                playerId, card.getId(), discardToLibraryDecision == null || discardToLibraryDecision));
+                playerId, card.getId(), onLibrary));
         // Carries the pick to "then" riders that count the cards discarded this way.
         DiscardFollowUp followUp = discardChoice.followUp().withDiscardedCard(card.getId());
 
@@ -1108,8 +1060,7 @@ public class CardChoiceHandlerService {
             if (card == null) {
                 continue;
             }
-            List<Card> library = gameData.playerDecks.get(selection.playerId());
-            boolean putIntoHiddenLibrary = library != null && !library.isEmpty() && library.getFirst() == card;
+            boolean putIntoHiddenLibrary = gameData.isDiscardedIntoLibrary(selection.playerId(), card);
             gameData.targetOpponentsDiscardThenDraw.selectedDiscards.add(
                     new TargetOpponentsDiscardThenDrawState.SelectedDiscard(
                             selection.playerId(), card.getId(),
@@ -1188,8 +1139,10 @@ public class CardChoiceHandlerService {
             } else {
                 graveyardService.discardCard(gameData, selection.playerId(), card,
                         selection.applyDiscardToLibraryReplacement());
-                gameLogService.append(gameData, GameLog.playerDiscards(
-                        gameData.playerIdToName.get(selection.playerId()), card));
+                String playerName = gameData.playerIdToName.get(selection.playerId());
+                gameLogService.append(gameData, gameData.isDiscardedIntoLibrary(selection.playerId(), card)
+                        ? GameLog.text(playerName + " discards a card.")
+                        : GameLog.playerDiscards(playerName, card));
             }
 
             gameData.discarded(selection.playerId(), card);
@@ -1197,7 +1150,7 @@ public class CardChoiceHandlerService {
                 battlefieldEntryService.handleCreatureEnteredBattlefield(
                         gameData, selection.playerId(), card, null, false);
             }
-            checkPendingConniveOnDiscard(gameData, card);
+            checkPendingConniveOnDiscard(gameData, selection.playerId(), card);
             discardedCounts.merge(selection.playerId(), 1, Integer::sum);
         }
         gameData.finishDiscardEvent();
@@ -1243,6 +1196,8 @@ public class CardChoiceHandlerService {
         }
         // Every card of a discard paid as a cost is discarded now; what follows is the effect's.
         gameData.discardPaidAsCost = false;
+        // A card put into the library unrevealed has undefined characteristics (CR 701.9c).
+        boolean unrevealed = gameData.isDiscardedIntoLibrary(playerId, discardedCard);
 
         // Draw cards after "discard up to N, then draw that many" completes
         if (followUp.rummageDrawCount() > 0) {
@@ -1260,12 +1215,12 @@ public class CardChoiceHandlerService {
 
         // Push the "if you do" rider of a discard follow-up
         CardEffect selectedThenEffect = followUp.thenEffect();
-        if (discardedCard != null && gameData.pendingEffectResolutionEntry != null
+        if (discardedCard != null && !unrevealed && gameData.pendingEffectResolutionEntry != null
                 && gameData.pendingEffectResolutionEntry.getDiscardedCardSnapshot() == null) {
             gameData.pendingEffectResolutionEntry.setDiscardedCardSnapshot(discardedCard.createCardCopy());
         }
         boolean thenEffectConditionMet = followUp.thenEffectCondition() == null
-                || discardedCard != null && predicateEvaluationService.matchesCardPredicate(
+                || discardedCard != null && !unrevealed && predicateEvaluationService.matchesCardPredicate(
                         discardedCard, followUp.thenEffectCondition(), followUp.thenEffectSourceCard().getId(), gameData);
         if (thenEffectConditionMet && selectedThenEffect != null && followUp.thenEffectSourceCard() != null) {
             CardEffect thenEffect = selectedThenEffect;
@@ -1686,67 +1641,11 @@ public class CardChoiceHandlerService {
                     : appendCards(GameLog.builder().text(player.getUsername() + " keeps "), chosenCards)
                             .text(" in " + targetName + "'s hand.").build());
         } else if (discardMode) {
-            // Discard chosen cards to graveyard (or battlefield if replacement effect applies)
-            List<Card> replacedCards = new ArrayList<>();
-            List<Card> awaitingReplacementChoice = new ArrayList<>();
-            Card replacementSource;
-            for (Card discarded : chosenCards) {
-                if (hasEnterBattlefieldOnDiscardEffect(discarded) && gameData.discardCausedByOpponent) {
-                    Permanent permanent = new Permanent(discarded);
-                    battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
-                            gameData, targetPlayerId, permanent);
-                    replacedCards.add(discarded);
-                    gameLogService.append(gameData, GameLog.textCardText(
-                            targetName + " discards ", discarded, " — it enters the battlefield instead."));
-                    log.info("Game {} - {} discards {} — replacement effect puts it onto the battlefield",
-                            gameData.id, targetName, discarded.getName());
-                } else if (!discarded.isToken()
-                        && (replacementSource = graveyardService.findDiscardToLibraryReplacementSource(
-                        gameData, targetPlayerId)) != null) {
-                    // The discarding player decides whether the card goes on top of their library
-                    // instead; it waits in hand until then and discard triggers fire afterwards.
-                    gameData.playerHands.get(targetPlayerId).add(discarded);
-                    awaitingReplacementChoice.add(discarded);
-                    gameData.pendingMayAbilities.add(new PendingMayAbility(
-                            replacementSource, targetPlayerId,
-                            List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                            GameText.builder()
-                                    .text("Put ")
-                                    .ref(FaceDownVisibility.ref(gameData, discarded))
-                                    .text(" on top of your library instead of into your graveyard?")
-                                    .build(),
-                            discarded.getId(), (String) null, (UUID) null, 0, 0, null, null, null, null,
-                            null, null, 1));
-                } else {
-                    graveyardService.discardCard(gameData, targetPlayerId, discarded);
-                }
-            }
-            List<Card> discardedCards = chosenCards.stream()
-                    .filter(c -> !awaitingReplacementChoice.contains(c))
-                    .toList();
-
-            List<Card> normallyDiscarded = discardedCards.stream()
-                    .filter(c -> !replacedCards.contains(c))
-                    .toList();
-            if (!normallyDiscarded.isEmpty()) {
-                String cardNames = String.join(", ", normallyDiscarded.stream().map(Card::getName).toList());
-                gameLogService.append(gameData,
-                        appendCards(GameLog.builder().text(targetName + " discards "), normallyDiscarded)
-                                .text(".").build());
-                log.info("Game {} - {} discards {} from {}'s hand", gameData.id, player.getUsername(), cardNames, targetName);
-            }
-
-            gameData.beginDiscardEvent(targetPlayerId);
-            for (Card discarded : discardedCards) {
-                gameData.discarded(targetPlayerId, discarded);
-            }
-            gameData.finishDiscardEvent();
-
-            for (Card replaced : replacedCards) {
-                if (replaced.hasType(CardType.CREATURE)) {
-                    battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, targetPlayerId, replaced, null, false);
-                }
-            }
+            // They were held out of the hand while they were chosen; they are discarded from it together.
+            gameData.playerHands.get(targetPlayerId).addAll(chosenCards);
+            log.info("Game {} - {} discards {} from {}'s hand", gameData.id, player.getUsername(),
+                    chosenCards.stream().map(Card::getName).toList(), targetName);
+            playerInteractionSupport.discardCards(gameData, targetPlayerId, chosenCards);
         } else if (exileMode) {
             // Exile chosen cards
             UUID sourcePermanentId = revealedHandChoice.sourcePermanentId();
@@ -1856,7 +1755,7 @@ public class CardChoiceHandlerService {
         // Process any pending self-discard triggers (e.g. Guerrilla Tactics)
 
         // A follow-up choice (Reap Intellect's same-name search) resumes the remaining effects once answered.
-        if (gameData.interaction.isAwaitingInput()) {
+        if (gameData.interaction.isAwaitingInput() || asksWaitingDiscards(gameData)) {
             return;
         }
 
@@ -1979,56 +1878,28 @@ public class CardChoiceHandlerService {
 
         List<UUID> toDiscard = new ArrayList<>(choice.chosenCardIds());
         toDiscard.add(chosenId);
-        for (UUID id : toDiscard) {
-            applyRevealedDiscardChoice(gameData, player, choice, id);
+        gameLogService.append(gameData, appendCards(GameLog.builder().text(player.getUsername() + " chooses "),
+                targetHand.stream().filter(card -> toDiscard.contains(card.getId())).toList()).text(".").build());
+        playerInteractionSupport.discardCards(gameData, targetPlayerId, toDiscard.stream()
+                .flatMap(id -> targetHand.stream().filter(card -> card.getId().equals(id))).toList());
+        if (asksWaitingDiscards(gameData)) {
+            return;
         }
-
-        // Process any pending self-discard triggers (e.g. Guerrilla Tactics)
 
         // Resume any remaining effects on the same spell/ability.
         inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
     }
 
-    /** Discards one card the controller picked in the discard stage of a reveal-and-discard choice. */
-    private void applyRevealedDiscardChoice(GameData gameData, Player player,
-                                            PendingInteraction.RevealCardsDiscardChoice choice, UUID cardId) {
-        UUID targetPlayerId = choice.targetPlayerId();
-        List<Card> targetHand = gameData.playerHands.get(targetPlayerId);
-        String targetName = gameData.playerIdToName.get(targetPlayerId);
-
-        int handIndex = -1;
-        for (int i = 0; i < targetHand.size(); i++) {
-            if (targetHand.get(i).getId().equals(cardId)) {
-                handIndex = i;
-                break;
-            }
+    /**
+     * Asks the questions a discard waits for ({@link GameData#pendingDiscards}) before the parked resolution goes on;
+     * whether there are any.
+     */
+    private boolean asksWaitingDiscards(GameData gameData) {
+        if (gameData.pendingDiscards.isEmpty()) {
+            return false;
         }
-        if (handIndex < 0) {
-            return;
-        }
-        Card card = targetHand.get(handIndex);
-        targetHand.remove(handIndex);
-        String controllerName = player.getUsername();
-
-        if (hasEnterBattlefieldOnDiscardEffect(card) && gameData.discardCausedByOpponent) {
-            Permanent permanent = new Permanent(card);
-            battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
-                    gameData, targetPlayerId, permanent);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    targetName + " discards ", card, " — it enters the battlefield instead."));
-            log.info("Game {} - {} discards {} — replacement effect puts it onto the battlefield",
-                    gameData.id, targetName, card.getName());
-            gameData.discarded(targetPlayerId, card);
-            if (card.hasType(CardType.CREATURE)) {
-                battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, targetPlayerId, card, null, false);
-            }
-        } else {
-            graveyardService.discardCard(gameData, targetPlayerId, card);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    controllerName + " chooses ", card, "; " + targetName + " discards it."));
-            log.info("Game {} - {} discards {} (chosen by {})", gameData.id, targetName, card.getName(), controllerName);
-            gameData.discarded(targetPlayerId, card);
-        }
+        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        return true;
     }
 
     /**
@@ -2476,13 +2347,16 @@ public class CardChoiceHandlerService {
         log.info("Game {} - {} attached to {}", gameData.id, equipment.getCard().getName(), target.getCard().getName());
     }
 
-    private void checkPendingConniveOnDiscard(GameData gameData, Card discardedCard) {
+    private void checkPendingConniveOnDiscard(GameData gameData, UUID playerId, Card discardedCard) {
         PendingConnive pending = gameData.pendingConnive;
         if (pending == null) {
             return;
         }
         boolean lastDiscard = pending.remainingDiscards() == 1;
-        int nonlandDiscards = pending.nonlandDiscards() + (discardedCard.hasType(CardType.LAND) ? 0 : 1);
+        // A card put into the library unrevealed has undefined characteristics (CR 701.9c), so it isn't a nonland card.
+        boolean nonland = !gameData.isDiscardedIntoLibrary(playerId, discardedCard)
+                && !discardedCard.hasType(CardType.LAND);
+        int nonlandDiscards = pending.nonlandDiscards() + (nonland ? 1 : 0);
         gameData.pendingConnive = pending.remainingDiscards() > 1
                 ? pending.withRemainingDiscards(pending.remainingDiscards() - 1)
                         .withNonlandDiscards(nonlandDiscards)

@@ -53,6 +53,7 @@ class FanaticOfTheHarrowingTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player2, 0);
+        harness.handleMayAbilityChosen(player2, true);
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentDiscard);
