@@ -32,7 +32,7 @@ public class CacophonyUnleashed extends Card {
     public CacophonyUnleashed() {
         // When this enchantment enters, if you cast it, destroy all nonenchantment creatures.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentIsEnchantmentPredicate())))));

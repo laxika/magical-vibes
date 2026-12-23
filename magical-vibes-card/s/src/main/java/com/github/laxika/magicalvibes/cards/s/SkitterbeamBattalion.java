@@ -15,7 +15,7 @@ public class SkitterbeamBattalion extends Card {
     public SkitterbeamBattalion() {
         addPrototype("{3}{R}{R}", CardColor.RED, 2, 2);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 CreateTokenCopyOfTargetPermanentEffect.sourceCopy().withAmount(2));
     }
 }

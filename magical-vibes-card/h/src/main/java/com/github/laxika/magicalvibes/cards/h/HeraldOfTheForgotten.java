@@ -18,7 +18,7 @@ public class HeraldOfTheForgotten extends Card {
 
     public HeraldOfTheForgotten() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
                         new CardAllOfPredicate(List.of(
                                 new CardIsPermanentPredicate(),

@@ -1296,7 +1296,7 @@ public class ConditionEvaluationService {
                             && gameData.playerRadCounters.getOrDefault(ctx.targetId(), 0) > 0;
             case CastFromZone c ->
                     !ctx.copiedSpell() && c.sourceZone() == ctx.sourceZone()
-                            && (c.sourceZone() != Zone.HAND || !isCastFromAnotherPlayersHand(gameData, ctx))
+                            && (c.sourceZone() != Zone.HAND || isCastFromControllersHand(gameData, ctx))
                             && (!c.fromControllersZone() || isCastFromControllersZone(gameData, ctx));
             case EnteredFromZone c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
@@ -1323,7 +1323,11 @@ public class ConditionEvaluationService {
                 if (wasCastCondition.byController()) {
                     Permanent castPermanent = triggeringPermanent != null
                             ? triggeringPermanent : ctx.sourcePermanent();
-                    yield castPermanent != null && castPermanent.isCast()
+                    if (castPermanent == null) {
+                        yield ctx.sourceZone() != null && ctx.resolvingEntry() != null
+                                && isResolvingSpellsCasterItsController(ctx);
+                    }
+                    yield castPermanent.isCast()
                             && java.util.Objects.equals(castPermanent.getCastControllerId(), ctx.controllerId());
                 }
                 yield triggeringPermanent != null
@@ -1798,7 +1802,7 @@ public class ConditionEvaluationService {
             case TreasureManaSpentToActivate ignored ->
                     ctx.treasureManaSpentToActivate();
             case CastDuringMainPhase ignored ->
-                    ctx.castDuringMainPhase();
+                    ctx.castDuringMainPhase() && isResolvingSpellsCasterItsController(ctx);
             case ControllerTurn ignored ->
                     ctx.controllerId() != null && ctx.controllerId().equals(gameData.activePlayerId);
             case ControllerIsMonarch ignored ->
@@ -3035,6 +3039,29 @@ public class ConditionEvaluationService {
         }
         Permanent source = sourcePermanent(gameData, ctx);
         return source != null && source.isCastFromAnotherPlayersHand();
+    }
+
+    /**
+     * "You cast it from your hand": the spell or permanent {@code ctx} reads was cast from its caster's own hand, and
+     * that caster is its controller, not a player it was taken from (CR 109.5).
+     */
+    private boolean isCastFromControllersHand(GameData gameData, ConditionContext ctx) {
+        if (isCastFromAnotherPlayersHand(gameData, ctx)) {
+            return false;
+        }
+        Permanent source = sourcePermanent(gameData, ctx);
+        return source != null
+                ? java.util.Objects.equals(source.getCastControllerId(), ctx.controllerId())
+                : isResolvingSpellsCasterItsController(ctx);
+    }
+
+    /**
+     * Whether the player controlling the resolving spell is the one who cast it: a player who gained control of the
+     * spell didn't cast it (CR 109.5). True for a context with no stack entry, which has no other player to name.
+     */
+    private static boolean isResolvingSpellsCasterItsController(ConditionContext ctx) {
+        return ctx.resolvingEntry() == null
+                || java.util.Objects.equals(ctx.resolvingEntry().getCasterId(), ctx.controllerId());
     }
 
     private boolean isOwnedBy(GameData gameData, Card card, UUID playerId) {

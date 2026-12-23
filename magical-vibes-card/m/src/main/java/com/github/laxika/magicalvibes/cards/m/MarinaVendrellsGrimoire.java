@@ -22,7 +22,7 @@ public class MarinaVendrellsGrimoire extends Card {
 
     public MarinaVendrellsGrimoire() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 new DrawCardEffect(5));
 
         addStaticEffect(new NoMaximumHandSizeEffect());

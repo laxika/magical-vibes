@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.a.Aethersnatch;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.Expansion;
 import com.github.laxika.magicalvibes.cards.s.SauroformHybrid;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CodeOfConstraint.class, SauroformHybrid.class, Forest.class, Expansion.class})
+@CardUsed({CodeOfConstraint.class, SauroformHybrid.class, Forest.class, Expansion.class, Aethersnatch.class})
 class CodeOfConstraintTest extends BaseCardTest {
 
     @Test
@@ -134,6 +136,29 @@ class CodeOfConstraintTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(-2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Addendum doesn't apply for a player who gained control of the spell cast during its caster's main phase")
+    void addendumNeedsTheControllerToHaveCastTheSpell() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new SauroformHybrid());
+        CodeOfConstraint code = new CodeOfConstraint();
+        harness.setHand(player2, List.of(code));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.setHand(player1, List.of(new Aethersnatch()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castInstant(player2, 0, creature.getId());
+        harness.passPriority(player2);
+        harness.castAndResolveInstant(player1, 0, code.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(-2);
         assertThat(creature.isTapped()).isFalse();
         assertThat(gd.nextUntapStepsSkipped(creature.getId())).isZero();
     }

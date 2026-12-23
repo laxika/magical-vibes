@@ -3,9 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
-import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.WasCast;
+import com.github.laxika.magicalvibes.model.condition.CastDuringMainPhase;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -19,7 +17,7 @@ public class ArrestersZeal extends Card {
     public ArrestersZeal() {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(2, 2))
-                .addSpellEffect(new ConditionalEffect(new AllOf(java.util.List.of(new WasCast(), new ControllerMainPhase())),
+                .addSpellEffect(new ConditionalEffect(new CastDuringMainPhase(),
                         new GrantKeywordEffect(Keyword.FLYING, Subjects.target())));
     }
 }

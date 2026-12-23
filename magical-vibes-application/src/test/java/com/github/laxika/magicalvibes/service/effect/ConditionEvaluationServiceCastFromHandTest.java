@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.condition.CastDuringMainPhase;
+import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -95,6 +97,24 @@ class ConditionEvaluationServiceCastFromHandTest {
         assertThat(service.isMet(gd, new CastNotFromHand(), ConditionContext.forStackEntry(copy))).isTrue();
     }
 
+    @Test
+    @DisplayName("A player who gained control of a spell or of what it became didn't cast it")
+    void newControllerDidNotCastIt() {
+        StackEntry spell = spellFromHand(null);
+        spell.setCastDuringMainPhase(true);
+        assertThat(service.isMet(gd, new WasCast(true), ConditionContext.forStackEntry(spell))).isTrue();
+        assertThat(service.isMet(gd, new CastDuringMainPhase(), ConditionContext.forStackEntry(spell))).isTrue();
+
+        spell.gainControl(otherPlayerId);
+        Permanent permanent = castPermanentFromHand(false);
+        permanent.setCastControllerId(otherPlayerId);
+
+        assertThat(service.isMet(gd, new WasCast(true), ConditionContext.forStackEntry(spell))).isFalse();
+        assertThat(service.isMet(gd, new CastDuringMainPhase(), ConditionContext.forStackEntry(spell))).isFalse();
+        assertThat(service.isMet(gd, new CastFromZone(Zone.HAND), ConditionContext.forStackEntry(spell))).isFalse();
+        assertThat(service.isMet(gd, new CastFromZone(Zone.HAND), triggerOf(permanent))).isFalse();
+    }
+
     private StackEntry spellFromHand(UUID ownerIdOverride) {
         StackEntry spell = new StackEntry(StackEntryType.SORCERY_SPELL, card(CardType.SORCERY), casterId, "Spell",
                 List.of());
@@ -106,6 +126,7 @@ class ConditionEvaluationServiceCastFromHandTest {
     private Permanent castPermanentFromHand(boolean fromAnotherPlayersHand) {
         Permanent permanent = new Permanent(card(CardType.CREATURE));
         permanent.setCast(true);
+        permanent.setCastControllerId(casterId);
         permanent.setCastFromZone(Zone.HAND);
         permanent.setCastFromAnotherPlayersHand(fromAnotherPlayersHand);
         return permanent;

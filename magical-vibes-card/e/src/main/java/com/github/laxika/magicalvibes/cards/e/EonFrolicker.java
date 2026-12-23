@@ -24,7 +24,7 @@ public class EonFrolicker extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 SequenceEffect.of(
                         new ExtraTurnEffect(1),
                         new GrantProtectionFromPlayerEffect(Subjects.targetPlayerDeclaredElsewhere(),

@@ -33,7 +33,7 @@ public class CrestingMosasaurus extends Card {
         // When this creature enters, if you cast it, return each non-Dinosaur creature to its
         // owner's hand.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 ReturnToHandEffect.allPermanentsMatching(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR))

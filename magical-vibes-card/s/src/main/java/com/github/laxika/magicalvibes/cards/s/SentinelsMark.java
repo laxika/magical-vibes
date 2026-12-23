@@ -25,7 +25,7 @@ public class SentinelsMark extends Card {
                 .addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.attachedCreature()))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         TriggerOptions.DEFAULT.withInterveningIf(
-                                new AllOf(List.of(new WasCast(), new ControllerMainPhase()))),
+                                new AllOf(List.of(new WasCast(true), new ControllerMainPhase()))),
                         new GrantKeywordEffect(Keyword.LIFELINK, Subjects.attachedCreature()));
     }
 }

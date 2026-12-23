@@ -14,7 +14,7 @@ public class BortukBonerattle extends Card {
 
     public BortukBonerattle() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 new ReturnTargetCreatureFromGraveyardToBattlefieldOrHandByManaValueEffect(
                         new BasicLandTypesAmongControlledLands()));
     }

@@ -45,7 +45,7 @@ public class GaleConduitOfTheArcane extends Card {
 
     public GaleConduitOfTheArcane() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 ReturnTargetCardsFromGraveyardToHandEffect.exactlyOneForTriggeredAbility(
                         new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),

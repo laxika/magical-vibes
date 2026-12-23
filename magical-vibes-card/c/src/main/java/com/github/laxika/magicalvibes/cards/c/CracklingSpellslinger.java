@@ -18,7 +18,7 @@ public class CracklingSpellslinger extends Card {
 
     public CracklingSpellslinger() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 GrantAbilityToNextSpellThisTurnEffect.storm(new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),
                         new CardTypePredicate(CardType.SORCERY)))));

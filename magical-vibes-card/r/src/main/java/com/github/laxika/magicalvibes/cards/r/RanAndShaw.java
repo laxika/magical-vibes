@@ -31,7 +31,7 @@ public class RanAndShaw extends Card {
         // cards in your graveyard, create a token that's a copy of Ran and Shaw, except it's not legendary."
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new WasCast(), new GraveyardCardThreshold(3, dragonOrLesson)))),
+                        new AllOf(List.of(new WasCast(true), new GraveyardCardThreshold(3, dragonOrLesson)))),
                 CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary());
 
         // Firebending 2.

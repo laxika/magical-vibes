@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.condition;
 
-/** The spell was cast during its controller's precombat or postcombat main phase. */
+/**
+ * "If you cast this spell during your main phase": the spell was cast during its caster's precombat or postcombat main
+ * phase, and that caster still controls it (a player who gained control of the spell didn't cast it).
+ */
 public record CastDuringMainPhase() implements Condition {
 
     @Override

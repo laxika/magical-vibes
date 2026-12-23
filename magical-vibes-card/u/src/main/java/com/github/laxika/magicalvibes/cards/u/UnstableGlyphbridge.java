@@ -30,7 +30,7 @@ public class UnstableGlyphbridge extends Card {
         setBackFaceCard(new SandswirlWanderglyph());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 ChoosePermanentsEffect.oneForEach(Subjects.eachPlayer(),
                         Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),

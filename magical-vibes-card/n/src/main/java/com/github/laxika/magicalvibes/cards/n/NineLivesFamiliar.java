@@ -27,7 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 public class NineLivesFamiliar extends Card {
 
     public NineLivesFamiliar() {
-        addStaticEffect(new ConditionalEffect(new WasCast(),
+        addStaticEffect(new ConditionalEffect(new WasCast(true),
                 new EnterWithCountersEffect(CounterType.REVIVAL, new Fixed(8))));
         addTrigger(Triggers.dies(new PermanentHasCountersPredicate(CounterType.REVIVAL), ObjectRelation.THIS),
                 SequenceEffect.of(

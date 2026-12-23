@@ -64,7 +64,7 @@ Owner: `GameQueryService.hasProtectionFromAuraIgnoringOwnGrant`; `LayerSystemSer
 Why: an Aura granting protection from its own colour would otherwise fall off the creature it enchants.
 
 ### "If you cast it" compares the recorded caster
-A permanent records who cast the spell it resolved from, apart from who controls it; `WasCast(true)` compares that player with the ability's controller, `WasCast()` accepts any caster.
+A permanent records who cast the spell it resolved from, apart from who controls it; `WasCast(true)` compares that player with the ability's controller, `WasCast()` accepts any caster. "If you cast it" is always `WasCast(true)`; `CastFromZone(Zone.HAND)` and `CastDuringMainPhase` compare the caster too, for a resolving spell as well.
 Owner: `Permanent.castControllerId`; `ConditionEvaluationService` (`WasCast`).
 Why: a permanent that entered under another player's control, or changed controllers, must not count as cast by its new controller.
 

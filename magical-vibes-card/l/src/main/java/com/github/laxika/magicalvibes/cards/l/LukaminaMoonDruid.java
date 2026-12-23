@@ -47,7 +47,7 @@ public class LukaminaMoonDruid extends Card {
 
     public static void addBaseAbilities(Card card) {
         card.addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new WasCast()),
+                TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 new SeekLibraryEffect(1, landWithBasicLandType()));
 
         addSpecializeAbility(card, CardColor.WHITE);

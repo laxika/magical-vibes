@@ -33,7 +33,7 @@ public class InquisitorCaptain extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                new WasCast(),
+                                new WasCast(true),
                                 new CardsInHandGraveyardAndLibraryMatchingAtLeast(20, eligibleCreature)))),
                 SequenceEffect.of(
                         new SeekLibraryEffect(2, eligibleCreature),
