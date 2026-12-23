@@ -258,15 +258,16 @@ public class DamageSupport {
                 && gameQueryService.sourceHasKeyword(gameData, entry, damageSource, Keyword.DEATHTOUCH);
         boolean planeswalker = gameQueryService.isPlaneswalker(gameData, target);
         boolean toughnessAsLoyalty = gameQueryService.isToughnessAsLoyaltyPermanent(gameData, target);
-        int excessDamage = planeswalker
-                ? Math.max(0, damage - (toughnessAsLoyalty
-                ? gameQueryService.getEffectiveToughness(gameData, target)
-                : target.getCounterCount(CounterType.LOYALTY)))
-                : computeExcessDamageToCreature(gameData, target, damage,
-                        target.getMarkedDamage(), sourceHasDeathtouch);
+        int excessDamage = damage <= 0 ? 0 : computeExcessDamageToAnyTarget(damage,
+                gameQueryService.isCreature(gameData, target),
+                gameQueryService.getLethalDamageThreshold(gameData, target), target.getMarkedDamage(),
+                sourceHasDeathtouch, planeswalker, toughnessAsLoyalty
+                        ? gameQueryService.getEffectiveToughness(gameData, target)
+                        : target.getCounterCount(CounterType.LOYALTY),
+                target.getCard().hasType(CardType.BATTLE), target.getCounterCount(CounterType.DEFENSE));
         if (damage > 0) {
             DamageRecords.record(gameData, new DamageRecord(recordSource, recordRecipient, damage, event.combat(),
-                    planeswalker || gameQueryService.isCreature(gameData, target) ? excessDamage : 0));
+                    excessDamage));
             DamageDealtEvent.ToPermanent dealt = new DamageDealtEvent.ToPermanent(target, damage, entry,
                     sourceControllerId,
                     damageSource != null ? damageSource.getCard() : entry.getEffectiveDamageSourceCard(),

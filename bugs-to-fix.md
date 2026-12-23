@@ -1842,32 +1842,6 @@ may cast Have a Bite". It has not been run; the failure is expected from reading
 
 ---
 
-## 94. Noncombat excess damage to a permanent that is both a creature and a planeswalker is measured only against its loyalty
-
-**Found:** 2026-12-22, card review of KHM 200 (Aegar, the Freezing Flame).
-
-CR 120.10 says that if a permanent has several of the types creature, planeswalker and battle, the excess damage dealt
-to it is the greatest of the amounts calculated for each type. Aegar, the Freezing Flame's ruling (2021-02-05) says the
-same: the minimum amount of damage that would be lethal is used. During its controller's turn Gideon Blackblade is a 4/4
-creature that is still a planeswalker, so with six loyalty counters it is dealt 1 excess damage by Combust's 5
-unpreventable damage, and an opponent's Aegar should trigger.
-
-DamageSupport.finishPermanentDamage computes excessDamage with a conditional. When the target is a planeswalker, it
-subtracts only the loyalty (or the toughness used as loyalty), and it calls computeExcessDamageToCreature only for other
-permanents. In the example the excess is 0, so the DamageRecord and the DamageDealtEvent.ToPermanent both carry no
-excess and DamageTriggers never checks the excess-damage abilities. A deathtouch source and damage already marked on the
-creature are ignored in the same way. Every ability or condition that reads this excess is affected, not only Aegar.
-Combat damage is right, because CombatDamageService.recordStepDamage takes the smaller of the two thresholds.
-
-The likely fix is to use the existing DamageSupport.computeExcessDamageToAnyTarget in finishPermanentDamage, passing the
-target's creature, planeswalker and battle status with its lethal damage threshold, marked damage, loyalty and defense.
-The toughness-as-loyalty case has to be kept.
-
-The failing test is in AegarTheFreezingFlameTest: "Triggers when a planeswalker creature is dealt more than lethal
-damage but less than its loyalty". It has not been run yet.
-
----
-
 ## 95. The damage history records a source that has left the battlefield with its printed creature types instead of its last known ones
 
 **Found:** 2026-12-22, card review of KHM 200 (Aegar, the Freezing Flame).
