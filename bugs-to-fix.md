@@ -161,30 +161,6 @@ during its resolution".
 
 ---
 
-## 16. A permanent that left the battlefield connives for the ability's controller instead of the player who last controlled it
-
-**Found:** 2026-12-22, card review of MSH 44 (A.I.M. Scientists).
-
-CR 701.50b says that if a permanent is no longer on the battlefield as an effect instructs it to connive, its last known
-information determines which object connived and who controlled it. So if an opponent gains control of A.I.M. Scientists
-while its enters trigger is on the stack and it then dies, that opponent draws and discards.
-
-DrawDiscardAndConniveEffectHandler.connivingPlayerId looks up the permanent's current controller and, when the permanent
-is gone, falls back to entry.getControllerId(), the controller of the ability. Its Javadoc calls that player the last
-known controller, which is wrong whenever control changed before the permanent left. The same wrong player is stored in
-PendingConnive and passed to ActionEvents.connived, so abilities that trigger on conniving also see the wrong
-controller. Every card using DrawDiscardAndConniveEffect on its source or triggering permanent shares the fallback.
-
-The likely fix is to remember the source permanent's controller as it leaves. PermanentRemovalService already takes the
-source snapshot for stack entries at that point and records removed controllers for target and triggering permanents
-(getRemovedPermanentControllers), but not for the source. connivingPlayerId should read that record before falling back
-to the ability's controller.
-
-The failing test is AIMScientistsTest, "The player who last controlled it connives when it was stolen and died before
-the trigger resolves".
-
----
-
 ## 17. Connive goes on to its discard while its draw is still waiting for a dredge or other draw replacement choice
 
 **Found:** 2026-12-22, card review of MSH 44 (A.I.M. Scientists).
@@ -3740,58 +3716,6 @@ then continue through normal resolution and enter as itself.
 
 The failing test is in AlteredEgoTest: "Cast while Humility removes its abilities, it enters as itself without a copy
 choice or counters". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 250. A permanent that left the battlefield explores for the ability's controller instead of the player who last controlled it
-
-**Found:** 2026-12-22, card review of LCI 221 (Amalia Benavides Aguirre).
-
-CR 701.44c says that if a permanent is no longer on the battlefield as an effect instructs it to explore, its last known
-information is used to determine which object explored and who controlled it. So if an opponent gains control of Amalia
-Benavides Aguirre while her life-gain trigger is on the stack and she then dies, that opponent reveals the top card of
-their library, and puts it into their hand if it is a land.
-
-ExploreEffectHandler.resolve looks up the exploring permanent on the battlefield and, when it is gone, uses
-entry.getControllerId(), the controller of the ability. That is the wrong player whenever control changed before the
-permanent left. The same player is used for the library that is revealed, for the choice to put a nonland card into the
-graveyard and for ActionEvents.explored, so abilities that trigger on exploring also see the wrong controller. Cards
-that use ExploreEffect on their own source share the fallback. Entry 16 describes the equivalent defect for connive,
-which is in a different handler and needs its own change.
-
-The likely fix is to read the last controller of the departed permanent before falling back to the ability's controller.
-PermanentRemovalService records removed controllers for target and triggering permanents, but not for the source of an
-ability, so the record that entry 16 asks for would serve both handlers.
-
-The failing test is in AmaliaBenavidesAguirreTest: "The player who last controlled Amalia explores when she was stolen
-and died before the trigger resolves".
-
----
-
-## 254. A permanent that left the battlefield endures for the ability's controller instead of the player who last controlled it
-
-**Found:** 2026-12-22, card review of YTDM 15 (Amber-Plate Ainok).
-
-Amber-Plate Ainok (YTDM 15) has "At the beginning of your second main phase, if this creature is tapped, it endures 1."
-CR 701.63a says that the enduring permanent's controller creates the Spirit token unless they put the counters on that
-permanent. If the permanent is no longer on the battlefield, its last known information is used (CR 608.2h), which
-includes who controlled it. So if an opponent gains control of the Ainok while the trigger is on the stack and it then
-dies while tapped, that opponent creates the 1/1 Spirit.
-
-EndureEffectHandler.resolve looks for the enduring permanent on the battlefield. When it is gone, the handler inserts a
-plain CreateTokenEffect after the current effect, and that effect creates the token for the controller of the stack
-entry. That is the wrong player whenever control changed before the permanent left. The branch for a permanent still on
-the battlefield correctly uses its current controller. Every card using EndureEffect shares the fallback, for its source
-as well as for a triggering permanent. Entries 16 and 250 describe the equivalent defects for connive and explore, which
-are in different handlers and need their own changes.
-
-The likely fix is to find the departed permanent's last controller and create the token with spirit.forController for
-that player, falling back to the ability's controller only when no departure was recorded. PermanentRemovalService
-already stores that player in GameData.departedPermanentControllerIds, and SubjectResolutionService already reads it for
-a permanent that left before the entry resolved.
-
-The failing test is AmberPlateAinokTest, "The player who last controlled Amber-Plate Ainok creates the Spirit when it
-was stolen and died before the trigger resolves".
 
 ---
 

@@ -72,7 +72,7 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
                                    List<UUID> conniverIds) {
         for (UUID playerId : subjectResolutionService.players(gameData, entry, connive, Subjects.eachPlayer())) {
             List<UUID> theirs = conniverIds.stream()
-                    .filter(id -> playerId.equals(connivingPlayerId(gameData, entry, id)))
+                    .filter(id -> playerId.equals(connivingPlayerId(gameData, entry, connive, id)))
                     .toList();
             if (theirs.isEmpty()) {
                 continue;
@@ -115,7 +115,7 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
     }
 
     private void connive(GameData gameData, StackEntry entry, DrawDiscardAndConniveEffect e, UUID sourcePermanentId) {
-        UUID controllerId = connivingPlayerId(gameData, entry, sourcePermanentId);
+        UUID controllerId = connivingPlayerId(gameData, entry, e, sourcePermanentId);
 
         int replacementDraws = gameQueryService.countPlayerControlledStaticEffects(
                 gameData, controllerId, DrawBeforeConniveReplacementEffect.class);
@@ -155,12 +155,10 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
 
     /**
      * Determines who draws and discards for a connive: the conniving permanent's controller at resolution
-     * (CR 701.50a). If that permanent is no longer on the battlefield, the ability's controller is used as
-     * the last known controller (CR 701.50b).
+     * (CR 701.50a), or the player who last controlled it if it is no longer on the battlefield (CR 701.50b).
      */
-    private UUID connivingPlayerId(GameData gameData, StackEntry entry, UUID sourcePermanentId) {
-        UUID currentController = sourcePermanentId == null
-                ? null : gameQueryService.findPermanentController(gameData, sourcePermanentId);
-        return currentController != null ? currentController : entry.getControllerId();
+    private UUID connivingPlayerId(GameData gameData, StackEntry entry, DrawDiscardAndConniveEffect connive,
+                                   UUID sourcePermanentId) {
+        return subjectResolutionService.controllerNowOrLast(gameData, entry, connive, sourcePermanentId);
     }
 }

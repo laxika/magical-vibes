@@ -283,6 +283,16 @@ public class SubjectResolutionService {
         return controllerOf(new Context(gameData, entry, effect, null, entry.getControllerId()), permanentId);
     }
 
+    /**
+     * The player who performs a keyword action the permanent {@code permanentId} is told to do (connive, explore,
+     * endure): its controller, or the player who last controlled it if it is no longer on the battlefield
+     * (CR 701.50b, 701.44c, 608.2h). {@code entry}'s controller when there is no permanent or nothing was recorded.
+     */
+    public UUID controllerNowOrLast(GameData gameData, StackEntry entry, CardEffect effect, UUID permanentId) {
+        UUID controllerId = permanentId == null ? null : controllerOf(gameData, entry, effect, permanentId);
+        return controllerId != null ? controllerId : entry.getControllerId();
+    }
+
     /** The owner of the permanent {@code permanentId} for a resolving effect, as it is or last existed (CR 608.2h). */
     public UUID ownerOf(GameData gameData, StackEntry entry, CardEffect effect, UUID permanentId) {
         return ownerOf(new Context(gameData, entry, effect, null, entry.getControllerId()), permanentId);
@@ -3604,7 +3614,7 @@ public class SubjectResolutionService {
                     .orElse(null);
         }
         if (lastKnown == null && permanentId.equals(ctx.entry().getSourcePermanentId())) {
-            // No record of its departure: the controller it had as the ability was activated.
+            // Its departure's record was replaced (its card returned and left again): the controller this entry kept.
             lastKnown = ctx.entry().getSourcePermanentControllerId();
         }
         return lastKnown;

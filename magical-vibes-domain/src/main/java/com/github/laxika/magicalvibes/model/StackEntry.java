@@ -200,7 +200,8 @@ public class StackEntry {
      */
     @Setter private UUID boundTargetId;
     private final UUID sourcePermanentId;
-    /** Controller of the source permanent when an activated ability was put on the stack. */
+    /** Controller of the source permanent when an activated ability was put on the stack, or, once the source has left
+     *  the battlefield, the player who last controlled it (CR 608.2h). */
     @Setter private UUID sourcePermanentControllerId;
     @Setter private com.github.laxika.magicalvibes.model.planar.PlanarObject sourcePlanarObject;
     private Map<UUID, Integer> damageAssignments;

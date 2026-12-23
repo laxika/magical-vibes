@@ -114,6 +114,22 @@ class PermanentRemovalServiceTest {
     }
 
     @Test
+    @DisplayName("A pending ability records the last known controller of its departing source")
+    void pendingAbilityRecordsTheLastControllerOfItsSource() {
+        Card card = new Card();
+        card.setName("Leaving creature");
+        card.setType(CardType.CREATURE);
+        Permanent creature = addPermanent(player2Id, card);
+        var entry = TestStackDoor.triggered(card, player1Id, "Its trigger", List.of(), 0, creature.getId());
+        gd.stack.add(entry);
+
+        prs.removePermanentToHand(gd, creature);
+
+        assertThat(entry.getSourcePermanentControllerId()).isEqualTo(player2Id);
+        assertThat(entry.getControllerId()).isEqualTo(player1Id);
+    }
+
+    @Test
     @DisplayName("Phases in permanents a source held phased out when that source leaves")
     void releasesPhasedOutPermanentsWhenSourceLeavesWithoutExiledCards() {
         Permanent source = addPermanent(player1Id, createEnchantment("Phasing source"));

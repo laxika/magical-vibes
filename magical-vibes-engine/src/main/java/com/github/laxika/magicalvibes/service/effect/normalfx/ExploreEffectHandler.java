@@ -72,9 +72,8 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
         }
         Permanent exploringPermanent = exploringPermanentId == null
                 ? null : gameQueryService.findPermanentById(gameData, exploringPermanentId);
-        UUID controllerId = exploringPermanent == null
-                ? entry.getControllerId()
-                : gameQueryService.findPermanentController(gameData, exploringPermanent.getId());
+        // A permanent that left explores for the player who last controlled it (CR 701.44c).
+        UUID controllerId = subjectResolutionService.controllerNowOrLast(gameData, entry, effect, exploringPermanentId);
         int exploreCount = exploreEffect.amount() == null
                 ? 1
                 : Math.max(0, amountEvaluationService.evaluate(gameData, exploreEffect.amount(),

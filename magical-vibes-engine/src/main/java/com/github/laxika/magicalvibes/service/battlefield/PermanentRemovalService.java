@@ -2336,6 +2336,7 @@ public class PermanentRemovalService {
                         Permanent sourceSnapshot = new Permanent(target);
                         sourceSnapshot.setCard(lastKnownCard);
                         resolving.setSourcePermanentSnapshot(sourceSnapshot);
+                        resolving.setSourcePermanentControllerId(playerId);
                     }
                 }
                 for (StackEntry entry : snapshotEntries) {
@@ -2416,6 +2417,7 @@ public class PermanentRemovalService {
                         Permanent sourceSnapshot = new Permanent(target);
                         sourceSnapshot.setCard(lastKnownCard);
                         entry.setSourcePermanentSnapshot(sourceSnapshot);
+                        entry.setSourcePermanentControllerId(playerId);
                         entry.setSourceAttachmentIds(sourceAttachmentIds);
                     }
                     if (target.getId().equals(entry.getTriggeringPermanentId())) {

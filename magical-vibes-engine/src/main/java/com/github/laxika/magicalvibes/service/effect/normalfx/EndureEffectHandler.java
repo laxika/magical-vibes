@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,7 @@ public class EndureEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final PlayerInputService playerInputService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -81,9 +83,14 @@ public class EndureEffectHandler implements NormalEffectHandlerBean {
                 0,
                 Set.of());
 
+        // CR 701.63a: the enduring permanent's controller makes the choice and creates the token; for one that left, the
+        // player who last controlled it (CR 608.2h).
+        UUID enduringPlayerId = subjectResolutionService.controllerNowOrLast(gameData, entry, effect,
+                enduringPermanentId);
+        CreateTokenEffect spiritForController = spirit.forController(Subjects.player(enduringPlayerId));
         if (enduringPermanent == null
                 || gameQueryService.cantHavePlusOnePlusOneCounters(gameData, enduringPermanent)) {
-            insertAfterCurrent(entry, spirit);
+            insertAfterCurrent(entry, spiritForController);
             return;
         }
 
@@ -91,21 +98,17 @@ public class EndureEffectHandler implements NormalEffectHandlerBean {
                 + (amount == 1 ? "counter" : "counters") + " on this permanent";
         String tokenLabel = "Create a " + amount + "/" + amount
                 + " white Spirit creature token";
-        // CR 701.63a: the enduring permanent's controller makes the choice and creates the token.
-        UUID chooserId = gameQueryService.findPermanentController(gameData, enduringPermanent.getId());
-        UUID tokenControllerId = chooserId != null ? chooserId : entry.getControllerId();
         ChooseOneEffect tokenChoice = new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(counterLabel,
                         endure.target() == EndureEffect.Target.TRIGGERING_PERMANENT
                                 ? PutCountersEffect.onTriggeringPermanent(
                                         CounterType.PLUS_ONE_PLUS_ONE, amount)
                                 : PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, amount)),
-                new ChooseOneEffect.ChooseOneOption(tokenLabel,
-                        spirit.forController(Subjects.player(tokenControllerId)))
+                new ChooseOneEffect.ChooseOneOption(tokenLabel, spiritForController)
         ));
         playerInputService.beginChooseModeChoice(
                 gameData,
-                tokenControllerId,
+                enduringPlayerId,
                 entry.getCard(),
                 tokenChoice,
                 entry.getSourcePermanentId());
