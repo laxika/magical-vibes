@@ -60,7 +60,7 @@ class NyleasPresenceTest extends BaseCardTest {
         aura.setAttachedTo(forest.getId());
 
         List<ManaColor> colors = List.of(
-                ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED, ManaColor.GREEN);
+                ManaColor.GREEN, ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED);
         for (int abilityIndex = 0; abilityIndex < colors.size(); abilityIndex++) {
             harness.activateAbility(player1, 0, abilityIndex, null, null);
             assertThat(gd.playerManaPools.get(player1.getId()).get(colors.get(abilityIndex))).isEqualTo(1);
@@ -98,7 +98,7 @@ class NyleasPresenceTest extends BaseCardTest {
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactlyInAnyOrder(
                 CardSubtype.PLAINS, CardSubtype.ISLAND, CardSubtype.SWAMP,
                 CardSubtype.MOUNTAIN, CardSubtype.FOREST);
-        harness.activateAbility(player2, 0, 0, null, null);
+        harness.activateAbility(player2, 0, 1, null, null);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.WHITE)).isEqualTo(1);
     }
 
@@ -108,7 +108,7 @@ class NyleasPresenceTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new NyleasPresence());
         aura.setAttachedTo(forest.getId());
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
         forest.untap();
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);

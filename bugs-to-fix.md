@@ -3713,34 +3713,6 @@ the first artifact spell of the turn". It was not run during the review; the def
 
 ---
 
-## 485. Creatures that Ashaya, Soul of the Wild turns into Forests keep a separately granted green mana ability after losing all abilities or becoming another land type
-
-**Found:** 2026-12-22, card review of ZNR 179 (Ashaya, Soul of the Wild).
-
-Ashaya, Soul of the Wild (ZNR 179) says "Nontoken creatures you control are Forest lands in addition to their other
-types." It grants no ability by itself: the creatures can tap for {G} only because an object with the land card type and
-a basic land type has the intrinsic mana ability of that type (CR 305.6). The type change applies in layer 4 (CR
-613.1d), so an effect that removes all abilities in layer 6 (CR 613.1f) also removes that mana ability, whichever effect
-is newer. If a later effect sets the land's subtype to Island, the land is no longer a Forest and has only the blue mana
-ability (CR 305.7).
-
-The AshayaSoulOfTheWild constructor adds a GrantActivatedAbilityEffect with ManaAbilities.tapFor(ManaColor.GREEN) next
-to the Forest type. LayerSystemService.applyL6Instance applies it as an ability grant in layer 6 at Ashaya's timestamp.
-If Grizzly Bears is enchanted by Kasmina's Transmutation before Ashaya enters, the grant comes after the ability loss
-and the Bears can tap for {G}. If Spreading Seas enchants the Bears while Ashaya is on the battlefield, the Bears are
-only an Island but still have the granted green ability besides the blue one. Swampbenders and KhodEtlanShiisEnvoy add
-the same kind of grant next to a basic land type and have the same defect.
-
-The likely fix is to remove the GrantActivatedAbilityEffect from all three classes.
-GameQueryService.missingIntrinsicManaAbilities already gives a permanent the mana abilities of its current basic land
-types and gives none after it lost all abilities, and Yavimaya, Cradle of Growth relies on it.
-
-The failing tests are AshayaSoulOfTheWildTest, "A creature that already lost all abilities becomes a Forest land but
-can't tap for mana" and "A creature land that later becomes an Island taps for blue mana and not for green". They were
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 489. Players are not asked to arrange cards put into their graveyard together when only a "cards above this card" ability reads the order
 
 **Found:** 2026-12-22, card review of ICE 114 (Ashen Ghoul).

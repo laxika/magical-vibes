@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LeylineStartOnBattlefieldEffect;
@@ -35,11 +33,5 @@ public class LeylineOfTheGuildpact extends Card {
                 CardSubtype.SWAMP, CardSubtype.MOUNTAIN, CardSubtype.FOREST)) {
             addStaticEffect(new GrantSubtypeEffect(basicLandType, Subjects.landsYouControl()));
         }
-
-        addStaticEffect(new GrantActivatedAbilityEffect(
-                ManaAbilities.tapForAnyColor(),
-                Subjects.permanentsYouControl(),
-                new PermanentIsLandPredicate()
-        ));
     }
 }

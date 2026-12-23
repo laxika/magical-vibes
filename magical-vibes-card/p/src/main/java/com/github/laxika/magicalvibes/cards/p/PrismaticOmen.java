@@ -3,16 +3,9 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -35,17 +28,5 @@ public class PrismaticOmen extends Card {
         for (CardSubtype basicLandType : basicLandTypes) {
             addStaticEffect(new GrantSubtypeEffect(basicLandType, Subjects.landsYouControl()));
         }
-
-        // The any-color ability stands in for the five intrinsic mana abilities, so it only applies
-        // while the land still has every basic land type; a later type-setting effect (e.g. Elsewhere
-        // Flask) leaves just the intrinsic ability of the type it sets.
-        List<PermanentPredicate> hasEveryBasicLandType = new ArrayList<>();
-        hasEveryBasicLandType.add(new PermanentIsLandPredicate());
-        basicLandTypes.forEach(type -> hasEveryBasicLandType.add(new PermanentHasSubtypePredicate(type)));
-        addStaticEffect(new GrantActivatedAbilityEffect(
-                ManaAbilities.tapForAnyColor(),
-                Subjects.permanentsYouControl(),
-                new PermanentAllOfPredicate(hasEveryBasicLandType)
-        ));
     }
 }

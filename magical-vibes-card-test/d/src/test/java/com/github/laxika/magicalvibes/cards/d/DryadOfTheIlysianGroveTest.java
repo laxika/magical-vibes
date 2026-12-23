@@ -42,7 +42,7 @@ class DryadOfTheIlysianGroveTest extends BaseCardTest {
         assertThat(gqs.effectiveBasicLandTypes(gd, opponentForest))
                 .containsExactly(CardSubtype.FOREST);
 
-        harness.activateAbility(player1, 1, null, null);
+        harness.tapPermanent(player1, 1);
 
         assertThat(ownForest.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);

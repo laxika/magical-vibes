@@ -32,7 +32,7 @@ class PrismaticOmenTest extends BaseCardTest {
     void landYouControlCanTapForAnyColor() {
         harness.addToBattlefield(player1, new PrismaticOmen());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
-        harness.activateAbility(player1, 1, null, null);
+        harness.tapPermanent(player1, 1);
 
         assertThat(forest.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);

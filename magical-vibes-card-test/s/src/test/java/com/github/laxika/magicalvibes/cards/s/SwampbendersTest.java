@@ -35,7 +35,7 @@ class SwampbendersTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, ownForest, CardSubtype.SWAMP)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, opponentForest, CardSubtype.SWAMP)).isFalse();
 
-        harness.activateAbility(player1, 1, 0, null, null);
+        harness.activateAbility(player1, 1, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(ownForest.isTapped()).isTrue();
@@ -91,7 +91,7 @@ class SwampbendersTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(2);
 
-        harness.activateAbility(player2, 0, 0, null, null);
+        harness.activateAbility(player2, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);
     }

@@ -4,11 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -30,7 +27,5 @@ public class AshayaSoulOfTheWild extends Card {
         PermanentNotPredicate nontoken = new PermanentNotPredicate(new PermanentIsTokenPredicate());
         addStaticEffect(new GrantCardTypeEffect(CardType.LAND, Subjects.creaturesYouControl(), nontoken));
         addStaticEffect(new GrantSubtypeEffect(CardSubtype.FOREST, Subjects.creaturesYouControl(), false, nontoken));
-        addStaticEffect(new GrantActivatedAbilityEffect(
-                ManaAbilities.tapFor(ManaColor.GREEN), Subjects.creaturesYouControl(), nontoken));
     }
 }

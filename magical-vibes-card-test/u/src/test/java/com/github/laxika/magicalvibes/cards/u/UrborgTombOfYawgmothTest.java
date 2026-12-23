@@ -38,7 +38,7 @@ class UrborgTombOfYawgmothTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
 
-        harness.activateAbility(player1, 1, 0, null, null);
+        harness.activateAbility(player1, 1, 1, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
 
         harness.tapPermanent(player1, 2);
@@ -52,7 +52,7 @@ class UrborgTombOfYawgmothTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UrborgTombOfYawgmoth());
         harness.addToBattlefield(player2, new Forest());
 
-        harness.activateAbility(player2, 0, 0, null, null);
+        harness.activateAbility(player2, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);
     }
@@ -105,7 +105,7 @@ class UrborgTombOfYawgmothTest extends BaseCardTest {
 
         assertThat(gqs.effectiveBasicLandTypes(gd, forest))
                 .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.SWAMP);
-        harness.activateAbility(player2, 0, 0, null, null);
+        harness.activateAbility(player2, 0, 1, null, null);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);
     }
 
@@ -120,7 +120,7 @@ class UrborgTombOfYawgmothTest extends BaseCardTest {
 
         assertThat(gqs.effectiveBasicLandTypes(gd, forest))
                 .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.SWAMP);
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
     }
 

@@ -5,12 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -33,8 +30,5 @@ public class LifeAndLimb extends Card {
                 List.of(CardSubtype.SAPROLING, CardSubtype.FOREST), Set.of(), null,
                 Set.of(CardType.LAND), Subjects.allPermanents(), Duration.STATIC,
                 FOREST_OR_SAPROLING, Set.of(CardColor.GREEN)));
-        addStaticEffect(new GrantActivatedAbilityEffect(
-                ManaAbilities.tapFor(ManaColor.GREEN), Subjects.allPermanents(),
-                new PermanentHasSubtypePredicate(CardSubtype.FOREST)));
     }
 }

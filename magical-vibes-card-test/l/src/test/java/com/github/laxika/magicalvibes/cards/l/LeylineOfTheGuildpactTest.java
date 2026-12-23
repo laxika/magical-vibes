@@ -67,7 +67,7 @@ class LeylineOfTheGuildpactTest extends BaseCardTest {
                         CardSubtype.MOUNTAIN, CardSubtype.FOREST);
         assertThat(gqs.getEffectiveColors(gd, forest)).isEmpty();
 
-        harness.activateAbility(player1, 1, null, null);
+        harness.tapPermanent(player1, 1);
 
         assertThat(forest.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);

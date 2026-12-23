@@ -48,7 +48,7 @@ class RealmwrightTest extends BaseCardTest {
         assertThat(gqs.effectiveBasicLandTypes(gd, firstForest))
                 .contains(CardSubtype.FOREST, CardSubtype.ISLAND);
 
-        harness.activateAbility(player1, 1, 0, null, null);
+        harness.activateAbility(player1, 1, 1, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
 
         gs.tapPermanent(gd, player1, 2);
