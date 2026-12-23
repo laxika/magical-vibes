@@ -41,9 +41,4 @@ public record AddManaOfTypeProducedByTappedPermanentEffect(ManaColor requiredCol
     public AddManaOfTypeProducedByTappedPermanentEffect toItsController() {
         return new AddManaOfTypeProducedByTappedPermanentEffect(requiredColor, sourceChosenColor, true);
     }
-
-    @Override
-    public boolean readsProducedMana() {
-        return true;
-    }
 }

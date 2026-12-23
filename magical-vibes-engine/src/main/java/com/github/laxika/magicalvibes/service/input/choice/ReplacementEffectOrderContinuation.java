@@ -79,7 +79,7 @@ public class ReplacementEffectOrderContinuation
      */
     public Epilogue finishEvent(GameData gameData, Player player, ReplacementEvent event) {
         return switch (event) {
-            case LandManaEvent mana -> manaChoiceSupport.addingProducedMana(gameData,
+            case LandManaEvent mana -> manaChoiceSupport.addingManaOfActivation(gameData,
                     () -> finishLandMana(gameData, player, mana));
             case LifeGainEvent gain -> {
                 lifeSupport.completeGainLife(gameData, gain);

@@ -242,4 +242,19 @@ class FertileGroundTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
     }
+
+    @Test
+    @DisplayName("Reversing mana abilities doesn't untap the land and leave the additional mana of the chosen color")
+    void reversingDoesNotLeaveTheChosenMana() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent ground = harness.addToBattlefieldAndReturn(player1, new FertileGround());
+        ground.setAttachedTo(forest.getId());
+        harness.tapPermanent(player1, 0);
+        harness.handleListChoice(player1, "RED");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+
+        gs.revertManaActivations(gd, player1);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(forest.isTapped() ? 2 : 0);
+    }
 }

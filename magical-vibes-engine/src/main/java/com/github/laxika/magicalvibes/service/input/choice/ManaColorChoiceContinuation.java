@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
@@ -62,7 +61,7 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
 
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.ManaColorChoice choice, ListAnswer answer) {
-        return manaChoiceSupport.addingProducedMana(gameData,
+        return manaChoiceSupport.addingManaOfActivation(gameData,
                 () -> addChosenMana(gameData, player, choice, answer.key()));
     }
 
@@ -107,18 +106,14 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
     /**
      * Adds the mana {@code ctx} describes in the checked colour {@code colorName} to its recipient's pool, with the
      * restriction, riders and provenance {@code ctx} names, and asks for the next colour while picks remain (the
-     * prompt is published) or ends the answer.
+     * prompt is published) or ends the answer. The caller finishes the mana ability it belongs to
+     * ({@link ManaChoiceSupport#addingManaOfActivation}).
      */
     public Epilogue addChosenMana(GameData gameData, Player player, ChoiceContext.ManaColorChoice ctx,
                                   String colorName) {
         ManaColor chosenColor = ManaColor.valueOf(colorName);
         ManaColor manaColor = ctx.replacementsApplied()
                 ? chosenColor : ManaProductionSupport.effectiveColor(gameData, ctx.playerId(), chosenColor);
-
-        // Consumed unconditionally so a park can never outlive the prompt it was made for; only the
-        // ordinary-pool branch below can actually complete it (see PendingManaActivation).
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
 
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
@@ -182,9 +177,6 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
         } else if (ctx.grantsRiot()) {
             manaPool.add(ManaUnit.of(manaColor, manaColorChoiceProvenance(gameData, ctx))
                     .withRider(new ManaRider.Riot()), 1);
-            if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-                manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), 1);
-            }
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (grants riot if spent on a creature spell).";
@@ -243,9 +235,6 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
                         ctx.playerId(), null, null, nextCtx, colors, "Choose a color of mana to add."));
                 return Epilogue.PUBLISH_STATE;
             }
-            if (!ctx.planeswalkerSpellOnly()) {
-                manaChoiceSupport.resolveProducedManaTriggers(gameData, manaColor);
-            }
         } else if (ctx.creatureSpellManaValueAtLeastFourOrXOnly()) {
             new ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX().applyTo(manaPool, manaColor, amount,
                     manaColorChoiceProvenance(gameData, ctx));
@@ -286,9 +275,6 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
         } else if (ctx.grantsAdditionalPlusOneCounter()) {
             manaPool.add(ManaUnit.of(manaColor, manaColorChoiceProvenance(gameData, ctx))
                     .withRider(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.MULTICOLORED_CREATURE)), amount);
-            if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-                manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), amount);
-            }
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase()
@@ -317,12 +303,6 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
         } else {
             manaPool.add(ManaUnit.of(manaColor, producedManaProvenance(gameData, ctx)).withRiders(ctx.riders()),
                     amount);
-            manaChoiceSupport.resolveProducedManaTriggers(gameData, manaColor);
-            // The mana this activation owed has now landed, so the parked snapshot can become a
-            // real revertable entry — this is what lets "cancel casting" untap a Birds of Paradise.
-            if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-                manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), amount);
-            }
         }
 
         if (ctx.sourcePermanentId() != null && chosenColor != ManaColor.COLORLESS) {

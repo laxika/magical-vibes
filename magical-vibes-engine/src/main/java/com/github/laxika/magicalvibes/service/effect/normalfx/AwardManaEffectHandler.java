@@ -9,12 +9,14 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -85,7 +87,10 @@ public class AwardManaEffectHandler implements NormalEffectHandlerBean {
     /** A mana ability resolving through steps adds its mana as the ability's own, as one resolving at once does. */
     private void addManaAbilityMana(GameData gameData, StackEntry entry, Permanent source, AwardManaEffect award,
                                     int amount) {
+        Map<UUID, Map<ManaColor, Integer>> manaBefore = gameData.manaByPlayer();
         manaAbilityManaSupport.addAwardedMana(gameData, entry.getControllerId(), source,
                 manaAbilityManaSupport.provenanceOf(gameData, source), award, amount);
+        TapEvent.ProducedMana.between(manaBefore, gameData.manaByPlayer()).types()
+                .forEach(type -> gameData.recordManaProducedBy(entry.getSourcePermanentId(), type));
     }
 }

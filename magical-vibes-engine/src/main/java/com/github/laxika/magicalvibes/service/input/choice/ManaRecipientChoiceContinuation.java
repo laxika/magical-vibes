@@ -30,6 +30,7 @@ public class ManaRecipientChoiceContinuation
 
     private final GameLogService gameLogService;
     private final ObjectProvider<InteractionHandlerRegistry> interactionHandlerRegistry;
+    private final ManaChoiceSupport manaChoiceSupport;
 
     @Override
     public Set<Class<? extends PermanentChoiceContext.ManaAbilityAddToChosenPlayer>> contextTypes() {
@@ -51,6 +52,11 @@ public class ManaRecipientChoiceContinuation
             return Epilogue.NONE;
         }
 
+        return manaChoiceSupport.addingProducedMana(gameData, () -> addMana(gameData, context, chosenPlayerId));
+    }
+
+    private Epilogue addMana(GameData gameData, PermanentChoiceContext.ManaAbilityAddToChosenPlayer context,
+                             UUID chosenPlayerId) {
         ManaColor color = ManaProductionSupport.effectiveColor(gameData, context.controllerId(), context.color());
         ManaPool pool = gameData.playerManaPools.get(chosenPlayerId);
         if (pool != null && context.amount() > 0) {

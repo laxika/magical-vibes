@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.m.Manabarbs;
 import com.github.laxika.magicalvibes.cards.f.ForceSpike;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RhysticCave.class, ForceSpike.class, LlanowarElves.class})
+@CardUsed({RhysticCave.class, ForceSpike.class, LlanowarElves.class, Manabarbs.class})
 class RhysticCaveTest extends BaseCardTest {
 
     /** The payers have a mana source, so a "may pay" with an empty pool is still asked (CR 605.3a). */
@@ -80,7 +81,8 @@ class RhysticCaveTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
-        assertThat(PermanentStatusHistory.tappedLandForMana(gd.turnHistory(), player1.getId())).isFalse();
+        // Activating the ability is tapping the land for mana (CR 106.12), whatever it then produces.
+        assertThat(PermanentStatusHistory.tappedLandForMana(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -100,7 +102,8 @@ class RhysticCaveTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
-        assertThat(PermanentStatusHistory.tappedLandForMana(gd.turnHistory(), player1.getId())).isFalse();
+        // Activating the ability is tapping the land for mana (CR 106.12), whatever it then produces.
+        assertThat(PermanentStatusHistory.tappedLandForMana(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -203,5 +206,31 @@ class RhysticCaveTest extends BaseCardTest {
 
     private void activate(Permanent cave) {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(cave), null, null);
+    }
+
+    @Test
+    @DisplayName("Manabarbs triggers once the mana is added, and not when a payment prevents it (CR 106.12a)")
+    void manabarbsWaitsForTheMana() {
+        Permanent cave = addReadyCave();
+        harness.addToBattlefield(player2, new Manabarbs());
+        harness.setLife(player1, 20);
+
+        activate(cave);
+        harness.handleListChoice(player1, "BLUE");
+        harness.handleMayAbilityChosen(player1, false);
+        harness.assertLife(player1, 20);
+        harness.handleMayAbilityChosen(player2, false);
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+        harness.assertLife(player1, 19);
+
+        cave.untap();
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        activate(cave);
+        harness.handleListChoice(player1, "BLUE");
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player2, true);
+        resolveAllTriggers();
+        harness.assertLife(player1, 19);
     }
 }

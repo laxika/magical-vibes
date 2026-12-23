@@ -502,11 +502,21 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   the tapped permanent's controller (`TappedLandManaSupport.tappedPermanentController`, Piracy). Relic Bind's mode is
   announced from the stack by `StackedModalTriggerService`; a player-only mode declares a `PlayerPredicateTargetFilter`
   so it isn't read as "that player".
+- A tapped-for-mana event (`TapEvent.ManaProduced`) says what the mana ability added (`ProducedMana`, read once, before
+  any triggered mana ability adds more). One that produced nothing triggers no ability, though it stays in the turn's
+  history as a land tapped for mana (CR 106.12, 106.12a). While a choice or a step still decides the mana (`pending`),
+  every ability is held (`holdForProducedMana`, `GameData.pendingManaAbilityTriggers`, `awaitingProducedManaColor`);
+  `ManaChoiceSupport` records what the answer adds and ends the wait (`TapTriggers.finishHeld`). A handler that adds a
+  stepped mana ability's mana calls `GameData.recordManaProducedBy`.
+- The basic land tap, Piracy's tap and an activated `{T}` mana ability emit the same events in the same order:
+  `SpellEvents.activated` first (a basic land type's mana ability is an activated ability, CR 305.6), then the land,
+  creature, self and permanent taps. A new way to tap for mana must emit all of them
+  (`AbilityActivationService.emitTappedForMana`).
+- Reversing a mana ability takes back its mana only. A triggered mana ability that did more (Barbflare Gremlin's
+  damage, a chosen color, mana elsewhere than the tapper's plain pool) raises `GameData.irreversibleManaTriggers`,
+  which closes the undo window instead of recording the activation (CR 734.1); a tap that cost mana or life does too.
 - Triggered mana abilities (`TapTriggers.isTriggeredManaEffect`, CR 605.1b) resolve at once (`putManaAbility`,
-  CR 605.4a); one that `readsProducedMana()` waits for the mana choice (`holdForProducedMana`,
-  `GameData.pendingManaAbilityTriggers`, `awaitingProducedManaColor`), then resolves or goes through `putHeld`
-  (`putResolvedProducedManaTrigger`); a targeted one (C.A.M.P.) carries its filter and colors
-  (`SpellTargetTriggerAnyTarget.withProducedManaColors`). Its "may" (Snowfall) is a `PendingMayAbility` put first and
+  CR 605.4a). Its "may" (Snowfall) is a `PendingMayAbility` put first and
   asked at once ahead of any open prompt (`InteractionHandlerRegistry.beginAhead`), which resumes once it is answered;
   `MayAbilityHandlerService` routes that answer before a resolving ability's own "you may". Its colour choice is asked
   the same way (`AnyColorManaChoiceSupport.beginTriggeredManaChoice`), never queued, so its mana can pay for what the

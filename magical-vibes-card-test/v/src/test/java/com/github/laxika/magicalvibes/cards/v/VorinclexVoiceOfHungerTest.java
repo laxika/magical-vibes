@@ -296,8 +296,8 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An opponent land producing no mana still receives the untap restriction")
-    void zeroManaProductionStillLocksOpponentLand() {
+    @DisplayName("An opponent's land that produces no mana isn't \"tapped for mana\", so it untaps (CR 106.12a)")
+    void zeroManaProductionDoesNotLockOpponentLand() {
         harness.addToBattlefield(player1, new VorinclexVoiceOfHunger());
         Permanent cradle = harness.addToBattlefieldAndReturn(player2, new GaeasCradle());
 
@@ -306,7 +306,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isZero();
         harness.performUntapStep(player2);
-        assertThat(cradle.isTapped()).isTrue();
+        assertThat(cradle.isTapped()).isFalse();
     }
 
     @Test

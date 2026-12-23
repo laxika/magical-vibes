@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.event.GameEventKind;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.DrawService;
+import com.github.laxika.magicalvibes.service.input.choice.ManaChoiceSupport;
 import org.springframework.test.util.ReflectionTestUtils;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.event.GameEventDispatcher;
@@ -497,6 +498,8 @@ class InputCompletionServiceTest {
                 playerId, GameText.plain("Nested prompt"), null));
         gameData.interaction.closeNestedPromptWindow();
         gameData.interaction.clearAwaitingInput();
+        ManaChoiceSupport manaChoiceSupport = mock(ManaChoiceSupport.class);
+        ReflectionTestUtils.setField(service, "manaChoiceSupport", manaChoiceSupport);
         StackEntry manaAbility = parkResolution();
         manaAbility.setManaAbility(true);
         doAnswer(invocation -> {
@@ -508,6 +511,7 @@ class InputCompletionServiceTest {
         mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
 
         verify(effectResolutionService).resolveEffectsFrom(gameData, manaAbility, 2);
+        verify(manaChoiceSupport).finishManaAbilityResolvedInSteps(gameData, manaAbility);
         assertThat(gameData.interaction.activeInteraction()).isSameAs(outer);
         verifyNoInteractions(playerInputService, turnProgressionService, stateBasedActionService);
     }

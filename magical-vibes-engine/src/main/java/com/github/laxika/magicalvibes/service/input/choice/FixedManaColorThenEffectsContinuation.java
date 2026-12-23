@@ -3,9 +3,7 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TapTriggers;
 import lombok.RequiredArgsConstructor;
@@ -43,12 +41,6 @@ public class FixedManaColorThenEffectsContinuation
         ManaColor chosen = ManaColor.valueOf(answer.key());
         ManaColor effective = ManaProductionSupport.effectiveColor(gameData, ctx.recipientPlayerId(), chosen);
         gameData.playerManaPools.get(ctx.recipientPlayerId()).add(effective, ctx.amount());
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-        if (parkedActivation != null
-                && parkedActivation.playerId().equals(ctx.recipientPlayerId())) {
-            AbilityActivationService.completeParkedManaActivation(gameData, parkedActivation);
-        }
         // The steps after the mana's type are the rest of a triggered mana ability, resolved at once (CR 605.4a).
         tapTriggers.resolveAtOnce(gameData, ctx.followUp());
         return Epilogue.MAY_THEN_AUTO_PASS;

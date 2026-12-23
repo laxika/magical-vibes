@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.b.BadgermoleCub;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mosstodon;
@@ -15,7 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SacellumGodspeaker.class, AvatarOfMight.class, GrizzlyBears.class, Shock.class, Mosstodon.class})
+@CardUsed({SacellumGodspeaker.class, AvatarOfMight.class, GrizzlyBears.class, Shock.class, Mosstodon.class,
+        BadgermoleCub.class})
 class SacellumGodspeakerTest extends BaseCardTest {
 
     @Test
@@ -111,5 +113,35 @@ class SacellumGodspeakerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @DisplayName("Tapping it for mana triggers \"whenever you tap a creature for mana\" only when it reveals a card (CR 106.12a)")
+    void creatureTapTriggersWaitForTheRevealedCards() {
+        addCreatureReady(player1, new SacellumGodspeaker());
+        harness.addToBattlefield(player1, new BadgermoleCub());
+        AvatarOfMight avatar = new AvatarOfMight();
+        harness.setHand(player1, List.of(avatar));
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.handleMultipleCardsChosen(player1, List.of(avatar.getId()));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.pendingManaAbilityTriggers).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Revealing nothing produces no mana, so \"whenever you tap a creature for mana\" doesn't trigger (CR 106.12a)")
+    void revealingNothingTriggersNoCreatureTap() {
+        addCreatureReady(player1, new SacellumGodspeaker());
+        harness.addToBattlefield(player1, new BadgermoleCub());
+        harness.setHand(player1, List.of(new AvatarOfMight()));
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, List.of());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.pendingManaAbilityTriggers).isEmpty();
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.t.TropicalIsland;
+import com.github.laxika.magicalvibes.cards.m.ManaFlare;
 import com.github.laxika.magicalvibes.cards.c.CrystalVein;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
@@ -25,7 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BadgermoleCub.class, CrystalVein.class, DryadArbor.class, ElvishMystic.class, Forest.class,
-        MagusOfTheCoffers.class, Piracy.class, RoamingThrone.class, TurnToFrog.class})
+        MagusOfTheCoffers.class, Piracy.class, RoamingThrone.class, TurnToFrog.class, ManaFlare.class, TropicalIsland.class})
 class BadgermoleCubTest extends BaseCardTest {
 
     @Test
@@ -261,4 +263,31 @@ class BadgermoleCubTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
+    @Test
+    @DisplayName("Its green mana isn't mana the land creature produced: Mana Flare adds only the land's type")
+    void additionalManaIsNotProducedByTheTappedLand() {
+        Permanent vein = harness.addToBattlefieldAndReturn(player1, new CrystalVein());
+        castBadgermoleCub(vein.getId());
+        harness.addToBattlefield(player1, new ManaFlare());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A land creature tapped for mana of a chosen color adds the additional green mana once the color is chosen")
+    void waitsForTheColorOfTheTappedCreaturesMana() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new TropicalIsland());
+        castBadgermoleCub(land.getId());
+
+        harness.tapPermanent(player1, 0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
 }

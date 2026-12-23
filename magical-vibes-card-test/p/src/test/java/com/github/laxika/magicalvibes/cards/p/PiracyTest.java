@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
+import com.github.laxika.magicalvibes.cards.h.HauntingWind;
+import com.github.laxika.magicalvibes.cards.m.ManaFlare;
+import com.github.laxika.magicalvibes.cards.h.HyldaOfTheIcyCrown;
+import com.github.laxika.magicalvibes.cards.m.Manabarbs;
+import com.github.laxika.magicalvibes.cards.t.TropicalIsland;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.m.Mossdog;
 import com.github.laxika.magicalvibes.cards.h.HarvestMage;
@@ -32,8 +38,10 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArcticTreeline.class, HarvestMage.class, Mossdog.class, SnowCoveredForest.class, Piracy.class, AncientTomb.class, CityOfBrass.class, CudgelTroll.class, DryadArbor.class, Forest.class, GrizzlyBears.class,
-        InfernalDarkness.class, ManaReflection.class, RealityTwist.class, Plains.class})
+@CardUsed({ArcticTreeline.class, HarvestMage.class, Mossdog.class, SnowCoveredForest.class, Piracy.class,
+        AncientTomb.class, CityOfBrass.class, CudgelTroll.class, DryadArbor.class, Forest.class, GrizzlyBears.class,
+        InfernalDarkness.class, ManaReflection.class, RealityTwist.class, Plains.class, TropicalIsland.class,
+        Manabarbs.class, HyldaOfTheIcyCrown.class, ManaFlare.class, HauntingWind.class, LiquimetalCoating.class})
 class PiracyTest extends BaseCardTest {
 
     private void castPiracy() {
@@ -321,5 +329,59 @@ class PiracyTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.tapForeignLandForMana(player1, forest.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A land tapped through Piracy for a chosen basic land type's color triggers land-tap abilities once it is chosen")
+    void foreignDualLandTriggersLandTapAbilitiesOnceItsColorIsChosen() {
+        harness.addToBattlefield(player2, new Manabarbs());
+        harness.addToBattlefield(player2, new ManaFlare());
+        Permanent island = harness.addToBattlefieldAndReturn(player2, new TropicalIsland());
+        castPiracy();
+        harness.setLife(player1, 20);
+
+        harness.tapForeignLandForMana(player1, island.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.handleListChoice(player1, "BLUE");
+
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @DisplayName("Tapping an opponent's land creature through Piracy is tapping a creature an opponent controls")
+    void foreignLandCreatureTriggersYouTapAnOpponentsCreature() {
+        harness.addToBattlefield(player1, new HyldaOfTheIcyCrown());
+        Permanent arbor = addCreatureReady(player2, new DryadArbor());
+        castPiracy();
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.tapForeignLandForMana(player1, arbor.getId());
+        harness.passPriority(player1);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof HyldaOfTheIcyCrown);
+    }
+
+    @Test
+    @DisplayName("An opponent's artifact land tapped through Piracy becomes tapped under its controller (Haunting Wind)")
+    void foreignArtifactLandBecomesTapped() {
+        harness.addToBattlefield(player2, new HauntingWind());
+        harness.addToBattlefield(player1, new LiquimetalCoating());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        castPiracy();
+        harness.activateAbility(player1, 0, null, forest.getId());
+        resolveAllTriggers();
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        assertThat(gqs.isArtifact(gd, forest)).isTrue();
+
+        harness.tapForeignLandForMana(player1, forest.getId());
+
+        resolveAllTriggers();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
     }
 }

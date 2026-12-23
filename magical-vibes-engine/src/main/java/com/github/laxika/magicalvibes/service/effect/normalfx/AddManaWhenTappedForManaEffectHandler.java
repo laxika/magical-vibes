@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,9 +31,14 @@ public class AddManaWhenTappedForManaEffectHandler implements NormalEffectHandle
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var mana = (AddManaWhenTappedForManaEffect) effect;
-        TappedLandManaSupport.addAdditionalMana(gameData, gameLogService, entry, mana.toTappedPermanentController()
-                ? TappedLandManaSupport.tappedPermanentController(gameData, gameQueryService, entry)
-                : entry.getControllerId(), mana.color(), 1, manaAbilityManaSupport.provenanceOf(gameData,
-                TappedLandManaSupport.sourcePermanent(gameData, gameQueryService, entry)));
+        UUID recipientId = switch (mana.recipient()) {
+            case CONTROLLER -> entry.getControllerId();
+            case TAPPED_PERMANENT_CONTROLLER ->
+                    TappedLandManaSupport.tappedPermanentController(gameData, gameQueryService, entry);
+            case TAPPING_PLAYER -> TappedLandManaSupport.manaRecipient(entry);
+        };
+        TappedLandManaSupport.addAdditionalMana(gameData, gameLogService, entry, recipientId, mana.color(), 1,
+                manaAbilityManaSupport.provenanceOf(gameData,
+                        TappedLandManaSupport.sourcePermanent(gameData, gameQueryService, entry)));
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
-import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -28,7 +27,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
+import com.github.laxika.magicalvibes.model.effect.AddManaWhenTappedForManaEffect;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
+import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TapTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -53,9 +54,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -127,9 +126,13 @@ public class TapTriggers {
      * abilities through the stack door and marks the "one or more" ones of the tap batch), so the board is
      * fingerprinted once per tap. The tap is in the turn history as it is matched (its batch is pending),
      * so "for the first time" counts it. The tapped-for-mana events stay unscoped: a triggered mana ability
-     * resolves as it triggers (CR 605.4a), and what its effects change a later scan must see.
+     * resolves as it triggers (CR 605.4a), and what its effects change a later scan must see. A mana ability that
+     * produced no mana triggers none of them (CR 106.12a).
      */
     public void trigger(GameData gameData, TapEvent event) {
+        if (event instanceof TapEvent.ManaProduced mana && mana.produced().isNone()) {
+            return;
+        }
         switch (event) {
             case TapEvent.BecameTapped tapped -> gameQueryService.withQueryScope(gameData, () -> {
                 becameTapped(gameData, tapped);
@@ -141,15 +144,15 @@ public class TapTriggers {
             case TapEvent.TappedForTeamwork teamwork -> tappedForTeamwork(gameData, teamwork.creature());
             case TapEvent.SelfTappedForMana self -> selfTappedForMana(gameData, self.permanent(), self.controllerId());
             case TapEvent.LandTappedForMana land -> landTapped(gameData, land.tappingPlayerId(), land.landId(),
-                    land.producedColors());
+                    land.produced());
             case TapEvent.LandManaAbilityAddedMana land -> {
-                if (landAbilityAddedMana(gameData, land.playerId(), land.landId(), land.producedColors())) {
+                if (landAbilityAddedMana(gameData, land.playerId(), land.landId(), land.produced())) {
                     gameOutcomeService.checkWinCondition(gameData);
                 }
                 triggeredAbilityQueueService.beginStackDoorChoices(gameData);
             }
             case TapEvent.CreatureTappedForMana creature -> creatureTapped(gameData, creature.tappingPlayerId(),
-                    creature.creatureId());
+                    creature.creatureId(), creature.produced());
             case TapEvent.PermanentTappedForMana permanent -> {
                 if (permanent.anyPermanent()) {
                     anyPlayerTapsPermanent(gameData, permanent);
@@ -181,7 +184,7 @@ public class TapTriggers {
      * player who tapped the land was recorded as having done so this turn before the tap is matched (Desolation).
      */
     private void landTapped(GameData gameData, UUID tappingPlayerId, UUID tappedLandId,
-                            Set<ManaColor> producedColors) {
+                            ProducedMana produced) {
         boolean[] anyTriggered = {false};
         gameData.forEachBattlefield((playerId, battlefield) -> {
             for (Permanent perm : List.copyOf(battlefield)) {
@@ -196,7 +199,7 @@ public class TapTriggers {
                         continue;
                     }
                     if (collect(gameData, new Source(perm, playerId, effectsOf(reads), perm.getCard(), null),
-                            tappingPlayerId, tappedLandId, producedColors, tappingPlayerId)) {
+                            tappingPlayerId, tappedLandId, produced, tappingPlayerId)) {
                         anyTriggered[0] = true;
                     }
                 }
@@ -214,7 +217,7 @@ public class TapTriggers {
                         continue;
                     }
                     if (collect(gameData, new Source(null, planarControllerId, effectsOf(reads), object.getCard(),
-                            object.copy()), tappingPlayerId, tappedLandId, producedColors, tappingPlayerId)) {
+                            object.copy()), tappingPlayerId, tappedLandId, produced, tappingPlayerId)) {
                         anyTriggered[0] = true;
                     }
                 }
@@ -228,15 +231,15 @@ public class TapTriggers {
                     continue;
                 }
                 if (collect(gameData, new Source(null, floating.affectedPlayerId(), List.of(effect), null, null),
-                        tappingPlayerId, tappedLandId, producedColors, tappingPlayerId)) {
+                        tappingPlayerId, tappedLandId, produced, tappingPlayerId)) {
                     anyTriggered[0] = true;
                 }
             }
         }
-        if (landAbilityAddedMana(gameData, tappingPlayerId, tappedLandId, producedColors)) {
+        if (landAbilityAddedMana(gameData, tappingPlayerId, tappedLandId, produced)) {
             anyTriggered[0] = true;
         }
-        applyTurnScopedExtraLandTapMana(gameData, tappingPlayerId, tappedLandId);
+        applyTurnScopedExtraLandTapMana(gameData, tappingPlayerId, tappedLandId, produced);
         if (anyTriggered[0]) {
             gameOutcomeService.checkWinCondition(gameData);
         }
@@ -245,14 +248,15 @@ public class TapTriggers {
     }
 
     /** "Whenever you tap a creature for mana" (Badgermole Cub). */
-    private void creatureTapped(GameData gameData, UUID tappingPlayerId, UUID tappedCreatureId) {
+    private void creatureTapped(GameData gameData, UUID tappingPlayerId, UUID tappedCreatureId,
+                                ProducedMana produced) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(tappingPlayerId);
         if (battlefield == null) return;
         for (Permanent perm : List.copyOf(battlefield)) {
             for (List<CardEffect> effects : strictEffects(abilities.abilities(gameData, perm, YOU_TAP_CREATURE),
                     YOU_TAP_CREATURE)) {
                 collect(gameData, new Source(perm, tappingPlayerId, effects, perm.getCard(), null), tappingPlayerId,
-                        tappedCreatureId, Set.of(), tappedCreatureId, true);
+                        tappedCreatureId, produced, tappedCreatureId);
             }
         }
         triggeredAbilityQueueService.beginStackDoorChoices(gameData);
@@ -265,12 +269,6 @@ public class TapTriggers {
         if (tappedPermanent.getCard().hasType(CardType.LAND)) {
             return;
         }
-        Set<ManaColor> producedManaTypes = event.manaTypeChoicePending() ? null
-                : newlyProducedManaTypes(event.manaBefore(),
-                        gameData.playerManaPools.get(tappingPlayerId).getAllManaTotals());
-        if (producedManaTypes != null && producedManaTypes.isEmpty()) {
-            return;
-        }
         List<Permanent> battlefield = gameData.playerBattlefields.get(tappingPlayerId);
         if (battlefield == null) return;
         List<Trigger> watched = tappedPermanent.getCard().hasType(CardType.ARTIFACT)
@@ -280,8 +278,7 @@ public class TapTriggers {
             for (Permanent perm : List.copyOf(battlefield)) {
                 for (List<CardEffect> effects : strictEffects(abilities.abilities(gameData, perm, trigger), trigger)) {
                     collect(gameData, new Source(perm, tappingPlayerId, effects, perm.getCard(), null),
-                            tappingPlayerId, tappedPermanent.getId(), producedManaTypes, tappedPermanent.getId(),
-                            true);
+                            tappingPlayerId, tappedPermanent.getId(), event.produced(), tappedPermanent.getId());
                 }
             }
         }
@@ -298,9 +295,6 @@ public class TapTriggers {
         // The permanent may have left the battlefield as a cost of the mana ability (a Treasure): the ability triggers
         // as that mana ability resolves and produces mana, wherever the permanent is then (CR 106.12a).
         UUID tappedPermanentId = event.permanent().getId();
-        Set<ManaColor> producedManaTypes = event.manaTypeChoicePending() ? null
-                : newlyProducedManaTypes(event.manaBefore(),
-                        gameData.playerManaPools.get(tappingPlayerId).getAllManaTotals());
         gameData.forEachPermanent((controllerId, permanent) -> {
             TriggerJudge judge = conditionEvaluationService.judge(gameData,
                     ConditionContext.forPermanent(permanent, controllerId));
@@ -311,7 +305,7 @@ public class TapTriggers {
                     continue;
                 }
                 collect(gameData, new Source(permanent, controllerId, effectsOf(reads), permanent.getCard(), null),
-                        tappingPlayerId, tappedPermanentId, producedManaTypes, tappedPermanentId, true);
+                        tappingPlayerId, tappedPermanentId, event.produced(), tappedPermanentId);
             }
         });
         if (gameData.planechase != null && gameData.planechase.controllerId != null) {
@@ -319,8 +313,8 @@ public class TapTriggers {
                 for (List<CardEffect> effects : strictEffects(EventAbilitySupport.planarAbilities(object.getCard(),
                         PLAYER_TAPS_PERMANENT), PLAYER_TAPS_PERMANENT)) {
                     collect(gameData, new Source(null, gameData.planechase.controllerId, effects, object.getCard(),
-                                    object.copy()), tappingPlayerId, tappedPermanentId, producedManaTypes,
-                            tappedPermanentId, true);
+                                    object.copy()), tappingPlayerId, tappedPermanentId, event.produced(),
+                            tappedPermanentId);
                 }
             }
         }
@@ -363,7 +357,7 @@ public class TapTriggers {
      *
      * @return whether one triggered
      */
-    private boolean landAbilityAddedMana(GameData gameData, UUID playerId, UUID landId, Set<ManaColor> producedColors) {
+    private boolean landAbilityAddedMana(GameData gameData, UUID playerId, UUID landId, ProducedMana produced) {
         boolean anyTriggered = false;
         for (Permanent perm : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
             TriggerJudge judge = conditionEvaluationService.judge(gameData,
@@ -371,7 +365,7 @@ public class TapTriggers {
             for (List<TapRead> reads : readAsJudged(abilities.abilities(gameData, perm, LAND_ABILITY_ADDS_MANA),
                     LAND_ABILITY_ADDS_MANA, judge)) {
                 if (collect(gameData, new Source(perm, playerId, effectsOf(reads), perm.getCard(), null),
-                        playerId, landId, producedColors, playerId)) {
+                        playerId, landId, produced, playerId)) {
                     anyTriggered = true;
                 }
             }
@@ -382,9 +376,11 @@ public class TapTriggers {
     /**
      * Applies the {@link LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect} floating effects: a turn-scoped "whenever a player taps a
      * land of this subtype for mana, that player adds an additional {X}" granted by a resolved effect (Chaos Moon's odd
-     * branch), or only the effect controller's taps when {@code youOnly} (Molten Tide). It is a triggered mana ability, so it pays straight into the tapping player's pool (CR 605.4a).
+     * branch), or only the effect controller's taps when {@code youOnly} (Molten Tide). Each is a triggered mana ability the
+     * effect's controller controls, collected as one ({@link #collect}).
      */
-    private void applyTurnScopedExtraLandTapMana(GameData gameData, UUID tappingPlayerId, UUID tappedLandId) {
+    private void applyTurnScopedExtraLandTapMana(GameData gameData, UUID tappingPlayerId, UUID tappedLandId,
+                                                 ProducedMana produced) {
         List<FloatingContinuousEffect> extraMana = gameData.floatingEffectsOfTypes(
                 LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect.class);
         if (extraMana.isEmpty()) {
@@ -395,37 +391,15 @@ public class TapTriggers {
             return;
         }
         Set<CardSubtype> types = gameQueryService.effectiveBasicLandTypes(gameData, tappedLand);
-        ManaPool pool = gameData.playerManaPools.get(tappingPlayerId);
-        if (pool == null) {
-            return;
-        }
         for (FloatingContinuousEffect floating : extraMana) {
             var bonus = (LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect) floating.effect();
-            if (!types.contains(bonus.subtype())
-                    || (bonus.youOnly() && !tappingPlayerId.equals(floating.controllerId()))) {
-                continue;
-            }
-            ManaColor color = bonus.color() != ManaColor.COLORLESS
-                    && gameData.hasFloatingEffectOnPlayer(floating.controllerId(),
-                    ReplaceColoredManaWithWhiteUntilEndOfTurnEffect.class)
-                    ? ManaColor.WHITE : bonus.color();
-            pool.add(color);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(gameData.playerIdToName.get(tappingPlayerId) + " adds 1 additional "
-                            + color.getCode() + " mana.")
-                    .build());
-        }
-    }
-
-    private static Set<ManaColor> newlyProducedManaTypes(Map<ManaColor, Integer> before,
-                                                         Map<ManaColor, Integer> after) {
-        EnumSet<ManaColor> produced = EnumSet.noneOf(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            if (after.getOrDefault(color, 0) > before.getOrDefault(color, 0)) {
-                produced.add(color);
+            if (types.contains(bonus.subtype())
+                    && (!bonus.youOnly() || tappingPlayerId.equals(floating.controllerId()))) {
+                collect(gameData, new Source(null, floating.controllerId(),
+                        List.of(AddManaWhenTappedForManaEffect.ofTappingPlayer(bonus.color())), null, null),
+                        tappingPlayerId, tappedLandId, produced, tappingPlayerId);
             }
         }
-        return produced;
     }
 
     /**
@@ -440,51 +414,33 @@ public class TapTriggers {
         }
     }
 
-    /** {@link #collect(GameData, Source, UUID, UUID, Set, UUID, boolean)} of a land tap. */
-    private boolean collect(GameData gameData, Source source, UUID tappingPlayerId, UUID tappedPermanentId,
-                            Set<ManaColor> producedColors, UUID thatObjectId) {
-        return collect(gameData, source, tappingPlayerId, tappedPermanentId, producedColors, thatObjectId, false);
-    }
-
     /**
      * Hands a tapped-for-mana ability to the stack door with a record of the tap ({@link #tapRequest}), as
      * <ul>
      *   <li>a triggered mana ability (no target, could add mana, CR 605.1b), resolved at once through its effects'
-     *       handlers (CR 605.4a, {@link TriggeredAbilityStackService#putManaAbility}), or held until the tapped
-     *       permanent's own mana choice settles the type of mana it produced when an effect reads it
-     *       ({@link TriggeredAbilityStackService#holdForProducedMana});</li>
-     *   <li>a targeted ability, whose target is chosen as it goes on the stack (CR 603.3d), after that mana choice when
-     *       the produced mana isn't known yet;</li>
-     *   <li>any other ability, put on the stack as written (it can't add mana, so it isn't a mana ability and uses the
-     *       stack, CR 605.1b).</li>
+     *       handlers (CR 605.4a, {@link TriggeredAbilityStackService#putManaAbility});</li>
+     *   <li>any other ability, put on the stack as written (it can't add mana or it targets, so it isn't a mana ability
+     *       and uses the stack, CR 605.1b); a target is chosen as it goes there (CR 603.3d).</li>
      * </ul>
-     * A permanent's tap ({@code permanentTap}) skips an ability that reads the produced mana when the tap produced
-     * none.
+     * While the mana ability waits for a choice that decides the mana it produces, any ability is held until that is
+     * known ({@link TriggeredAbilityStackService#holdForProducedMana}): it triggers, and a triggered mana ability
+     * resolves, only once the mana ability has produced mana (CR 106.12a, 605.4a). {@code ManaChoiceSupport} records
+     * what the choice adds and ends the wait through {@link #finishHeld}.
      */
     boolean collect(GameData gameData, Source source, UUID tappingPlayerId, UUID tappedPermanentId,
-                    Set<ManaColor> producedColors, UUID thatObjectId, boolean permanentTap) {
-        if (permanentTap && producedColors != null && producedColors.isEmpty()
-                && source.effects().stream().anyMatch(TapTriggers::readsProducedMana)) {
-            return false;
-        }
-        boolean producedUnknown = producedColors == null || (producedColors.isEmpty()
-                && gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice);
-        if (isTriggeredManaAbility(source.effects())) {
-            if (producedUnknown && steps(source.effects()).stream().anyMatch(TapTriggers::readsProducedMana)) {
-                return hold(gameData, source, tappingPlayerId, tappedPermanentId, thatObjectId);
-            }
-            return stackService.putManaAbility(gameData, tapRequest(gameData, source, tappingPlayerId,
-                    tappedPermanentId, thatObjectId, producedColors == null ? Set.of() : producedColors),
-                    entry -> resolveAtOnce(gameData, entry));
-        }
-        if (producedUnknown && (source.admits(TargetPredicate.Kind.PERMANENT)
-                || source.admits(TargetPredicate.Kind.PLAYER))) {
-            return hold(gameData, source, tappingPlayerId, tappedPermanentId, thatObjectId);
-        }
+                    ProducedMana produced, UUID thatObjectId) {
         TriggeredAbilityRequest request = tapRequest(gameData, source, tappingPlayerId, tappedPermanentId,
-                thatObjectId, producedColors == null ? Set.of() : producedColors);
-        boolean triggered = stackService.put(gameData, request);
-        if (triggered) {
+                thatObjectId, produced.types());
+        boolean manaAbility = isTriggeredManaAbility(source.effects());
+        boolean triggered;
+        if (produced.pending()) {
+            triggered = stackService.holdForProducedMana(gameData, request);
+        } else if (manaAbility) {
+            return stackService.putManaAbility(gameData, request, entry -> resolveAtOnce(gameData, entry));
+        } else {
+            triggered = stackService.put(gameData, request);
+        }
+        if (triggered && !manaAbility) {
             gameLogService.append(gameData, GameLog.abilityTriggers(request.sourceCard()));
             log.info("Game {} - {} triggers on a tap for mana by {}", gameData.id, request.sourceCard().getName(),
                     gameData.playerIdToName.get(tappingPlayerId));
@@ -493,26 +449,10 @@ public class TapTriggers {
     }
 
     /**
-     * Holds the ability at the stack door until the tapped permanent's own mana choice settles the produced mana
-     * ({@code ManaChoiceSupport.addingProducedMana} records the types it adds, and resolves a triggered mana ability then, and
-     * {@link #putResolvedProducedManaTrigger} puts a targeted ability on the stack).
-     */
-    private boolean hold(GameData gameData, Source source, UUID tappingPlayerId, UUID tappedPermanentId,
-                         UUID thatObjectId) {
-        TriggeredAbilityRequest request = tapRequest(gameData, source, tappingPlayerId, tappedPermanentId,
-                thatObjectId, null);
-        boolean triggered = stackService.holdForProducedMana(gameData, request);
-        if (triggered) {
-            gameLogService.append(gameData, GameLog.abilityTriggers(request.sourceCard()));
-        }
-        return triggered;
-    }
-
-    /**
      * The request of a tapped-for-mana ability, its effects as judged: its record names the tapping player as its
      * triggering player, the tapped permanent as its triggering permanent with its last-known information,
      * {@code thatObjectId} as its non-targeting target ("that player" of a land tap, "that permanent" of a
-     * permanent's), the mana the tap produced ({@code null} while it isn't known), and the source as it was when the
+     * permanent's), the mana the tap has produced so far, and the source as it was when the
      * ability triggered (a permanent, or a face-up plane). A triggered mana ability is its steps (a sequence's, each
      * resolved by its handler). A player's granted ability has no source card: its source is a placeholder named for
      * a mana ability.
@@ -541,9 +481,7 @@ public class TapTriggers {
             if (planarObject != null) {
                 entry.setSourcePlanarObject(planarObject.copy());
             }
-            if (producedColors != null) {
-                entry.setProducedManaColors(producedColors);
-            }
+            entry.setProducedManaColors(producedColors);
         };
         String description = source.sourceCard() == null && source.permanent() == null ? "Mana ability"
                 : sourceCard.getName() + "'s ability";
@@ -558,12 +496,19 @@ public class TapTriggers {
     /**
      * Resolves the triggered mana ability {@code entry} at once (CR 605.4a), each step by its handler, reading the tap
      * from the entry. It is no resolution of the effect loop: a spell or ability parked for a mana payment while the
-     * mana ability resolves stays the one parked, and a prompt open meanwhile parks nothing.
+     * mana ability resolves stays the one parked, and a prompt open meanwhile parks nothing. One that did more than
+     * add mana to the tapping player's pool is counted in {@link GameData#irreversibleManaTriggers}, so the tap can't
+     * be reversed without taking that back.
      */
     public void resolveAtOnce(GameData gameData, StackEntry entry) {
+        PendingInteraction promptBefore = gameData.interaction.activeInteraction();
+        int mayAbilitiesBefore = gameData.pendingMayAbilities.size();
+        int elsewhereBefore = manaOutsidePlainPool(gameData, entry.getTriggeringPlayerId());
+        boolean onlyAddsMana = true;
         // A step that waits for a choice takes the steps after it into a follow-up, so the entry is read afresh.
         for (int i = 0; i < entry.getEffectsToResolve().size(); i++) {
             CardEffect effect = entry.getEffectsToResolve().get(i);
+            onlyAddsMana &= effect instanceof TriggeredManaAbilityEffect;
             EffectHandler handler = effectHandlerRegistry.getHandler(effect);
             if (handler == null) {
                 log.warn("No handler for triggered mana ability effect: {}", effect.getClass().getSimpleName());
@@ -573,11 +518,26 @@ public class TapTriggers {
             handler.resolve(gameData, entry, effect);
         }
         entry.setResolvingEffectIndex(-1);
+        if (!onlyAddsMana || gameData.interaction.activeInteraction() != promptBefore
+                || gameData.pendingMayAbilities.size() != mayAbilitiesBefore
+                || manaOutsidePlainPool(gameData, entry.getTriggeringPlayerId()) != elsewhereBefore) {
+            gameData.irreversibleManaTriggers++;
+        }
     }
 
-    /** Whether {@code effect} is a triggered mana ability's effect that reads the type of mana the tap produced. */
-    private static boolean readsProducedMana(CardEffect effect) {
-        return effect instanceof TriggeredManaAbilityEffect mana && mana.readsProducedMana();
+    /** The mana in the players' pools besides {@code playerId}'s mana without a restriction. */
+    private static int manaOutsidePlainPool(GameData gameData, UUID playerId) {
+        int mana = 0;
+        for (ManaPool pool : gameData.playerManaPools.values()) {
+            mana += pool.getTotalAllMana();
+        }
+        ManaPool own = playerId == null ? null : gameData.playerManaPools.get(playerId);
+        if (own != null) {
+            for (ManaColor type : ManaColor.values()) {
+                mana -= own.get(type);
+            }
+        }
+        return mana;
     }
 
     /**
@@ -595,21 +555,22 @@ public class TapTriggers {
     }
 
     /**
-     * Puts a held targeted ability (C.A.M.P.: it targets, so it isn't a mana ability, CR 605.1b) on the stack once the
-     * tapped permanent's mana choice settled the types of mana it produced, the entry's produced mana colors by then:
-     * its target is chosen as it goes there (CR 603.3d), with its record of the tap. {@code false} for a held triggered
-     * mana ability, which the caller resolves.
+     * Ends the wait of {@code entry}, an ability held until the mana its mana ability produces was known
+     * ({@link #collect}), once it is, the entry's produced mana colors by then. A triggered mana ability leaves the
+     * queue and resolves at once (CR 605.4a). Any other stays in {@link GameData#pendingManaAbilityTriggers} with the
+     * abilities a mana ability's other events triggered, to go on the stack the next time a player would receive
+     * priority (CR 603.3). One whose mana ability produced no mana never triggered (CR 106.12a).
      */
-    public boolean putResolvedProducedManaTrigger(GameData gameData, StackEntry entry) {
-        if (entry.getEffectsToResolve().stream().noneMatch(effect -> effect.targetSpec().admits(
-                TargetPredicate.Kind.PERMANENT) || effect.targetSpec().admits(TargetPredicate.Kind.PLAYER))) {
-            return false;
+    public void finishHeld(GameData gameData, StackEntry entry) {
+        if (entry.getProducedManaColors().isEmpty()) {
+            gameData.pendingManaAbilityTriggers.remove(entry);
+        } else if (isTriggeredManaEffect(entry.getEffectsToResolve())) {
+            gameData.pendingManaAbilityTriggers.remove(entry);
+            resolveAtOnce(gameData, entry);
+        } else {
+            entry.setAwaitingProducedManaColor(false);
+            entry.setHeldUnchosen(true);
         }
-        stackService.putHeld(gameData, entry);
-        if (!gameData.interaction.isAwaitingInput()) {
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        }
-        return true;
     }
 
     /**

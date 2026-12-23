@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -97,15 +98,16 @@ class TreasureNabberTest extends BaseCardTest {
     }
 
     @Test
-    void gainsControlEvenWhenTheTappedManaAbilityProducesZeroMana() {
+    @DisplayName("An artifact whose mana ability produces no mana isn't \"tapped for mana\" and stays put (CR 106.12a)")
+    void doesNotGainControlWhenTheTappedManaAbilityProducesNoMana() {
         harness.addToBattlefield(player1, new TreasureNabber());
         Permanent chalice = harness.addToBattlefieldAndReturn(player2, new EverflowingChalice());
 
         harness.activateAbility(player2, 0, null, null);
         resolveAllTriggers();
 
-        harness.assertOnBattlefield(player1, "Everflowing Chalice");
-        harness.assertNotOnBattlefield(player2, "Everflowing Chalice");
+        harness.assertOnBattlefield(player2, "Everflowing Chalice");
+        harness.assertNotOnBattlefield(player1, "Everflowing Chalice");
         assertThat(chalice.isTapped()).isTrue();
     }
 

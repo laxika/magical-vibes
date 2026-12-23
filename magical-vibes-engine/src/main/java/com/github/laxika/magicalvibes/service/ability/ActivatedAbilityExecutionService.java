@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantFlashToNextMatchingSpellEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
+import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -28,6 +29,9 @@ import com.github.laxika.magicalvibes.model.ManaProduction;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -135,9 +139,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import com.github.laxika.magicalvibes.service.cost.CostContext;
-import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
-import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -426,7 +427,7 @@ public class ActivatedAbilityExecutionService {
         if (ability.isRequiresTap()) {
             permanent.tap();
             int stackBefore = gameData.stack.size();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
+            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, player.getId(), false));
             deferredTapTriggers = new ArrayList<>(gameData.stack.subList(stackBefore, gameData.stack.size()));
             gameData.stack.subList(stackBefore, gameData.stack.size()).clear();
             if (permanent.isUntapAfterTapCost()) {
@@ -578,6 +579,7 @@ public class ActivatedAbilityExecutionService {
             // does NOT qualify: its mana lands in a bucket the pool snapshot doesn't cover.
             boolean revertable = ability.isRequiresTap()
                     && ability.getManaCost() == null
+                    && paid.costs().isEmpty()
                     && abilityEffects.stream().noneMatch(e -> e instanceof CostEffect)
                     && snapshotEffects.stream().allMatch(e -> e instanceof AwardManaEffect
                             || (e instanceof AwardAnyColorManaEffect anyColor
@@ -586,7 +588,8 @@ public class ActivatedAbilityExecutionService {
                             || manaAbilityEffectHandlerRegistry.isRevertable(e));
             ManaPool pool = gameData.playerManaPools.get(playerId);
             int totalManaBefore = pool.getTotalAllMana();
-            java.util.EnumMap<ManaColor, Integer> manaTypesBefore = pool.getAllManaTotals();
+            Map<UUID, Map<ManaColor, Integer>> manaTypesBefore = gameData.manaByPlayer();
+            int irreversibleTriggersBefore = gameData.irreversibleManaTriggers;
             java.util.EnumMap<ManaColor, Integer> poolBefore =
                     revertable ? AbilityActivationService.snapshotPoolColors(pool) : null;
             java.util.EnumMap<ManaColor, Integer> creatureManaBefore =
@@ -598,18 +601,26 @@ public class ActivatedAbilityExecutionService {
             List<CardEffect> resolvedEffects = snapshotEffects;
             int resolvedXValue = effectiveXValue;
             PendingInteraction promptBefore = gameData.interaction.activeInteraction();
+            StackEntry parkedBefore = gameData.pendingEffectResolutionEntry;
             pool.producing(copyRiderProduction(snapshotEffects),
                     () -> resolveManaAbility(gameData, playerId, player, source, resolvedEffects, resolvedXValue,
                             ability.isRequiresTap(), ability.getGainLink()));
             boolean manaTypeChoicePending = AbilityActivationService.isAwaitingOwnManaColorChoice(
                     gameData, playerId);
-            // Any choice the ability stopped for leaves the types of mana it adds unknown to the abilities that trigger
-            // on the tap, a restricted or fixed-combination one too, which isn't parked for reverting. An ability that
-            // chooses as it resolves step by step (Rhystic Cave) adds its mana through no such choice's answer.
-            boolean producedTypesUnknown = manaTypeChoicePending
-                    || gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice choice
-                    && choice != promptBefore
-                    && snapshotEffects.stream().noneMatch(ActivatedAbilityExecutionService::isResolutionStep);
+            // Any choice the ability stopped for leaves the mana it adds unknown to the abilities that trigger on it, a
+            // restricted or fixed-combination one or one of its steps (Rhystic Cave) too, which isn't parked for
+            // reverting.
+            PendingInteraction prompt = gameData.interaction.activeInteraction();
+            StackEntry parkedResolution = gameData.pendingEffectResolutionEntry;
+            boolean producedManaUnknown = manaTypeChoicePending
+                    || prompt != promptBefore && (prompt instanceof PendingInteraction.ColorChoice
+                    || prompt instanceof PendingInteraction.PermanentChoice choice
+                    && choice.context() instanceof PermanentChoiceContext.ManaAbilityAddToChosenPlayer)
+                    || parkedResolution != null && parkedResolution != parkedBefore
+                    && parkedResolution.isManaAbility();
+            // Read once: the mana a triggered mana ability adds isn't mana this ability produced.
+            ProducedMana added = ProducedMana.between(manaTypesBefore, gameData.manaByPlayer());
+            ProducedMana produced = producedManaUnknown ? added.asPending() : added;
             if (!manaTypeChoicePending) {
                 int stackBeforeManaResolutionTriggers = gameData.stack.size();
                 int manaProduced = pool.getTotalAllMana() - totalManaBefore;
@@ -622,19 +633,19 @@ public class ActivatedAbilityExecutionService {
                 }
             }
             if (ability.isRequiresTap()) {
-                gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, manaTypesBefore,
-                        producedTypesUnknown, true));
+                gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, produced,
+                        true));
             }
             if (ability.isRequiresTap()) {
-                gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, manaTypesBefore,
-                        producedTypesUnknown, false));
+                gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, produced,
+                        false));
             }
             if (ability.isRequiresTap() && gameQueryService.isCreature(gameData, permanent)) {
-                gameData.rulesEvents.occur(new TapEvent.CreatureTappedForMana(playerId, permanent.getId()));
+                gameData.rulesEvents.occur(new TapEvent.CreatureTappedForMana(playerId, permanent.getId(), produced));
             }
             if (ability.isRequiresTap()) {
                 int stackBeforeSelfTapTriggers = gameData.stack.size();
-                gameData.rulesEvents.occur(new TapEvent.SelfTappedForMana(permanent, playerId));
+                gameData.rulesEvents.occur(new TapEvent.SelfTappedForMana(permanent, playerId, produced));
                 if (gameData.stack.size() > stackBeforeSelfTapTriggers) {
                     List<StackEntry> deferredSelfTapTriggers = new ArrayList<>(
                             gameData.stack.subList(stackBeforeSelfTapTriggers, gameData.stack.size()));
@@ -642,24 +653,18 @@ public class ActivatedAbilityExecutionService {
                     gameData.pendingManaAbilityTriggers.addAll(deferredSelfTapTriggers);
                 }
             }
-            // The land-tap watchers of a mana ability that adds its mana only after resolution-time
-            // choices (Rhystic Cave) run when that mana is actually added, not when it is activated.
             // A land whose mana ability is activated (Forbidden Orchard, Undiscovered Paradise,
             // Cavern of Souls) is "tapped for mana", so the land-tap watchers see it exactly as they
             // see a land tapped for the mana of its basic land types.
-            boolean manaAddedAtResolution = snapshotEffects.stream().anyMatch(
-                    com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect.class::isInstance);
             // A land's mana ability without {T} (a storage land's withdrawal, Rain of Filth's "Sacrifice this land")
             // isn't a tap for mana, but it is a land's ability adding mana (Caged Sun; CR 106.12, 605.1a).
-            if (!manaTypeChoicePending && !manaAddedAtResolution
+            if (!manaTypeChoicePending
                     && (gameQueryService.isLand(gameData, permanent)
                     || permanent.getCard().hasType(CardType.LAND))) {
                 int stackBeforeLandTapTriggers = gameData.stack.size();
-                Set<ManaColor> producedColors = newlyProducedManaTypes(
-                        manaTypesBefore, pool.getAllManaTotals());
                 gameData.rulesEvents.occur(ability.isRequiresTap()
-                        ? new TapEvent.LandTappedForMana(playerId, permanent.getId(), producedColors)
-                        : new TapEvent.LandManaAbilityAddedMana(playerId, permanent.getId(), producedColors));
+                        ? new TapEvent.LandTappedForMana(playerId, permanent.getId(), produced)
+                        : new TapEvent.LandManaAbilityAddedMana(playerId, permanent.getId(), produced));
                 if (gameData.stack.size() > stackBeforeLandTapTriggers) {
                     List<StackEntry> deferredLandTapTriggers = new ArrayList<>(
                             gameData.stack.subList(stackBeforeLandTapTriggers, gameData.stack.size()));
@@ -680,13 +685,15 @@ public class ActivatedAbilityExecutionService {
                 List<StackEntry> deferred = new ArrayList<>(gameData.pendingManaAbilityTriggers.subList(
                         pendingTriggersBefore, gameData.pendingManaAbilityTriggers.size()));
                 PendingManaActivation parked = new PendingManaActivation(
-                        playerId, permanent.getId(), poolBefore, creatureManaBefore, List.copyOf(deferred), manaTypesBefore);
+                        playerId, permanent.getId(), poolBefore, creatureManaBefore, List.copyOf(deferred), manaTypesBefore,
+                        irreversibleTriggersBefore);
                 gameData.pendingRevertableManaActivation = ability.isRequiresTap() ? parked : parked.asWithoutTap();
             } else if (revertable) {
                 List<StackEntry> deferred = new ArrayList<>(gameData.pendingManaAbilityTriggers.subList(
                         pendingTriggersBefore, gameData.pendingManaAbilityTriggers.size()));
                 AbilityActivationService.recordRevertableManaActivation(
-                        gameData, playerId, permanent, poolBefore, creatureManaBefore, deferred);
+                        gameData, playerId, permanent.getId(), poolBefore, creatureManaBefore, deferred,
+                        irreversibleTriggersBefore);
             } else {
                 // A mana ability with side effects (pain-land damage, pool doubling, extra costs)
                 // can't be undone — and undoing earlier activations after it could interact with
@@ -756,17 +763,6 @@ public class ActivatedAbilityExecutionService {
         if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
             playerInputService.processNextMayAbility(gameData);
         }
-    }
-
-    private static Set<ManaColor> newlyProducedManaTypes(Map<ManaColor, Integer> before,
-                                                           Map<ManaColor, Integer> after) {
-        Set<ManaColor> produced = EnumSet.noneOf(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            if (after.getOrDefault(color, 0) > before.getOrDefault(color, 0)) {
-                produced.add(color);
-            }
-        }
-        return produced;
     }
 
     /**

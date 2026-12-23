@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.MotivateEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -122,6 +123,7 @@ class AbilityActivationServiceTest {
     @Mock private CastingCostService castingCostService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private ActivatedAbilityExecutionService activatedAbilityExecutionService;
+    @Mock private AbilityStackEntryFactory abilityStackEntryFactory;
     @Mock private PlayerInputService playerInputService;
     @Mock private PermanentRemovalService permanentRemovalService;
     @Mock private SpellEvents spellEvents;
@@ -386,8 +388,8 @@ class AbilityActivationServiceTest {
             assertThat(pool.get(ManaColor.BLUE)).isEqualTo(blueBefore + 1);
             assertThat(perm.isTapped()).isTrue();
             assertThat(rulesEvents(gameData)).contains(new TapEvent.LandTappedForMana(player1Id, perm.getId(),
-                    Set.of(ManaColor.BLUE)));
-            assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, null, true));
+                    new ProducedMana(Set.of(ManaColor.BLUE), false)));
+            assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, player1Id, false));
             verify(mutationCoordinator).invalidateAllPlayerViews(gameData);
         }
 

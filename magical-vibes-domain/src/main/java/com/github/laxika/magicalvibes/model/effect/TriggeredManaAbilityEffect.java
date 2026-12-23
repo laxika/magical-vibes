@@ -8,12 +8,4 @@ package com.github.laxika.magicalvibes.model.effect;
  * the tap.
  */
 public interface TriggeredManaAbilityEffect extends CardEffect {
-
-    /**
-     * Whether the effect reads the type of mana the tap produced ("one mana of any type that land produced"), so the
-     * ability waits for the tapped permanent's own mana choice to settle that type before it resolves.
-     */
-    default boolean readsProducedMana() {
-        return false;
-    }
 }

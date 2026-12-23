@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.rules;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -64,24 +65,60 @@ public sealed interface TapEvent extends RulesEvent {
         }
     }
 
-    /** {@code permanent}, which {@code controllerId} controls, was tapped for mana: its own "whenever you tap this". */
-    record SelfTappedForMana(Permanent permanent, UUID controllerId) implements TapEvent {
+    /**
+     * The mana an activated mana ability produced, as the abilities that trigger on it read it: the {@code types} it
+     * added to any player's pool. While {@code pending}, a choice the ability waits for still decides what it adds (its
+     * color, its amount, or whether it adds any).
+     */
+    record ProducedMana(Set<ManaColor> types, boolean pending) {
 
-        @Override
-        public SelfTappedForMana deepCopy() {
-            return new SelfTappedForMana(new Permanent(permanent), controllerId);
+        public ProducedMana {
+            types = Set.copyOf(types);
+        }
+
+        /** The mana types added between the pools {@code before} and {@code after}, each by player. */
+        public static ProducedMana between(Map<UUID, Map<ManaColor, Integer>> before,
+                                           Map<UUID, Map<ManaColor, Integer>> after) {
+            Set<ManaColor> added = EnumSet.noneOf(ManaColor.class);
+            after.forEach((playerId, mana) -> mana.forEach((type, amount) -> {
+                if (amount > before.getOrDefault(playerId, Map.of()).getOrDefault(type, 0)) {
+                    added.add(type);
+                }
+            }));
+            return new ProducedMana(added, false);
+        }
+
+        /** This mana, more of which a choice still decides. */
+        public ProducedMana asPending() {
+            return new ProducedMana(types, true);
+        }
+
+        /**
+         * Whether the ability produced no mana. A "tapped for mana" ability triggers only when the mana ability resolves
+         * and produces mana (CR 106.12a).
+         */
+        public boolean isNone() {
+            return types.isEmpty() && !pending;
         }
     }
 
-    /**
-     * {@code tappingPlayerId} tapped the land {@code landId} for mana, producing {@code producedColors} (empty when not
-     * known).
-     */
-    record LandTappedForMana(UUID tappingPlayerId, UUID landId, Set<ManaColor> producedColors) implements TapEvent {
+    /** A mana ability of a permanent was activated: the events its production of mana triggers abilities on. */
+    sealed interface ManaProduced extends TapEvent {
 
-        public LandTappedForMana {
-            producedColors = Set.copyOf(producedColors);
+        ProducedMana produced();
+    }
+
+    /** {@code permanent}, which {@code controllerId} controls, was tapped for mana: its own "whenever you tap this". */
+    record SelfTappedForMana(Permanent permanent, UUID controllerId, ProducedMana produced) implements ManaProduced {
+
+        @Override
+        public SelfTappedForMana deepCopy() {
+            return new SelfTappedForMana(new Permanent(permanent), controllerId, produced);
         }
+    }
+
+    /** {@code tappingPlayerId} tapped the land {@code landId} for mana. */
+    record LandTappedForMana(UUID tappingPlayerId, UUID landId, ProducedMana produced) implements ManaProduced {
 
         @Override
         public LandTappedForMana deepCopy() {
@@ -90,14 +127,10 @@ public sealed interface TapEvent extends RulesEvent {
     }
 
     /**
-     * A mana ability of the land {@code landId} without {T} in its cost, activated by {@code playerId}, added
-     * {@code producedColors} (empty when not known). A land tapped for mana is {@link LandTappedForMana}.
+     * A mana ability of the land {@code landId} without {T} in its cost was activated by {@code playerId}. A land
+     * tapped for mana is {@link LandTappedForMana}.
      */
-    record LandManaAbilityAddedMana(UUID playerId, UUID landId, Set<ManaColor> producedColors) implements TapEvent {
-
-        public LandManaAbilityAddedMana {
-            producedColors = Set.copyOf(producedColors);
-        }
+    record LandManaAbilityAddedMana(UUID playerId, UUID landId, ProducedMana produced) implements ManaProduced {
 
         @Override
         public LandManaAbilityAddedMana deepCopy() {
@@ -106,7 +139,8 @@ public sealed interface TapEvent extends RulesEvent {
     }
 
     /** {@code tappingPlayerId} tapped the creature {@code creatureId} for mana. */
-    record CreatureTappedForMana(UUID tappingPlayerId, UUID creatureId) implements TapEvent {
+    record CreatureTappedForMana(UUID tappingPlayerId, UUID creatureId, ProducedMana produced)
+            implements ManaProduced {
 
         @Override
         public CreatureTappedForMana deepCopy() {
@@ -115,24 +149,21 @@ public sealed interface TapEvent extends RulesEvent {
     }
 
     /**
-     * {@code tappingPlayerId} tapped {@code permanent} for mana; {@code manaBefore} is their mana pool before the
-     * ability, and {@code manaTypeChoicePending} whether the produced mana's type is still to be chosen.
+     * {@code tappingPlayerId} tapped {@code permanent} for mana.
      *
      * @param anyPermanent whether this is the event "a player taps a permanent for mana" (every permanent) rather than
      *                     "you tap a nonland permanent for mana"
      */
-    record PermanentTappedForMana(UUID tappingPlayerId, Permanent permanent, Map<ManaColor, Integer> manaBefore,
-                                  boolean manaTypeChoicePending, boolean anyPermanent) implements TapEvent {
+    record PermanentTappedForMana(UUID tappingPlayerId, Permanent permanent, ProducedMana produced,
+                                  boolean anyPermanent) implements ManaProduced {
 
         public PermanentTappedForMana {
             Objects.requireNonNull(permanent, "permanent");
-            manaBefore = manaBefore == null ? Map.of() : Map.copyOf(manaBefore);
         }
 
         @Override
         public PermanentTappedForMana deepCopy() {
-            return new PermanentTappedForMana(tappingPlayerId, new Permanent(permanent), manaBefore,
-                    manaTypeChoicePending, anyPermanent);
+            return new PermanentTappedForMana(tappingPlayerId, new Permanent(permanent), produced, anyPermanent);
         }
     }
 }

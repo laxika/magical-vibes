@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.BendingType;
@@ -95,6 +96,7 @@ import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
+import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
@@ -187,6 +189,8 @@ public class AbilityActivationService {
     private final TargetLegalityService targetLegalityService;
 
     private final ActivatedAbilityExecutionService activatedAbilityExecutionService;
+
+    private final AbilityStackEntryFactory abilityStackEntryFactory;
 
     private final PlayerInputService playerInputService;
 
@@ -324,27 +328,81 @@ public class AbilityActivationService {
                 new GameData.ManaAbilityLifeCostReplay(player, permanent.getId()))) {
             return;
         }
-        if (manaAbilityTax > 0) {
-            // A mana ability can't be copied, so a copy rider doesn't fire for it.
-            payManaCost(new ManaCost("{0}"), gameData, playerId, abilityContext(gameData, playerId,
-                    ManaPaidFor.ability(permanent, ManaPaidFor.AbilityKind.ACTIVATED)).withFiringRiders(Set.of()),
-                    0, manaAbilityTax, null, null);
-        }
-        payAdditionalTapAbilityCosts(gameData, playerId, permanent);
-        permanent.tap();
-
+        // CR 603.2 + 603.3: triggers from a mana ability (its costs, its activation, a land tapping for mana, the
+        // enchanted permanent becoming tapped) wait until a player next would receive priority before going on the
+        // stack, a mode or target unchosen until then (CR 603.3d). They are deferred into pendingManaAbilityTriggers
+        // so they don't block sorcery-speed spell casting when mana is being tapped to pay a cost.
+        int stackBeforeTriggers = gameData.stack.size();
+        int pendingBeforeTriggers = gameData.pendingManaAbilityTriggers.size();
+        int irreversibleTriggersBefore = gameData.irreversibleManaTriggers;
         ManaPool manaPool = gameData.playerManaPools.get(playerId);
-        EnumMap<ManaColor, Integer> poolBefore = snapshotPoolColors(manaPool);
+        EnumMap<ManaColor, Integer> poolBefore;
+        EnumMap<ManaColor, Integer> creatureManaBefore;
+        Map<UUID, Map<ManaColor, Integer>> manaTypesBefore;
+        boolean manaTypeChoicePending;
+        gameData.manaAbilityActivationDepth++;
+        try {
+            if (manaAbilityTax > 0) {
+                // A mana ability can't be copied, so a copy rider doesn't fire for it.
+                payManaCost(new ManaCost("{0}"), gameData, playerId, abilityContext(gameData, playerId,
+                        ManaPaidFor.ability(permanent, ManaPaidFor.AbilityKind.ACTIVATED)).withFiringRiders(Set.of()),
+                        0, manaAbilityTax, null, null);
+            }
+            payAdditionalTapAbilityCosts(gameData, playerId, permanent);
+            permanent.tap();
+            emitIntrinsicManaAbilityActivated(gameData, playerId, permanent, playerId,
+                    overriddenManaColors.isEmpty() ? List.copyOf(intrinsicBasicLandManaColors) : overriddenManaColors);
+
+            poolBefore = snapshotPoolColors(manaPool);
+            creatureManaBefore = snapshotCreatureManaColors(manaPool);
+            manaTypesBefore = gameData.manaByPlayer();
+            TappedForMana tapped = tappedForMana(gameData, playerId, permanent);
+            addIntrinsicLandMana(gameData, playerId, permanent, tapped.land(), overriddenManaColors,
+                    intrinsicBasicLandManaColors);
+
+            gameLogService.append(gameData, GameLog.playerTaps(player.getUsername(), permanent.getCard()));
+            log.info("Game {} - {} taps {}", gameData.id, player.getUsername(), permanent.getCard().getName());
+
+            manaTypeChoicePending = isAwaitingOwnManaColorChoice(gameData, playerId);
+            emitTappedForMana(gameData, tapped, manaTypesBefore, manaTypeChoicePending);
+        } finally {
+            gameData.manaAbilityActivationDepth--;
+        }
+        List<StackEntry> deferred = deferManaAbilityTriggers(gameData, stackBeforeTriggers, pendingBeforeTriggers);
+
+        // Reversing the tap gives back no mana or life an effect made it cost.
+        boolean revertable = manaAbilityTax == 0 && lifePayments == 0;
+        if (manaTypeChoicePending) {
+            // A land whose type was overridden into several basic types stops to ask which colour to
+            // add, so its mana does not exist yet. Recording now would log an activation with no
+            // mana, and reverting it would untap the land while leaving the colour it went on to
+            // produce floating in the pool.
+            gameData.pendingRevertableManaActivation = new PendingManaActivation(
+                    playerId, permanent.getId(), revertable ? poolBefore : null, creatureManaBefore, deferred,
+                    manaTypesBefore, irreversibleTriggersBefore);
+        } else if (revertable) {
+            recordRevertableManaActivation(gameData, playerId, permanent.getId(), poolBefore, creatureManaBefore,
+                    deferred, irreversibleTriggersBefore);
+        } else {
+            gameData.revertableManaActivations.clear();
+        }
+
+        mutationCoordinator.invalidateAllPlayerViews(gameData);
+    }
+
+    /**
+     * Adds the mana of tapping {@code permanent} for one of its basic land types, or asks for its color: of the type an
+     * effect made it instead of its own when one did, and as the land-mana replacements change it.
+     */
+    private void addIntrinsicLandMana(GameData gameData, UUID playerId, Permanent permanent, boolean land,
+                                      List<ManaColor> overriddenManaColors,
+                                      Set<ManaColor> intrinsicBasicLandManaColors) {
+        ManaPool manaPool = gameData.playerManaPools.get(playerId);
         // The mana the land adds records its source as it is added (CR 106.3).
         ManaProvenance sourceProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
-        EnumMap<ManaColor, Integer> creatureManaBefore = snapshotCreatureManaColors(manaPool);
-        EnumMap<ManaColor, Integer> manaTypesBefore = manaPool.getAllManaTotals();
-        int totalManaBefore = manaPool.getTotalAllMana();
-        boolean isCreatureSource = gameQueryService.isCreature(gameData, permanent);
-        boolean isLandSource = gameQueryService.isLand(gameData, permanent);
         // Mana-production replacement effects are applied to the tapped permanent.
         int manaMultiplier = gameQueryService.manaProductionMultiplier(gameData, playerId, permanent);
-        LandManaReplacementService.Resolution landManaReplacement = isLandSource
+        LandManaReplacementService.Resolution landManaReplacement = land
                 ? landManaReplacementService.produce(gameData, playerId, permanent,
                         baseLandManaColors(overriddenManaColors, intrinsicBasicLandManaColors),
                         1,
@@ -388,64 +446,83 @@ public class AbilityActivationService {
                 }
             }
         }
+    }
 
-        gameLogService.append(gameData, GameLog.playerTaps(player.getUsername(), permanent.getCard()));
+    /**
+     * A permanent {@code playerId} taps for mana, as it is once its costs are paid and before its mana is added: whether
+     * it is a land or a creature is what "taps a land for mana" and "taps a creature for mana" ask.
+     */
+    private record TappedForMana(UUID playerId, Permanent permanent, boolean land, boolean creature) {
+    }
 
-        log.info("Game {} - {} taps {}", gameData.id, player.getUsername(), permanent.getCard().getName());
+    private TappedForMana tappedForMana(GameData gameData, UUID playerId, Permanent permanent) {
+        return new TappedForMana(playerId, permanent, gameQueryService.isLand(gameData, permanent),
+                gameQueryService.isCreature(gameData, permanent));
+    }
 
-        // CR 603.2 + 603.3: triggers from a mana ability (a land tapping for mana or
-        // the enchanted permanent becoming tapped) wait until a player next would
-        // receive priority before going on the stack. Defer them into
-        // pendingManaAbilityTriggers so they don't block sorcery-speed spell casting
-        // when mana is being tapped to pay a cost.
-        int stackBeforeTriggers = gameData.stack.size();
-        int pendingBeforeTriggers = gameData.pendingManaAbilityTriggers.size();
-        boolean manaTypeChoicePending = isAwaitingOwnManaColorChoice(gameData, playerId);
-        // A trigger that chooses a mode or target is held unchosen until it goes on the stack (CR 603.3d).
-        gameData.manaAbilityActivationDepth++;
-        try {
-            if (isLandSource && !manaTypeChoicePending) {
-                gameData.rulesEvents.occur(new TapEvent.LandTappedForMana(playerId, permanent.getId(),
-                        newlyProducedManaTypes(manaTypesBefore, manaPool.getAllManaTotals())));
+    /**
+     * Emits the events of {@code tapped} tapped for mana through one of its basic land types, its mana added since
+     * {@code manaBefore} or, with {@code choicePending}, still to be chosen: the land-tap watchers and those of the
+     * resolved mana ability then see it once that choice is answered ({@code ManaChoiceSupport}).
+     */
+    private void emitTappedForMana(GameData gameData, TappedForMana tapped,
+                                   Map<UUID, Map<ManaColor, Integer>> manaBefore, boolean choicePending) {
+        UUID playerId = tapped.playerId();
+        Permanent permanent = tapped.permanent();
+        // Read once: the mana a triggered mana ability adds isn't mana the permanent produced.
+        ProducedMana added = ProducedMana.between(manaBefore, gameData.manaByPlayer());
+        ProducedMana produced = choicePending ? added.asPending() : added;
+        if (!choicePending) {
+            int manaProduced = manaDifference(manaBefore.get(playerId),
+                    gameData.playerManaPools.get(playerId).getAllManaTotals());
+            if (tapped.land()) {
+                gameData.rulesEvents.occur(new TapEvent.LandTappedForMana(playerId, permanent.getId(), produced));
             }
-            if (isCreatureSource) {
-                gameData.rulesEvents.occur(new TapEvent.CreatureTappedForMana(playerId, permanent.getId()));
-            }
-            gameData.rulesEvents.occur(new TapEvent.SelfTappedForMana(permanent, playerId));
-            if (!manaTypeChoicePending) {
-                int manaProduced = manaPool.getTotalAllMana() - totalManaBefore;
-                gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.ManaAbilityResolved(permanent, playerId, manaProduced)));
-            }
-            gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, manaTypesBefore,
-                    manaTypeChoicePending, true));
-            gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, manaTypesBefore,
-                    manaTypeChoicePending, false));
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-        } finally {
-            gameData.manaAbilityActivationDepth--;
+            gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(
+                    new SpellEvent.ManaAbilityResolved(permanent, playerId, manaProduced)));
         }
-        List<StackEntry> deferred = new ArrayList<>(gameData.pendingManaAbilityTriggers.subList(
-                pendingBeforeTriggers, gameData.pendingManaAbilityTriggers.size()));
-        if (gameData.stack.size() > stackBeforeTriggers) {
-            List<StackEntry> moved = new ArrayList<>(
-                    gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()));
-            gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
-            gameData.pendingManaAbilityTriggers.addAll(moved);
-            deferred.addAll(moved);
+        if (tapped.creature()) {
+            gameData.rulesEvents.occur(new TapEvent.CreatureTappedForMana(playerId, permanent.getId(), produced));
         }
+        gameData.rulesEvents.occur(new TapEvent.SelfTappedForMana(permanent, playerId, produced));
+        gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, produced, true));
+        gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, produced, false));
+        gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, playerId, false));
+    }
 
-        if (manaTypeChoicePending) {
-            // A land whose type was overridden into several basic types stops to ask which colour to
-            // add, so its mana does not exist yet. Recording now would log an activation with no
-            // mana, and reverting it would untap the land while leaving the colour it went on to
-            // produce floating in the pool.
-            gameData.pendingRevertableManaActivation = new PendingManaActivation(
-                    playerId, permanent.getId(), poolBefore, creatureManaBefore, List.copyOf(deferred));
-        } else {
-            recordRevertableManaActivation(gameData, playerId, permanent, poolBefore, creatureManaBefore, deferred);
-        }
+    private static int manaDifference(Map<ManaColor, Integer> before, Map<ManaColor, Integer> after) {
+        return after.values().stream().mapToInt(Integer::intValue).sum()
+                - before.values().stream().mapToInt(Integer::intValue).sum();
+    }
 
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
+    /**
+     * Emits "[a player] activates an ability" for the mana ability a basic land type gives {@code permanent}
+     * (CR 305.6), which taps for {@code colors}, once its costs are paid (CR 602.2b, 601.2i).
+     */
+    private void emitIntrinsicManaAbilityActivated(GameData gameData, UUID playerId, Permanent permanent,
+                                                   UUID controllerId, List<ManaColor> colors) {
+        ActivatedAbility ability = colors.size() == 1 ? ManaAbilities.tapFor(colors.getFirst())
+                : new ActivatedAbility(true, null, List.of(new AwardManaOfColorsEffect(colors, 1)),
+                        "{T}: Add one mana of a color of its basic land types.");
+        StackEntry wouldBe = abilityStackEntryFactory.manaAbilityOfPermanent(gameData, permanent, playerId, ability,
+                List.copyOf(ability.getEffects()), 0, null, null, null, null);
+        spellEvents.activated(gameData, new SpellEvents.Activation(playerId, wouldBe, ability, permanent, controllerId,
+                true, gameQueryService.isArtifact(gameData, permanent)));
+    }
+
+    /**
+     * Moves the triggers a mana ability put on the stack since it held {@code stackBefore} objects to
+     * {@link GameData#pendingManaAbilityTriggers} and returns all the ability deferred there since it held
+     * {@code pendingBefore}.
+     */
+    private static List<StackEntry> deferManaAbilityTriggers(GameData gameData, int stackBefore, int pendingBefore) {
+        if (gameData.stack.size() > stackBefore) {
+            List<StackEntry> triggered = gameData.stack.subList(stackBefore, gameData.stack.size());
+            gameData.pendingManaAbilityTriggers.addAll(triggered);
+            triggered.clear();
+        }
+        return List.copyOf(gameData.pendingManaAbilityTriggers.subList(pendingBefore,
+                gameData.pendingManaAbilityTriggers.size()));
     }
 
     private void payAdditionalTapAbilityCosts(GameData gameData, UUID playerId, Permanent permanent) {
@@ -475,17 +552,6 @@ public class AbilityActivationService {
         for (PayLifeCost lifeCost : lifeCosts) {
             handler.pay(context, lifeCost, 0, CostObjects.NONE);
         }
-    }
-
-    private static Set<ManaColor> newlyProducedManaTypes(Map<ManaColor, Integer> before,
-                                                           Map<ManaColor, Integer> after) {
-        Set<ManaColor> produced = new HashSet<>();
-        for (ManaColor color : ManaColor.values()) {
-            if (after.getOrDefault(color, 0) > before.getOrDefault(color, 0)) {
-                produced.add(color);
-            }
-        }
-        return produced;
     }
 
     /**
@@ -560,18 +626,6 @@ public class AbilityActivationService {
     }
 
     /**
-     * Logs a completed pure mana activation (source tapped, mana added, nothing else) into
-     * {@link GameData#revertableManaActivations} so the MTGO-style cancel-casting UI can undo it.
-     */
-    static void recordRevertableManaActivation(GameData gameData, UUID playerId, Permanent permanent,
-                                               EnumMap<ManaColor, Integer> poolBefore,
-                                               EnumMap<ManaColor, Integer> creatureManaBefore,
-                                               List<StackEntry> deferredTriggers) {
-        recordRevertableManaActivation(gameData, playerId, permanent.getId(), poolBefore,
-                creatureManaBefore, deferredTriggers);
-    }
-
-    /**
      * Completes an activation that tapped its source and then stopped for a colour choice: the
      * parked snapshot is diffed against the pool now that the chosen mana has landed. Called by the
      * colour-choice answer handler, which is the first moment the produced mana exists.
@@ -586,14 +640,27 @@ public class AbilityActivationService {
         }
         if (parked.poolBefore() != null) {
             recordRevertableManaActivation(gameData, parked.playerId(), parked.permanentId(),
-                    parked.poolBefore(), parked.creatureManaBefore(), parked.deferredTriggers());
+                    parked.poolBefore(), parked.creatureManaBefore(), parked.deferredTriggers(),
+                    parked.irreversibleManaTriggersBefore());
         }
     }
 
-    private static void recordRevertableManaActivation(GameData gameData, UUID playerId, UUID permanentId,
+    /**
+     * Logs a completed pure mana activation (source tapped, mana added, nothing else) into
+     * {@link GameData#revertableManaActivations} so the MTGO-style cancel-casting UI can undo it. One whose triggered
+     * mana abilities did what taking the mana back wouldn't undo, counted in {@link GameData#irreversibleManaTriggers}
+     * since it was {@code irreversibleTriggersBefore}, can't be undone alone, so it closes the undo window instead: a
+     * reversed mana ability takes what it triggered back with it (CR 734.1).
+     */
+    static void recordRevertableManaActivation(GameData gameData, UUID playerId, UUID permanentId,
                                                        EnumMap<ManaColor, Integer> poolBefore,
                                                        EnumMap<ManaColor, Integer> creatureManaBefore,
-                                                       List<StackEntry> deferredTriggers) {
+                                                       List<StackEntry> deferredTriggers,
+                                                       int irreversibleTriggersBefore) {
+        if (gameData.irreversibleManaTriggers != irreversibleTriggersBefore) {
+            gameData.revertableManaActivations.clear();
+            return;
+        }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         EnumMap<ManaColor, Integer> manaAdded = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> creatureManaAdded = new EnumMap<>(ManaColor.class);
@@ -753,48 +820,58 @@ public class AbilityActivationService {
             throw new IllegalStateException("Land has no mana ability");
         }
 
-        permanent.tap();
-
-        ManaPool manaPool = gameData.playerManaPools.get(playerId);
-        EnumMap<ManaColor, Integer> manaTypesBefore = manaPool.getAllManaTotals();
-        ManaProvenance landProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
-        LandManaReplacementService.Resolution landManaReplacement = landManaReplacementService.produce(gameData,
-                playerId, permanent,
-                baseLandManaColors(overriddenManaColors, Set.of()),
-                1,
-                ChoiceContext.ManaColorChoice.builder().playerId(playerId).provenance(landProvenance).build(),
-                true);
-        if (landManaReplacement instanceof LandManaReplacementService.Resolution.Unchanged) {
-            int manaMultiplier = gameQueryService.manaProductionMultiplier(gameData, playerId, permanent);
-            if (overriddenManaColors.size() > 1) {
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        playerId, null, null,
-                        new ChoiceContext.SpellOnlyManaColorChoice(playerId, landProvenance, manaMultiplier, false),
-                        overriddenManaColors.stream().map(Enum::name).toList(),
-                        "Choose a color of mana to add (spells only)."));
-            } else {
-                addForeignLandMana(manaPool, ManaProductionSupport.effectiveColor(gameData, playerId,
-                                permanent, overriddenManaColor), manaMultiplier, landProvenance);
-            }
-        }
-
-        gameLogService.append(gameData,
-                GameLog.playerTaps(player.getUsername(), permanent.getCard(), " for mana (Piracy)."));
-        log.info("Game {} - {} taps foreign land {} for mana", gameData.id, player.getUsername(), permanent.getCard().getName());
-
         int stackBeforeTriggers = gameData.stack.size();
+        int pendingBeforeTriggers = gameData.pendingManaAbilityTriggers.size();
+        int irreversibleTriggersBefore = gameData.irreversibleManaTriggers;
+        boolean manaTypeChoicePending;
+        Map<UUID, Map<ManaColor, Integer>> manaTypesBefore;
         gameData.manaAbilityActivationDepth++;
         try {
-            gameData.rulesEvents.occur(new TapEvent.LandTappedForMana(playerId, permanent.getId(),
-                    newlyProducedManaTypes(manaTypesBefore, manaPool.getAllManaTotals())));
+            permanent.tap();
+            emitIntrinsicManaAbilityActivated(gameData, playerId, permanent, controllerId, overriddenManaColors);
+
+            ManaPool manaPool = gameData.playerManaPools.get(playerId);
+            manaTypesBefore = gameData.manaByPlayer();
+            TappedForMana tapped = tappedForMana(gameData, playerId, permanent);
+            PendingInteraction promptBefore = gameData.interaction.activeInteraction();
+            ManaProvenance landProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
+            LandManaReplacementService.Resolution landManaReplacement = landManaReplacementService.produce(gameData,
+                    playerId, permanent,
+                    baseLandManaColors(overriddenManaColors, Set.of()),
+                    1,
+                    ChoiceContext.ManaColorChoice.builder().playerId(playerId).provenance(landProvenance).build(),
+                    true);
+            if (landManaReplacement instanceof LandManaReplacementService.Resolution.Unchanged) {
+                int manaMultiplier = gameQueryService.manaProductionMultiplier(gameData, playerId, permanent);
+                if (overriddenManaColors.size() > 1) {
+                    interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                            playerId, null, null,
+                            new ChoiceContext.SpellOnlyManaColorChoice(playerId, landProvenance, manaMultiplier, false),
+                            overriddenManaColors.stream().map(Enum::name).toList(),
+                            "Choose a color of mana to add (spells only)."));
+                } else {
+                    addForeignLandMana(manaPool, ManaProductionSupport.effectiveColor(gameData, playerId,
+                                    permanent, overriddenManaColor), manaMultiplier, landProvenance);
+                }
+            }
+
+            gameLogService.append(gameData,
+                    GameLog.playerTaps(player.getUsername(), permanent.getCard(), " for mana (Piracy)."));
+            log.info("Game {} - {} taps foreign land {} for mana", gameData.id, player.getUsername(),
+                    permanent.getCard().getName());
+
+            // The land's color, or the order of the replacements of its mana, is still asked for.
+            manaTypeChoicePending = gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice
+                    && gameData.interaction.activeInteraction() != promptBefore;
+            emitTappedForMana(gameData, tapped, manaTypesBefore, manaTypeChoicePending);
         } finally {
             gameData.manaAbilityActivationDepth--;
         }
-        if (gameData.stack.size() > stackBeforeTriggers) {
-            List<StackEntry> deferred = new ArrayList<>(
-                    gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()));
-            gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
-            gameData.pendingManaAbilityTriggers.addAll(deferred);
+        List<StackEntry> deferred = deferManaAbilityTriggers(gameData, stackBeforeTriggers, pendingBeforeTriggers);
+        if (manaTypeChoicePending) {
+            // Its spells-only mana isn't in the pool a reversed activation drains, so it can't be reversed.
+            gameData.pendingRevertableManaActivation = new PendingManaActivation(playerId, permanent.getId(), null, null,
+                    deferred, manaTypesBefore, irreversibleTriggersBefore);
         }
 
         mutationCoordinator.invalidateAllPlayerViews(gameData);

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.amount.DevotionToColor;
@@ -26,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffec
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -110,7 +108,7 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
 
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext context, ListAnswer answer) {
-        return manaChoiceSupport.addingProducedMana(gameData, () -> addChosenMana(gameData, player, context, answer));
+        return manaChoiceSupport.addingManaOfActivation(gameData, () -> addChosenMana(gameData, player, context, answer));
     }
 
     private Epilogue addChosenMana(GameData gameData, Player player, ChoiceContext context, ListAnswer answer) {
@@ -159,9 +157,6 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
                                      ChoiceContext.DevotionManaColorChoice ctx) {
         ManaColor manaColor = ManaColor.valueOf(colorName);
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         Permanent source = ctx.sourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
         int amount = source == null && !ctx.sourcePlanar()
@@ -175,10 +170,6 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
             ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
             manaColor = ManaProductionSupport.effectiveColor(gameData, ctx.playerId(), manaColor);
             manaPool.add(manaColor, amount, ctx.provenance());
-        }
-
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), amount);
         }
 
         String manaWord = amount == 1 ? "one" : String.valueOf(amount);
@@ -239,8 +230,7 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
 
     /**
      * Adds spells-only mana of {@code colorName} as {@code ctx} describes: one at a time for "any combination of
-     * colors" (asking for the next), else all of it at once, which also completes the parked mana ability of a land
-     * tapped for it and resolves the triggered mana abilities that waited for its type (CR 106.12a).
+     * colors" (asking for the next), else all of it at once.
      */
     public Epilogue addSpellOnlyMana(GameData gameData, Player player, String colorName,
                                      ChoiceContext.SpellOnlyManaColorChoice ctx) {
@@ -268,18 +258,6 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds "
                 + (ctx.amount() == 1 ? "one" : ctx.amount()) + " "
                 + colorName.toLowerCase() + " mana (spells only)."));
-        if (!ctx.anyColorCombination()) {
-            // A land tapped through Piracy for one of its basic land types' colors: the abilities that read the
-            // type it produced waited for this choice (CR 106.12a).
-            manaChoiceSupport.resolveProducedManaTriggers(gameData, manaColor);
-            // A nonbasic land's own mana ability waited for this choice too: it is tapped for mana now, so the
-            // land-tap watchers see it with the type it produced (CR 106.12a).
-            PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-            if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-                gameData.pendingRevertableManaActivation = null;
-                manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-            }
-        }
         return Epilogue.MAY_THEN_AUTO_PASS;
     }
 
@@ -345,15 +323,9 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, ctx.playerId(),
                 ManaColor.valueOf(colorName));
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.add(ManaUnit.of(manaColor, ctx.provenance())
                 .withRider(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.NON_HUMAN_CREATURE)), ctx.amount());
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-        }
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds " + manaWord + " "
@@ -367,15 +339,9 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, ctx.playerId(),
                 ManaColor.valueOf(colorName));
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.add(ManaUnit.of(manaColor, ctx.provenance())
                 .withRider(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.CREATURE)), ctx.amount());
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-        }
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds " + manaWord + " "
@@ -388,16 +354,10 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         ManaColor manaColor = ManaProductionSupport.effectiveColor(
                 gameData, ctx.playerId(), ManaColor.valueOf(colorName));
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         UUID recipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(recipientId);
         manaPool.add(ManaUnit.of(manaColor, ctx.provenance()).withRider(new ManaRider.CommanderCounters()),
                 ctx.amount());
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-        }
 
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds "
                 + (ctx.amount() == 1 ? "one" : ctx.amount()) + " "
@@ -410,9 +370,6 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
                                                   List<String> options) {
         ManaColor chosenColor = ManaColor.valueOf(colorName);
         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, ctx.playerId(), chosenColor);
-
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
 
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
@@ -442,9 +399,6 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
             return Epilogue.PUBLISH_STATE;
         }
 
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-        }
         return Epilogue.MAY_THEN_AUTO_PASS;
     }
 
@@ -453,15 +407,8 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, ctx.playerId(),
                 ManaColor.valueOf(colorName));
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.add(manaColor, ctx.amount(), ManaProvenance.of(ManaSourceTrait.TREASURE));
-        manaChoiceSupport.resolveProducedManaTriggers(gameData, manaColor);
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-        }
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds " + manaWord + " "
@@ -476,16 +423,9 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         ManaColor manaColor = ManaProductionSupport.effectiveColor(
                 gameData, ctx.playerId(), ManaColor.valueOf(colorName));
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         new ManaRestriction.CommanderSpells().applyTo(gameData.playerManaPools.get(manaRecipientId), manaColor,
                 ctx.amount(), ctx.provenance());
-
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-        }
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds " + manaWord + " "
@@ -502,16 +442,9 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         ManaColor manaColor = ManaProductionSupport.effectiveColor(
                 gameData, ctx.playerId(), ManaColor.valueOf(colorName));
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.add(ManaUnit.of(manaColor, ctx.provenance()).withRider(new ManaRider.CommanderCounters()),
                 ctx.amount());
-
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
-            manaChoiceSupport.completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
-        }
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds " + manaWord + " "
@@ -588,14 +521,8 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         ManaColor chosenColor = ManaColor.valueOf(colorName);
         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, ctx.sourceControllerId(), chosenColor);
 
-        PendingManaActivation parkedActivation = gameData.pendingRevertableManaActivation;
-        gameData.pendingRevertableManaActivation = null;
-
         ManaPool manaPool = gameData.playerManaPools.get(ctx.recipientPlayerId());
         manaPool.add(manaColor, ctx.amount(), ctx.provenance());
-        if (parkedActivation != null && parkedActivation.playerId().equals(ctx.sourceControllerId())) {
-            AbilityActivationService.completeParkedManaActivation(gameData, parkedActivation);
-        }
 
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds "
                 + (ctx.amount() == 1 ? "one" : ctx.amount()) + " "

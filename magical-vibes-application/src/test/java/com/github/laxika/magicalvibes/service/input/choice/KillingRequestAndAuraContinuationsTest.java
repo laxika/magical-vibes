@@ -237,8 +237,12 @@ class KillingRequestAndAuraContinuationsTest {
         @BeforeEach
         void setUp() {
             interactionHandlerRegistry = mock(InteractionHandlerRegistry.class);
+            ManaChoiceSupport manaChoiceSupport = mock(ManaChoiceSupport.class);
+            org.mockito.Mockito.lenient().when(manaChoiceSupport.addingProducedMana(
+                    org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                    .thenAnswer(call -> ((java.util.function.Supplier<?>) call.getArgument(1)).get());
             continuation = new ManaRecipientChoiceContinuation(mock(GameLogService.class),
-                    provider(interactionHandlerRegistry));
+                    provider(interactionHandlerRegistry), manaChoiceSupport);
         }
 
         @Test

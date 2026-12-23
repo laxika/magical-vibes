@@ -1617,8 +1617,15 @@ public class GameService {
         PendingManaActivation parked = gameData.pendingRevertableManaActivation;
         if (parked != null && parked != parkedBefore) {
             gameData.pendingRevertableManaActivation = parked.asStandalone();
+        } else if (awaitsProducedMana(gameData)) {
+            gameData.standaloneManaChoiceOpen = true;
         }
         flushStandaloneManaActivationTriggers(gameData, revertableBefore);
+    }
+
+    /** Whether an ability is held until the mana of the mana ability it triggers on is known. */
+    private static boolean awaitsProducedMana(GameData gameData) {
+        return gameData.pendingManaAbilityTriggers.stream().anyMatch(StackEntry::isAwaitingProducedManaColor);
     }
 
     /**
@@ -1907,6 +1914,9 @@ public class GameService {
         // controller receives priority (CR 117.3c), so its triggers go on the stack (CR 603.3).
         if (parkedBefore != null && parkedBefore.standalone()
                 && gameData.pendingRevertableManaActivation != parkedBefore) {
+            flushStandaloneManaActivationTriggers(gameData, revertableBefore);
+        } else if (gameData.standaloneManaChoiceOpen && !awaitsProducedMana(gameData)) {
+            gameData.standaloneManaChoiceOpen = false;
             flushStandaloneManaActivationTriggers(gameData, revertableBefore);
         } else if (gameData.pendingManaAbilityTriggers.size() > deferredManaTriggersBefore) {
             // A cost choice (sacrifice, graveyard exile, ...) can complete a mana ability.

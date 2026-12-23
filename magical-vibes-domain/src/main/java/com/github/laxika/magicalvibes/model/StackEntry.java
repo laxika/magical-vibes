@@ -719,6 +719,13 @@ public class StackEntry {
         producedManaColors = Set.copyOf(colors);
     }
 
+    /** Adds {@code colors} to {@link #getProducedManaColors()}. */
+    public void addProducedManaColors(Set<ManaColor> colors) {
+        Set<ManaColor> all = new HashSet<>(producedManaColors);
+        all.addAll(colors);
+        producedManaColors = Set.copyOf(all);
+    }
+
     public void setAcceptedPlayerIds(List<UUID> playerIds) {
         acceptedPlayerIds = List.copyOf(playerIds);
     }

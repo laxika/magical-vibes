@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.rules;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +21,8 @@ class PermanentStatusHistoryTest {
     @DisplayName("A land tapped for mana is credited to the player who tapped it")
     void landTappedForMana() {
         TurnHistory history = TurnHistory.EMPTY
-                .append(new TapEvent.LandTappedForMana(alice, UUID.randomUUID(), Set.of()), alice);
+                .append(new TapEvent.LandTappedForMana(alice, UUID.randomUUID(),
+                        new TapEvent.ProducedMana(Set.of(ManaColor.GREEN), false)), alice);
 
         assertThat(PermanentStatusHistory.tappedLandForMana(history, alice)).isTrue();
         assertThat(PermanentStatusHistory.tappedLandForMana(history, bob)).isFalse();

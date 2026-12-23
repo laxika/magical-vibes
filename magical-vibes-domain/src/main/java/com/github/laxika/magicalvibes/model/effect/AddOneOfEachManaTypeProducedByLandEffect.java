@@ -27,9 +27,4 @@ public record AddOneOfEachManaTypeProducedByLandEffect(boolean anyColor) impleme
     public static AddOneOfEachManaTypeProducedByLandEffect ofAnyColor() {
         return new AddOneOfEachManaTypeProducedByLandEffect(true);
     }
-
-    @Override
-    public boolean readsProducedMana() {
-        return !anyColor;
-    }
 }

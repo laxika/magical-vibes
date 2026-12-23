@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.p.PlazaOfHeroes;
 import com.github.laxika.magicalvibes.cards.a.AdarkarWastes;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FurnaceOfRath;
@@ -16,8 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Manabarbs.class, Forest.class, Mountain.class, FurnaceOfRath.class, MindStone.class,
-        AdarkarWastes.class})
+@CardUsed({Manabarbs.class, Forest.class, Mountain.class, FurnaceOfRath.class, MindStone.class, AdarkarWastes.class,
+        PlazaOfHeroes.class})
 class ManabarbsTest extends BaseCardTest {
 
     // ===== Casting and resolving =====
@@ -260,6 +261,22 @@ class ManabarbsTest extends BaseCardTest {
         harness.tapPermanent(player2, 0);
         harness.assertLife(player2, 20);
         gd.playerBattlefields.get(player1.getId()).remove(furnace);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A land whose restricted mana waits for a color choice triggers it once that mana is added")
+    void restrictedColorChoiceTriggersOnceAnswered() {
+        harness.addToBattlefield(player1, new Manabarbs());
+        harness.addToBattlefield(player2, new PlazaOfHeroes());
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player2, 0, 1, null, null);
+        assertThat(gd.stack).isEmpty();
+        harness.handleListChoice(player2, "RED");
+        assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);

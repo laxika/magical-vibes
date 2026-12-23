@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -27,7 +27,9 @@ import java.util.UUID;
  * @param creatureManaBefore per-colour creature-mana pool immediately before resolution
  * @param deferredTriggers  triggers this activation deferred into
  *                          {@link GameData#pendingManaAbilityTriggers}
- * @param allManaBefore     per-colour totals across all mana buckets before resolution
+ * @param allManaBefore     each player's per-colour totals across all mana buckets before resolution
+ *                          ({@link GameData#manaByPlayer()})
+ * @param irreversibleManaTriggersBefore {@link GameData#irreversibleManaTriggers} before resolution
  * @param standalone        the activation was made with priority and no payment in progress, so
  *                          once its colour is chosen its controller receives priority and its
  *                          non-mana triggers go on the stack instead of being held revertable
@@ -40,7 +42,8 @@ public record PendingManaActivation(
         EnumMap<ManaColor, Integer> poolBefore,
         EnumMap<ManaColor, Integer> creatureManaBefore,
         List<StackEntry> deferredTriggers,
-        EnumMap<ManaColor, Integer> allManaBefore,
+        Map<UUID, Map<ManaColor, Integer>> allManaBefore,
+        int irreversibleManaTriggersBefore,
         boolean standalone,
         boolean withoutTap
 ) {
@@ -48,37 +51,27 @@ public record PendingManaActivation(
                                  EnumMap<ManaColor, Integer> poolBefore,
                                  EnumMap<ManaColor, Integer> creatureManaBefore,
                                  List<StackEntry> deferredTriggers,
-                                 EnumMap<ManaColor, Integer> allManaBefore) {
-        this(playerId, permanentId, poolBefore, creatureManaBefore, deferredTriggers, allManaBefore, false, false);
-    }
-
-    public PendingManaActivation(UUID playerId, UUID permanentId,
-                                 EnumMap<ManaColor, Integer> poolBefore,
-                                 EnumMap<ManaColor, Integer> creatureManaBefore,
-                                 List<StackEntry> deferredTriggers) {
-        this(playerId, permanentId, poolBefore, creatureManaBefore, deferredTriggers, poolBefore, false, false);
+                                 Map<UUID, Map<ManaColor, Integer>> allManaBefore,
+                                 int irreversibleManaTriggersBefore) {
+        this(playerId, permanentId, poolBefore, creatureManaBefore, deferredTriggers, allManaBefore,
+                irreversibleManaTriggersBefore, false, false);
     }
 
     /** This activation marked as made by a mana ability without {T} in its cost. */
     public PendingManaActivation asWithoutTap() {
         return new PendingManaActivation(playerId, permanentId, poolBefore, creatureManaBefore,
-                deferredTriggers, allManaBefore, standalone, true);
+                deferredTriggers, allManaBefore, irreversibleManaTriggersBefore, standalone, true);
     }
 
     /** This activation marked as made on its own, with no payment in progress. */
     public PendingManaActivation asStandalone() {
         return new PendingManaActivation(playerId, permanentId, poolBefore, creatureManaBefore,
-                deferredTriggers, allManaBefore, true, withoutTap);
+                deferredTriggers, allManaBefore, irreversibleManaTriggersBefore, true, withoutTap);
     }
 
-    /** This activation with {@code moreTriggers} also deferred by it. */
-    public PendingManaActivation withMoreDeferredTriggers(List<StackEntry> moreTriggers) {
-        if (moreTriggers.isEmpty()) {
-            return this;
-        }
-        List<StackEntry> all = new ArrayList<>(deferredTriggers);
-        all.addAll(moreTriggers);
+    /** This activation with {@code triggers} as the triggers it deferred. */
+    public PendingManaActivation withDeferredTriggers(List<StackEntry> triggers) {
         return new PendingManaActivation(playerId, permanentId, poolBefore, creatureManaBefore,
-                List.copyOf(all), allManaBefore, standalone, withoutTap);
+                List.copyOf(triggers), allManaBefore, irreversibleManaTriggersBefore, standalone, withoutTap);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.m.Manabarbs;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HollowTrees.class})
+@CardUsed({HollowTrees.class, Manabarbs.class})
 class HollowTreesTest extends BaseCardTest {
     @Test
     @DisplayName("Hollow Trees enters the battlefield tapped")
@@ -214,5 +215,25 @@ class HollowTreesTest extends BaseCardTest {
 
     private int greenMana() {
         return gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN);
+    }
+
+    @Test
+    @DisplayName("Removing no counters produces no mana, so Manabarbs doesn't trigger; removing one does (CR 106.12a)")
+    void manabarbsTriggersOnlyWhenACounterIsRemoved() {
+        Permanent trees = harness.addToBattlefieldAndReturn(player1, new HollowTrees());
+        harness.addToBattlefield(player2, new Manabarbs());
+        trees.setCounterCount(CounterType.STORAGE, 1);
+        harness.setLife(player1, 20);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "0");
+        resolveAllTriggers();
+        harness.assertLife(player1, 20);
+
+        trees.untap();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "1");
+        resolveAllTriggers();
+        harness.assertLife(player1, 19);
     }
 }

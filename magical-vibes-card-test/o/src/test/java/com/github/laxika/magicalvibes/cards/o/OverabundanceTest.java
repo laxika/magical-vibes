@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AncientSpring;
 import com.github.laxika.magicalvibes.cards.d.DarkwaterCatacombs;
@@ -20,8 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Overabundance.class, Forest.class, MindStone.class, AncientSpring.class,
-        DarkwaterCatacombs.class, GaeasCradle.class, ForceSpike.class, LlanowarElves.class, DimirAqueduct.class})
+@CardUsed({Overabundance.class, Forest.class, MindStone.class, AncientSpring.class, DarkwaterCatacombs.class,
+        GaeasCradle.class, ForceSpike.class, LlanowarElves.class, DimirAqueduct.class})
 class OverabundanceTest extends BaseCardTest {
 
     @Test
@@ -82,8 +83,8 @@ class OverabundanceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Tapping a land for zero mana still deals damage")
-    void tappingLandForZeroManaStillDealsDamage() {
+    @DisplayName("Tapping a land that produces no mana deals no damage (CR 106.12a)")
+    void tappingLandForZeroManaDealsNoDamage() {
         harness.addToBattlefield(player1, new Overabundance());
         harness.addToBattlefield(player1, new GaeasCradle());
         harness.setLife(player1, 20);
@@ -91,7 +92,7 @@ class OverabundanceTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
-        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
     }
 
     @Test
@@ -198,5 +199,20 @@ class OverabundanceTest extends BaseCardTest {
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Llanowar Elves");
         harness.assertInGraveyard(player2, "Force Spike");
+    }
+
+    @Test
+    @DisplayName("A land tap that dealt damage stays in place when mana abilities are reversed, with its damage and mana")
+    void reversingLeavesATapThatDealtDamage() {
+        harness.addToBattlefield(player1, new Overabundance());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setLife(player1, 20);
+        harness.tapPermanent(player1, 1);
+
+        gs.revertManaActivations(gd, player1);
+
+        assertThat(forest.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
+        harness.assertLife(player1, 19);
     }
 }

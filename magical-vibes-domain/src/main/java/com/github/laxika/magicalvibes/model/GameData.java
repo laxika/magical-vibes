@@ -655,6 +655,18 @@ public class GameData {
      *  blocks every other action, so nothing can intervene. Not copied by {@link #simulationCopy()}
      *  — it is scratch state spanning a single prompt, and the AI never reverts. */
     public PendingManaActivation pendingRevertableManaActivation;
+    /**
+     * How many triggered mana abilities did something taking their mana back wouldn't undo (dealt damage, asked a
+     * player to choose, added mana to another player's pool or with a restriction). A mana activation that raised it
+     * can't be reversed: reversing one takes back what its triggered mana abilities did too (CR 734.1).
+     */
+    public int irreversibleManaTriggers;
+    /**
+     * Whether a mana ability activated on its own, not to pay for a spell the client holds back, waits for a choice
+     * that decides its mana without a parked activation of its own ({@link #pendingRevertableManaActivation}): the
+     * abilities held for it go on the stack once that is answered, its controller having priority again.
+     */
+    public boolean standaloneManaChoiceOpen;
     /** CR 603.2 / 603.3 — depth counter for nested mana-ability resolution. While > 0,
      *  triggered abilities that fire from effects resolving inside a mana ability (e.g. a life-gain
      *  effect triggering Sanguine Bond) route to {@link #pendingManaAbilityTriggers} instead of the
@@ -8271,6 +8283,26 @@ public class GameData {
         }
     }
 
+    /** Each player's mana by type, across every kind of mana in their pool. */
+    public Map<UUID, Map<ManaColor, Integer>> manaByPlayer() {
+        Map<UUID, Map<ManaColor, Integer>> mana = new HashMap<>();
+        playerManaPools.forEach((playerId, pool) -> mana.put(playerId, pool.getAllManaTotals()));
+        return mana;
+    }
+
+    /**
+     * Records that the mana ability of the permanent {@code tappedPermanentId}, still resolving step by step, added
+     * mana of {@code type}, on the abilities held until its mana is known (CR 106.12a).
+     */
+    public void recordManaProducedBy(UUID tappedPermanentId, ManaColor type) {
+        for (StackEntry trigger : pendingManaAbilityTriggers) {
+            if (trigger.isAwaitingProducedManaColor() && tappedPermanentId != null
+                    && tappedPermanentId.equals(trigger.getTriggeringPermanentId())) {
+                trigger.addProducedManaColors(Set.of(type));
+            }
+        }
+    }
+
     /** Sets the engine's stack door for the triggered abilities held while a mana ability resolved. */
     public void setHeldTriggerDoor(BiConsumer<GameData, StackEntry> heldTriggerDoor) {
         this.heldTriggerDoor = heldTriggerDoor;
@@ -11455,6 +11487,8 @@ public class GameData {
         copy.lastClashWonByController.putAll(this.lastClashWonByController);
         copy.manaAbilityResolutionDepth = this.manaAbilityResolutionDepth;
         copy.manaAbilityActivationDepth = this.manaAbilityActivationDepth;
+        copy.irreversibleManaTriggers = this.irreversibleManaTriggers;
+        copy.standaloneManaChoiceOpen = this.standaloneManaChoiceOpen;
         copy.copyBatchDepth = this.copyBatchDepth;
         copy.delayedUsesHeld = this.delayedUsesHeld == null ? null : new ArrayList<>(this.delayedUsesHeld);
         copy.activeTriggeredAbilityCopies = this.activeTriggeredAbilityCopies;

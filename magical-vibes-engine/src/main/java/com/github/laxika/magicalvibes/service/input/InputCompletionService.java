@@ -45,6 +45,8 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 @RequiredArgsConstructor
 public class InputCompletionService {
     @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.input.choice.ManaChoiceSupport manaChoiceSupport;
+    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.DrainTargetPlayersLandManaEffectHandler
             landManaDrainHandler;
     @Autowired private com.github.laxika.magicalvibes.service.CommanderZoneMoveService commanderZoneMoves;
@@ -168,7 +170,18 @@ public class InputCompletionService {
     private void resumeParkedResolution(GameData gameData) {
         StackEntry parked = gameData.pendingEffectResolutionEntry;
         if (parked != null) {
-            effectResolutionService.resolveEffectsFrom(gameData, parked, gameData.pendingEffectResolutionIndex);
+            resumeResolution(gameData, parked);
+        }
+    }
+
+    /**
+     * Resolves the rest of {@code parked}, the parked resolution, from the index it resumes at. A mana ability that
+     * finishes has added all its mana, so the abilities its permanent's tap triggered go on (CR 106.12a).
+     */
+    private void resumeResolution(GameData gameData, StackEntry parked) {
+        effectResolutionService.resolveEffectsFrom(gameData, parked, gameData.pendingEffectResolutionIndex);
+        if (parked.isManaAbility() && gameData.pendingEffectResolutionEntry != parked) {
+            manaChoiceSupport.finishManaAbilityResolvedInSteps(gameData, parked);
         }
     }
 
@@ -336,8 +349,7 @@ public class InputCompletionService {
             // (EffectResolutionService.resolveNestedInParkedResolution), which resumes in turn.
             while (gameData.pendingEffectResolutionEntry != null) {
                 StackEntry resumed = gameData.pendingEffectResolutionEntry;
-                effectResolutionService.resolveEffectsFrom(gameData, resumed,
-                        gameData.pendingEffectResolutionIndex);
+                resumeResolution(gameData, resumed);
                 if (gameData.waitingForSubgame) return;
                 if (gameData.pendingEffectResolutionEntry == resumed
                         || !gameData.pendingMayAbilities.isEmpty() || gameData.interaction.isAwaitingInput()) {
@@ -448,7 +460,7 @@ public class InputCompletionService {
                 && gameData.pendingMayAbilities.size()
                 <= gameData.pendingEffectResolutionEntry.getMayAbilitiesWaitingBefore()) {
             StackEntry resumed = gameData.pendingEffectResolutionEntry;
-            effectResolutionService.resolveEffectsFrom(gameData, resumed, gameData.pendingEffectResolutionIndex);
+            resumeResolution(gameData, resumed);
             if (gameData.status == GameStatus.FINISHED || gameData.interaction.isAwaitingInput()) {
                 return false;
             }

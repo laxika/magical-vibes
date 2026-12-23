@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.Card;
@@ -193,10 +194,11 @@ class TapTriggersTest {
         return new Permanent(createCard(name, CardType.ENCHANTMENT));
     }
 
+    /** The land's tap, its produced mana still pending while a choice is open. */
     private boolean tapLand(Permanent source, UUID controllerId, CardEffect effect, UUID tappingPlayerId,
                             UUID landId, ManaColor... produced) {
-        return sut.collect(gd, source(source, controllerId, effect), tappingPlayerId, landId, Set.of(produced),
-                tappingPlayerId, false);
+        return sut.collect(gd, source(source, controllerId, effect), tappingPlayerId, landId,
+                new ProducedMana(Set.of(produced), gd.interaction.isAwaitingInput()), tappingPlayerId);
     }
 
     private static TapTriggers.Source source(Permanent source, UUID controllerId, CardEffect effect) {
@@ -337,31 +339,29 @@ class TapTriggersTest {
             assertThat(parked.getTargetFilter()).isNull();
 
             gd.interaction.clearAwaitingInput();
-            gd.pendingManaAbilityTriggers.remove(parked);
             parked.setProducedManaColors(Set.of(ManaColor.RED));
-            assertThat(sut.putResolvedProducedManaTrigger(gd, parked)).isTrue();
+            sut.finishHeld(gd, parked);
 
-            var choice = (PermanentChoiceContext.AttackTriggerTarget) gd.pendingInteractions.getFirst();
-            assertThat(choice.effects()).containsExactly(effect);
-            StackEntry record = choice.triggerRecord();
-            assertThat(record.isParkedAtStackDoor()).isTrue();
-            assertThat(record.getProducedManaColors()).containsExactly(ManaColor.RED);
-            assertThat(record.getTriggeringPermanentId()).isEqualTo(land.getId());
-            // "Target creature you control" is the effect's own target, not a filter the collector adds.
-            assertThat(record.getTargetFilter()).isNull();
-            verify(triggeredAbilityQueueService).beginStackDoorChoices(gd);
+            // It waits for the next time a player would receive priority, its target unchosen until then.
+            assertThat(gd.pendingManaAbilityTriggers).containsExactly(parked);
+            assertThat(parked.isAwaitingProducedManaColor()).isFalse();
+            assertThat(parked.isHeldUnchosen()).isTrue();
+            assertThat(parked.getProducedManaColors()).containsExactly(ManaColor.RED);
+            assertThat(parked.getTriggeringPermanentId()).isEqualTo(land.getId());
         }
 
         @Test
-        @DisplayName("a parked ability whose effects target nothing is not routed to a target choice")
-        void parkedUntargetedAbilityIsNotRoutedToATargetChoice() {
-            Card source = createCard("Mana Trigger Source", CardType.ENCHANTMENT);
-            StackEntry parked = StackEntry.carrier(source, player1Id, "Mana Trigger Source's ability",
-                    List.of(new GainLifeEffect(1)));
+        @DisplayName("an ability held for a mana ability that turned out to produce no mana never triggered (CR 106.12a)")
+        void heldAbilityIsDroppedWhenNoManaWasProduced() {
+            Permanent manabarbs = createPermanent("Manabarbs");
+            gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(
+                    player1Id, null, null, null, List.of("RED"), "Choose mana."));
+            assertThat(tapLand(manabarbs, player2Id, new GainLifeEffect(1), player1Id, UUID.randomUUID())).isTrue();
 
-            assertThat(sut.putResolvedProducedManaTrigger(gd, parked)).isFalse();
+            sut.finishHeld(gd, gd.pendingManaAbilityTriggers.getFirst());
 
-            assertThat(gd.pendingInteractions).isEmpty();
+            assertThat(gd.pendingManaAbilityTriggers).isEmpty();
+            assertThat(gd.stack).isEmpty();
         }
     }
 
@@ -414,7 +414,8 @@ class TapTriggersTest {
             beginAheadForReal();
             var effect = new AddManaOnEnchantedLandTapEffect(new AwardManaOfColorsEffect(ManaColor.COLORS, 1));
 
-            assertThat(tapLand(aura, player1Id, effect, player1Id, forest.getId(), ManaColor.GREEN)).isTrue();
+            assertThat(sut.collect(gd, source(aura, player1Id, effect), player1Id, forest.getId(),
+                    new ProducedMana(Set.of(ManaColor.GREEN), false), player1Id)).isTrue();
 
             var asked = (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
             assertThat(asked).isNotSameAs(originalChoice);
@@ -514,8 +515,8 @@ class TapTriggersTest {
         }
 
         @Test
-        @DisplayName("\"one mana of any color\" doesn't wait for the land's color choice: its own choice is asked ahead of it")
-        void anyColorManaAsksItsOwnChoiceAheadOfTheLandsChoice() {
+        @DisplayName("\"one mana of any color\" waits for the land's color choice too, then asks its own")
+        void anyColorManaAsksItsOwnChoiceAfterTheLandsChoice() {
             Permanent behemoth = createPermanent("Regal Behemoth");
             Permanent land = new Permanent(createCard("City of Brass", CardType.LAND));
             var effect = AddOneOfEachManaTypeProducedByLandEffect.ofAnyColor();
@@ -526,14 +527,33 @@ class TapTriggersTest {
 
             assertThat(tapLand(behemoth, player1Id, effect, player1Id, land.getId())).isTrue();
 
+            assertThat(gd.interaction.activeInteraction()).isSameAs(landChoice);
+            StackEntry held = gd.pendingManaAbilityTriggers.getFirst();
+            gd.interaction.clearAwaitingInput();
+            held.setProducedManaColors(Set.of(ManaColor.RED));
+            sut.finishHeld(gd, held);
+
             assertThat(gd.pendingManaAbilityTriggers).isEmpty();
             var asked = (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
-            assertThat(asked).isNotSameAs(landChoice);
             assertThat(asked.playerId()).isEqualTo(player1Id);
             assertThat(asked.options()).containsExactly("WHITE", "BLUE", "BLACK", "RED", "GREEN");
-            gd.interaction.clearAwaitingInput();
-            assertThat(gd.interaction.resumeSuspendedInteraction()).isTrue();
-            assertThat(gd.interaction.activeInteraction()).isSameAs(landChoice);
+            assertThat(gd.irreversibleManaTriggers).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("one that only adds mana leaves the tap reversible; one that also deals damage doesn't")
+        void countsWhatReversingTheTapWouldNotUndo() {
+            Permanent source = createPermanent("Overabundance");
+            Permanent forest = createLandPermanent("Forest", ManaColor.GREEN);
+            when(gameQueryService.findPermanentById(gd, forest.getId())).thenReturn(forest);
+            var mana = new AddOneOfEachManaTypeProducedByLandEffect();
+
+            tapLand(source, player1Id, mana, player2Id, forest.getId(), ManaColor.GREEN);
+            assertThat(gd.irreversibleManaTriggers).isZero();
+
+            tapLand(source, player1Id, SequenceEffect.of(mana, DealDamageEffect.to(Subjects.triggeringPlayer(), 1)),
+                    player2Id, forest.getId(), ManaColor.GREEN);
+            assertThat(gd.irreversibleManaTriggers).isEqualTo(1);
         }
 
         @Test
@@ -599,7 +619,7 @@ class TapTriggersTest {
             var effect = GainControlOfTargetEffect.ofTriggeringPermanent(Duration.UNTIL_END_OF_YOUR_NEXT_TURN);
 
             assertThat(sut.collect(gd, source(nabber, player1Id, effect), player2Id, artifact.getId(),
-                    Set.of(ManaColor.COLORLESS), artifact.getId(), true)).isTrue();
+                    new ProducedMana(Set.of(ManaColor.COLORLESS), false), artifact.getId())).isTrue();
 
             StackEntry entry = gd.stack.getFirst();
             assertThat(entry.getTargetId()).isEqualTo(artifact.getId());
@@ -615,8 +635,8 @@ class TapTriggersTest {
             UUID manaRockId = UUID.randomUUID();
             var effect = new AddManaOfTypeProducedByTappedPermanentEffect();
 
-            assertThat(sut.collect(gd, source(kinnan, player1Id, effect), player1Id, manaRockId, null, manaRockId,
-                    true)).isTrue();
+            assertThat(sut.collect(gd, source(kinnan, player1Id, effect), player1Id, manaRockId,
+                    new ProducedMana(Set.of(), true), manaRockId)).isTrue();
 
             StackEntry parked = gd.pendingManaAbilityTriggers.getFirst();
             assertThat(parked.isAwaitingProducedManaColor()).isTrue();
@@ -635,8 +655,8 @@ class TapTriggersTest {
             var effect = new AddManaWhenTappedForManaEffect(ManaColor.GREEN);
 
             UUID creatureId = UUID.randomUUID();
-            assertThat(sut.collect(gd, source(cub, player1Id, effect), player1Id, creatureId, Set.of(), creatureId,
-                    true)).isTrue();
+            assertThat(sut.collect(gd, source(cub, player1Id, effect), player1Id, creatureId,
+                    new ProducedMana(Set.of(ManaColor.RED), false), creatureId)).isTrue();
 
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.GREEN)).isEqualTo(1);
             assertThat(gd.stack).isEmpty();

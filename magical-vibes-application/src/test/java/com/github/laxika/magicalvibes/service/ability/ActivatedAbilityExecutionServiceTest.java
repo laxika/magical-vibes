@@ -545,7 +545,7 @@ class ActivatedAbilityExecutionServiceTest {
             completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(perm.isTapped()).isTrue();
-            assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, null, true));
+            assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, player1Id, false));
         }
 
         @Test
@@ -919,7 +919,7 @@ class ActivatedAbilityExecutionServiceTest {
             completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(perm.isTapped()).isTrue();
-            assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, null, true));
+            assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, player1Id, false));
         }
 
         @Test
