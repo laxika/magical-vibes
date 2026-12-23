@@ -1,13 +1,11 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -24,13 +22,9 @@ import java.util.Set;
 public class MonasteryMentor extends Card {
 
     public MonasteryMentor() {
-        List<Ability> tokenEffects = List.of(
-                new TriggeredAbility(Triggers.youCastSpell()
-                                .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                        BoostEffect.self(1, 1)));
         CreateTokenEffect monkToken = new CreateTokenEffect(
                 1, "Monk", 1, 1, CardColor.WHITE,
-                List.of(CardSubtype.MONK), Set.of(), Set.of(), tokenEffects);
+                List.of(CardSubtype.MONK), Set.of(Keyword.PROWESS), Set.of());
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 monkToken);

@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -65,14 +65,11 @@ public class RalCracklingWit extends Card {
                 CardColor.BLUE,
                 Set.of(CardColor.BLUE, CardColor.RED),
                 List.of(CardSubtype.OTTER),
-                Set.of(),
+                Set.of(Keyword.PROWESS),
                 Set.of(),
                 false,
                 false,
-                List.of(
-                        new TriggeredAbility(Triggers.youCastSpell()
-                                        .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                                BoostEffect.self(1, 1))),
+                List.of(),
                 List.of(),
                 false,
                 false,

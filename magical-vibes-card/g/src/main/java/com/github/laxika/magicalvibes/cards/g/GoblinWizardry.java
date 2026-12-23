@@ -1,17 +1,12 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 import java.util.Set;
@@ -20,14 +15,10 @@ import java.util.Set;
 public class GoblinWizardry extends Card {
 
     public GoblinWizardry() {
-        List<Ability> tokenEffects = List.of(
-                new TriggeredAbility(Triggers.youCastSpell()
-                                .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                        BoostEffect.self(1, 1)));
         CreateTokenEffect goblinWizardToken = new CreateTokenEffect(
                 CardType.CREATURE, 2, "Goblin Wizard", 1, 1,
                 CardColor.RED, null, List.of(CardSubtype.GOBLIN, CardSubtype.WIZARD),
-                Set.of(), Set.of(), false, false, tokenEffects, List.of(),
+                Set.of(Keyword.PROWESS), Set.of(), false, false, List.of(), List.of(),
                 false, false, false, 0, Set.of());
 
         addSpellEffect(goblinWizardToken);

@@ -262,4 +262,16 @@ class LilahUndefeatedSlickshotTest extends BaseCardTest {
         assertThat(gd.plottedCardIds).contains(spell.getId());
         return spell;
     }
+
+    @Test
+    @DisplayName("Lilah has prowess once, so a noncreature spell triggers it once")
+    void prowessTriggersOnce() {
+        addLilah();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+
+        assertThat(gd.stack).hasSize(2);
+    }
 }
