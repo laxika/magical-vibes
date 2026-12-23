@@ -24,7 +24,9 @@ import java.util.Set;
  *       optional {@code filter} narrowing the target; {@link #targetPermanent} — "target creature or Vehicle", a
  *       permanent target (CR 301.7a, 208.3);</li>
  *   <li>{@link #each} — the target and the creatures named with it, or what an earlier step named ("target creature
- *       and all other creatures with the same name", "that creature gets +7/+0" after a token step): only creatures,
+ *       and all other creatures with the same name", "that creature gets +7/+0" after a token step), or this creature by
+ *       name with a kind you control ("Alandra and Drakes you control each get": {@link Subjects#allOf} of the source,
+ *       whoever controls it, CR 201.5, and {@link Subjects#controlledBy}): only creatures unless a part is such a kind,
  *       the set found once as the effect resolves (CR 611.2c);</li>
  *   <li>{@link #perBoosted} — each creature a subject names gets a bonus read against that creature, optionally
  *       gaining keywords ("it and other creatures you control that share a creature type with it each get +2/+0 and
@@ -78,6 +80,7 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
         }
         if (amountsRead == AmountsRead.SOURCE && !subject.declaresTarget() && !isMassBoost(subject)
                 && !(subject instanceof PermanentSubject.ThisWay)
+                && !(subject instanceof PermanentSubject.AllOf)
                 && !(subject instanceof PermanentSubject.Except)
                 && !(subject instanceof PermanentSubject.CreatedThisResolution)
                 && !(subject instanceof PermanentSubject.AttachedAndSharingCreatureType)) {

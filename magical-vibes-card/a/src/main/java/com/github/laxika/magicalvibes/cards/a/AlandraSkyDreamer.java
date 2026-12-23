@@ -9,9 +9,8 @@ import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -27,9 +26,8 @@ public class AlandraSkyDreamer extends Card {
 
         CardsInHand cardsInHand = new CardsInHand(CountScope.CONTROLLER);
         addTrigger(Triggers.youDrawNthCardEachTurn(5),
-                BoostEffect.permanentsYouControl(cardsInHand, cardsInHand,
-                        new PermanentAnyOfPredicate(List.of(
-                                new PermanentIsSourcePermanentPredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAKE)))));
+                BoostEffect.each(Subjects.allOf(Subjects.source(),
+                                Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.DRAKE))),
+                        cardsInHand, cardsInHand));
     }
 }

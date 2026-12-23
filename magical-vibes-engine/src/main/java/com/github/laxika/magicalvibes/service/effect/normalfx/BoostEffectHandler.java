@@ -97,7 +97,7 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
             // The target and the creatures named with it, or a set, found once as the effect resolves (CR 611.2c).
             // "Creatures you control" is limited to creatures by its own filter; "Wizards you control" names noncreature
             // Wizards too, and their bonus applies once they become creatures (CR 109.2, 208.3a).
-            boolean setNamesItsKinds = boost.subject() instanceof PermanentSubject.ControlledBy;
+            boolean setNamesItsKinds = namesItsKinds(boost.subject());
             int count = 0;
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, boost.subject())) {
                 if (setNamesItsKinds || gameQueryService.isCreature(gameData, permanent)) {
@@ -128,6 +128,12 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
                 applyBoost(gameData, entry, target, boost, powerBoost, toughnessBoost);
             }
         }
+    }
+
+    /** Whether {@code subject} is "[kind] you control", alone or together with others ("Alandra and Drakes you control"). */
+    private static boolean namesItsKinds(PermanentSubject subject) {
+        return subject instanceof PermanentSubject.ControlledBy || subject instanceof PermanentSubject.AllOf all
+                && all.subjects().stream().anyMatch(BoostEffectHandler::namesItsKinds);
     }
 
     /** {@code boost} applied to {@code target} alone, its amounts read from the entry's source (positional boosts). */
