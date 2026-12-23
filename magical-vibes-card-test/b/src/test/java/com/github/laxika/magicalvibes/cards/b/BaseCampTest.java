@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.cards.a.AnointerPriest;
+import com.github.laxika.magicalvibes.cards.j.JwariDisruption;
 import com.github.laxika.magicalvibes.cards.s.SeaGateBanneret;
 import com.github.laxika.magicalvibes.cards.s.SeaGateColossus;
+import com.github.laxika.magicalvibes.cards.u.UniversalAutomaton;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -25,7 +28,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BaseCamp.class, SeaGateBanneret.class, SeaGateColossus.class})
+@CardUsed({AnointerPriest.class, BaseCamp.class, JwariDisruption.class, SeaGateBanneret.class, SeaGateColossus.class,
+        UniversalAutomaton.class})
 class BaseCampTest extends BaseCardTest {
 
     @Test
@@ -41,6 +45,62 @@ class BaseCampTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its party mana can't activate an ability of a Cleric card in a graveyard")
+    void partyManaCannotActivateAbilityOfClericCardInGraveyard() {
+        harness.addToBattlefield(player1, new BaseCamp());
+        harness.setGraveyard(player1, List.of(new AnointerPriest()));
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "WHITE");
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInGraveyard(player1, "Anointer Priest");
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateGraveyardAbility(player1, 0);
+
+        harness.assertNotInGraveyard(player1, "Anointer Priest");
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(
+                r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Its party mana can't pay a cost asked for while a spell resolves, even to save a Warrior spell")
+    void partyManaCannotPayResolutionCost() {
+        harness.forceActivePlayer(player2);
+        harness.addToBattlefield(player2, new BaseCamp());
+        SeaGateBanneret banneret = new SeaGateBanneret();
+        harness.castFromHand(player2, banneret, "{W}");
+        harness.activateAbility(player2, 0, 1, null, null);
+        harness.handleListChoice(player2, "WHITE");
+
+        harness.setHand(player1, List.of(new JwariDisruption()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.passPriority(player2);
+        harness.castInstant(player1, 0, 0, banneret.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Sea Gate Banneret");
+        harness.assertNotOnBattlefield(player2, "Sea Gate Banneret");
+    }
+
+    @Test
+    @DisplayName("Its party mana casts a creature spell with changeling")
+    void partyManaCastsChangelingSpell() {
+        harness.addToBattlefield(player1, new BaseCamp());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.setHand(player1, List.of(new UniversalAutomaton()));
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Universal Automaton");
+    }
+
+    @Test
+    @DisplayName("Its party mana casts a Warrior spell")
     void producedRestrictedManaCastsRealWarrior() {
         harness.addToBattlefield(player1, new BaseCamp());
         harness.activateAbility(player1, 0, 1, null, null);
@@ -55,6 +115,7 @@ class BaseCampTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its party mana pays part of the generic cost of a colorless Warrior spell")
     void producedRestrictedManaPaysGenericCostOfColorlessWarrior() {
         harness.addToBattlefield(player1, new BaseCamp());
         harness.activateAbility(player1, 0, 1, null, null);
@@ -70,6 +131,7 @@ class BaseCampTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its party mana activates an ability of a Warrior on the battlefield")
     void producedRestrictedManaActivatesRealWarriorAbility() {
         harness.addToBattlefield(player1, new BaseCamp());
         harness.addToBattlefield(player1, new SeaGateBanneret());
