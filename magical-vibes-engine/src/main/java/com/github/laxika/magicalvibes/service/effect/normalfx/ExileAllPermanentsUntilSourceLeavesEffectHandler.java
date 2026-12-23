@@ -91,7 +91,8 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
 
                 if (sourcePermanentId != null) {
                     gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
-                            new PendingExileReturn(card, ownerId, e.returnTapped()));
+                            new PendingExileReturn(card, ownerId, e.returnTapped())
+                                    .throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
                 }
             }
         } finally {

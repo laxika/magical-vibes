@@ -131,7 +131,7 @@ public class ResolvedPermanentSpellEntrySupport {
         UUID ownerId = entry.getBeheldCardOwnerId() != null
                 ? entry.getBeheldCardOwnerId() : entry.getControllerId();
         gameData.addExileReturnOnPermanentLeave(source.getId(),
-                new PendingExileReturn(beheldCard, ownerId, false, true));
+                new PendingExileReturn(beheldCard, ownerId, false, true).throughLeavesAbility(true));
         entry.setBeheldCard(null);
         entry.setBeheldCardOwnerId(null);
     }

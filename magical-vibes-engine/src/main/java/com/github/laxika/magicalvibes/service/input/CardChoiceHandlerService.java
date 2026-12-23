@@ -1804,7 +1804,8 @@ public class CardChoiceHandlerService {
             if (sourcePermanentId != null && !revealedHandChoice.imprintOnSource()) {
                 for (Card exiled : chosenCards) {
                     gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
-                            new PendingExileReturn(exiled, targetPlayerId, false, true));
+                            new PendingExileReturn(exiled, targetPlayerId, false, true)
+                                    .throughLeavesAbility(exileReturnsThroughSeparateLeavesTrigger(gameData)));
                 }
             }
         } else if (shuffleIntoLibraryMode) {

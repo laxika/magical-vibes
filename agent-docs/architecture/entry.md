@@ -24,6 +24,11 @@ Each member carries `BattlefieldEntryCard.returnRiders`: what the return gives i
 Owner: `GraveyardReturnSupport` (`prepareReturnedEntry`, `finishReturnedEntries`), called by `BattlefieldEntryBatchSupport`; another return's riders are its handler's, a `GraveyardReturnRidersHandler` found by the riders' effect class.
 Why: a per-card loop let a second paused choice replace the first, and that card never entered.
 
+### Cards exiled "until this leaves" return as one batch (CR 610.3d)
+Register the return with `GameData.addExileReturnOnPermanentLeave` once the card is in exile (it binds to that exile stay, CR 400.7), and with `throughLeavesAbility(true)` when the card has a separate "when this leaves the battlefield, return" ability instead of an "until" duration. A source that phased out hasn't left (CR 702.26d): check `GameData.findPhasedOutPermanent` too. A caller removing several permanents in one event runs inside a leave batch, which holds the returns until all have left.
+Owner: `PermanentRemovalService` (`holdExileReturns`, `releaseExileReturns`), `PendingExileReturn`.
+Why: cards returned one by one don't see each other enter.
+
 ### Batch members ask their as-enters choices in turn (CR 614.12)
 Once a batch is on the battlefield, each member's as-enters choices ("choose a color") are asked one member after another; the rest wait in `GameData.pendingEntryBatchAsEntersIds`, resumed by the input epilogue, and the batch's "one or more enter" event stays open until all are done. A mass graveyard return that places its cards itself hands them to `askAsEntersChoicesInTurn`.
 Owner: `BattlefieldEntryBatchSupport.continueAsEntersChoices`, `InputCompletionService`.

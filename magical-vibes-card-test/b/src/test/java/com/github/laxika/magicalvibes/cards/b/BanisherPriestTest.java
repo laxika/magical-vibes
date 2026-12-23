@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Cloudshift;
+import com.github.laxika.magicalvibes.cards.l.LuciusTheEternal;
 import com.github.laxika.magicalvibes.cards.m.MindControl;
 import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -213,6 +214,22 @@ class BanisherPriestTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isNotEqualTo(bearsId);
+    }
+
+    @Test
+    @CardUsed({LuciusTheEternal.class})
+    @DisplayName("An exiled creature with its own exile-haunting dies ability returns when Banisher Priest leaves")
+    void exiledHauntingCreatureReturns() {
+        harness.addToBattlefield(player2, new LuciusTheEternal());
+        castPriest(player2, "Lucius the Eternal");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player2, "Lucius the Eternal");
+
+        killPriest();
+
+        harness.assertOnBattlefield(player2, "Lucius the Eternal");
+        assertThat(gd.stack).isEmpty();
     }
 
     private void castPriest(Player targetOwner, String targetName) {

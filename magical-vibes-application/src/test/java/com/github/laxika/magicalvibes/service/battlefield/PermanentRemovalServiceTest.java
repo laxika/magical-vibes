@@ -189,6 +189,9 @@ class PermanentRemovalServiceTest {
     private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService triggeredAbilityStackService;
 
     @Mock
+    private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+
+    @Mock
     private ObjectProvider<LayerSystemService> layerSystemServiceProvider;
 
     @Mock
@@ -214,6 +217,8 @@ class PermanentRemovalServiceTest {
             return gd.playerBattlefields.values().stream().flatMap(List::stream)
                     .filter(permanent -> permanent.getId().equals(permanentId)).findFirst().orElse(null);
         });
+        org.springframework.test.util.ReflectionTestUtils.setField(prs, "battlefieldEntryBatchSupport",
+                battlefieldEntryBatchSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(prs, "durationClock",
                 new DurationClock(null, gameQueryService, phasingService));
         org.springframework.test.util.ReflectionTestUtils.setField(prs, "departureService",
@@ -304,6 +309,11 @@ class PermanentRemovalServiceTest {
      */
     private static Permanent samePermanent(Permanent permanent) {
         return argThat(candidate -> candidate != null && candidate.getId().equals(permanent.getId()));
+    }
+
+    private void verifyReturnedTogether(Card... cards) {
+        verify(battlefieldEntryBatchSupport).begin(eq(gd), argThat(entering -> entering.stream()
+                .map(com.github.laxika.magicalvibes.model.BattlefieldEntryCard::card).toList().equals(List.of(cards))));
     }
 
     private void stubGraveyardForCreature(Permanent target, UUID ownerId) {
@@ -560,12 +570,9 @@ class PermanentRemovalServiceTest {
 
             prs.removePermanentToGraveyard(gd, source);
 
-            assertThat(gd.getPlayerExiledCards(player2Id))
-                    .noneMatch(c -> c.getName().equals("Grizzly Bears"));
             assertThat(gd.exileReturnOnPermanentLeave).doesNotContainKey(source.getId());
             verify(phasingService).phaseInWhenSourceLeaves(gd, source.getId());
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player2Id), any(Permanent.class), anySet(), anyList());
-            verify(battlefieldEntryService).handleCreatureEnteredBattlefield(eq(gd), eq(player2Id), eq(exiledCard), isNull(), eq(false));
+            verifyReturnedTogether(exiledCard);
         }
 
         @Test
@@ -587,7 +594,77 @@ class PermanentRemovalServiceTest {
             assertThat(gd.exileReturnOnPermanentLeave).doesNotContainKey(source.getId());
             assertThat(gd.playerHands.get(player2Id))
                     .anyMatch(c -> c.getName().equals("Cancel"));
-            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(eq(gd), eq(player2Id), any(Permanent.class), anySet(), anyList());
+            verifyNoInteractions(battlefieldEntryBatchSupport);
+        }
+
+        @Test
+        @DisplayName("Cards exiled by two sources removed together return in one entry batch once both have left")
+        void sourcesLeavingTogetherReturnTheirCardsTogether() {
+            Permanent first = addPermanent(player1Id, createEnchantment("First"));
+            Permanent second = addPermanent(player1Id, createEnchantment("Second"));
+            Card firstExiled = createCreature("Grizzly Bears");
+            Card secondExiled = createCreature("Hill Giant");
+            gd.addToExile(player2Id, firstExiled);
+            gd.addToExile(player2Id, secondExiled);
+            gd.addExileReturnOnPermanentLeave(first.getId(), new PendingExileReturn(firstExiled, player2Id));
+            gd.addExileReturnOnPermanentLeave(second.getId(), new PendingExileReturn(secondExiled, player2Id));
+
+            prs.removeTogether(gd, List.of(first, second), () -> {
+                prs.removePermanentToHand(gd, first);
+                verifyNoInteractions(battlefieldEntryBatchSupport);
+                prs.removePermanentToHand(gd, second);
+                verifyNoInteractions(battlefieldEntryBatchSupport);
+            });
+
+            verifyReturnedTogether(firstExiled, secondExiled);
+            assertThat(gd.exileReturnHoldDepth).isZero();
+            assertThat(gd.departedExileReturnSourceIds).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A card registered for return after its source left in the same departure still returns")
+        void cardRegisteredAfterItsSourceLeftReturns() {
+            Permanent source = addPermanent(player1Id, createEnchantment("Source"));
+            Card exiledCard = createCreature("Grizzly Bears");
+
+            prs.removeTogether(gd, List.of(source), () -> {
+                prs.removePermanentToHand(gd, source);
+                gd.addToExile(player2Id, exiledCard);
+                gd.addExileReturnOnPermanentLeave(source.getId(), new PendingExileReturn(exiledCard, player2Id));
+            });
+
+            verifyReturnedTogether(exiledCard);
+        }
+
+        @Test
+        @DisplayName("A card that left exile and was exiled again doesn't return with its first exile's source")
+        void cardExiledAgainDoesNotReturn() {
+            Permanent source = addPermanent(player1Id, createEnchantment("Source"));
+            Card exiledCard = createCreature("Grizzly Bears");
+            gd.addToExile(player2Id, exiledCard);
+            gd.addExileReturnOnPermanentLeave(source.getId(), new PendingExileReturn(exiledCard, player2Id));
+            gd.removeFromExile(exiledCard.getId());
+            gd.addToExile(player2Id, exiledCard);
+
+            prs.removePermanentToHand(gd, source);
+
+            assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
+            verifyNoInteractions(battlefieldEntryBatchSupport);
+        }
+
+        @Test
+        @DisplayName("A card its source's leaves ability would return stays exiled when the source leaves without that ability")
+        void linkedReturnNeedsTheLeavesAbility() {
+            Permanent source = addPermanent(player1Id, createEnchantment("Copy without the ability"));
+            Card exiledCard = createCreature("Grizzly Bears");
+            gd.addToExile(player2Id, exiledCard);
+            gd.addExileReturnOnPermanentLeave(source.getId(),
+                    new PendingExileReturn(exiledCard, player2Id).throughLeavesAbility(true));
+
+            prs.removePermanentToHand(gd, source);
+
+            assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
+            verifyNoInteractions(battlefieldEntryBatchSupport, triggeredAbilityStackService);
         }
 
         @Test
@@ -602,8 +679,8 @@ class PermanentRemovalServiceTest {
 
             prs.removePermanentToGraveyard(gd, source);
 
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player2Id),
-                    argThat(Permanent::isTapped), anySet(), anyList());
+            verify(battlefieldEntryBatchSupport).begin(eq(gd), argThat(cards -> cards.size() == 1
+                    && cards.getFirst().card() == exiledCard && cards.getFirst().tapped()));
         }
 
         @Test
@@ -622,10 +699,7 @@ class PermanentRemovalServiceTest {
             prs.removePermanentToGraveyard(gd, source);
 
             assertThat(gd.exileReturnOnPermanentLeave).doesNotContainKey(source.getId());
-            assertThat(gd.getPlayerExiledCards(player1Id)).noneMatch(c -> c.getName().equals("Forest"));
-            assertThat(gd.getPlayerExiledCards(player2Id)).noneMatch(c -> c.getName().equals("Mountain"));
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player1Id), any(Permanent.class), anySet(), anyList());
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player2Id), any(Permanent.class), anySet(), anyList());
+            verifyReturnedTogether(land1, land2);
         }
 
         @Test
@@ -763,10 +837,8 @@ class PermanentRemovalServiceTest {
 
             prs.removePermanentToHand(gd, source);
 
-            assertThat(gd.getPlayerExiledCards(player2Id))
-                    .noneMatch(c -> c.getName().equals("Grizzly Bears"));
             assertThat(gd.exileReturnOnPermanentLeave).doesNotContainKey(source.getId());
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player2Id), any(Permanent.class), anySet(), anyList());
+            verifyReturnedTogether(exiledCard);
         }
 
         @Test
@@ -894,10 +966,8 @@ class PermanentRemovalServiceTest {
 
             prs.removePermanentToExile(gd, source);
 
-            assertThat(gd.getPlayerExiledCards(player2Id))
-                    .noneMatch(c -> c.getName().equals("Grizzly Bears"));
             assertThat(gd.exileReturnOnPermanentLeave).doesNotContainKey(source.getId());
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(player2Id), any(Permanent.class), anySet(), anyList());
+            verifyReturnedTogether(exiledCard);
         }
     }
 

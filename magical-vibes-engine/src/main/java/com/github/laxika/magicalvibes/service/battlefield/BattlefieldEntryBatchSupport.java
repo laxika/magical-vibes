@@ -426,6 +426,7 @@ public class BattlefieldEntryBatchSupport {
                         ? new Permanent(candidate.card(), candidate.origin()) : candidate.preparedPermanent();
                 permanent.setAttachedTo(candidate.attachmentId());
                 if (candidate.tapped()) permanent.tap();
+                permanent.setReturnedWhenSourceLeftId(candidate.returnedWhenSourceLeftId());
                 if (candidate.origin() == Zone.EXILE) permanent.setEnteredFromExile(true);
                 if (candidate.origin() == Zone.COMMAND && gameData.isCommander(candidate.card().getId())) {
                     permanent.setCommander(true);

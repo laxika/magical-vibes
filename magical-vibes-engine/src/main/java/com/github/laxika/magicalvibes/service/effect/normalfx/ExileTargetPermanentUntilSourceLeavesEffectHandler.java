@@ -111,14 +111,13 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
                 // CR 713.8: a melded permanent leaving the battlefield puts both of its cards into the
                 // zone, so each card that left returns separately.
                 for (Card leavingCard : leavingCards) {
-                    gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
-                            new PendingExileReturn(leavingCard, ownerId));
-
                     var exiledEntry = gameData.findExiledCard(leavingCard.getId());
                     if (exiledEntry != null && exiledEntry.sourcePermanentId() == null) {
-                        gameData.removeFromExile(leavingCard.getId());
-                        gameData.addToExile(ownerId, leavingCard, sourcePermanentId);
+                        gameData.associateExiledCardWithSource(leavingCard.getId(), sourcePermanentId);
                     }
+                    gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
+                            new PendingExileReturn(leavingCard, ownerId)
+                                    .throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
                     if (e.imprint()) {
                         // "All abilities of the exiled card" of an imprint reads only what this exile exiled
                         // (CR 607.2a).

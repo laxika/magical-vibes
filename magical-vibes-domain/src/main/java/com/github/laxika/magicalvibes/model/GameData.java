@@ -1282,6 +1282,13 @@ public class GameData {
     public final Map<UUID, List<PendingExileReturn>> exileReturnOnPermanentLeave = new ConcurrentHashMap<>();
     /** Exile returns keyed by the player whose opponent must become monarch. */
     public final Map<UUID, List<PendingExileReturn>> exileReturnOnOpponentBecomesMonarch = new ConcurrentHashMap<>();
+    /** How many simultaneous departures are open: what they return from exile waits for the outermost to end. */
+    public int exileReturnHoldDepth;
+    /**
+     * The permanents that left in the open simultaneous departure whose "until this leaves the battlefield" exiles end:
+     * their cards return together once all of it has left (CR 610.3d).
+     */
+    public final List<UUID> departedExileReturnSourceIds = Collections.synchronizedList(new ArrayList<>());
     /** One-shot {@link SourceKeyedRedirectShield}s already used by the open simultaneous damage event, as their
      *  floating effects; they keep redirecting the rest of that event's damage from the same source and are dropped
      *  once the event is dealt. */
@@ -8932,15 +8939,24 @@ public class GameData {
         return entries;
     }
 
-    /** Registers a pending exile-return linked to a source permanent (O-ring style).
-     *  When the source leaves the battlefield, all pending returns for it are processed. */
+    /**
+     * Registers the return of a card just exiled until {@code sourcePermanentId} leaves the battlefield, or by its
+     * linked leaves-the-battlefield ability, bound to the exile stay the card is in now (CR 400.7): register it once
+     * the card is in exile as it will stay there.
+     */
     public void addExileReturnOnPermanentLeave(UUID sourcePermanentId, PendingExileReturn pending) {
-        exileReturnOnPermanentLeave.computeIfAbsent(sourcePermanentId, k -> new ArrayList<>()).add(pending);
+        exileReturnOnPermanentLeave.computeIfAbsent(sourcePermanentId, k -> new ArrayList<>())
+                .add(boundToExileStay(pending, copyScopeOfExilingAbility(sourcePermanentId)));
     }
 
     /** Registers a pending exile return for the next monarch change to an opponent of {@code controllerId}. */
     public void addExileReturnOnOpponentBecomesMonarch(UUID controllerId, PendingExileReturn pending) {
-        exileReturnOnOpponentBecomesMonarch.computeIfAbsent(controllerId, k -> new ArrayList<>()).add(pending);
+        exileReturnOnOpponentBecomesMonarch.computeIfAbsent(controllerId, k -> new ArrayList<>())
+                .add(boundToExileStay(pending, null));
+    }
+
+    private PendingExileReturn boundToExileStay(PendingExileReturn pending, UUID copyScopeId) {
+        return pending.boundTo(exileEntryVersions.getOrDefault(pending.card().getId(), 0L), copyScopeId);
     }
 
     /**
@@ -10902,6 +10918,8 @@ public class GameData {
         });
         copy.permanentLeaveNotificationDepth = this.permanentLeaveNotificationDepth;
         copy.permanentLeaveBatchJoined = this.permanentLeaveBatchJoined;
+        copy.exileReturnHoldDepth = this.exileReturnHoldDepth;
+        copy.departedExileReturnSourceIds.addAll(this.departedExileReturnSourceIds);
         copy.heldLeaveSnapshots.addAll(this.heldLeaveSnapshots);
         copy.deathReplacementChoiceBatchDepth = this.deathReplacementChoiceBatchDepth;
         copy.deferredDeathReplacementChoices.addAll(this.deferredDeathReplacementChoices);

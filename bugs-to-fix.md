@@ -3837,60 +3837,6 @@ The failing test is AlabornVeteranTest, "Cannot activate during an additional up
 
 ---
 
-## 184. A card exiled until a permanent leaves the battlefield still returns after it left exile and was exiled again by something else
-
-**Found:** 2026-12-22, card review of MOM 3 (Alabaster Host Intercessor).
-
-Alabaster Host Intercessor (MOM 3) exiles a creature until it leaves the battlefield. An object that moves from one zone
-to another becomes a new object with no relation to its previous existence (CR 400.7). If the exiled card is put into
-its owner's graveyard with Pull from Eternity and is then exiled with Cremate, it is no longer the object the
-Intercessor exiled, so it must stay in exile when the Intercessor leaves.
-
-The engine returns it to the battlefield. PermanentRemovalService.handleExileReturnOnLeave takes the PendingExileReturn
-records of the leaving permanent and, when there is a single one, calls returnPendingExiledCard. That method checks that
-the exile entry still belongs to the source only for returns to the graveyard. For a return to the battlefield or to a
-hand it calls GameData.removeFromExile with the card id, which matches any stay in exile. Nothing drops the pending
-record when the card leaves exile. The branch for several cards returning together already compares the exile entry's
-sourcePermanentId with the leaving permanent, so only the single return is wrong. Every card that exiles one card this
-way is affected, such as Banisher Priest and Banishing Light.
-
-The likely fix is to record the card's exile entry version (GameData.exileEntryVersionsOf) in PendingExileReturn when
-the return is registered, and to skip the return when that stay has ended. Comparing sourcePermanentId, as the branch
-for several cards does, would also cover this case, provided every place that registers a return tags its exile entry
-with the source.
-
-The failing test is in AlabasterHostIntercessorTest: "A card that left exile and was exiled again by another effect
-doesn't return when the source leaves". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 185. Cards exiled by two permanents that leave the battlefield at the same time return one after the other instead of together
-
-**Found:** 2026-12-22, card review of MOM 3 (Alabaster Host Intercessor).
-
-Two Alabaster Host Intercessors (MOM 3) have each exiled a creature until they leave the battlefield, and Day of
-Judgment destroys both. The effects that return the exiled cards are simultaneous when the events that cause them are
-simultaneous, and the example in CR 610.3d describes this exact situation with two Banisher Priests. The two creatures
-therefore enter together and each sees the other enter. If both are Soul Wardens, each triggers once and their
-controller gains 2 life.
-
-The engine returns them one at a time. DepartureService performs the batch by calling
-PermanentRemovalService.departToGraveyard for each permanent, and each of those calls ends in handleExileReturnOnLeave,
-which immediately puts that permanent's exiled card onto the battlefield through returnExiledCardToBattlefield. That
-method calls handleCreatureEnteredBattlefield straight away, and RulesEventPipeline.triggerEnteringObservers matches the
-abilities that see the creature enter before the second card has returned. The first Soul Warden sees the second one
-enter but not the other way round, so the player gains only 1 life. The existing CR 610.3d handling in
-handleExileReturnOnLeave covers only several cards exiled by one source.
-
-The likely fix is to collect the pending returns of all permanents that leave in one batch and, once the last of them
-has left, enter them together through BattlefieldEntryBatchSupport.begin, as is already done for several cards exiled by
-one source.
-
-The failing test is in AlabasterHostIntercessorTest: "Creatures exiled by two Intercessors that die together return at
-the same time and see each other enter". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 187. Alandra, Sky Dreamer doesn't get her own boost when an opponent gains control of her before the ability resolves
 
 **Found:** 2026-12-22, card review of MKC 94 (Alandra, Sky Dreamer).
@@ -4455,34 +4401,6 @@ PendingExileReturn for each of those cards, as ExileTargetPermanentUntilSourceLe
 
 The failing test is AlignedHedronNetworkTest, "Both cards of an exiled melded creature return when the network leaves".
 It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 211. When Aligned Hedron Network exiles itself, it and the creatures exiled after it never return
-
-**Found:** 2026-12-22, card review of BFZ 222 (Aligned Hedron Network).
-
-Aligned Hedron Network (BFZ 222) can be a creature with power 5 or greater as its enters ability resolves, for example
-with March of the Machines and Glorious Anthem on the battlefield. The official ruling says that it then exiles itself
-along with the other creatures with power 5 or greater, and that those cards immediately return to the battlefield. This
-follows from CR 610.3: the effect that returns the cards is created immediately after the Network leaves the
-battlefield.
-
-The engine leaves the Network in exile, together with every creature exiled after it.
-ExileAllPermanentsUntilSourceLeavesEffectHandler.resolve removes the matching permanents one by one and registers each
-PendingExileReturn only after that permanent has been removed. When it removes the Network,
-PermanentRemovalService.removePermanentToExile calls handleExileReturnOnLeave at once, which returns only the cards
-registered so far. The Network's own return and those of the permanents that follow are then registered under the id of
-a permanent that has already left, so nothing ever processes them. Opening the permanent leave batch doesn't help,
-because it groups the events but doesn't postpone handleExileReturnOnLeave. Creatures that were exiled before the
-Network return while the other creatures are still being exiled.
-
-The likely fix is to handle a source that is among the permanents to exile separately: exile all the permanents and
-register all the returns first, and then process the returns for the source once, so that all the cards enter together.
-Registering the returns before the removals and removing the source last would have a similar effect.
-
-The failing test is AlignedHedronNetworkTest, "A network that is a creature with power 5 exiles itself and every exiled
-card returns immediately". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -6172,36 +6090,6 @@ reject such printings in every format. That mapping change needs a StoredSet.CON
 registered token classes explicitly and checking that mark in the validator would also work.
 
 The failing test is in AngelTest: "Angel is a token, not a card, so it can't be in a casual starting deck".
-
----
-
-## 291. Several cards exiled by one permanent's activated "until this leaves the battlefield" ability return one after the other instead of together
-
-**Found:** 2026-12-22, card review of HOU 3 (Angel of Condemnation).
-
-Angel of Condemnation (HOU 3) says "{2}{W}, {T}, Exert this creature: Exile another target creature until this creature
-leaves the battlefield." The ability can be activated again once the Angel untaps, so one Angel can have several
-creatures in exile. One-shot effects that return objects immediately after the same event are simultaneous (CR 610.3d),
-and every permanent that enters in one event is checked for enters triggers that match it, including the newcomers (CR
-603.6a). If the Angel has exiled two Soul Wardens and then leaves, the two enter together, each sees the other enter,
-and their controller gains 2 life.
-
-The engine returns them one at a time. PermanentRemovalService.handleExileReturnOnLeave enters several pending cards
-together through BattlefieldEntryBatchSupport.begin only when its simultaneousReturn flag is set. For
-ExileTargetPermanentUntilSourceLeavesEffect that flag looks for the effect among the leaving card's
-getOwnEntryEffects(), which holds only its "when this enters" abilities. The Angel's effect is on an activated ability,
-so the flag stays false and the method loops over returnPendingExiledCard. Each call puts one card onto the battlefield
-and runs handleCreatureEnteredBattlefield before the next card has returned, so the first Soul Warden sees the second
-enter but not the other way round, and the player gains only 1 life. The same check misses any other card whose exile
-doesn't come from its own enters ability and whose cards return without a leaves-the-battlefield trigger. This is
-separate from entry 185, which is about several permanents leaving at once; here a single permanent leaves.
-
-The likely fix is to decide on a simultaneous return from the pending returns themselves: whenever more than one of them
-goes to the battlefield, enter them together through BattlefieldEntryBatchSupport.begin, whatever kind of ability exiled
-them.
-
-The failing test is in AngelOfCondemnationTest: "Two creatures exiled by the same Angel return together and see each
-other enter". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -12173,36 +12061,6 @@ given". It was not run during the review; the defect was confirmed by reading th
 
 ---
 
-## 534. Cards exiled by Aurelia's Vindicator return to hand when it leaves the battlefield as a copy of a creature without the return ability
-
-**Found:** 2026-12-22, card review of MKM 4 (Aurelia's Vindicator).
-
-Aurelia's Vindicator (MKM 4) returns the cards it exiled through a separate triggered ability, "When this creature
-leaves the battlefield, return the exiled cards to their owners' hands." Leaves-the-battlefield abilities look back in
-time, so whether one triggers depends on the abilities the permanent had immediately before it left (CR 603.10,
-603.10a). A permanent that has become a copy of another creature has that creature's copiable values, including its
-rules text (CR 707.2). If the Vindicator has exiled cards, becomes a copy of Grizzly Bears through Cytoshape and is then
-returned to hand, it has no such ability as it leaves, so nothing triggers and the cards stay in exile.
-
-The engine returns the cards to their owners' hands immediately, without putting an ability on the stack.
-PermanentRemovalService.handleExileReturnOnLeave takes the PendingExileReturn records by the permanent's id and decides
-from removedPermanent.getCard() whether the return is a leaves-the-battlefield ability. For a permanent that is a copy,
-getCard is the copied card, so returnsThroughLeavesTrigger is false. The method then falls through to the path for
-"until this leaves the battlefield" durations and calls returnPendingExiledCard for each record. The check for lost
-printed abilities (hadPrintedAbilities) sits inside the returnsThroughLeavesTrigger branch and is never reached. From
-reading the code, other permanents whose return is a separate leaves-the-battlefield ability, such as Angel of Serenity
-and Fiend Hunter, take the same path.
-
-The likely fix is to record in PendingExileReturn, when it is registered, whether the return belongs to a
-leaves-the-battlefield triggered ability or to an "until" duration. When the permanent leaves without the linked
-ability, the records of the first kind should be dropped instead of being returned directly. Returns of the "until" kind
-must keep working after the source has become a copy.
-
-The failing test is AureliasVindicatorTest, "The exiled cards stay in exile when the Vindicator leaves as a copy of a
-creature without the return ability". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 535. A player choosing a source of damage can't choose an emblem or another face-up object in the command zone
 
 **Found:** 2026-12-22, card review of SOM 138 (Auriok Replica).
@@ -14571,35 +14429,6 @@ current version differs.
 
 The failing test is BanishingStrokeTest, "Miracle can't cast the card if it left the hand and was drawn again in
 response".
-
----
-
-## 633. A Saga exiled until a permanent leaves the battlefield returns without a lore counter and its first chapter doesn't trigger
-
-**Found:** 2026-12-23, card review of FDN 138 (Banishing Light).
-
-Banishing Light (FDN 138) exiles a nonland permanent until it leaves the battlefield, and the exiled card then returns
-to the battlefield. If that card is a Saga without read ahead, it has the intrinsic ability "This Saga enters with a
-lore counter on it" (CR 715.3a), however it comes to enter, and chapter I triggers when that counter is put on it (CR
-715.2b). A returned History of Benalia must therefore have one lore counter and create a Knight. A Saga with read ahead
-must likewise let its controller choose a chapter number as it enters (CR 715.3b).
-
-The engine returns the Saga with no lore counter and no chapter ability.
-PermanentRemovalService.handleExileReturnOnLeave sends a single exiled card to returnPendingExiledCard, which calls
-returnExiledCardToBattlefield. That method calls BattlefieldEntryService.putPermanentOntoBattlefield and then
-handleCreatureEnteredBattlefield, and neither of them sets up a Saga. The Saga gets its first counter only in its
-controller's next precombat main phase. The branches for several cards returning together and for Auras go through
-BattlefieldEntryBatchSupport, which does call SagaChapterService.initializeSaga, so only the single return is wrong.
-Every card that exiles a single permanent this way and can hit a Saga is affected, such as Cast Out and Conclave
-Tribunal, and so are the returns made when an opponent becomes the monarch, which use the same method. Entry 529
-describes the same omission in the separate handler of Audacious Swap; fixing that handler doesn't fix this path.
-
-The likely fix is to return the single card through BattlefieldEntryBatchSupport.begin as well, as the Aura and
-multiple-card branches already do, or to call SagaChapterService.initializeSaga in returnExiledCardToBattlefield once a
-face-up Saga is on the battlefield.
-
-The failing test is BanishingLightTest, "An exiled Saga returns with one lore counter and triggers its first chapter (CR
-715.3a)". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

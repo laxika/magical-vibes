@@ -144,6 +144,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the exile returns waiting for an open simultaneous departure, independently")
+    void deepCopyKeepsHeldExileReturns() {
+        UUID departed = UUID.randomUUID();
+        gd.exileReturnHoldDepth = 1;
+        gd.departedExileReturnSourceIds.add(departed);
+
+        GameData copy = gd.simulationCopy();
+        copy.departedExileReturnSourceIds.clear();
+
+        assertThat(copy.exileReturnHoldDepth).isEqualTo(1);
+        assertThat(gd.departedExileReturnSourceIds).containsExactly(departed);
+        assertThat(gd.simulationCopy().departedExileReturnSourceIds).containsExactly(departed);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps a card choice step's answers and what a parked resolution chose")
     void deepCopyKeepsCardChoiceAndResolutionChoices() {
         UUID picked = UUID.randomUUID();

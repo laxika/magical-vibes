@@ -808,6 +808,7 @@ public class DepartureService {
             gameData.simultaneousSacrificeDepth++;
         }
         permanentRemovalService.beginDeathReplacementChoiceBatch(gameData);
+        permanentRemovalService.holdExileReturns(gameData);
         try {
             for (Departing leaving : departing) {
                 DepartureSnapshot snapshot = batch.snapshots().get(leaving.intent().permanentId());
@@ -833,6 +834,7 @@ public class DepartureService {
             restore(gameData.simultaneousDyingTriggerKeywordInstances, oldKeywordInstances);
             restore(gameData.simultaneousDyingGrantedZoneChangeAbilities, oldGrantedAbilities);
             permanentRemovalService.endDeathReplacementChoiceBatch(gameData);
+            permanentRemovalService.releaseExileReturns(gameData);
         }
         return batch.withStage(DepartureStage.REPORT);
     }

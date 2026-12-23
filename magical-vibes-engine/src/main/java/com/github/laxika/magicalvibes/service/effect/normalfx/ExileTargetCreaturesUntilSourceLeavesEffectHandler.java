@@ -133,7 +133,7 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
     private void registerReturn(GameData gameData, ExileTargetCreaturesUntilSourceLeavesEffect e,
             UUID sourcePermanentId, Card card, UUID ownerId) {
         gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
-                new PendingExileReturn(card, ownerId, false, e.returnToHand()));
+                new PendingExileReturn(card, ownerId, false, e.returnToHand()).throughLeavesAbility(true));
         log.info("Game {} - {} exiled until its exiler leaves the battlefield", gameData.id, card.getName());
     }
 
