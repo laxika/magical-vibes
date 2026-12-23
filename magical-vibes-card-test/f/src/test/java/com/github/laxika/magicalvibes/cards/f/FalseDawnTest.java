@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.b.BattlefieldForge;
 import com.github.laxika.magicalvibes.cards.b.BirgiGodOfStorytelling;
 import com.github.laxika.magicalvibes.cards.d.DegaDisciple;
+import com.github.laxika.magicalvibes.cards.d.DoublingCube;
 import com.github.laxika.magicalvibes.cards.g.GoblinLegionnaire;
 import com.github.laxika.magicalvibes.cards.h.HarnfelHornOfBounty;
 import com.github.laxika.magicalvibes.cards.i.InfernalDarkness;
@@ -221,5 +222,40 @@ class FalseDawnTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+    }
+
+    @Test
+    @DisplayName("Two mana of different colors may still be chosen, and both become white")
+    @CardUsed({FalseDawn.class, FiremindVessel.class})
+    void differentColorsBothBecomeWhite() {
+        harness.addToBattlefield(player1, new FiremindVessel());
+        harness.setHand(player1, List.of(new FalseDawn()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The colored mana added by doubling a pool becomes white")
+    @CardUsed({FalseDawn.class, DoublingCube.class})
+    void doubledColoredManaBecomesWhite() {
+        harness.addToBattlefield(player1, new DoublingCube());
+        harness.setHand(player1, List.of(new FalseDawn()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
     }
 }

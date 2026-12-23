@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -64,16 +65,17 @@ public final class TappedLandManaSupport {
     }
 
     /**
-     * Adds {@code amount} mana of {@code color} to {@code recipientId}'s pool for the triggered mana ability of
+     * Adds {@code amount} mana of {@code type} (as an effect changing mana types makes it) to {@code recipientId}'s pool for the triggered mana ability of
      * {@code entry}, logging "adds N additional [color] mana"; nothing when the player has no pool. The mana records
      * the ability's source as {@code provenance} (CR 106.3).
      */
     public static void addAdditionalMana(GameData gameData, GameLogService gameLogService, StackEntry entry,
-                                         UUID recipientId, ManaColor color, int amount, ManaProvenance provenance) {
+                                         UUID recipientId, ManaColor type, int amount, ManaProvenance provenance) {
         ManaPool pool = gameData.playerManaPools.get(recipientId);
         if (pool == null || amount <= 0) {
             return;
         }
+        ManaColor color = ManaProductionSupport.effectiveColor(gameData, entry.getControllerId(), type);
         pool.add(color, amount, provenance);
         gameLogService.append(gameData, entry.getCard() == null
                 ? GameLog.text(gameData.playerIdToName.get(recipientId) + " adds " + amount + " additional "

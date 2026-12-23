@@ -46,6 +46,7 @@ public class ReplacementEffectOrderContinuation
     private final GraveyardService graveyardService;
     private final TokenCopySupport tokenCopySupport;
     private final PermanentControlSupport permanentControlSupport;
+    private final ManaChoiceSupport manaChoiceSupport;
 
     @Override
     public Set<Class<? extends ChoiceContext.ReplacementEffectOrder>> contextTypes() {
@@ -78,7 +79,8 @@ public class ReplacementEffectOrderContinuation
      */
     public Epilogue finishEvent(GameData gameData, Player player, ReplacementEvent event) {
         return switch (event) {
-            case LandManaEvent mana -> finishLandMana(gameData, player, mana);
+            case LandManaEvent mana -> manaChoiceSupport.addingProducedMana(gameData,
+                    () -> finishLandMana(gameData, player, mana));
             case LifeGainEvent gain -> {
                 lifeSupport.completeGainLife(gameData, gain);
                 yield Epilogue.SBA_MAY_THEN_AUTO_PASS;

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -50,13 +51,14 @@ public class ManaRecipientChoiceContinuation
             return Epilogue.NONE;
         }
 
+        ManaColor color = ManaProductionSupport.effectiveColor(gameData, context.controllerId(), context.color());
         ManaPool pool = gameData.playerManaPools.get(chosenPlayerId);
         if (pool != null && context.amount() > 0) {
-            pool.add(context.color(), context.amount(), context.provenance());
+            pool.add(color, context.amount(), context.provenance());
         }
         String playerName = gameData.playerIdToName.get(chosenPlayerId);
         gameLogService.append(gameData, GameLog.text(playerName + " adds " + context.amount() + " "
-                + context.color().getCode() + " from " + context.sourceCardName() + "."));
+                + color.getCode() + " from " + context.sourceCardName() + "."));
         return Epilogue.WITHOUT_RESUMING_PARKED;
     }
 }

@@ -294,11 +294,9 @@ public class TapTriggers {
      */
     private void anyPlayerTapsPermanent(GameData gameData, TapEvent.PermanentTappedForMana event) {
         UUID tappingPlayerId = event.tappingPlayerId();
-        Permanent tappedPermanent = gameQueryService.findPermanentById(gameData, event.permanent().getId());
-        if (tappedPermanent == null) {
-            return;
-        }
-        UUID tappedPermanentId = tappedPermanent.getId();
+        // The permanent may have left the battlefield as a cost of the mana ability (a Treasure): the ability triggers
+        // as that mana ability resolves and produces mana, wherever the permanent is then (CR 106.12a).
+        UUID tappedPermanentId = event.permanent().getId();
         Set<ManaColor> producedManaTypes = event.manaTypeChoicePending() ? null
                 : newlyProducedManaTypes(event.manaBefore(),
                         gameData.playerManaPools.get(tappingPlayerId).getAllManaTotals());
@@ -495,7 +493,7 @@ public class TapTriggers {
 
     /**
      * Holds the ability at the stack door until the tapped permanent's own mana choice settles the produced mana
-     * ({@code ManaChoiceSupport.resolveProducedManaTriggers} resolves a triggered mana ability then, and
+     * ({@code ManaChoiceSupport.addingProducedMana} records the types it adds, and resolves a triggered mana ability then, and
      * {@link #putResolvedProducedManaTrigger} puts a targeted ability on the stack).
      */
     private boolean hold(GameData gameData, Source source, UUID tappingPlayerId, UUID tappedPermanentId,
@@ -597,15 +595,15 @@ public class TapTriggers {
 
     /**
      * Puts a held targeted ability (C.A.M.P.: it targets, so it isn't a mana ability, CR 605.1b) on the stack once the
-     * tapped permanent's mana choice settled {@code manaColor}: its target is chosen as it goes there (CR 603.3d), with
-     * its record of the tap. {@code false} for a held triggered mana ability, which the caller resolves.
+     * tapped permanent's mana choice settled the types of mana it produced, the entry's produced mana colors by then:
+     * its target is chosen as it goes there (CR 603.3d), with its record of the tap. {@code false} for a held triggered
+     * mana ability, which the caller resolves.
      */
-    public boolean putResolvedProducedManaTrigger(GameData gameData, StackEntry entry, ManaColor manaColor) {
+    public boolean putResolvedProducedManaTrigger(GameData gameData, StackEntry entry) {
         if (entry.getEffectsToResolve().stream().noneMatch(effect -> effect.targetSpec().admits(
                 TargetPredicate.Kind.PERMANENT) || effect.targetSpec().admits(TargetPredicate.Kind.PLAYER))) {
             return false;
         }
-        entry.setProducedManaColors(Set.of(manaColor));
         stackService.putHeld(gameData, entry);
         if (!gameData.interaction.isAwaitingInput()) {
             triggeredAbilityQueueService.beginStackDoorChoices(gameData);

@@ -62,7 +62,8 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
 
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.ManaColorChoice choice, ListAnswer answer) {
-        return addChosenMana(gameData, player, choice, answer.key());
+        return manaChoiceSupport.addingProducedMana(gameData,
+                () -> addChosenMana(gameData, player, choice, answer.key()));
     }
 
     /**
@@ -92,20 +93,14 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
     }
 
     /**
-     * Refuses {@code colorName} for {@code ctx} when it isn't a mana type, isn't one of a fixed combination's colours,
-     * or (after the colour-changing replacements) repeats a colour a "different colors" pick already took. Changes
-     * nothing.
+     * Refuses {@code colorName} for {@code ctx} when it isn't a mana type or isn't one of a fixed combination's colours,
+     * from which a "different colors" pick already took is left out. The colours chosen differ, whatever a
+     * colour-changing replacement then makes of the mana. Changes nothing.
      */
     public void checkChosenColor(GameData gameData, ChoiceContext.ManaColorChoice ctx, String colorName) {
         ManaColor chosenColor = ManaColor.valueOf(colorName);
         if (ctx.fixedColorOptions() != null && !ctx.fixedColorOptions().contains(chosenColor)) {
             throw new IllegalArgumentException("Invalid mana color choice: " + colorName);
-        }
-        ManaColor manaColor = ctx.replacementsApplied()
-                ? chosenColor : ManaProductionSupport.effectiveColor(gameData, ctx.playerId(), chosenColor);
-
-        if (ctx.differentColors() && !ctx.fixedColorOptions().contains(manaColor)) {
-            throw new IllegalArgumentException("The chosen mana color must differ from previous choices");
         }
     }
 
@@ -239,7 +234,7 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
             int remaining = amount - 1;
             if (remaining > 0) {
                 List<ManaColor> nextColors = ctx.differentColors()
-                        ? ctx.fixedColorOptions().stream().filter(color -> color != manaColor).toList()
+                        ? ctx.fixedColorOptions().stream().filter(color -> color != chosenColor).toList()
                         : ctx.fixedColorOptions();
                 ChoiceContext.ManaColorChoice nextCtx = ctx.toBuilder()
                         .amount(remaining).fixedColorOptions(nextColors).build();

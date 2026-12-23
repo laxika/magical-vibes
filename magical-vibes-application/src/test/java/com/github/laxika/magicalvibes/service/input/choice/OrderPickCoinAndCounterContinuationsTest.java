@@ -471,7 +471,8 @@ class OrderPickCoinAndCounterContinuationsTest {
             continuation = new ReplacementEffectOrderContinuation(damageSupport, replacementOrderService,
                     mock(LandManaReplacementService.class), mock(ChosenManaContinuation.class),
                     mock(ManaColorChoiceContinuation.class), lifeSupport, mock(GraveyardService.class),
-                    mock(TokenCopySupport.class), mock(PermanentControlSupport.class));
+                    mock(TokenCopySupport.class), mock(PermanentControlSupport.class),
+                    mock(ManaChoiceSupport.class));
         }
 
         private ChoiceContext.ReplacementEffectOrder orderOf(com.github.laxika.magicalvibes.model.replacement.ReplacementEvent event) {

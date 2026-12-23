@@ -597,11 +597,19 @@ public class ActivatedAbilityExecutionService {
             Permanent source = permanent;
             List<CardEffect> resolvedEffects = snapshotEffects;
             int resolvedXValue = effectiveXValue;
+            PendingInteraction promptBefore = gameData.interaction.activeInteraction();
             pool.producing(copyRiderProduction(snapshotEffects),
                     () -> resolveManaAbility(gameData, playerId, player, source, resolvedEffects, resolvedXValue,
                             ability.isRequiresTap(), ability.getGainLink()));
             boolean manaTypeChoicePending = AbilityActivationService.isAwaitingOwnManaColorChoice(
                     gameData, playerId);
+            // Any choice the ability stopped for leaves the types of mana it adds unknown to the abilities that trigger
+            // on the tap, a restricted or fixed-combination one too, which isn't parked for reverting. An ability that
+            // chooses as it resolves step by step (Rhystic Cave) adds its mana through no such choice's answer.
+            boolean producedTypesUnknown = manaTypeChoicePending
+                    || gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice choice
+                    && choice != promptBefore
+                    && snapshotEffects.stream().noneMatch(ActivatedAbilityExecutionService::isResolutionStep);
             if (!manaTypeChoicePending) {
                 int stackBeforeManaResolutionTriggers = gameData.stack.size();
                 int manaProduced = pool.getTotalAllMana() - totalManaBefore;
@@ -615,11 +623,11 @@ public class ActivatedAbilityExecutionService {
             }
             if (ability.isRequiresTap()) {
                 gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, manaTypesBefore,
-                        manaTypeChoicePending, true));
+                        producedTypesUnknown, true));
             }
             if (ability.isRequiresTap()) {
                 gameData.rulesEvents.occur(new TapEvent.PermanentTappedForMana(playerId, permanent, manaTypesBefore,
-                        manaTypeChoicePending, false));
+                        producedTypesUnknown, false));
             }
             if (ability.isRequiresTap() && gameQueryService.isCreature(gameData, permanent)) {
                 gameData.rulesEvents.occur(new TapEvent.CreatureTappedForMana(playerId, permanent.getId()));
@@ -1082,8 +1090,9 @@ public class ActivatedAbilityExecutionService {
                 var manaBeforeDoubling = pool.getAllManaTotals();
                 for (ManaColor color : ManaColor.values()) {
                     int current = manaBeforeDoubling.getOrDefault(color, 0);
+                    ManaColor added = ManaProductionSupport.effectiveColor(gameData, playerId, permanent, color);
                     for (int i = 1; i < multiplier; i++) {
-                        pool.add(color, current * manaMultiplier, sourceProvenance);
+                        pool.add(added, current * manaMultiplier, sourceProvenance);
                     }
                 }
             } else if (effect instanceof AwardAnyColorManaEffect anyColor) {
@@ -1165,7 +1174,8 @@ public class ActivatedAbilityExecutionService {
                 int amount = amountEvaluationService.evaluate(gameData, arm.amount(),
                         AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
                 if (amount > 0) {
-                    arm.restriction().applyTo(gameData.playerManaPools.get(playerId), arm.color(), amount,
+                    arm.restriction().applyTo(gameData.playerManaPools.get(playerId),
+                            ManaProductionSupport.effectiveColor(gameData, playerId, permanent, arm.color()), amount,
                             sourceProvenance, permanent.getChosenSubtype());
                 }
             } else if (effect instanceof AwardHasteGrantingManaEffect ahg) {
@@ -1454,9 +1464,10 @@ public class ActivatedAbilityExecutionService {
             if (entry.getValue() <= 0) {
                 continue;
             }
-            new ManaRestriction.ExiledCardSpell(exiledCard.getId()).applyTo(pool, entry.getKey(), entry.getValue(),
+            ManaColor color = ManaProductionSupport.effectiveColor(gameData, player.getId(), permanent, entry.getKey());
+            new ManaRestriction.ExiledCardSpell(exiledCard.getId()).applyTo(pool, color, entry.getValue(),
                     manaAbilityManaSupport.provenanceOf(gameData, permanent));
-            added.append(("{" + entry.getKey().getCode() + "}").repeat(entry.getValue()));
+            added.append(("{" + color.getCode() + "}").repeat(entry.getValue()));
         }
 
         gameLogService.append(gameData, GameLog.textCardText(
@@ -1483,11 +1494,10 @@ public class ActivatedAbilityExecutionService {
             return;
         }
 
-        gameData.playerManaPools.get(player.getId()).add(
-                ManaProductionSupport.effectiveColor(gameData, player.getId(), permanent, notedColor), manaMultiplier,
-                provenance);
+        ManaColor color = ManaProductionSupport.effectiveColor(gameData, player.getId(), permanent, notedColor);
+        gameData.playerManaPools.get(player.getId()).add(color, manaMultiplier, provenance);
         gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " adds " + ("{" + notedColor.getCode() + "}").repeat(manaMultiplier) + " from ",
+                player.getUsername() + " adds " + ("{" + color.getCode() + "}").repeat(manaMultiplier) + " from ",
                 permanent.getCard(), "."));
         log.info("Game {} - {} adds noted mana {} from {}", gameData.id, player.getUsername(), notedColor,
                 permanent.getCard().getName());

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Card;
@@ -112,6 +113,6 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
     private static void addMana(GameData gameData, UUID playerId, ManaColor color, int amount,
                                 ManaProvenance provenance) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        pool.add(color, amount, provenance);
+        pool.add(ManaProductionSupport.effectiveColor(gameData, playerId, color), amount, provenance);
     }
 }

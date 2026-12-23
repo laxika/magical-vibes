@@ -363,31 +363,6 @@ ability from triggering".
 
 ---
 
-## 79. False Dawn does not turn colored mana with a spending restriction white when it comes from AwardRestrictedManaEffect.
-
-**Found:** 2026-12-22, card review of ICE 1 (Adarkar Unicorn).
-
-False Dawn says "Until end of turn, spells and abilities you control that would add colored mana instead add that much
-white mana." This is a replacement effect (CR 614.1a), and a restriction on how mana can be spent does not affect the
-mana's type (CR 106.6). Adarkar Unicorn's {C}{U} ability should therefore add {C}{W} under its controller's False Dawn,
-with both mana still spendable only on cumulative upkeep costs.
-
-The engine adds {C}{U} instead. In ActivatedAbilityExecutionService.doResolveManaAbility, the AwardRestrictedManaEffect
-branch passes arm.color() straight to ManaRestriction.applyTo. The neighbouring branches for AwardManaOfColorsEffect,
-AwardRestrictedManaOfColorsEffect with one color and AwardHasteGrantingManaEffect first pass the color through
-ManaProductionSupport.effectiveColor, which applies ReplaceColoredManaWithWhiteUntilEndOfTurnEffect.
-AwardRestrictedManaEffectHandler.resolve, used when the effect resolves from the stack, also uses e.color() unchanged.
-Lands go through LandManaReplacementService first, so the mana ability gap concerns nonland sources.
-
-The likely fix is to use ManaProductionSupport.effectiveColor with the controller and the source permanent in both
-places before calling applyTo, and to log the resulting color in the handler. Colorless mana is already left alone by
-that method.
-
-The failing test is in AdarkarUnicornTest: "False Dawn makes the Unicorn's blue mana white, leaving its colorless mana
-and restriction unchanged".
-
----
-
 ## 83. Adherent's Heirloom ignores Kindred cards when it determines the most prevalent creature type in your library
 
 **Found:** 2026-12-22, card review of YECL 29 (Adherent's Heirloom).
@@ -1982,35 +1957,6 @@ controller only".
 
 ---
 
-## 394. Eloren Wilds doesn't trigger when the permanent tapped for mana was sacrificed to pay for that mana ability
-
-**Found:** 2026-12-22, card review of INV 320 (Archaeological Dig).
-
-Archaeological Dig's second ability is "{T}, Sacrifice this land: Add one mana of any color." Activating a mana ability
-with {T} in its activation cost is tapping the permanent for mana (CR 106.12), and an ability that triggers on a
-permanent being tapped for mana triggers whenever such a mana ability resolves and produces mana (CR 106.12a). The
-permanent doesn't have to be on the battlefield at that time. Eloren Wilds says "Whenever a player taps a permanent for
-mana, that player adds one mana of any type that permanent produced", so sacrificing Archaeological Dig for green mana
-should give two green mana.
-
-The engine adds only the Dig's own mana. ActivatedAbilityExecutionService emits TapEvent.PermanentTappedForMana with the
-permanent, but by then it has been sacrificed as a cost. TapTriggers.anyPlayerTapsPermanent looks it up again with
-GameQueryService.findPermanentById, gets null and returns before it matches any ability, those of face-up planes
-included. Any permanent with a "{T}, Sacrifice this" mana ability is affected, for example a Treasure token. The
-land-only trigger doesn't have this problem: ManaChoiceSupport.completeParkedManaActivation and TapTriggers.landTapped
-handle a land that has already left the battlefield, so Overabundance is written to work with the same activation.
-
-The likely fix is to stop returning early in anyPlayerTapsPermanent and use the permanent carried by the event, or its
-departed snapshot, for its id. The rest of the path already copes with a departed permanent:
-TapTriggers.tappedAsItLastExisted reads the snapshot, and an ability that needs the produced mana is held until the
-color is chosen. A trigger with a filter on the tapped permanent goes through tapForManaMatches, which deliberately
-matches no filter for a departed permanent, and that can stay as it is.
-
-Failing test: ArchaeologicalDigTest, "Sacrificing it for mana triggers Eloren Wilds, which adds one more mana of the
-chosen color". It has not been run yet.
-
----
-
 ## 413. A permanent returned by persist, undying and several other graveyard returns doesn't count as having entered from a graveyard for its own "if it entered from your graveyard" ability
 
 **Found:** 2026-12-22, card review of M21 88 (Archfiend's Vessel).
@@ -3080,35 +3026,6 @@ still counts as a single activation.
 
 The failing test is in AxebaneGuardianTest: "A payment of {X}{R} counts the mana the Guardian could still add". It has
 not been run yet; the defect was found by reading the code.
-
----
-
-## 581. An ability that adds mana of any type a permanent produced sees only the last color chosen when that permanent produced a combination of colors
-
-**Found:** 2026-12-23, card review of RTR 115 (Axebane Guardian).
-
-Kinnan, Bonder Prodigy (IKO 192) says "Whenever you tap a nonland permanent for mana, add one mana of any type that
-permanent produced." Axebane Guardian (RTR 115) can add mana in any combination of colors. When it is tapped for one
-green and one blue mana, Kinnan's controller must be able to choose either green or blue for the additional mana. An
-ability that triggers when a permanent is tapped for mana triggers when the mana ability resolves and produces mana (CR
-106.12a), and that ability produced both types.
-
-The engine adds one mana of the color picked last, without a choice. TapTriggers.collect holds Kinnan's ability until
-the Guardian's color choices are made. ManaColorChoiceContinuation.addChosenMana asks for each color in turn in its
-fixedColorOptions branch, but calls ManaChoiceSupport.resolveProducedManaTriggers only after the final pick and passes
-only that pick's color. That method then sets the held ability's produced colors to a set of that single color, so
-AddManaOfTypeProducedByTappedPermanentEffectHandler takes its one-color path. The earlier picks are not recorded
-anywhere the trigger can read. Its several-color path, which does ask the player, is never reached for these abilities.
-
-Other abilities that read the produced types through the same held entry are affected in the same way, as is any
-permanent whose mana ability uses AwardManaOfColorsEffect with more than one mana.
-
-The likely fix is to carry the colors already produced in ChoiceContext.ManaColorChoice from one pick to the next, and
-to have resolveProducedManaTriggers and TapTriggers.putResolvedProducedManaTrigger take the whole set of colors instead
-of a single one.
-
-The failing test is in AxebaneGuardianTest: "Kinnan's additional mana can be of any type among the combination the
-Guardian produced". It has not been run yet; the defect was found by reading the code.
 
 ---
 

@@ -110,6 +110,10 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
 
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext context, ListAnswer answer) {
+        return manaChoiceSupport.addingProducedMana(gameData, () -> addChosenMana(gameData, player, context, answer));
+    }
+
+    private Epilogue addChosenMana(GameData gameData, Player player, ChoiceContext context, ListAnswer answer) {
         String colorName = answer.key();
         return switch (context) {
             case ChoiceContext.DevotionManaColorChoice ctx -> addDevotionMana(gameData, player, colorName, ctx);

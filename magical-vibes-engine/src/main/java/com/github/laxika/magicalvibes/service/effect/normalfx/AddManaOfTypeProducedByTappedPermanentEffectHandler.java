@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
+import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.List;
 import java.util.UUID;
@@ -62,12 +63,12 @@ public class AddManaOfTypeProducedByTappedPermanentEffectHandler implements Norm
         }
         if (requiredColor != null) {
             if (entry.getProducedManaColors().contains(requiredColor)) {
-                add(gameData, pool, recipientId, requiredColor);
+                add(gameData, entry, pool, recipientId, requiredColor);
             }
             return;
         }
         if (entry.getProducedManaColors().size() == 1) {
-            add(gameData, pool, recipientId, entry.getProducedManaColors().iterator().next());
+            add(gameData, entry, pool, recipientId, entry.getProducedManaColors().iterator().next());
             return;
         }
         List<ManaColor> choices = entry.getProducedManaColors().stream().sorted().toList();
@@ -88,7 +89,8 @@ public class AddManaOfTypeProducedByTappedPermanentEffectHandler implements Norm
         return chosen == null ? null : ManaColor.valueOf(chosen.name());
     }
 
-    private void add(GameData gameData, ManaPool pool, UUID recipientId, ManaColor manaColor) {
+    private void add(GameData gameData, StackEntry entry, ManaPool pool, UUID recipientId, ManaColor type) {
+        ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, entry.getControllerId(), type);
         pool.add(manaColor);
         String playerName = gameData.playerIdToName.get(recipientId);
         gameLogService.append(gameData, GameLog.text(playerName + " adds 1 " + manaColor.getCode() + "."));

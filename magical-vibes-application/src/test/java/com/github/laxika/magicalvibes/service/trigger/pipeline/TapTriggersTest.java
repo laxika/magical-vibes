@@ -338,7 +338,8 @@ class TapTriggersTest {
 
             gd.interaction.clearAwaitingInput();
             gd.pendingManaAbilityTriggers.remove(parked);
-            assertThat(sut.putResolvedProducedManaTrigger(gd, parked, ManaColor.RED)).isTrue();
+            parked.setProducedManaColors(Set.of(ManaColor.RED));
+            assertThat(sut.putResolvedProducedManaTrigger(gd, parked)).isTrue();
 
             var choice = (PermanentChoiceContext.AttackTriggerTarget) gd.pendingInteractions.getFirst();
             assertThat(choice.effects()).containsExactly(effect);
@@ -358,7 +359,7 @@ class TapTriggersTest {
             StackEntry parked = StackEntry.carrier(source, player1Id, "Mana Trigger Source's ability",
                     List.of(new GainLifeEffect(1)));
 
-            assertThat(sut.putResolvedProducedManaTrigger(gd, parked, ManaColor.RED)).isFalse();
+            assertThat(sut.putResolvedProducedManaTrigger(gd, parked)).isFalse();
 
             assertThat(gd.pendingInteractions).isEmpty();
         }

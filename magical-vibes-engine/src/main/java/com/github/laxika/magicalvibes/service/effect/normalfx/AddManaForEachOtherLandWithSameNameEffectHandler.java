@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
+import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -67,7 +68,8 @@ public class AddManaForEachOtherLandWithSameNameEffectHandler implements NormalE
         }
 
         if (choices.size() == 1) {
-            pool.add(choices.getFirst(), matchingLandCount);
+            pool.add(ManaProductionSupport.effectiveColor(gameData, entry.getControllerId(), choices.getFirst()),
+                    matchingLandCount);
         } else {
             for (int i = 0; i < matchingLandCount; i++) {
                 StackEntry noFollowUp = StackEntry.carrier(entry.getCard(),

@@ -37,6 +37,7 @@ public class RemoveCountersForManaContinuation
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final ManaAbilityManaSupport manaAbilityManaSupport;
     private final LandManaReplacementService landManaReplacementService;
+    private final ManaChoiceSupport manaChoiceSupport;
 
     @Override
     public Set<Class<? extends ChoiceContext.RemoveCountersForManaChoice>> contextTypes() {
@@ -53,6 +54,11 @@ public class RemoveCountersForManaContinuation
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.RemoveCountersForManaChoice ctx,
                           ListAnswer answer) {
+        return manaChoiceSupport.addingProducedMana(gameData, () -> removeCounters(gameData, player, ctx, answer));
+    }
+
+    private Epilogue removeCounters(GameData gameData, Player player, ChoiceContext.RemoveCountersForManaChoice ctx,
+                                    ListAnswer answer) {
         int chosen = Integer.parseInt(answer.key());
 
         Permanent perm = gameQueryService.findPermanentById(gameData, ctx.permanentId());

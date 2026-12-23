@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.f.FiremindVessel;
 import com.github.laxika.magicalvibes.cards.f.ForceSpike;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -10,8 +11,10 @@ import com.github.laxika.magicalvibes.cards.p.ParadiseDruid;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SimicSignet;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
+import com.github.laxika.magicalvibes.cards.s.SomberwaldSage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -263,5 +266,41 @@ class KinnanBonderProdigyTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Llanowar Elves");
         harness.assertInGraveyard(player2, "Force Spike");
+    }
+
+    @Test
+    @DisplayName("Creature-only mana of a chosen color earns one unrestricted mana of that color")
+    @CardUsed({KinnanBonderProdigy.class, SomberwaldSage.class})
+    void restrictedAnyColorManaAddsChosenColor() {
+        harness.addToBattlefield(player1, new KinnanBonderProdigy());
+        addCreatureReady(player1, new SomberwaldSage());
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getTotalAllMana()).isEqualTo(4);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.pendingManaAbilityTriggers).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two mana of different colors let the bonus be either of them")
+    @CardUsed({KinnanBonderProdigy.class, FiremindVessel.class})
+    void differentColorsOfferBothTypes() {
+        harness.addToBattlefield(player1, new KinnanBonderProdigy());
+        harness.addToBattlefield(player1, new FiremindVessel());
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.handleListChoice(player1, "WHITE");
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactlyInAnyOrder("RED", "WHITE");
+        harness.handleListChoice(player1, "WHITE");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
     }
 }

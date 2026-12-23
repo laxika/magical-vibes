@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -49,13 +51,14 @@ public class AwardRestrictedManaEffectHandler implements NormalEffectHandlerBean
         }
         UUID controllerId = entry.getControllerId();
         ManaPool pool = gameData.playerManaPools.get(controllerId);
-        e.restriction().applyTo(pool, e.color(), amount, manaAbilityManaSupport.provenanceOf(gameData, source),
+        ManaColor color = ManaProductionSupport.effectiveColor(gameData, controllerId, source, e.color());
+        e.restriction().applyTo(pool, color, amount, manaAbilityManaSupport.provenanceOf(gameData, source),
                 source != null ? source.choicesFor(entry.getGainLink()).subtype() : null);
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        String logEntry = playerName + " adds " + amount + " " + e.color().getCode()
+        String logEntry = playerName + " adds " + amount + " " + color.getCode()
                 + " (" + e.restriction().description() + ").";
         gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} adds {} {} (restricted: {})", gameData.id, playerName, amount, e.color(), e.restriction().description());
+        log.info("Game {} - {} adds {} {} (restricted: {})", gameData.id, playerName, amount, color, e.restriction().description());
     }
 }

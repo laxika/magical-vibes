@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
+import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +61,8 @@ public class AddOneOfEachManaTypeProducedByLandEffectHandler implements NormalEf
         }
         String playerName = gameData.playerIdToName.get(recipientId);
         if (choices.size() == 1) {
-            ManaColor color = choices.getFirst();
+            ManaColor color = ManaProductionSupport.effectiveColor(gameData, entry.getControllerId(),
+                    choices.getFirst());
             pool.add(color);
             gameLogService.append(gameData, GameLog.text(playerName + " adds 1 additional "
                     + color.name().toLowerCase() + " mana."));
