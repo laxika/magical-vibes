@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.p.PlayWithFire;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
@@ -13,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BatWhisperer.class, BloodPact.class})
+@CardUsed({BatWhisperer.class, BloodPact.class, PlayWithFire.class})
 class BatWhispererTest extends BaseCardTest {
 
     @Test
@@ -84,6 +86,49 @@ class BatWhispererTest extends BaseCardTest {
         harness.setLife(player2, 25);
 
         castBatWhisperer();
+
+        assertThat(countPermanents(player1, "Bat")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Damage dealt to an opponent while Bat Whisperer is on the stack satisfies the entry condition")
+    void createsBatAfterDamageInResponseToCreatureSpell() {
+        harness.setLibrary(player1, List.of(new BatWhisperer(), new BatWhisperer()));
+        harness.setHand(player1, List.of(new BatWhisperer()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreature(player1, 0);
+
+        harness.setHand(player1, List.of(new PlayWithFire()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(countPermanents(player1, "Bat")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Creates a Bat even if Bat Whisperer dies before its ability resolves")
+    void createsBatAfterSourceDies() {
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
+        harness.setHand(player1, List.of(new BatWhisperer()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new PlayWithFire()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Bat Whisperer").getId());
+        assertThat(countPermanents(player1, "Bat Whisperer")).isZero();
+        assertThat(countPermanents(player1, "Bat")).isZero();
+
+        harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Bat")).isEqualTo(1);
     }
