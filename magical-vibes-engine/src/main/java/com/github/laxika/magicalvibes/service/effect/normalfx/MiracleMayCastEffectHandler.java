@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves the miracle triggered ability: offer to cast the revealed card for its miracle cost
- * (CR 702.94a). No-ops if the card has left the hand.
+ * (CR 702.94a). No-ops if the card has left the hand, even if it came back (CR 400.7).
  */
 @Slf4j
 @Component
@@ -35,7 +35,8 @@ public class MiracleMayCastEffectHandler implements NormalEffectHandlerBean {
 
         List<Card> hand = gameData.playerHands.get(controllerId);
         boolean stillInHand = hand != null && hand.stream().anyMatch(c -> c.getId().equals(card.getId()));
-        if (!stillInHand) {
+        if (!stillInHand
+                || !entry.isSourceCardHandStay(gameData.handEntryVersions.getOrDefault(card.getId(), 0L))) {
             log.info("Game {} - miracle may-cast skipped; {} no longer in hand", gameData.id, card.getName());
             return;
         }

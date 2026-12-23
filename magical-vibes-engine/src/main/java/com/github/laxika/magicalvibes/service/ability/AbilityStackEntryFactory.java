@@ -166,7 +166,9 @@ public class AbilityStackEntryFactory {
     private static StackEntry handEntry(GameData gameData, Card card, UUID controllerId, ActivatedAbility ability,
                                         List<CardEffect> effects, ActivationRequest request, int xValue) {
         if (ability.isNinjutsuAbility()) {
-            return entry(card, controllerId, card.getName() + "'s ninjutsu ability", effects, null, null);
+            StackEntry ninjutsu = entry(card, controllerId, card.getName() + "'s ninjutsu ability", effects, null, null);
+            ninjutsu.setSourceHandEntryVersion(gameData.handEntryVersions.getOrDefault(card.getId(), 0L));
+            return ninjutsu;
         }
         String description = card.getName() + "'s ability";
         StackEntry entry;
@@ -426,6 +428,10 @@ public class AbilityStackEntryFactory {
         }
         if (gameQueryService.findCardInGraveyardById(gameData, cardId) != null) {
             entry.setSourceGraveyardEntryVersion(gameData.graveyardEntryVersion(cardId));
+        } else if (gameData.findExiledCard(cardId) != null) {
+            // "Return this card to the battlefield transformed" finds the card its craft cost exiled, in that stay
+            // (CR 400.7j).
+            entry.setSourceExileEntryVersion(gameData.exileEntryVersions.getOrDefault(cardId, 0L));
         }
         entry.setActivatedAbilityExiledCardIds(activation.exiledCardIds() == null
                 ? List.of() : List.copyOf(activation.exiledCardIds()));

@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves the madness triggered ability: offer to cast the discarded card from exile for its
- * madness cost (CR 702.35a). No-ops if the card has left exile.
+ * madness cost (CR 702.35a). No-ops if the card has left exile, even if it was exiled again (CR 400.7).
  */
 @Slf4j
 @Component
@@ -35,7 +35,8 @@ public class MadnessMayCastEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         MadnessMayCastEffect madnessEffect = (MadnessMayCastEffect) effect;
 
-        if (gameData.findExiledCard(card.getId()) == null) {
+        if (gameData.findExiledCard(card.getId()) == null
+                || !entry.isSourceCardExileStay(gameData.exileEntryVersions.getOrDefault(card.getId(), 0L))) {
             log.info("Game {} - madness may-cast skipped; {} no longer in exile", gameData.id, card.getName());
             return;
         }

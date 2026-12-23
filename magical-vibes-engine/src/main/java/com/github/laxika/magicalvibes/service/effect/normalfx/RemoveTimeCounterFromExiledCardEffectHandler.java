@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
+import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
@@ -20,6 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromExiledCardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -119,6 +123,8 @@ public class RemoveTimeCounterFromExiledCardEffectHandler implements NormalEffec
         UUID cardId = card.getId();
         TriggeredAbility castAbility = new TriggeredAbility(
                 new TriggerCondition(Triggers.timeCounterRemovedFromThisInExile(), AbilityZones.EXILE),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        new CardsStillInZone(Zone.EXILE, gameData.exileEntryVersionsOf(List.of(cardId)))),
                 new MayEffect(new CastExiledCardWithoutPayingManaCostEffect(cardId, !suspendHaste, suspendHaste),
                         "Cast " + card.getName() + " without paying its mana cost?"));
         triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(castAbility, card, null,

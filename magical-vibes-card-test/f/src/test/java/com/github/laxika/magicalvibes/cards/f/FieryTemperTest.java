@@ -230,4 +230,18 @@ class FieryTemperTest extends BaseCardTest {
         gd.playerManaPools.get(player1.getId()).add(
                 new ManaUnit(ManaColor.RED, restriction, Set.of(), ManaProvenance.NONE, ManaExpiry.STEP), 1);
     }
+
+    @Test
+    @DisplayName("Madness can't cast the card if it left exile and was exiled again before the trigger resolved")
+    void madnessDoesNotFollowTheCardIntoANewExileStay() {
+        FieryTemper temper = discardViaUnhinge();
+        harness.addMana(player1, ManaColor.RED, 1);
+        gd.removeFromExile(temper.getId());
+        gd.addToExile(player1.getId(), temper);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.findExiledCard(temper.getId())).isNotNull();
+    }
 }

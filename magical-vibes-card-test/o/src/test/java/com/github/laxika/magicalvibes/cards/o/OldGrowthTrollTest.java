@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({OldGrowthTroll.class, Forest.class, WrathOfGod.class})
+@CardUsed({OldGrowthTroll.class, Forest.class, WrathOfGod.class, Murder.class})
 class OldGrowthTrollTest extends BaseCardTest {
 
     @Test
@@ -137,5 +139,26 @@ class OldGrowthTrollTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Doesn't return if it left the graveyard and came back before the trigger resolved")
+    void doesNotReturnAfterLeavingTheGraveyardAndComingBack() {
+        harness.addToBattlefield(player1, new Forest());
+        OldGrowthTroll troll = new OldGrowthTroll();
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, troll);
+        harness.setHand(player2, List.of(new Murder()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castAndResolveInstant(player2, 0, permanent.getId());
+        assertThat(gd.stack).hasSize(1);
+
+        gd.markGraveyardExit(troll.getId());
+        gd.markGraveyardEntry(troll);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Old-Growth Troll");
+        harness.assertNotOnBattlefield(player1, "Old-Growth Troll");
     }
 }

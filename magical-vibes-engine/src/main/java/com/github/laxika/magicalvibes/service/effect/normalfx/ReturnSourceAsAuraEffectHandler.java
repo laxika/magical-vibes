@@ -50,7 +50,7 @@ public class ReturnSourceAsAuraEffectHandler implements NormalEffectHandlerBean 
         UUID cardId = entry.getTriggeringCardId() != null ? entry.getTriggeringCardId() : entry.getCard().getId();
         UUID controllerId = entry.getControllerId();
         Card sourceCard = gameQueryService.findCardInGraveyardById(gameData, cardId);
-        if (sourceCard == null) {
+        if (sourceCard == null || !entry.isTriggeringCardIncarnation(gameData.graveyardEntryVersion(cardId))) {
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                     "'s ability does nothing (card is no longer in a graveyard)."));
             return;

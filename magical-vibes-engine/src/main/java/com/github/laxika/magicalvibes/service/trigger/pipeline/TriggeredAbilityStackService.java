@@ -63,6 +63,7 @@ import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -381,15 +382,15 @@ public class TriggeredAbilityStackService extends StackDoor {
         return put(gameData, request, (effects, copies, randomMode) -> {
             Holding holding = HOLDING.get();
             if (holding != null && holding.gameData() == gameData) {
-                holdUnchosen(holding.triggers(), request, effects, copies);
+                holdUnchosen(gameData, holding.triggers(), request, effects, copies);
                 return;
             }
             if (gameData.manaAbilityResolutionDepth > 0 || gameData.manaAbilityActivationDepth > 0) {
-                holdUnchosen(gameData.pendingManaAbilityTriggers, request, effects, copies);
+                holdUnchosen(gameData, gameData.pendingManaAbilityTriggers, request, effects, copies);
                 return;
             }
             if (gameData.holdsTriggersForCopies()) {
-                holdUnchosen(gameData.triggersHeldForCopies, request, effects, copies);
+                holdUnchosen(gameData, gameData.triggersHeldForCopies, request, effects, copies);
                 return;
             }
             int previousCopies = gameData.beginTriggeredAbilityCopies(copies);
@@ -435,10 +436,10 @@ public class TriggeredAbilityStackService extends StackDoor {
      * and one that triggered inside {@link #holding} in its list. Its mode and targets are chosen then, as it goes there (CR 603.3c, 603.3d), so each entry, its record stamped,
      * waits unchosen for {@link #putHeld}.
      */
-    private static void holdUnchosen(List<StackEntry> holding, TriggeredAbilityRequest request,
+    private static void holdUnchosen(GameData gameData, List<StackEntry> holding, TriggeredAbilityRequest request,
                                      List<CardEffect> effects, int copies) {
         for (int copy = 0; copy < copies; copy++) {
-            StackEntry entry = abilityEntry(request, effects);
+            StackEntry entry = abilityEntry(gameData, request, effects);
             entry.setHeldUnchosen(true);
             holding.add(entry);
         }
@@ -456,7 +457,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                                   Consumer<StackEntry> resolveAtOnce) {
         return put(gameData, request, (effects, copies, randomMode) -> {
             for (int copy = 0; copy < copies; copy++) {
-                StackEntry entry = abilityEntry(request, effects);
+                StackEntry entry = abilityEntry(gameData, request, effects);
                 gameData.routeTriggeredAbility(() -> {
                     // A choice it asks as it resolves is the ability's own: the entry is its record.
                     handOff(gameData, entry);
@@ -478,7 +479,7 @@ public class TriggeredAbilityStackService extends StackDoor {
     public boolean holdForProducedMana(GameData gameData, TriggeredAbilityRequest request) {
         return put(gameData, request, (effects, copies, randomMode) -> {
             for (int copy = 0; copy < copies; copy++) {
-                StackEntry entry = abilityEntry(request, effects);
+                StackEntry entry = abilityEntry(gameData, request, effects);
                 entry.setAwaitingProducedManaColor(true);
                 gameData.pendingManaAbilityTriggers.add(entry);
             }
@@ -517,7 +518,7 @@ public class TriggeredAbilityStackService extends StackDoor {
             int previousCopies = gameData.beginTriggeredAbilityCopies(copies);
             try {
                 gameData.routeTriggeredAbility(() -> {
-                    StackEntry entry = abilityEntry(request, effects);
+                    StackEntry entry = abilityEntry(gameData, request, effects);
                     handOff(gameData, entry);
                     enqueue(gameData, entry);
                 });
@@ -930,7 +931,7 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     private void route(GameData gameData, TriggeredAbilityRequest request, List<CardEffect> effects,
                        ChooseOneEffect.ChooseOneOption randomMode) {
-        StackEntry entry = abilityEntry(request, effects);
+        StackEntry entry = abilityEntry(gameData, request, effects);
         if (parksForChapterTargets(gameData, request.ability(), entry, effects, randomMode)) {
             return;
         }
@@ -938,7 +939,8 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /** {@code request}'s entry of {@code effects}, its record stamped. */
-    private static StackEntry abilityEntry(TriggeredAbilityRequest request, List<CardEffect> effects) {
+    private static StackEntry abilityEntry(GameData gameData, TriggeredAbilityRequest request,
+                                           List<CardEffect> effects) {
         StackEntry entry = newTriggeredEntry(request.sourceCard(), request.controllerId(), request.description(),
                 new ArrayList<>(effects), 0, null, request.entrySourcePermanentId(), null, null, null);
         entry.setOnceEachTurnActionKey(onceEachTurnActionKey(request.ability()));
@@ -950,7 +952,39 @@ public class TriggeredAbilityStackService extends StackDoor {
             entry.setTargetFilter(request.ability().targetFilter());
         }
         request.record().stamp(entry);
+        recordSourceStay(gameData, request, entry);
         return entry;
+    }
+
+    /**
+     * Records on {@code entry} the stay in exile, a graveyard or a hand of the card whose ability functions there, unless
+     * its record named one: "this card" finds nothing once the card left that zone, even if it came back, a new object
+     * (CR 400.7).
+     */
+    private static void recordSourceStay(GameData gameData, TriggeredAbilityRequest request, StackEntry entry) {
+        if (entry.getSourcePermanentId() != null || request.emblemAbility()
+                || request.record() instanceof EventAbilitySupport.DelayedRecord
+                || entry.getSourceGraveyardEntryVersion() != -1 || entry.getSourceExileEntryVersion() != -1
+                || entry.getSourceHandEntryVersion() != -1) {
+            return;
+        }
+        UUID cardId = request.sourceCard().getId();
+        TriggeredAbility ability = request.ability();
+        if (functionsIn(ability, Zone.EXILE) && gameData.findExiledCard(cardId) != null) {
+            entry.setSourceExileEntryVersion(gameData.exileEntryVersions.getOrDefault(cardId, 0L));
+        } else if (functionsIn(ability, Zone.GRAVEYARD) && holds(gameData.playerGraveyards, cardId)) {
+            entry.setSourceGraveyardEntryVersion(gameData.graveyardEntryVersion(cardId));
+        } else if (functionsIn(ability, Zone.HAND) && holds(gameData.playerHands, cardId)) {
+            entry.setSourceHandEntryVersion(gameData.handEntryVersions.getOrDefault(cardId, 0L));
+        }
+    }
+
+    private static boolean functionsIn(TriggeredAbility ability, Zone zone) {
+        return ability.conditions().stream().anyMatch(condition -> condition.zones().functionsIn(zone));
+    }
+
+    private static boolean holds(Map<UUID, List<Card>> zone, UUID cardId) {
+        return zone.values().stream().anyMatch(cards -> cards.stream().anyMatch(card -> card.getId().equals(cardId)));
     }
 
     /**

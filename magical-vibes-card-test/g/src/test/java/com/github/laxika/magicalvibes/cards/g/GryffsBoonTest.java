@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -193,5 +194,24 @@ class GryffsBoonTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(boon);
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The graveyard ability doesn't return the Aura if it left the graveyard and came back")
+    void graveyardAbilityDoesNotFollowTheCardIntoANewGraveyardStay() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        GryffsBoon boon = new GryffsBoon();
+        harness.setGraveyard(player1, List.of(boon));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.activateGraveyardAbility(player1, 0, creature.getId());
+        gd.markGraveyardExit(boon.getId());
+        gd.markGraveyardEntry(boon);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Gryff's Boon");
+        harness.assertNotOnBattlefield(player1, "Gryff's Boon");
     }
 }

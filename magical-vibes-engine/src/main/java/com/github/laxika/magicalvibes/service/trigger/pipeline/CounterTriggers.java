@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
@@ -21,6 +22,7 @@ import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerMultiplicity;
+import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
@@ -1011,6 +1013,8 @@ public class CounterTriggers {
         TriggeredAbility castAbility = new TriggeredAbility(
                 new TriggerCondition(new CounterTrigger(CounterTrigger.CounterEvent.COUNTERS_REMOVED,
                         ObjectRelation.THIS), AbilityZones.EXILE),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        new CardsStillInZone(Zone.EXILE, gameData.exileEntryVersionsOf(List.of(cardId)))),
                 new MayCastExiledCardWithCostReductionEffect(4));
         abilities.put(gameData, castAbility, card, null, ownerId, ConditionContext.forCard(card, ownerId),
                 castTrigger -> {

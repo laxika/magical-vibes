@@ -834,6 +834,13 @@ Matchers record the event whatever the effects are; effects read it as they reso
 
 ### Graveyard stays
 
+An ability of a card in exile, a graveyard or a hand is about that card in its stay there (CR 400.7).
+`TriggeredAbilityStackService.recordSourceStay` records the stay (`StackEntry.sourceExileEntryVersion`,
+`sourceGraveyardEntryVersion` or `sourceHandEntryVersion`) as the entry is made, for every ability whose `AbilityZones`
+include that zone, unless its record stamped one; a handler that finds "this card" by id checks it with
+`isSourceCardExileStay`, `isSourceCardGraveyardStay` or `isSourceCardHandStay`. An ability printed without those zones
+(madness, miracle) stamps the stay in its record.
+
 `SourceCardInGraveyard` reads `StackEntry.sourceCardGraveyardEntryVersion()` (recorded by every matcher of a
 graveyard card's ability with `setSourceGraveyardEntryVersion`, carried by `AttackTriggerTarget.withSourceGraveyardEntryVersion`
 and `PendingMayAbility.sourceGraveyardEntryVersion`, else the triggering card's when the source is the triggering card),

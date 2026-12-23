@@ -796,32 +796,6 @@ The failing test is in AbsorbIdentityTest: "A noncreature Shapeshifter you contr
 
 ---
 
-## 45. Haunt exiles a card that left the graveyard and came back before the haunt ability resolved
-
-**Found:** 2026-12-22, card review of GPT 1 (Absolver Thrull).
-
-Absolver Thrull (GPT 1) has haunt: when it's put into a graveyard from the battlefield, exile it haunting target
-creature (CR 702.55a). An ability that attempts to do something to the card that left the battlefield checks for it only
-in the first zone it went to (CR 603.6c), and an object that changes zones becomes a new object (CR 400.7). So if the
-card is put on top of its owner's library with Reclaim in response and then milled back into the graveyard, the haunt
-ability can no longer find it and it must stay in the graveyard.
-
-The engine exiles it anyway. TriggeredAbilityStackService.ownZoneChangeRecord records the graveyard stay the death put
-the card in, and StackEntry.sourceCardGraveyardEntryVersion returns it, but HauntEffectHandler.resolve never compares it
-with the card's current stay. It looks the card up by id alone with GameQueryService.findCardInGraveyardById, exiles it
-and records it as haunting the target. Its last ability then triggers when that creature dies. Every card using
-HauntEffect is affected, including Blind Hunter, Exhumer Thrull and Orzhov Pontiff. By reading, the graveyard branch of
-ExileSourcePermanentHauntingTargetEffectHandler.resolve has the same gap.
-
-The likely fix is to return early in HauntEffectHandler.resolve when entry.sourceCardGraveyardEntryVersion() is recorded
-(0 or more) and differs from gameData.graveyardEntryVersion(cardId), as PersistReturnEffectHandler does, and to add the
-same check to the graveyard branch of ExileSourcePermanentHauntingTargetEffectHandler.
-
-The failing test is in AbsolverThrullTest: "Haunt doesn't exile the card if it left the graveyard and came back before
-resolution". It has not been run yet.
-
----
-
 ## 46. Absorbing Man and Titania doesn't double damage dealt by a creature source that isn't a permanent, such as a cycled creature card
 
 **Found:** 2026-12-22, card review of MSC 510 (Absorbing Man and Titania).
@@ -1175,60 +1149,6 @@ to the entry's card otherwise, and to keep comparing the recorded graveyard stay
 
 The failing test is AcademyRectorTest, "A Clone that died as a copy of Rector may be exiled to search for an
 enchantment". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 63. A cast trigger of a card in exile still affects that card after it left exile before the ability resolved
-
-**Found:** 2026-12-22, card review of YWOE 16 (Accident-Prone Apprentice // Amphibian Accident).
-
-Accident-Prone Apprentice (YWOE 16) has "Whenever you cast a noncreature spell, Accident-Prone Apprentice perpetually
-gets +1/+1. This ability also triggers if this card is in exile." An object that moves from one zone to another becomes
-a new object with no relation to its previous existence (CR 400.7). So if the exiled card is put into its owner's
-graveyard in response to the ability, for example with Pull from Eternity, or leaves exile and is exiled again, the
-ability must not boost it.
-
-The engine boosts it anyway. SpellTriggers goes through the face-up exiled cards and calls dispatchCardSpellAbilities,
-which reaches handleGenericSpellCastTrigger. The record that method stamps on the stack entry never calls
-StackEntry.setSourceExileEntryVersion, although the block, step and activated-ability paths do. As the ability resolves,
-PerpetuallyBoostCardEffectHandler asks SubjectResolutionService.sourceObjectCard for the source. With no recorded stay,
-that method falls back to looking for the card by id in the hand, exile and graveyard, so it finds the new object and
-gives it a permanent +1/+1. Other cards whose cast abilities work from exile, such as Hex, Kellan's Companion, go
-through the same reader.
-
-The likely fix is to have SpellTriggers record the source card's current exile entry version
-(GameData.exileEntryVersionsOf) on the stack entry when it dispatches an ability from Zone.EXILE, as BlockTriggers and
-RulesEventPipeline do. sourceObjectCard then already returns nothing once that stay has ended.
-
-The failing test is in AccidentProneApprenticeTest: "The exile trigger doesn't boost the card if it left exile before
-the ability resolved". It has not been run yet.
-
----
-
-## 64. A dies trigger that returns its source transformed and attached to a target still returns the card after it left the graveyard and came back
-
-**Found:** 2026-12-22, card review of SOI 97 (Accursed Witch // Infectious Curse).
-
-Accursed Witch (SOI 97) says "When this creature dies, return it to the battlefield transformed under your control
-attached to target opponent." An ability that attempts to do something to the card that left the battlefield checks for
-it only in the first zone it went to (CR 603.6c), and an object that changes zones becomes a new object (CR 400.7). So
-if the card is put on top of its owner's library with Reclaim in response and then milled back into the graveyard, the
-trigger can no longer find it and it must stay in the graveyard.
-
-By reading the code, the engine returns it anyway.
-ReturnSourceTransformedFromGraveyardAttachedToTargetEffectHandler.resolve looks the card up by id alone with
-GameQueryService.findGraveyardOwnerById and passes it to GraveyardTransformedReturnService.returnTransformed, which also
-searches by id only. Neither compares StackEntry.sourceCardGraveyardEntryVersion with the card's current graveyard stay.
-Radiant Grace and Vengeful Strangler use the same handler and are affected too. The haunt handlers have a similar gap,
-recorded separately as entry 45, but they are different code and fixing them doesn't fix this.
-
-The likely fix is for the handler's resolve method to treat the card as gone when
-entry.sourceCardGraveyardEntryVersion() is recorded (0 or more) and differs from
-gameData.graveyardEntryVersion(card.getId()), exactly as the sibling ReturnSourceTransformedFromGraveyardEffectHandler
-already does.
-
-The failing test is in AccursedWitchTest: "Doesn't return if it left the graveyard and came back before the trigger
-resolved". It has not been run yet.
 
 ---
 
@@ -2584,34 +2504,6 @@ legal target (CR 601.2c)". It has not been run yet.
 
 ---
 
-## 135. Afterburner Expert's exhaust trigger returns it to the battlefield even if it left the graveyard before the ability resolved
-
-**Found:** 2026-12-22, card review of DFT 150 (Afterburner Expert).
-
-Afterburner Expert (DFT 150) has "Whenever you activate an exhaust ability, return this card from your graveyard to the
-battlefield." An object that moves from one zone to another becomes a new object with no relation to its previous
-existence (CR 400.7). So if the card is exiled in response, for example with Tormod's Crypt, is returned to its owner's
-hand, or leaves the graveyard and comes back, the ability must not return it.
-
-The engine returns it anyway. SpellTriggers.collectGraveyardActivationTriggers puts the ability on the stack with the
-record built by SpellTriggers.activationRecord, which never calls StackEntry.setSourceGraveyardEntryVersion. The cast
-abilities of graveyard cards in the same class do record it. As the ability resolves,
-PutCardsOntoBattlefieldEffectHandler asks SubjectResolutionService.sourceObjectCard for the card. With no recorded stay
-and no source permanent, that method falls back to looking for the card by id in the hand, exile and graveyard. It finds
-the new object in whichever of those zones it is in, and the handler puts it onto the battlefield from there.
-
-This is separate from entry 63, which is about cast abilities of cards in exile that don't record their exile stay. That
-is a different collector and a different zone, although the fallback in sourceObjectCard is the same.
-
-The likely fix is to have collectGraveyardActivationTriggers read gameData.graveyardEntryVersion(card.getId()) as the
-ability triggers and stamp it on the entry with setSourceGraveyardEntryVersion, together with the activation record.
-sourceObjectCard then already returns nothing once that stay has ended.
-
-The failing test is in AfterburnerExpertTest: "Doesn't return Afterburner Expert if it was exiled from the graveyard
-before the trigger resolved". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 136. A spell that returns "up to" some target cards from graveyards to the battlefield can't be cast with no targets while cards in graveyards can't be targeted
 
 **Found:** 2026-12-22, card review of TDC 25 (Afterlife from the Loam).
@@ -3511,34 +3403,6 @@ the ability resolves".
 
 ---
 
-## 188. The free-cast ability of a card whose last time counter was removed still casts the card after it left exile and was exiled again
-
-**Found:** 2026-12-22, card review of HBG 230 (Alaundo the Seer).
-
-Alaundo the Seer (HBG 230) gives the card it exiles "When the last time counter is removed from this card, if it's
-exiled, you may cast it without paying its mana cost." An object that moves from one zone to another becomes a new
-object with no memory of, or relation to, its previous existence (CR 400.7). So if the card is put into its owner's
-graveyard in response, for example with Pull from Eternity, and then exiled again, for example with Coffin Purge, the
-ability that is still on the stack must not let its owner cast that new exiled card. Suspend's last-counter ability (CR
-702.62a) works the same way.
-
-The engine still offers the cast and makes it. RemoveTimeCounterFromExiledCardEffectHandler.queueCastTrigger puts the
-ability on the stack with only the card's id, in the CastExiledCardWithoutPayingManaCostEffect and as the entry's target
-id. It never records which stay in exile the ability came from. As the ability resolves,
-CastExiledCardWithoutPayingManaCostEffectHandler.resolve passes that id to
-ExileFreeCastSupport.castFromExileWithoutPaying, which calls GameData.findExiledCard and finds the new object. Both the
-ability gained from Alaundo and every suspend card's casting ability go through this path.
-
-The likely fix is to have queueCastTrigger record the card's current exile entry version (GameData.exileEntryVersionsOf)
-on the stack entry with StackEntry.setSourceExileEntryVersion, as BlockTriggers and RulesEventPipeline already do. The
-ability should then do nothing, without asking its controller, when the card's exile entry version no longer matches or
-the card isn't in exile.
-
-The failing test is in AlaundoTheSeerTest: "The casting ability can't cast the card after it left exile and was exiled
-again". It has not been run yet.
-
----
-
 ## 189. An instant or sorcery cast as an Omen doesn't trigger Alania, Divergent Storm as the first instant or sorcery spell of the turn, but still uses up that condition
 
 **Found:** 2026-12-22, card review of BLB 204 (Alania, Divergent Storm).
@@ -3595,37 +3459,6 @@ then rejects an empty answer and leaves the prompt open.
 
 The failing test is AlberixTheTradePlanetTest, "After discarding, the controller can't decline to put resources into
 their owner's hand". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 191. A zone-change trigger of a card in exile still affects that card after it left exile before the ability resolved
-
-**Found:** 2026-12-22, card review of YOTJ 19 (Albiorix, Goose Tyrant // Wild Goose Chase).
-
-Albiorix, Goose Tyrant (YOTJ 19) has "Whenever you sacrifice a token, Albiorix perpetually gets +1/+1. This ability also
-triggers if Albiorix is in exile." An object that moves from one zone to another becomes a new object with no relation
-to its previous existence (CR 400.7). So if the exiled card is put into its owner's graveyard in response to the
-ability, for example with Pull from Eternity, or leaves exile and is exiled again, the ability must not boost it.
-
-By reading the code, the engine boosts it anyway. TriggerIndex.exileCandidates finds the ability of the face-up exiled
-card, and TriggeredAbilityStackService.triggerOnce puts it on the stack with the record built by
-ZoneChangeRequests.zoneChangeRecord. That record stamps the source's graveyard stay for an ability that works from the
-graveyard, but it never calls StackEntry.setSourceExileEntryVersion for one that works from exile. As the ability
-resolves, PerpetuallyBoostCardEffectHandler asks SubjectResolutionService.sourceObjectCard for the source. With no
-recorded stay and no source permanent, that method falls back to looking for the card by id in the hand, exile and
-graveyard, so it finds the new object and gives it a permanent +1/+1.
-
-This is separate from entry 63, which is about cast abilities of exiled cards. Those go through SpellTriggers, a
-different collector, although the fallback in sourceObjectCard is the same.
-
-The likely fix is to have zoneChangeRecord read the source card's current exile entry version
-(GameData.exileEntryVersionsOf) when the candidate's zone is Zone.EXILE and stamp it on the entry with
-setSourceExileEntryVersion, next to the existing graveyard stay. sourceObjectCard then already returns nothing once that
-stay has ended. AttackTriggers.exileYouAttack, used by Steady Tortoise, also doesn't stamp the exile stay and should be
-fixed the same way.
-
-The failing test is in AlbiorixGooseTyrantTest: "The exile trigger doesn't boost Albiorix if it left exile before the
-ability resolved". It has not been run yet.
 
 ---
 
@@ -4612,31 +4445,6 @@ in that method, and for its nonland check as well. The payer then has to be pass
 
 The failing test is in AltarOfTheWretchedTest: "Grist in the graveyard is a creature card that can be used to craft". It
 was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 242. A craft ability still returns its card to the battlefield after the card left exile and was exiled again
-
-**Found:** 2026-12-22, card review of LCC 10 (Altar of the Wretched // Wretched Bonemass).
-
-Craft exiles the permanent as a cost and then returns that card to the battlefield transformed (CR 702.167a). The
-ability can find the card its own cost moved to exile (CR 400.7j), but an object that moves from one zone to another
-becomes a new object with no relation to its previous existence (CR 400.7). If Altar of the Wretched (LCC 10) is put
-into its owner's graveyard with Pull from Eternity while the craft ability is on the stack, and is then exiled with
-Coffin Purge, the ability must leave it in exile.
-
-The engine returns it as Wretched Bonemass. ReturnSourceFromExileTransformedEffectHandler.resolve passes only the card's
-id to ExileAndReturnTransformedService.returnTransformedFromExile, which calls GameData.findExiledCard. That matches any
-stay in exile, and nothing compares the stay with the one the cost created. Every craft card goes through this path.
-Entries 184, 188 and 191 describe the same kind of mistake for other abilities that go through different code.
-
-The likely fix is to record the card's exile entry version (GameData.exileEntryVersionsOf) on the stack entry with
-StackEntry.setSourceExileEntryVersion once the craft ability's costs are paid. AbilityStackEntryFactory already does
-this for abilities that exile their own card from a graveyard. The handler should then do nothing when the current
-version is different.
-
-The failing test is in AltarOfTheWretchedTest: "Craft doesn't return the Altar after it left exile and was exiled
-again". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -10596,30 +10404,6 @@ before ninjutsu resolved". It has not been run yet.
 
 ---
 
-## 590. Ninjutsu still puts its card onto the battlefield after the card left the hand and returned to it before the ability resolved
-
-**Found:** 2026-12-23, card review of MH1 79 (Azra Smokeshaper).
-
-Azra Smokeshaper (MH1 79) has ninjutsu, which puts "this card" onto the battlefield from its owner's hand. An object
-that moves from one zone to another becomes a new object with no relation to its previous existence (CR 400.7), and the
-card's official ruling (2019-06-14) says that if the Ninja leaves the hand before the ability resolves, it won't enter
-the battlefield at all. So if its owner responds with Brainstorm, puts Azra on top of the library and draws it again
-with a second Brainstorm, the ninjutsu ability must do nothing.
-
-The engine puts it onto the battlefield anyway. NinjutsuEffectHandler.resolve only checks that the card can be removed
-from the controller's hand, which succeeds for the redrawn card. GameData.addCardToHand does count every entry into the
-hand in handEntryVersions, but AbilityStackEntryFactory.handEntry returns early for a ninjutsu ability and never records
-that version on the stack entry. It records it only for abilities whose source stays in hand.
-
-The likely fix is to call setSourceHandEntryVersion for ninjutsu entries in AbilityStackEntryFactory.handEntry, and to
-have NinjutsuEffectHandler do nothing when the card's current hand entry version differs from the recorded one. Every
-card with ninjutsu is affected.
-
-The failing test is in AzraSmokeshaperTest: "Ninjutsu doesn't put Azra onto the battlefield if it left the hand and was
-drawn again in response". It has not been run yet.
-
----
-
 ## 592. A token copy of a double-faced permanent that exiles itself and returns transformed comes back to the battlefield
 
 **Found:** 2026-12-23, card review of NEO 172 (Azusa's Many Journeys // Likeness of the Seeker).
@@ -11331,34 +11115,6 @@ the effect as it is.
 
 The failing test is in BanditsTalentTest: "The level 3 ability triggers in the draw step, after the normal draw, not in
 the upkeep". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 632. A miracle trigger can still cast its card after the card left the hand and was drawn again
-
-**Found:** 2026-12-23, card review of AVR 7 (Banishing Stroke).
-
-Banishing Stroke (AVR 7) has miracle {W}: you may reveal the card as you draw it if it's the first card you've drawn
-this turn, and when you reveal it this way you may cast it for its miracle cost (CR 702.94a). Its 2018-07-13 ruling says
-that if the card leaves your hand before the triggered ability resolves, you won't be able to cast it using its miracle
-ability. An object that moves from one zone to another becomes a new object with no relation to its previous existence
-(CR 400.7). So if the revealed card is shuffled into the library in response, for example with the activated ability of
-Whirlpool Warrior (APC 36), and is drawn again as the second card of the turn, the first trigger must not offer to cast
-it.
-
-The engine still offers the cast. MiracleRevealHandler.handle puts the trigger on the stack without recording which stay
-in the hand the card was revealed in. MiracleMayCastEffectHandler.resolve then only checks that a card with the same id
-is in the controller's hand, so it finds the redrawn card and asks to cast it for the miracle cost.
-MayCastHandlerService.handleMayCastForMiracleCost makes the same check by id. The handlers are shared, so every card
-with native or granted miracle is affected.
-
-GameData.handEntryVersions already counts each time a card enters a hand, and StackEntry has a sourceHandEntryVersion
-field that is set for abilities activated from hand. The likely fix is to record the card's current hand entry version
-on the miracle trigger as it is put on the stack, and to have MiracleMayCastEffectHandler.resolve do nothing when the
-current version differs.
-
-The failing test is BanishingStrokeTest, "Miracle can't cast the card if it left the hand and was drawn again in
-response".
 
 ---
 

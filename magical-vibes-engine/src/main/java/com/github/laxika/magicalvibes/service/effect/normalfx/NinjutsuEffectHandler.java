@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
  * (CR 508.4).
  *
  * <p>If the card has left the owner's hand in response (discarded, milled, stolen), the ability does
- * nothing.
+ * nothing, even if the card has come back to the hand since: it is a new object (CR 400.7).
  */
 @Slf4j
 @Component
@@ -49,7 +49,9 @@ public class NinjutsuEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         Card card = entry.getCard();
         List<Card> hand = gameData.playerHands.get(controllerId);
-        if (card == null || hand == null || !hand.remove(card)) {
+        if (card == null || hand == null
+                || !entry.isSourceCardHandStay(gameData.handEntryVersions.getOrDefault(card.getId(), 0L))
+                || !hand.remove(card)) {
             return;
         }
 

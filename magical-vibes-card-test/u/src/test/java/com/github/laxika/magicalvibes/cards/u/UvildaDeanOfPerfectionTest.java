@@ -429,4 +429,25 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
             harness.passBothPriorities();
         });
     }
+
+    @Test
+    @DisplayName("The last refine counter's ability doesn't offer a card that left exile and was exiled again")
+    void lastCounterAbilityDoesNotFollowTheCardIntoANewExileStay() {
+        SerpentineCurve curve = new SerpentineCurve();
+        prepareLastCounterCast(curve);
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        triggerUpkeep(player1);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        while (gd.exiledCardCounterCount(curve.getId(), CounterType.REFINE) > 0) {
+            harness.passBothPriorities();
+        }
+        assertThat(gd.stack).hasSize(1);
+        gd.removeFromExile(curve.getId());
+        gd.addToExile(player1.getId(), curve);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.findExiledCard(curve.getId())).isNotNull();
+    }
 }

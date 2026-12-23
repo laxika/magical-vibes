@@ -37,7 +37,8 @@ public class HauntEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID cardId = entry.getCard().getId();
         Card sourceCard = gameQueryService.findCardInGraveyardById(gameData, cardId);
-        if (sourceCard == null) {
+        if (sourceCard == null || !entry.isSourceCardGraveyardStay(gameData.graveyardEntryVersion(cardId))) {
+            // Haunt finds the card only in the graveyard its death put it in (CR 603.6c, 400.7).
             return;
         }
 

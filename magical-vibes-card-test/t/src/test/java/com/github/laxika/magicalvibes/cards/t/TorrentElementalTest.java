@@ -113,4 +113,24 @@ class TorrentElementalTest extends BaseCardTest {
                 .hasMessageContaining("sorcery speed");
         assertThat(gd.findExiledCard(torrent.getId())).isNotNull();
     }
+
+    @Test
+    @DisplayName("The exile ability doesn't return the card if it left exile and was exiled again")
+    void exileAbilityDoesNotFollowTheCardIntoANewExileStay() {
+        TorrentElemental torrent = new TorrentElemental();
+        harness.setExile(player1, List.of(torrent));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.activateExileAbility(player1, torrent.getId());
+        gd.removeFromExile(torrent.getId());
+        gd.addToExile(player1.getId(), torrent);
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(torrent.getId())).isNotNull();
+        harness.assertNotOnBattlefield(player1, "Torrent Elemental");
+    }
 }

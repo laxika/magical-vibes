@@ -48,7 +48,7 @@ public class ReturnSourceFromGraveyardAttachedToTargetEffectHandler implements N
         }
 
         Card auraCard = gameQueryService.findCardInGraveyardById(gameData, auraCardId);
-        if (auraCard == null) {
+        if (auraCard == null || !entry.isSourceCardGraveyardStay(gameData.graveyardEntryVersion(auraCardId))) {
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                     "'s ability fizzles (card not in graveyard)."));
             log.info("Game {} - {} not found in graveyard, ability fizzles",

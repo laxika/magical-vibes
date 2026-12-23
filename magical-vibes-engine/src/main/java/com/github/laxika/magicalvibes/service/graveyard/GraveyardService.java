@@ -454,11 +454,15 @@ public class GraveyardService {
         log.info("Game {} - {} discarded into exile for madness", gameData.id, card.getName());
         // Madness's triggered ability, "when this card is exiled this way, its owner may cast it" (CR 702.35a): an
         // ability of the exiled card, through the stack door.
+        long exileStay = gameData.exileEntryVersions.getOrDefault(card.getId(), 0L);
         triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
                 new TriggeredAbility(Triggers.exiledFrom(Set.of(Zone.HAND), null, ObjectRelation.THIS),
                         new MadnessMayCastEffect(madnessCost)),
                 card, null, ownerId, card.getName() + "'s madness", ConditionContext.forCard(card, ownerId),
-                TriggeredAbilityRequest.TriggerRecord.NONE));
+                entry -> {
+                    entry.setNonTargeting(true);
+                    entry.setSourceExileEntryVersion(exileStay);
+                }));
         gameData.priorityPassedBy.clear();
     }
 

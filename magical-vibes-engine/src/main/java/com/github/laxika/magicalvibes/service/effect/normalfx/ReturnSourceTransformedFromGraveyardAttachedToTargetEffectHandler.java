@@ -49,7 +49,7 @@ public class ReturnSourceTransformedFromGraveyardAttachedToTargetEffectHandler i
 
         Card card = entry.getCard();
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        if (ownerId == null) {
+        if (ownerId == null || !entry.isSourceCardGraveyardStay(gameData.graveyardEntryVersion(card.getId()))) {
             gameLogService.append(gameData, GameLog.cardThen(card, " is no longer in a graveyard; it doesn't return."));
             log.info("Game {} - Transformed return for {} fizzles (not in a graveyard)", gameData.id, card.getName());
             return;

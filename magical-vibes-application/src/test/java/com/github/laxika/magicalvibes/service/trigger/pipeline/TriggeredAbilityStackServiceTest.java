@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
+import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -203,6 +205,26 @@ class TriggeredAbilityStackServiceTest {
         card.setSubtypes(List.of(CardSubtype.EQUIPMENT));
         card.setManaCost("");
         return card;
+    }
+
+    @Test
+    @DisplayName("An ability of a card in exile records the exile stay the card is in")
+    void exileAbilityRecordsTheExileStayOfItsCard() {
+        Card card = createCreature("Exiled", 1, 1);
+        gd.addToExile(PLAYER1_ID, card);
+        long stay = gd.exileEntryVersions.get(card.getId());
+
+        stackService.put(gd, new TriggeredAbilityRequest(
+                new TriggeredAbility(new TriggerCondition(Triggers.upkeep(ActivePlayer.YOU), AbilityZones.EXILE),
+                        new GainLifeEffect(1)),
+                card, null, PLAYER1_ID, "Exiled's ability", ConditionContext.forCard(card, PLAYER1_ID),
+                TriggerRecord.NONE));
+
+        assertThat(gd.stack).hasSize(1);
+        StackEntry entry = gd.stack.getFirst();
+        assertThat(entry.getSourceExileEntryVersion()).isEqualTo(stay);
+        assertThat(entry.isSourceCardExileStay(stay)).isTrue();
+        assertThat(entry.isSourceCardExileStay(stay + 1)).isFalse();
     }
 
     @Test

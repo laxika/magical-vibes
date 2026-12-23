@@ -8,7 +8,10 @@ import com.github.laxika.magicalvibes.service.battlefield.ExileAndReturnTransfor
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Resolves a craft ability's return of its source card from exile. */
+/**
+ * Resolves a craft ability's return of its source card from exile, the object its cost exiled (CR 400.7j): a card that
+ * left exile and was exiled again is another object.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReturnSourceFromExileTransformedEffectHandler implements NormalEffectHandlerBean {
@@ -22,7 +25,8 @@ public class ReturnSourceFromExileTransformedEffectHandler implements NormalEffe
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        if (entry.getCard() != null) {
+        if (entry.getCard() != null && entry.isSourceCardExileStay(
+                gameData.exileEntryVersions.getOrDefault(entry.getCard().getId(), 0L))) {
             exileAndReturnTransformedService.returnTransformedFromExile(
                     gameData, entry.getCard().getId(), entry.getSourcePermanentId());
         }
