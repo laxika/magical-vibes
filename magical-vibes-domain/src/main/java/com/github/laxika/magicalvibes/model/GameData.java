@@ -1325,6 +1325,9 @@ public class GameData {
     /** The damage-dealt events of damage several sources are dealing at once ({@code DamageSupport.dealAtOnce}),
      *  matched once all of it is dealt; kept while a replacement-order prompt of that damage waits, else null. */
     public List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent> damageDealtAtOnce;
+    /** The damage a {@code DamageSupport.dealAtOnce} scope's sources would deal, while its handler names it; null
+     *  outside of that, so no copy of the game ever has any. */
+    public List<com.github.laxika.magicalvibes.model.replacement.PendingSimultaneousDamage> damageGatheredAtOnce;
     /** How many {@code DamageSupport.dealAtOnce} scopes are open. */
     public int damageDealtAtOnceDepth;
     /** Suppresses re-offering an optional creature-damage redirect while a declined event resumes. */

@@ -17,10 +17,12 @@ import java.util.function.Predicate;
  *
  * <p>Combat damage is one event per recipient carrying a {@link DamagePortion} per source, since
  * all combat damage of a step is dealt simultaneously (CR 510.2); {@link #amount()} is then the
- * portions' sum. Other damage has a single source, the stack entry, and no portions.
+ * portions' sum. Other damage has a single source, the stack entry, and no portions, unless several
+ * sources deal it to the recipient at once ({@link #together}).
  *
  * @param entry                   the stack entry dealing the damage; for combat damage, the first
- *                                portion's source as a combat-damage entry
+ *                                portion's source as a combat-damage entry, and for other damage of
+ *                                several sources the first portion's entry
  * @param recipientPlayerId       the player the damage would be dealt to, or for a permanent its
  *                                controller when the event began
  * @param recipientPermanentId    the permanent the damage would be dealt to; {@code null} for a player
@@ -33,7 +35,8 @@ import java.util.function.Predicate;
  * @param journalSlot             the slot of the resolving effect's {@code DamageJournal} this
  *                                event fills, or -1
  * @param combat                  the event is combat damage
- * @param portions                the per-source parts of combat damage; empty otherwise
+ * @param portions                the per-source parts of combat damage and of several sources' other
+ *                                damage; empty otherwise
  * @param redirected              combat damage a redirection effect sent here from another
  *                                recipient (CR 614.9); still combat damage of the same step
  * @param unpreventablePart       how much of the amount can't be prevented when the event presents several sources'
@@ -75,11 +78,57 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
                 -1, Set.of(), true, portions, false, 0);
     }
 
+    /**
+     * The noncombat damage of {@code events}, each another source's damage to the same recipient dealt at the same
+     * time, as one event with a portion for each: a prevention of "that damage" applies to all of it once (CR 615.13).
+     *
+     * @param appliedKeys the effects that already applied to the damage (CR 614.5)
+     */
+    public static DamageEvent together(List<DamageEvent> events, Set<String> appliedKeys) {
+        DamageEvent first = events.getFirst();
+        return new DamageEvent(first.entry, first.recipientPlayerId, first.recipientPermanentId, null, 0,
+                events.stream().allMatch(DamageEvent::unpreventable), first.cantBeRedirected, -1, appliedKeys, false,
+                events.stream().map(DamagePortion::of).toList(), false, 0);
+    }
+
+    /**
+     * {@code amount} of this noncombat damage as damage from {@code portion}'s source alone, the way it would deal it
+     * by itself, with the effects that already applied to that source's part applied.
+     */
+    public DamageEvent dealtBy(DamagePortion portion, int newAmount, boolean cantBePrevented,
+                               int newUnpreventablePart) {
+        DamageEvent own = portion.own();
+        String suffix = "@" + portion.sourceId();
+        Set<String> keys = new HashSet<>();
+        for (String key : appliedKeys) {
+            keys.add(key.endsWith(suffix) ? key.substring(0, key.length() - suffix.length()) : key);
+        }
+        return new DamageEvent(own.entry, recipientPlayerId, recipientPermanentId, own.explicitSource, newAmount,
+                cantBePrevented, cantBeRedirected, journalSlot, keys, false, List.of(), redirected,
+                newUnpreventablePart);
+    }
+
+    /** Each source's part of this noncombat damage as damage of its own; this event alone when it has one source. */
+    public List<DamageEvent> bySource() {
+        return !hasPortions() ? List.of(this) : portions.stream()
+                .map(portion -> dealtBy(portion, portion.amount(), portion.unpreventable() || unpreventable, 0))
+                .toList();
+    }
+
+    /** The object dealing the damage: its permanent, or the card of a source without one. */
+    public UUID sourceId() {
+        if (explicitSource != null) {
+            return explicitSource.getId();
+        }
+        return entry.getSourcePermanentId() != null ? entry.getSourcePermanentId()
+                : entry.getEffectiveDamageSourceCard().getId();
+    }
+
     public boolean toPermanent() {
         return recipientPermanentId != null;
     }
 
-    /** Combat damage from more than one source, so effects act per source or on the whole. */
+    /** Combat damage, or other damage of several sources, so effects act per source or on the whole. */
     public boolean hasPortions() {
         return !portions.isEmpty();
     }
@@ -90,8 +139,8 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
     }
 
     /**
-     * This event with {@code newAmount} damage left. Combat damage spreads the change over its
-     * portions: a multiple scales every portion, anything less is taken from the portions in order.
+     * This event with {@code newAmount} damage left. Damage with portions spreads the change over
+     * them: a multiple scales every portion, anything less is taken from the portions in order.
      */
     public DamageEvent withAmount(int newAmount) {
         int target = Math.max(0, newAmount);

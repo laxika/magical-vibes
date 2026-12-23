@@ -96,6 +96,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     /** Whether a rule is about each source's damage or about all the damage the recipient is dealt. */
     protected enum Scope {
         PER_SOURCE,
+        /** About all of a recipient's combat damage, but about each source's part of other damage. */
+        WHOLE_IN_COMBAT,
         WHOLE,
         WHOLE_INCLUDING_UNPREVENTABLE
     }
@@ -128,6 +130,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         /** This rule, asked once about all the damage the recipient is dealt. */
         Rule<C> whole() {
             return new Rule<>(family, kind, pure, Scope.WHOLE, instances, label, transform, apply);
+        }
+
+        /** This rule, asked once about all combat damage the recipient is dealt, and about each source's other damage. */
+        Rule<C> wholeInCombat() {
+            return new Rule<>(family, kind, pure, Scope.WHOLE_IN_COMBAT, instances, label, transform, apply);
         }
 
         /** This rule, asked once about all the damage the recipient is dealt, even damage that can't be prevented. */
@@ -401,7 +408,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         for (Rule<C> rule : rules()) {
             if (!event.hasPortions()) {
                 collect(gameData, rule, event, "", options);
-            } else if (rule.scope() != Scope.PER_SOURCE) {
+            } else if (rule.scope() != Scope.PER_SOURCE
+                    && (event.combat() || rule.scope() != Scope.WHOLE_IN_COMBAT)) {
                 collect(gameData, rule, wholeView(gameData, event, rule), "", options);
             } else {
                 for (DamagePortion portion : event.portions()) {
@@ -513,10 +521,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     }
 
     /**
-     * The whole combat event as damage from one source alone. A prevention sees only the damage that can be prevented,
+     * The whole event as damage from one source alone. A prevention sees only the damage that can be prevented,
      * and one that also acts on the rest (CR 615.12) sees all of it, with {@link DamageEvent#preventableAmount()} the
      * part it can prevent; either is asked about the first source whose damage can be prevented, so that another
-     * source's unpreventable damage doesn't stop it.
+     * source's unpreventable damage doesn't stop it. A redirection of noncombat damage sees the event as it is, so
+     * each source's part it moves stays that source's damage.
      */
     private DamageEvent wholeView(GameData gameData, DamageEvent event, Rule<C> rule) {
         if (rule.scope() == Scope.WHOLE_INCLUDING_UNPREVENTABLE) {
@@ -527,6 +536,9 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         if (rule.kind() == ReplacementOption.Kind.PREVENTION) {
             return singleSource(gameData, event, firstPreventable(event), event.preventableAmount(), false, 0);
         }
+        if (rule.kind() == ReplacementOption.Kind.REDIRECT && !event.combat()) {
+            return event;
+        }
         return singleSource(gameData, event, event.portions().getFirst(), event.amount(), false, 0);
     }
 
@@ -535,13 +547,16 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 .findFirst().orElse(event.portions().getFirst());
     }
 
-    /** One portion of a combat event as damage from that source alone. */
+    /** One portion of an event as damage from that source alone. */
     private DamageEvent portionView(GameData gameData, DamageEvent event, DamagePortion portion) {
         return singleSource(gameData, event, portion, portion.amount(), portion.unpreventable(), 0);
     }
 
     private DamageEvent singleSource(GameData gameData, DamageEvent event, DamagePortion portion, int amount,
                                      boolean unpreventable, int unpreventablePart) {
+        if (portion.own() != null) {
+            return event.dealtBy(portion, amount, unpreventable || event.unpreventable(), unpreventablePart);
+        }
         Permanent live = findPermanent(gameData, portion.sourceId());
         Permanent source = live != null ? live : portion.sourceSnapshot();
         UUID controllerId = live != null ? controllerOf(gameData, live.getId()) : null;

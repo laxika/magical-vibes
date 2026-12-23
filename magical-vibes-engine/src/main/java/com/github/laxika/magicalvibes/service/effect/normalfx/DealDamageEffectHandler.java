@@ -54,6 +54,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Resolves {@link DealDamageEffect}. Every targeted recipient is dealt the damage through one permanent-damage path,
@@ -703,13 +704,8 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
         boolean perDealerPlayers = e.players() instanceof PlayerSubject.ControllerOf
                 || e.players() instanceof PlayerSubject.OwnerOf;
         DealersRecipients recipients = dealersRecipients(gameData, entry, e, perDealerPlayers);
-        Runnable deal = () -> dealEachDealersDamage(gameData, entry, e, dealerIds, targetDealers, perDealerPlayers,
-                recipients.players(), recipients.set(), recipients.targets(), recipients.excess());
-        if (dealerIds.size() > 1) {
-            damageSupport.dealAtOnce(gameData, deal);
-        } else {
-            deal.run();
-        }
+        dealAsOneOrAtOnce(gameData, entry, e, dealerIds.size() > 1, recipients, dealt ->
+                dealEachDealersDamage(gameData, entry, e, dealerIds, targetDealers, perDealerPlayers, recipients, dealt));
         gameOutcomeService.checkWinCondition(gameData);
     }
 
@@ -729,7 +725,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         DealersRecipients recipients = dealersRecipients(gameData, entry, e, false);
-        Runnable deal = () -> {
+        dealAsOneOrAtOnce(gameData, entry, e, dealers.size() > 1, recipients, dealt -> {
             for (SubjectResolutionService.LocatedCard dealer : dealers) {
                 UUID ownerId = dealer.ownerId() != null ? dealer.ownerId() : gameData.ownerOf(dealer.card());
                 if (ownerId == null) {
@@ -742,17 +738,48 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                     continue;
                 }
                 StackEntry dealing = damageSupport.entryDealtByCard(gameData, dealer.card(), ownerId);
-                dealOneDealersDamage(gameData, entry, e, dealing, null, ownerId, damage, false,
-                        recipients.players(), recipients.set(), recipients.targets(), recipients.excess());
-                entry.addToStep(StepKind.DEAL_DAMAGE, dealing.getResolutionResults().outcome(StepKind.DEAL_DAMAGE));
+                dealt.dealings().add(dealing);
+                dealOneDealersDamage(gameData, entry, e, dealing, null, ownerId, damage, false, recipients,
+                        recipients.targets(), dealt);
             }
-        };
-        if (dealers.size() > 1) {
-            damageSupport.dealAtOnce(gameData, deal);
-        } else {
-            deal.run();
-        }
+        });
         gameOutcomeService.checkWinCondition(gameData);
+    }
+
+    /**
+     * What dealers dealing their own damage leave to be read once all of it is dealt.
+     *
+     * @param dealings  the entry each dealer deals its damage through, whose DEAL_DAMAGE result is what it dealt
+     * @param baselines the one target as it was before the damage, for each dealer whose damage's excess is tracked
+     * @param atOnce    the dealers' damage is dealt at once, after every dealer's was named
+     */
+    private record DealersDamage(List<StackEntry> dealings, List<ExcessBaseline> baselines, boolean atOnce) {
+    }
+
+    /**
+     * Has {@code deal} name each dealer's damage, that of several dealers dealt at once, and adds what they dealt to
+     * this step's DEAL_DAMAGE result. The excess of damage dealt at once is that of all of it over the one target, for
+     * which a deathtouch source's 1 damage is lethal (CR 120.4a, 120.10). Excess that is dealt to the target's
+     * controller instead is found dealer by dealer, so that damage is dealt as it is named.
+     */
+    private void dealAsOneOrAtOnce(GameData gameData, StackEntry entry, DealDamageEffect e, boolean several,
+                                   DealersRecipients recipients, Consumer<DealersDamage> deal) {
+        boolean atOnce = several && e.excessRedirect() == ExcessRedirect.NONE;
+        DealersDamage dealt = new DealersDamage(new ArrayList<>(), new ArrayList<>(), atOnce);
+        if (atOnce) {
+            Map<UUID, Integer> dealtToPermanents = damageSupport.dealAtOnce(gameData, () -> deal.accept(dealt));
+            if (!dealt.baselines().isEmpty()) {
+                ExcessBaseline baseline = dealt.baselines().stream().filter(ExcessBaseline::deathtouch).findFirst()
+                        .orElse(dealt.baselines().getFirst());
+                entry.setEventValue(baseline.excessOf(damageSupport,
+                        dealtToPermanents.getOrDefault(recipients.targets().getFirst(), 0)));
+            }
+        } else {
+            deal.accept(dealt);
+        }
+        for (StackEntry dealing : dealt.dealings()) {
+            entry.addToStep(StepKind.DEAL_DAMAGE, dealing.getResolutionResults().outcome(StepKind.DEAL_DAMAGE));
+        }
     }
 
     /**
@@ -800,8 +827,8 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
 
     /** Each dealer in turn deals its damage (see {@link #damageByDealers}). */
     private void dealEachDealersDamage(GameData gameData, StackEntry entry, DealDamageEffect e, List<UUID> dealerIds,
-                                       boolean targetDealers, boolean perDealerPlayers, List<UUID> players,
-                                       List<Permanent> set, List<UUID> targets, boolean excess) {
+                                       boolean targetDealers, boolean perDealerPlayers,
+                                       DealersRecipients recipients, DealersDamage dealt) {
         for (UUID dealerId : dealerIds) {
             Permanent dealer = targetDealers && !leftThisResolution(entry, dealerId)
                     ? gameQueryService.findPermanentById(gameData, dealerId)
@@ -818,27 +845,30 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             StackEntry dealing = damageSupport.entryDealtByPermanent(gameData, entry, dealer, controllerId);
+            dealt.dealings().add(dealing);
             // "Damage this deals can't be prevented" is the dealer's (CR 615.12), for its damage only.
             boolean previousUnpreventable = gameData.unpreventableDamageInProgress;
             gameData.unpreventableDamageInProgress = previousUnpreventable
                     || gameQueryService.damageCantBePreventedFromSource(gameData, dealer);
             try {
                 dealOneDealersDamage(gameData, entry, e, dealing, dealer, controllerId, damage, perDealerPlayers,
-                        players, set, ownRecipient(gameData, entry, e, dealerId, targets), excess);
+                        recipients, ownRecipient(gameData, entry, e, dealerId, recipients.targets()), dealt);
             } finally {
                 gameData.unpreventableDamageInProgress = previousUnpreventable;
             }
-            entry.addToStep(StepKind.DEAL_DAMAGE, dealing.getResolutionResults().outcome(StepKind.DEAL_DAMAGE));
         }
     }
 
     /**
-     * One dealer's damage through {@code dealing} to the recipients found for every dealer. {@code dealer} is
+     * One dealer's damage through {@code dealing} to the recipients found for every dealer, {@code targets} its own
+     * targets. {@code dealer} is
      * {@code null} for a card dealer, which reads no per-dealer player and redirects no excess.
      */
     private void dealOneDealersDamage(GameData gameData, StackEntry entry, DealDamageEffect e, StackEntry dealing,
                                       Permanent dealer, UUID controllerId, int damage, boolean perDealerPlayers,
-                                      List<UUID> players, List<Permanent> set, List<UUID> targets, boolean excess) {
+                                      DealersRecipients recipients, List<UUID> targets, DealersDamage damageDealt) {
+        List<UUID> players = recipients.players();
+        boolean excess = recipients.excess();
         switch (e.recipient()) {
             case PLAYERS -> {
                 List<UUID> dealt = !perDealerPlayers ? players
@@ -849,7 +879,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                 }
             }
             case EACH_PERMANENT -> {
-                damageSupport.damageFilteredCreatures(gameData, dealing, permanent -> damage, set,
+                damageSupport.damageFilteredCreatures(gameData, dealing, permanent -> damage, recipients.set(),
                         permanent -> true, false, false);
                 for (UUID playerId : players) {
                     damageSupport.dealDamageToPlayer(gameData, dealing, playerId, damage);
@@ -864,7 +894,9 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                     int dealt = damageSupport.resolveAnyTargetDamage(gameData, dealing, targetId,
                             damage - toController.excess(), false);
                     int redirected = toController.deal(damageSupport, gameData, dealing);
-                    if (baseline != null) {
+                    if (baseline != null && damageDealt.atOnce()) {
+                        damageDealt.baselines().add(baseline);
+                    } else if (baseline != null) {
                         entry.setEventValue(baseline.excessOf(damageSupport, dealt));
                     } else if (excess) {
                         entry.setEventValue(redirected);

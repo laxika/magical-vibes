@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JayaVeneratedFiremage;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
+import com.github.laxika.magicalvibes.cards.a.AjanisSunstriker;
+import com.github.laxika.magicalvibes.cards.p.PhantomCentaur;
+import com.github.laxika.magicalvibes.cards.s.SilverKnight;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BandTogether.class, AirElemental.class, GrizzlyBears.class, LlanowarElves.class,
         CentaurNurturer.class, GoblinAssailant.class, JayaVeneratedFiremage.class, Excruciator.class,
-        PaladinEnVec.class})
+        PaladinEnVec.class, AjanisSunstriker.class, PhantomCentaur.class, SilverKnight.class})
 class BandTogetherTest extends BaseCardTest {
 
     @Test
@@ -268,5 +271,67 @@ class BandTogetherTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0,
                 List.of(target.getId(), first.getId(), second.getId(), third.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("With two shield counters only one is removed for the damage of both sources")
+    void removesOnlyOneOfTwoShieldCounters() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new CentaurNurturer());
+        target.setCounterCount(CounterType.SHIELD, 2);
+
+        cast(target, first, second);
+
+        assertThat(target.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
+        assertThat(target.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Phantom Centaur loses one +1/+1 counter for the damage of both sources")
+    void phantomLosesOneCounter() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new PhantomCentaur());
+        target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+
+        cast(target, first, second);
+
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(target.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Protection from one source's color prevents only that source's damage, in either order")
+    void protectionPreventsOnlyTheMatchingSource() {
+        Permanent red = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent green = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new SilverKnight());
+        cast(target, red, green);
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
+
+        target.setMarkedDamage(0);
+        cast(target, green, red);
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Only the source with lifelink gains its controller life, for its own damage")
+    void lifelinkCountsOnlyItsOwnSourcesDamage() {
+        Permanent lifelinker = harness.addToBattlefieldAndReturn(player1, new AjanisSunstriker());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setLife(player1, 20);
+
+        cast(target, other, lifelinker);
+
+        assertThat(target.getMarkedDamage()).isEqualTo(3);
+        harness.assertLife(player1, 22);
+    }
+
+    private void cast(Permanent target, Permanent first, Permanent second) {
+        harness.setHand(player1, List.of(new BandTogether()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castAndResolveInstant(player1, 0, List.of(target.getId(), first.getId(), second.getId()));
     }
 }

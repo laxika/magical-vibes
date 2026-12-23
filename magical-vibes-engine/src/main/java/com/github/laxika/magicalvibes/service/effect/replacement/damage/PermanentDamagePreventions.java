@@ -116,7 +116,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         all.add(preventAll("TargetingSpellOrAbilityPrevented", "Prevent damage from spells and abilities that target it",
                 ctx -> !ctx.combat() && gameQueryService.isDamageFromTargetingSpellOrAbilityPrevented(
                         ctx.gameData(), ctx.entry(), ctx.target())));
-        all.add(preventAll("Protection", "Prevent the damage (protection)", this::protectionPrevents).whole());
+        all.add(preventAll("Protection", "Prevent the damage (protection)", this::protectionPrevents).wholeInCombat());
         all.add(effect("Dralnu", ReplacementOption.Kind.REPLACEMENT,
                 ctx -> damageSupport.getObject().hasDralnuDamageReplacement(ctx.gameData(), ctx.target()),
                 ctx -> GameText.plain("Dralnu: sacrifice that many permanents instead"),

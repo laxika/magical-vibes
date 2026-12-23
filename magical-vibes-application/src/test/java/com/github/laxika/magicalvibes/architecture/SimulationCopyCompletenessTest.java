@@ -78,7 +78,10 @@ class SimulationCopyCompletenessTest {
                             + "(documented on the field)."),
             Map.entry("combatDamageStateInProgress",
                     "Only set while a combat damage step's damage events run; a waiting step is in "
-                            + "pendingCombatDamageState, which is copied (documented on the field)."));
+                            + "pendingCombatDamageState, which is copied (documented on the field)."),
+            Map.entry("damageGatheredAtOnce",
+                    "Only set while DamageSupport.dealAtOnce gathers what several sources would deal, a synchronous "
+                            + "engine call that asks nothing, so it is always null when the AI takes a copy."));
 
     private static final String GAME_DATA_SRC =
             "magical-vibes-domain/src/main/java/com/github/laxika/magicalvibes/model/GameData.java";

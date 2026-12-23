@@ -75,6 +75,7 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 
 /**
  * Shared damage helpers used by every "normal" Damage effect handler and by other services
@@ -514,14 +515,40 @@ public class DamageSupport {
     }
 
     /**
-     * Deals the damage {@code dealing} deals as damage several sources deal at once (CR 603.2c): each permanent and
-     * player it damages is dealt it in one event, so "whenever this is dealt damage" and "whenever you're dealt
-     * damage" trigger once with the total, and an excess-damage ability sees the excess of all of it (CR 120.10;
-     * Boros Reckoner's ruling), while each source's own abilities see what that source dealt. Each source's damage
-     * still runs through its recipient's damage pool on its own. A replacement-order prompt in the middle keeps what
-     * was dealt until the damage is dealt again and finished.
+     * Deals the damage {@code dealing} deals as damage several sources deal at once: it is gathered first, so nothing
+     * {@code dealing} reads sees any of it, and then dealt to each recipient in turn. What several sources deal one
+     * permanent or player is one event with a portion for each source ({@link DamageEvent#together}), so an effect that
+     * prevents or replaces "that damage" applies to all of it once (a shield counter, CR 122.1c, 615.13; Phantom
+     * Centaur's ruling), and "whenever this is dealt damage" and "whenever you're dealt damage" trigger once with the
+     * total (CR 603.2c), an excess-damage ability seeing the excess of all of it (CR 120.10; Boros Reckoner's ruling),
+     * while each source's own abilities see what that source dealt. What {@code dealing} gets back for the damage is
+     * the amount before any replacement or prevention effect.
+     *
+     * @return the damage dealt to each permanent; once a replacement-order prompt in the middle was answered, the
+     *         damage is dealt again and finished, and this names all of it
      */
-    public void dealAtOnce(GameData gameData, Runnable dealing) {
+    public Map<UUID, Integer> dealAtOnce(GameData gameData, Runnable dealing) {
+        if (gameData.damageGatheredAtOnce != null) {
+            dealing.run();
+            return Map.of();
+        }
+        List<PendingSimultaneousDamage> gathered = new ArrayList<>();
+        gameData.damageGatheredAtOnce = gathered;
+        try {
+            dealing.run();
+        } finally {
+            gameData.damageGatheredAtOnce = null;
+        }
+        Map<UUID, Integer> dealtToPermanents = new LinkedHashMap<>();
+        matchDealtAtOnce(gameData, () -> dealTogether(gameData, gathered, dealtToPermanents));
+        return dealtToPermanents;
+    }
+
+    /**
+     * Holds the damage-dealt events of the damage {@code dealing} deals and matches them together once all of it is
+     * dealt. A replacement-order prompt in the middle keeps what was dealt until the damage is dealt again and finished.
+     */
+    private void matchDealtAtOnce(GameData gameData, Runnable dealing) {
         if (gameData.damageDealtAtOnce == null) {
             gameData.damageDealtAtOnce = new ArrayList<>();
         }
@@ -536,6 +563,59 @@ public class DamageSupport {
                 emitDealtAtOnce(gameData, dealt);
             }
         }
+    }
+
+    /**
+     * Deals {@code damages}, dealt at the same time, one event for each recipient ({@link #combineByRecipient}), adding
+     * what each permanent was dealt to {@code dealtToPermanents}.
+     */
+    private void dealTogether(GameData gameData, List<PendingSimultaneousDamage> damages,
+                              Map<UUID, Integer> dealtToPermanents) {
+        for (PendingSimultaneousDamage combined : combineByRecipient(combineSimultaneousDamage(damages))) {
+            DamageEvent damage = combined.damage();
+            Map<StackEntry, Boolean> previousExiles = new IdentityHashMap<>();
+            for (DamageEvent part : damage.bySource()) {
+                previousExiles.putIfAbsent(part.entry(), part.entry().isExilesCreaturesDamaged());
+                part.entry().setExilesCreaturesDamaged(combined.exilesDamagedCreatures());
+            }
+            try {
+                int dealt = processDamageEvent(gameData, damage);
+                if (damage.toPermanent()) {
+                    dealtToPermanents.merge(damage.recipientPermanentId(), dealt, SaturatingMath::add);
+                }
+            } finally {
+                previousExiles.forEach(StackEntry::setExilesCreaturesDamaged);
+            }
+        }
+    }
+
+    /** {@code damages} with the damage different sources deal one recipient as one event with a portion for each. */
+    private static List<PendingSimultaneousDamage> combineByRecipient(List<PendingSimultaneousDamage> damages) {
+        List<List<PendingSimultaneousDamage>> groups = new ArrayList<>();
+        for (PendingSimultaneousDamage pending : damages) {
+            groups.stream().filter(group -> isAnotherSourceOf(group, pending)).findFirst().orElseGet(() -> {
+                List<PendingSimultaneousDamage> group = new ArrayList<>();
+                groups.add(group);
+                return group;
+            }).add(pending);
+        }
+        return groups.stream().map(group -> {
+            PendingSimultaneousDamage first = group.getFirst();
+            return group.size() == 1 ? first : new PendingSimultaneousDamage(first.event(), first.stepIndex(),
+                    DamageEvent.together(group.stream().map(PendingSimultaneousDamage::damage).toList(), Set.of()),
+                    first.exilesDamagedCreatures());
+        }).toList();
+    }
+
+    /** Whether {@code pending} is another source's damage to the recipient of {@code group}'s, dealt alike. */
+    private static boolean isAnotherSourceOf(List<PendingSimultaneousDamage> group, PendingSimultaneousDamage pending) {
+        DamageEvent first = group.getFirst().damage();
+        DamageEvent damage = pending.damage();
+        return Objects.equals(first.recipientPermanentId(), damage.recipientPermanentId())
+                && (first.toPermanent() || first.recipientPlayerId().equals(damage.recipientPlayerId()))
+                && first.cantBeRedirected() == damage.cantBeRedirected()
+                && group.getFirst().exilesDamagedCreatures() == pending.exilesDamagedCreatures()
+                && group.stream().noneMatch(member -> member.damage().sourceId().equals(damage.sourceId()));
     }
 
     /** Matches {@code dealt} as an occurrence of its own, or holds it while damage is dealt at once. */
@@ -663,8 +743,8 @@ public class DamageSupport {
     }
 
     /**
-     * Deals the damage the open event's steps held. Damage one source would deal one recipient is
-     * one event, so a replacement or prevention effect applies to the total once. A prompt is
+     * Deals the damage the open event's steps held. All of it one recipient is dealt is one event,
+     * so a replacement or prevention effect applies to the total once. A prompt is
      * answered like one an effect raises: this runs again and replays what was already dealt.
      */
     private boolean dealSimultaneousDamage(GameData gameData) {
@@ -676,21 +756,9 @@ public class DamageSupport {
         if (held.isEmpty()) return true;
         damageJournalService.beginSimultaneousDamage(gameData, open);
         try {
-            List<PendingSimultaneousDamage> events = combineSimultaneousDamage(held);
-            Runnable deal = () -> {
-                for (PendingSimultaneousDamage combined : events) {
-                    StackEntry entry = combined.damage().entry();
-                    boolean previousExiles = entry.isExilesCreaturesDamaged();
-                    entry.setExilesCreaturesDamaged(combined.exilesDamagedCreatures());
-                    try {
-                        processDamageEvent(gameData, combined.damage());
-                    } finally {
-                        entry.setExilesCreaturesDamaged(previousExiles);
-                    }
-                }
-            };
-            if (hasRecipientOfSeveralSources(events)) {
-                dealAtOnce(gameData, deal);
+            Runnable deal = () -> dealTogether(gameData, held, new HashMap<>());
+            if (hasRecipientOfSeveralSources(combineSimultaneousDamage(held))) {
+                matchDealtAtOnce(gameData, deal);
             } else {
                 deal.run();
             }
@@ -1301,6 +1369,12 @@ public class DamageSupport {
                     event.entry().isExilesCreaturesDamaged()));
             return event.toPermanent() ? event.amount() : 0;
         }
+        if (gameData.damageGatheredAtOnce != null) {
+            // One of several sources' damage dealt at once: dealt with the others' once all is known (dealAtOnce).
+            gameData.damageGatheredAtOnce.add(new PendingSimultaneousDamage(
+                    null, -1, event, event.entry().isExilesCreaturesDamaged()));
+            return event.toPermanent() ? event.amount() : 0;
+        }
         return switch (damageJournalService.next(gameData)) {
             case DamageJournalService.Step.Replay replay -> {
                 // The effect is resolved again after a prompt and its step result began again: count what it dealt.
@@ -1462,6 +1536,9 @@ public class DamageSupport {
                     .mapToInt(DamagePortion::amount)
                     .sum();
         }
+        if (event.hasPortions()) {
+            return event.bySource().stream().mapToInt(part -> lifeLossOf(gameData, part)).sum();
+        }
         if (!gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || gameQueryService.sourceHasKeyword(gameData, event.entry(), null, Keyword.INFECT)) {
             return 0;
@@ -1514,11 +1591,26 @@ public class DamageSupport {
     public void resumeSuspendedPlayerDamage(GameData gameData, StackEntry fallbackEntry, UUID playerId,
                                             int remainingDamage, boolean unpreventable) {
         DamageEvent event = gameData.suspendedReplacementEvent instanceof DamageEvent suspended
-                ? suspended.withAmount(remainingDamage)
+                ? withRemaining(suspended, fallbackEntry, remainingDamage)
                 : DamageEvent.toPlayer(fallbackEntry, playerId, remainingDamage, unpreventable);
         gameData.suspendedReplacementEvent = null;
         continueDamage(gameData, event, true, current -> replacementOrderService.run(gameData, current));
         drainPendingPlayerDamage(gameData);
+    }
+
+    /** {@code suspended} with {@code remaining} left of the damage {@code entry}'s source deals, one of its sources. */
+    private static DamageEvent withRemaining(DamageEvent suspended, StackEntry entry, int remaining) {
+        if (!suspended.hasPortions()) {
+            return suspended.withAmount(remaining);
+        }
+        UUID sourceId = entry.getSourcePermanentId() != null ? entry.getSourcePermanentId()
+                : entry.getEffectiveDamageSourceCard().getId();
+        for (int i = 0; i < suspended.portions().size(); i++) {
+            if (suspended.portions().get(i).sourceId().equals(sourceId)) {
+                return suspended.withPortionAmount(i, remaining);
+            }
+        }
+        return suspended;
     }
 
     /** Deals the damage that waited while an earlier replacement decision was outstanding. */
@@ -1590,6 +1682,13 @@ public class DamageSupport {
         if (event.combat()) {
             combatDamageService.getObject().recordCombatDamageEvent(gameData, event);
             return 0;
+        }
+        if (event.hasPortions()) {
+            // Several sources' damage dealt at once: each source's part has that source's own results.
+            int[] dealt = {0};
+            matchDealtAtOnce(gameData, () -> event.bySource().forEach(part ->
+                    dealt[0] = SaturatingMath.add(dealt[0], finishDamage(gameData, part))));
+            return dealt[0];
         }
         if (event.amount() > 0) {
             turnMaskedSourceFaceUp(gameData, event);
@@ -1862,6 +1961,23 @@ public class DamageSupport {
         }
     }
 
+    /** {@code damage} of {@code origin}, one source's damage, dealt to its new recipient instead (CR 614.9). */
+    private DamageEvent redirectedPart(GameData gameData, DamageEvent origin, UUID controllerId, UUID permanentId,
+                                       int damage) {
+        DamageEvent redirected = origin.redirectedTo(controllerId, permanentId, damage,
+                RedirectedDamageRules::staysSpent);
+        Permanent dealer = origin.explicitSource();
+        if (permanentId == null && dealer != null) {
+            // The damage a fight's or bite's other permanent deals stays its damage at the player (CR 120.1):
+            // its lifelink, infect and triggers apply, not the resolving entry's source's.
+            Permanent asItIsOrWas = dealerAsItIsOrWas(gameData, origin.entry(), dealer.getId());
+            if (asItIsOrWas == null) asItIsOrWas = dealer;
+            redirected = redirected.dealtThrough(entryDealtByPermanent(gameData, origin.entry(), asItIsOrWas,
+                    dealerControllerId(gameData, origin.entry(), asItIsOrWas)));
+        }
+        return redirected;
+    }
+
     private DamageEvent redirectedEvent(GameData gameData, DamageEvent origin, SourceDamageRedirectShield redirect) {
         UUID targetId = redirect.redirectTargetId();
         int damage = redirect.remainingAmount();
@@ -1881,18 +1997,17 @@ public class DamageSupport {
                     damage + " damage is redirected to ", targetPerm.getCard(), "."));
         }
         if (origin != null) {
-            DamageEvent redirected = origin.redirectedTo(controllerId, permanentId, damage,
-                    RedirectedDamageRules::staysSpent);
-            Permanent dealer = origin.explicitSource();
-            if (permanentId == null && dealer != null) {
-                // The damage a fight's or bite's other permanent deals stays its damage at the player (CR 120.1):
-                // its lifelink, infect and triggers apply, not the resolving entry's source's.
-                Permanent asItIsOrWas = dealerAsItIsOrWas(gameData, origin.entry(), dealer.getId());
-                if (asItIsOrWas == null) asItIsOrWas = dealer;
-                redirected = redirected.dealtThrough(entryDealtByPermanent(gameData, origin.entry(), asItIsOrWas,
-                        dealerControllerId(gameData, origin.entry(), asItIsOrWas)));
+            if (!origin.hasPortions()) {
+                return redirectedPart(gameData, origin, controllerId, permanentId, damage);
             }
-            return redirected;
+            // A redirection of all the damage several sources deal takes each source's part of it.
+            List<DamageEvent> parts = origin.withAmount(damage).bySource().stream()
+                    .filter(part -> part.amount() > 0)
+                    .map(part -> redirectedPart(gameData, part, controllerId, permanentId, part.amount()))
+                    .toList();
+            return parts.isEmpty() ? null : parts.size() == 1 ? parts.getFirst()
+                    : DamageEvent.together(parts, origin.appliedKeys().stream()
+                            .filter(RedirectedDamageRules::staysSpent).collect(Collectors.toSet()));
         }
         Permanent source = redirect.damageSourceId() == null ? null
                 : gameQueryService.findPermanentById(gameData, redirect.damageSourceId());

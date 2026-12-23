@@ -183,13 +183,13 @@ Owner: `StackEntry` (`damageEventAt`), `DamageSupport` (`beginDamageEvent`).
 Why: it decides how often preventions and triggers apply.
 
 ### Simultaneous damage is combined before it is dealt
-One event's damage is held and dealt as one total per recipient and source; a handler gets the unmodified amount back for held damage.
+One event's damage is held and dealt as one event per recipient, one total per source; a handler gets the unmodified amount back for held damage.
 Owner: `DamageSupport` (`endOpenDamageEvent`).
 Why: a prevention applies once, and no step sees what another dealt.
 
-### Damage several sources deal one recipient at once is one event for it (CR 603.2c)
-An effect's several dealers and a simultaneous event's sources deal through `dealAtOnce`: the recipient's "is dealt damage" abilities see one `Part.RECIPIENT` event (the total, the summed excess, CR 120.10), each source's abilities its own `Part.SOURCE` event.
-Owner: `DamageSupport` (`dealAtOnce`), `DamageTriggers` (`toPermanent`, `toPlayer`).
+### Damage several sources deal one recipient at once is one event for it (CR 603.2c, 615.13)
+An effect's several dealers deal through `dealAtOnce`, which gathers their damage and deals it as a simultaneous event's is: one `DamageEvent` per recipient with a `DamagePortion` per source (`DamageEvent.together`), so a shield counter is used once. A rule about the source stays per source, or `wholeInCombat` when only combat has judged the sources already. Each portion gets its own source's results; the recipient's "is dealt damage" abilities see one `Part.RECIPIENT` event (the total, the summed excess, CR 120.10), each source's abilities its own `Part.SOURCE` event. A handler reads what was dealt after `dealAtOnce` returns.
+Owner: `DamageSupport` (`dealAtOnce`, `dealTogether`, `finishDamage`), `DamageTriggers` (`toPermanent`, `toPlayer`).
 Why: "whenever this is dealt damage" triggers once (the Boros Reckoner ruling), as in the combat damage step.
 
 ### Lifelink gains life once per source per damage event (CR 702.15b)

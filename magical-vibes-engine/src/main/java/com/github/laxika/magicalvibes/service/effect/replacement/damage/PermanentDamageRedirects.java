@@ -106,7 +106,7 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                             damageSupport.getObject().queueCreatureDamageRedirectChoice(ctx.gameData(), ctx.entry(),
                                     ctx.target().getId(), ctx.amount(), allCreatureRedirectControllers(ctx));
                             return new ApplyResult.Applied<>(prevented(ctx));
-                        }).whole(),
+                        }).wholeInCombat(),
                 new Rule<PermanentDamageContext>("EnchantedCreatureRedirectToController", REDIRECT, false,
                         ctx -> redirectable(ctx)
                                 && prevention.hasEnchantedCreatureDamageRedirectToController(ctx.gameData(), ctx.target())
