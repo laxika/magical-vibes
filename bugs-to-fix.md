@@ -18178,3 +18178,33 @@ rooms 6 and 7.
 
 The failing test is BarrowinOfClanUndurrTest, "Venturing from Undercity's Trap! room leads only to Archives (CR
 701.49b)". It has not been run yet.
+
+---
+
+## 665. Changing the text of a spell or ability that creates a token, such as Baru, Fist of Krosa's Grandeur, doesn't change the token's creature type or color
+
+**Found:** 2026-12-23, card review of FUT 142 (Baru, Fist of Krosa).
+
+Baru, Fist of Krosa (FUT 142) says "Grandeur — Discard another card named Baru, Fist of Krosa: Create an X/X green Wurm
+creature token, where X is the number of lands you control." Artificial Evolution (ONS 67) says "Change the text of
+target spell or permanent by replacing all instances of one creature type with another." CR 612.2a says that a
+text-changing effect that affects an object with an ability that creates creature tokens can change the creature type
+words in it, even though they are also used as names. If Artificial Evolution changes Wurm to Elf on Baru, Grandeur must
+create a green Elf. In the same way, an effect that changes the color word green must change the token's color (CR
+612.2).
+
+The engine still creates a green Wurm. ActivatedAbilityExecutionService.snapshotEffects does pass the ability's effects
+through TextChangeTransformer.transform with the source's text replacements and any global color-word change. However,
+the private TextChangeTransformer.apply(CardEffect, Substitution) has no case for CreateTokenEffect, so the effect
+reaches the default branch and is returned unchanged. CreateTokenEffectHandler then creates the token from the printed
+values. Triggered abilities and spells that create tokens with CreateTokenEffect use the same transformer and have the
+same defect.
+
+The likely fix is a CreateTokenEffect case in TextChangeTransformer.apply that rewrites the token's subtypes and colors,
+its amount, power and toughness with the existing apply(DynamicAmount, Substitution), its landwalk keywords, its own
+abilities and its simultaneous tokens. The token's name must follow the changed creature type when the name comes from
+the subtypes, but a name the card specifies must stay as it is. Other token-creating effect records need the same
+treatment.
+
+The failing test is in BaruFistOfKrosaTest: "Grandeur creates an Elf instead of a Wurm after Baru's text is changed from
+Wurm to Elf". It was not run during the review; the defect was confirmed by reading the code.
