@@ -44,6 +44,7 @@ public class PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler implements
         var e = (PutMatchingPermanentsOnTopOfOwnersLibrariesEffect) effect;
         FilterContext context = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId())
                 .withXValue(entry.getXValue());
 

@@ -52,6 +52,7 @@ public class BouncePermanentOnUpkeepEffectHandler implements NormalEffectHandler
                         bounceEffect.filters(),
                         FilterContext.of(gameData)
                                 .withSourceCardId(entry.getCard().getId())
+                                .withSourcePermanentId(entry.getSourcePermanentId())
                                 .withSourceControllerId(entry.getControllerId()))
                         && !gameQueryService.cantBeChosen(gameData, p)) {
                     permanentIds.add(p.getId());

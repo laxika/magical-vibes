@@ -189,6 +189,7 @@ public class PermanentCounterSupport {
 
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(controllerId)
                 .withTriggeringPermanentId(entry.getTriggeringPermanentId());
 

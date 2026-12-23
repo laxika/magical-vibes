@@ -42,6 +42,7 @@ public class PhaseOutTargetPlayerPermanentsUntilEndOfNextTurnEffectHandler
 
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard() != null ? entry.getCard().getId() : null)
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId());
         List<Permanent> matching = new ArrayList<>();
         for (Permanent permanent : battlefield) {

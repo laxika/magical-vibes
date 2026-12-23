@@ -50,6 +50,7 @@ public class TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffect
 
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId());
         LinkedHashSet<UUID> affectedPermanentIds = new LinkedHashSet<>();
         if (source != null) {

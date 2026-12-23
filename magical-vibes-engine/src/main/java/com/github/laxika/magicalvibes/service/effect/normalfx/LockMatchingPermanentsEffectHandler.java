@@ -60,6 +60,7 @@ public class LockMatchingPermanentsEffectHandler implements NormalEffectHandlerB
 
         FilterContext ctx = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId())
                 .withXValue(entry.getXValue());
 

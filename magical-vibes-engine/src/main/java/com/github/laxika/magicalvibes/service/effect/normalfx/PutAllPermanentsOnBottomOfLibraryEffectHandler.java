@@ -44,6 +44,7 @@ public class PutAllPermanentsOnBottomOfLibraryEffectHandler implements NormalEff
         List<Permanent> toBottom = new ArrayList<>();
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId());
 
         gameData.forEachBattlefield((playerId, battlefield) -> {

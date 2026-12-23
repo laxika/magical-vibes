@@ -44,6 +44,7 @@ public class PutCounterOnChosenPermanentEffectHandler implements NormalEffectHan
                 AmountContext.forStackEntry(entry, null));
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard() != null ? entry.getCard().getId() : null)
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId())
                 .withXValue(entry.getXValue());
 

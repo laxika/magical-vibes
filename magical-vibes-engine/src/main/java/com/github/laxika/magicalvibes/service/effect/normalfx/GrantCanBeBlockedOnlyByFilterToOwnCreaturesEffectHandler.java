@@ -45,6 +45,7 @@ public class GrantCanBeBlockedOnlyByFilterToOwnCreaturesEffectHandler implements
 
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard() != null ? entry.getCard().getId() : null)
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId());
 
         int count = 0;

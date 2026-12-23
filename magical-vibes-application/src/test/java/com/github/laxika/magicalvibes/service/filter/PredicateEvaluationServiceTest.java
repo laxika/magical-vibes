@@ -2645,6 +2645,19 @@ class PredicateEvaluationServiceTest {
         }
 
         @Test
+        @DisplayName("PermanentIsSourceCardPredicate rejects the source's card once it is another permanent (CR 400.7)")
+        void sourceCardAsAnotherPermanentIsRejected() {
+            Card card = new Card();
+            Permanent returned = new Permanent(card);
+            FilterContext left = FilterContext.empty().withSourceCardId(card.getId())
+                    .withSourcePermanentSnapshot(new Permanent(card));
+
+            assertThat(evaluator.matchesPermanentPredicate(returned, new PermanentIsSourceCardPredicate(), left))
+                    .isFalse();
+            assertThat(evaluator.matchesStaticFilter(returned, new PermanentIsSourceCardPredicate(), left)).isFalse();
+        }
+
+        @Test
         @DisplayName("PermanentIsSourceCardPredicate rejects different card")
         void sourceCardPredicateRejectsDifferent() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));

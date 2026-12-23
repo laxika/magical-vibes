@@ -1282,7 +1282,8 @@ public class AmountEvaluationService {
             // "For each nontoken creature exiled this way": each permanent as it last existed on the battlefield.
             FilterContext filterContext = FilterContext.of(gameData)
                     .withSourceControllerId(ctx.controllerId())
-                    .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId());
+                    .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId())
+                    .withSourcePermanentId(entry.getSourcePermanentId());
             return (int) results.outcome(StepKind.EXILE).objectIds().stream()
                     .map(id -> ConditionEvaluationService.lastKnownPermanent(gameData, id))
                     .filter(lastKnown -> lastKnown != null && predicateEvaluationService.matchesPermanentPredicate(
@@ -1349,7 +1350,8 @@ public class AmountEvaluationService {
         }
         FilterContext filterContext = thisWay.filter() == null ? null : FilterContext.of(gameData)
                 .withSourceControllerId(ctx.controllerId())
-                .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId());
+                .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId());
         int total = 0;
         for (DepartureResult result : departures) {
             boolean counted = thisWay.includesUnremoved()
@@ -1391,7 +1393,8 @@ public class AmountEvaluationService {
                                       PermanentPredicate filter) {
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceControllerId(ctx.controllerId())
-                .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId());
+                .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId());
         int count = 0;
         for (UUID id : new LinkedHashSet<>(dealt.objectIds())) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, id);

@@ -2913,8 +2913,8 @@ public class PredicateEvaluationService {
                         && permanent.getId().equals(sourcePermanent.getLinkedChoice(chosen.link(),
                         filterContext == null ? null : filterContext.gainLink()));
             }
-            case PermanentIsSourceCardPredicate ignored -> filterContext.sourcePermanentId() != null
-                    ? permanent.getId().equals(filterContext.sourcePermanentId())
+            case PermanentIsSourceCardPredicate ignored -> sourceObjectId(filterContext) != null
+                    ? permanent.getId().equals(sourceObjectId(filterContext))
                     : sourceCardId != null && (permanent.getOriginalCard().getId().equals(sourceCardId)
                     // A permanent that is a copy of the source's card is identified by its current card.
                     || permanent.getCard().getId().equals(sourceCardId));
@@ -3946,8 +3946,8 @@ public class PredicateEvaluationService {
         return switch (predicate) {
             case PermanentNotPredicate p -> !matchesStaticFilter(permanent, p.predicate(), context);
             case PermanentIsSourceCardPredicate ignored -> context != null
-                    && (context.sourcePermanentId() != null
-                    ? permanent.getId().equals(context.sourcePermanentId())
+                    && (sourceObjectId(context) != null
+                    ? permanent.getId().equals(sourceObjectId(context))
                     : context.sourceCardId() != null
                     && (permanent.getOriginalCard().getId().equals(context.sourceCardId())
                     || permanent.getCard().getId().equals(context.sourceCardId())));
@@ -4416,6 +4416,17 @@ public class PredicateEvaluationService {
             default -> throw new IllegalArgumentException(
                     "Unsupported static filter predicate: " + predicate.getClass().getSimpleName());
         };
+    }
+
+    /**
+     * The permanent the source is or was, {@code null} for a source known only by its card. A card that left the
+     * battlefield and came back is another object (CR 400.7), so the permanent decides before the card does.
+     */
+    private static UUID sourceObjectId(FilterContext context) {
+        if (context.sourcePermanentId() != null) {
+            return context.sourcePermanentId();
+        }
+        return context.sourcePermanentSnapshot() == null ? null : context.sourcePermanentSnapshot().getId();
     }
 
     private static boolean enteredBattlefieldThisTurn(GameData gameData, Permanent permanent,

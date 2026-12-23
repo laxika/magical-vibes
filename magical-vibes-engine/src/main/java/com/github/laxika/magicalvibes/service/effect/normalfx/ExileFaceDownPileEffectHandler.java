@@ -126,6 +126,7 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
     private List<UUID> options(GameData gameData, StackEntry entry, AnyNumberYouControl pile) {
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId());
         return gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(

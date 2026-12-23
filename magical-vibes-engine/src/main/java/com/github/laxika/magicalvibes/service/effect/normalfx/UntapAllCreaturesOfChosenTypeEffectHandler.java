@@ -51,6 +51,7 @@ public class UntapAllCreaturesOfChosenTypeEffectHandler implements NormalEffectH
 
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(controllerId);
         PermanentHasSubtypePredicate subtypePredicate = new PermanentHasSubtypePredicate(chosenSubtype);
         int[] affectedCount = {0};

@@ -72,6 +72,7 @@ public class EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUnti
         var copyEffect = (EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffect) effect;
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId());
         if (targetPermanent != null && !predicateEvaluationService.matchesPermanentPredicate(
                 targetPermanent, copyEffect.targetPredicate(), filterContext)) {

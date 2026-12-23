@@ -41,6 +41,7 @@ public class TapAnyNumberPermanentsEffectHandler implements NormalEffectHandlerB
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(controllerId);
 
         if (battlefield != null) {

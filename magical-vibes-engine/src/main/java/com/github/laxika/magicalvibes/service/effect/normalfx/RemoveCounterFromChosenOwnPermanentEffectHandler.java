@@ -113,6 +113,7 @@ public class RemoveCounterFromChosenOwnPermanentEffectHandler implements NormalE
     private static FilterContext filterContext(GameData gameData, StackEntry entry, UUID controllerId) {
         return FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard() != null ? entry.getCard().getId() : null)
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(controllerId)
                 .withXValue(entry.getXValue());
     }

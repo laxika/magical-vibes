@@ -193,6 +193,7 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
                     new PermanentHasSubtypePredicate(entry.getChosenSubtype())));
             filterContext = FilterContext.of(gameData)
                     .withSourceCardId(entry.getCard().getId())
+                    .withSourcePermanentId(entry.getSourcePermanentId())
                     .withSourceControllerId(entry.getControllerId())
                     .withXValue(entry.getXValue());
         }

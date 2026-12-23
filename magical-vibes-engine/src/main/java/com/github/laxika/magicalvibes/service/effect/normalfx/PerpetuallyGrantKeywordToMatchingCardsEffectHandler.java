@@ -36,6 +36,7 @@ public class PerpetuallyGrantKeywordToMatchingCardsEffectHandler implements Norm
         var perpetual = (PerpetuallyGrantKeywordToMatchingCardsEffect) effect;
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId())
+                .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(entry.getControllerId());
         UUID sourcePermanentId = entry.getSourcePermanentId();
 

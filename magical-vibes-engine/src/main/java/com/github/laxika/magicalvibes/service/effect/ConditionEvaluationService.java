@@ -3299,6 +3299,8 @@ public class ConditionEvaluationService {
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceControllerId(ctx.controllerId())
                 .withSourcePermanentSnapshot(ctx.sourcePermanent())
+                // The object, not only its card: a source that left and came back is another permanent (CR 400.7).
+                .withSourcePermanentId(ctx.sourcePermanentId())
                 .withXValue(ctx.xValue())
                 .withMadness(ctx.madness())
                 .withGainLink(ctx.gainLink());
