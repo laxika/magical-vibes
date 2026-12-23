@@ -2669,7 +2669,7 @@ public class CastAnnouncer {
         for (CardEffect effect : face.getCastingCostsAndSpellEffects()) {
             if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
                     && returnEffect.xScaled()) {
-                return (int) gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                return (int) gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
                         .filter(card -> predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(),
                                 face.getId(), gameData, playerId))
                         .count();

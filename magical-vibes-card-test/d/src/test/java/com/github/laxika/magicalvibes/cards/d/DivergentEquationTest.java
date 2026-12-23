@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.b.BorrowedKnowledge;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opt;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DivergentEquation.class, Shock.class, Opt.class, GrizzlyBears.class, BorrowedKnowledge.class})
+@CardUsed({DivergentEquation.class, Shock.class, Opt.class, GrizzlyBears.class, BorrowedKnowledge.class, GroundSeal.class})
 class DivergentEquationTest extends BaseCardTest {
 
     @Test
@@ -146,5 +147,20 @@ class DivergentEquationTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Divergent Equation");
         harness.assertNotInHand(player1, "Borrowed Knowledge");
         assertThat(gd.exiledCards).noneMatch(entry -> entry.card().getName().equals("Divergent Equation"));
+    }
+
+    @Test
+    @DisplayName("Can be cast with no targets for any X while cards in graveyards can't be targeted")
+    void canBeCastWithNoTargetsUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(new Shock()));
+        harness.setHand(player1, List.of(new DivergentEquation()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.castInstant(player1, 0, 2, null);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Shock");
     }
 }

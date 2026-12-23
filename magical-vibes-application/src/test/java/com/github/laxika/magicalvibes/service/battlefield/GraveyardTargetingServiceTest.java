@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -111,4 +113,18 @@ class GraveyardTargetingServiceTest {
                 eq(1), eq(0), anyString());
     }
 
+    @Test
+    @DisplayName("Exactly N targets are refused, opening no choice, while cards in graveyards can't be targeted")
+    void handleExactNGraveyardSpellTargeting_refusesTooFewTargets() {
+        when(gameQueryService.canGraveyardCardsBeTargeted(any())).thenReturn(false);
+        Card source = new Card();
+        source.setName("Return X");
+        gd.playerGraveyards.get(player1Id).add(new Card());
+
+        assertThatThrownBy(() -> service.handleExactNGraveyardSpellTargeting(gd, player1Id, source,
+                StackEntryType.SORCERY_SPELL, 1, new CardTypePredicate(CardType.CREATURE), "to your hand"))
+                .isInstanceOf(IllegalStateException.class);
+
+        verifyNoInteractions(playerInputService);
+    }
 }

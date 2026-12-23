@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.GraveyardCardsCantBeTargetedEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -918,6 +919,22 @@ class GameQueryServiceTest {
         void returnsNullWhenNotFound() {
             assertThat(gqs.findCardInGraveyardById(gd, UUID.randomUUID())).isNull();
         }
+    }
+
+    @Test
+    @DisplayName("Every card in a graveyard can be targeted unless cards in graveyards can't be targeted")
+    void targetableGraveyardCardsRespectTheRestriction() {
+        Card card = createCreature("Bear", 2, 2, CardColor.GREEN);
+        gd.playerGraveyards.get(player1Id).add(card);
+        assertThat(gqs.targetableGraveyardCards(gd, player1Id, player2Id)).containsExactly(card);
+
+        Card seal = new Card();
+        seal.setName("Seal");
+        seal.setType(CardType.ENCHANTMENT);
+        seal.addStaticEffect(new GraveyardCardsCantBeTargetedEffect());
+        gd.playerBattlefields.get(player2Id).add(new Permanent(seal));
+
+        assertThat(gqs.targetableGraveyardCards(gd, player1Id, player1Id)).isEmpty();
     }
 
     // ===== findGraveyardOwnerById =====

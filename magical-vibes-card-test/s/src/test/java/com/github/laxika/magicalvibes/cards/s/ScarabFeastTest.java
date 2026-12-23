@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.b.BanditsHaul;
@@ -19,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ScarabFeast.class, DuneBeetle.class, GiantSpider.class})
+@CardUsed({ScarabFeast.class, DuneBeetle.class, GiantSpider.class, GroundSeal.class})
 class ScarabFeastTest extends BaseCardTest {
 
     @Test
@@ -233,5 +234,21 @@ class ScarabFeastTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(haul.getCounterCount(CounterType.LOOT)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Can be cast with no targets while cards in graveyards can't be targeted")
+    void canBeCastWithNoTargetsUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player2, List.of(new DuneBeetle()));
+        harness.setHand(player1, List.of(new ScarabFeast()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castInstant(player1, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Dune Beetle");
     }
 }

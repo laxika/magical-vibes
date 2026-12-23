@@ -3355,6 +3355,21 @@ public class GameQueryService {
     }
 
     /**
+     * The cards in {@code ownerId}'s graveyard that a spell or ability {@code sourcePlayerId} controls can target, as
+     * far as effects on targeting go: none while cards in graveyards can't be targeted
+     * ({@link #canGraveyardCardsBeTargeted}), and no land card the player can't target
+     * ({@link #isLandCardTargetRestricted}). The spell's or ability's own restriction is the caller's to apply.
+     */
+    public List<Card> targetableGraveyardCards(GameData gameData, UUID ownerId, UUID sourcePlayerId) {
+        if (!canGraveyardCardsBeTargeted(gameData)) {
+            return List.of();
+        }
+        return gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
+                .filter(card -> !isLandCardTargetRestricted(gameData, card, sourcePlayerId))
+                .toList();
+    }
+
+    /**
      * Returns whether a land permanent is protected from spells and abilities controlled by the
      * given player through an opponent's static effect.
      */

@@ -258,6 +258,11 @@ public class GraveyardTargetingService {
                 filter, destination, spellEffects, scope, null);
     }
 
+    /**
+     * Asks the caster for exactly {@code targetCount} target cards in the graveyards of {@code scope}.
+     *
+     * @throws IllegalStateException when fewer cards than that can be targeted, so the spell can't be cast (CR 601.2c)
+     */
     public void handleExactNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
                                                      StackEntryType entryType, int targetCount,
                                                      CardPredicate filter, String destination,
@@ -275,6 +280,9 @@ public class GraveyardTargetingService {
                     }
                 }
             }
+        }
+        if (matchingCards.size() < targetCount) {
+            throw new IllegalStateException("Not enough legal graveyard targets");
         }
 
         gameData.graveyardTargetOperation.card = card;
@@ -795,6 +803,9 @@ public class GraveyardTargetingService {
                     matchingCards.add(graveyardCard);
                 }
             }
+        }
+        if (matchingCards.size() < targetCount) {
+            throw new IllegalStateException("Not enough legal graveyard targets");
         }
 
         gameData.graveyardTargetOperation.card = card;

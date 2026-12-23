@@ -2179,38 +2179,6 @@ legal target (CR 601.2c)". It has not been run yet.
 
 ---
 
-## 136. A spell that returns "up to" some target cards from graveyards to the battlefield can't be cast with no targets while cards in graveyards can't be targeted
-
-**Found:** 2026-12-22, card review of TDC 25 (Afterlife from the Loam).
-
-Afterlife from the Loam (TDC 25) says "For each player, choose up to one target creature card in that player's
-graveyard." The player announces how many targets they choose as they cast the spell (CR 601.2c), and zero is a legal
-number here. With Ground Seal or Silent Gravestone on the battlefield no card in a graveyard can be targeted, but the
-spell can still be cast with no targets.
-
-The engine silently drops the cast when a graveyard has a matching card. In
-SpellCastingService.handCastGraveyardTargets, the branch for a ReturnTargetCardsFromGraveyardToBattlefieldEffect that
-isn't X-scaled counts the matching cards without asking GameQueryService.canGraveyardCardsBeTargeted. The count is above
-zero, so it calls GraveyardTargetingService.handleUpToNGraveyardSpellTargeting and returns CHOICE_BEGUN. That method
-reads the graveyards through targetableGraveyard, which returns null under the restriction, finds no candidates and
-returns without opening a choice because the minimum is zero. SpellCastingService.checkTargetLegality then throws
-CastStoppedForGraveyardTargets, the card goes back to hand, and the replay stored in
-graveyardTargetOperation.stoppedCast waits for an answer that nobody was asked for. The sibling branches for returning
-cards to hand, putting them on top of the library and shuffling them into the library do check the restriction.
-
-The same unchecked count is in the SpellCastingService method that begins a graveyard target choice from a list of
-effects, in its returnToBattlefield part. It also reports that a choice has begun when none was opened. Other spells
-with an "up to" count that use this effect, such as Ever After, go through the same code.
-
-The likely fix is to count only targetable cards in both places, treating the count as zero when
-canGraveyardCardsBeTargeted is false and leaving out cards that isLandCardTargetRestricted excludes, as
-targetableGraveyard does. The existing path for a count of zero then puts the spell on the stack with no targets.
-
-The failing test is in AfterlifeFromTheLoamTest: "Can be cast with no targets while cards in graveyards can't be
-targeted". It has not been run yet.
-
----
-
 ## 137. A creature put onto the battlefield from an opponent's graveyard isn't recorded as having entered from a graveyard
 
 **Found:** 2026-12-22, card review of WWK 48 (Agadeem Occultist).
@@ -5224,36 +5192,6 @@ which already filters by the chosen type, and must judge targets on the battlefi
 
 The failing test is AphettoDredgingTest, "Cast step by step, it asks for the creature type before the targets". It was
 not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 347. Aphetto Dredging can't be cast with no targets while cards in graveyards can't be targeted
-
-**Found:** 2026-12-22, card review of ONS 125 (Aphetto Dredging).
-
-Aphetto Dredging (ONS 125) returns up to three target creature cards of the chosen type. The player announces how many
-targets they choose as they cast the spell (CR 601.2c), and a spell may allow zero targets to be chosen (CR 115.6). With
-Ground Seal or Silent Gravestone on the battlefield no card in a graveyard can be targeted, but the spell can still be
-cast with no targets.
-
-The engine silently drops the cast when the graveyard has a creature card of the chosen type. In
-SpellCastingService.handCastGraveyardTargets, the branch for ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect
-counts the matching cards without asking GameQueryService.canGraveyardCardsBeTargeted. The count is above zero, so it
-calls GraveyardTargetingService.handleUpToNGraveyardSpellTargeting and returns CHOICE_BEGUN. That method reads the
-graveyard through targetableGraveyard, which returns null under the restriction, so it finds no candidates and returns
-without opening a choice. The cast is then stopped with CastStoppedForGraveyardTargets, the card goes back to hand, and
-the stored replay waits for an answer nobody was asked for.
-
-Entry 136 describes the same kind of unchecked count for ReturnTargetCardsFromGraveyardToBattlefieldEffect. This is a
-separate branch for a different effect, and the two places that entry proposes to change don't include it.
-
-The likely fix is to count only targetable cards in this branch, treating the count as zero when
-canGraveyardCardsBeTargeted returns false and leaving out cards that isLandCardTargetRestricted excludes. The existing
-path for a count of zero then puts the spell on the stack with no targets. Having handleUpToNGraveyardSpellTargeting
-report whether it opened a choice would protect every caller.
-
-The failing test is AphettoDredgingTest, "Can be cast with no targets while cards in graveyards can't be targeted". It
-was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -9393,40 +9331,6 @@ asking.
 
 The failing test is BackForSecondsTest, "With Grafdigger's Cage on the battlefield, a bargained cast returns the
 creature card to hand". It was added without being run; the defect was confirmed by reading the code.
-
----
-
-## 597. A spell that returns exactly X target cards from a graveyard to the battlefield opens an unanswerable target choice while cards in graveyards can't be targeted
-
-**Found:** 2026-12-23, card review of OTC 18 (Back in Town).
-
-Back in Town (OTC 18) says "Return X target outlaw creature cards from your graveyard to the battlefield." The player
-must announce an appropriate object for each target the spell requires (CR 601.2c), and a cast that can't comply with a
-step is illegal and is reversed (CR 601.2). With Ground Seal or Silent Gravestone on the battlefield no card in a
-graveyard can be targeted, so the spell can be cast only with X = 0. A cast with X of 1 or more must be refused.
-
-The engine accepts the cast when the graveyard has enough matching cards. The X-scaled
-ReturnTargetCardsFromGraveyardToBattlefieldEffect check in SpellCastingService.checkTargetLegality counts the matching
-cards without asking GameQueryService.canGraveyardCardsBeTargeted. SpellCastingService.handCastGraveyardTargets then
-calls GraveyardTargetingService.handleExactNGraveyardSpellTargeting, which reads the graveyard through
-targetableGraveyard. That returns null under the restriction, so the method begins a MultiGraveyardChoice with no valid
-cards and a minimum of X. GraveyardChoiceHandlerService.handleMultipleCardsChosen rejects an empty answer because
-exactly X cards are required, and rejects any card because none is valid. The player can only get out by cancelling the
-cast. CastAnnouncer.xTargetCardCap has the same unchecked count, so the step by step cast also offers values of X that
-have no legal targets.
-
-Other spells that use the X-scaled form of this effect, such as Return to the Ranks, go through the same code. Entry 136
-covers the separate branch for "up to" counts, where the cast is legal with no targets and is silently dropped. Its
-proposed fix doesn't touch the X-scaled checks.
-
-The likely fix is to count only targetable cards in the X-scaled check and in xTargetCardCap, treating the count as zero
-when canGraveyardCardsBeTargeted returns false. The existing targetableGraveyardCardCount helper with
-requireGraveyardTargets, already used for this effect in the SpellCastingService method that begins a graveyard target
-choice from a list of effects, does this. Having handleExactNGraveyardSpellTargeting throw when it finds fewer
-candidates than targets would protect every caller.
-
-The failing test is BackInTownTest, "Can't be cast with X=1 while cards in graveyards can't be targeted". It was not run
-during the review; the defect was confirmed by reading the code.
 
 ---
 

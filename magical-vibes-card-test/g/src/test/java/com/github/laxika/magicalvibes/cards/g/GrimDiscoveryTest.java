@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GrimDiscovery.class, GiantScorpion.class, Forest.class})
+@CardUsed({GrimDiscovery.class, GiantScorpion.class, Forest.class, GroundSeal.class})
 class GrimDiscoveryTest extends BaseCardTest {
 
     @Test
@@ -204,4 +205,19 @@ class GrimDiscoveryTest extends BaseCardTest {
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(creature);
     }
 
+    @Test
+    @DisplayName("No mode can be chosen while cards in graveyards can't be targeted")
+    void noModeCanBeChosenUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(new GiantScorpion(), new Forest()));
+        harness.setHand(player1, List.of(new GrimDiscovery()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        for (int mode = 0; mode < 3; mode++) {
+            int chosenMode = mode;
+            assertThatThrownBy(() -> harness.castSorcery(player1, 0, chosenMode))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        harness.assertInHand(player1, "Grim Discovery");
+    }
 }

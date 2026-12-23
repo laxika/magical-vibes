@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Retrieve.class, GrizzlyBears.class, LeoninScimitar.class, Shock.class})
+@CardUsed({Retrieve.class, GrizzlyBears.class, LeoninScimitar.class, Shock.class, GroundSeal.class})
 class RetrieveTest extends BaseCardTest {
 
     @Test
@@ -145,6 +147,24 @@ class RetrieveTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(instant);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opposingCreature);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(spell);
+    }
+
+    @Test
+    @DisplayName("Can be cast with no targets while cards in graveyards can't be targeted")
+    void canBeCastWithNoTargetsUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        Card creature = new GrizzlyBears();
+        Retrieve spell = new Retrieve();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castSorcery(player1, 0, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(spell);
     }
 }

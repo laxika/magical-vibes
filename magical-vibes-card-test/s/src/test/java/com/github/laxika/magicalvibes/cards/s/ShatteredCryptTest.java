@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.a.Abjure;
 import com.github.laxika.magicalvibes.cards.b.BenalishInfantry;
 import com.github.laxika.magicalvibes.cards.b.BenalishKnight;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ShatteredCrypt.class, BenalishInfantry.class, BenalishKnight.class, Abjure.class})
+@CardUsed({ShatteredCrypt.class, BenalishInfantry.class, BenalishKnight.class, Abjure.class, GroundSeal.class})
 class ShatteredCryptTest extends BaseCardTest {
 
     @Test
@@ -158,5 +159,18 @@ class ShatteredCryptTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Shattered Crypt");
         harness.assertLife(player1, startingLife);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can't be cast with X=1 while cards in graveyards can't be targeted")
+    void cannotBeCastWithTargetsUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(new BenalishInfantry()));
+        harness.setHand(player1, List.of(new ShatteredCrypt()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 1)).isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Shattered Crypt");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }
