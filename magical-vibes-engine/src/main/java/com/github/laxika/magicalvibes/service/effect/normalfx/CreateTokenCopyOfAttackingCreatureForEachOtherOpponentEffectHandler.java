@@ -42,16 +42,7 @@ public class CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffectHandler
         Permanent attacker = copyableAttacker(gameData, liveAttacker, entry);
 
         if (effect.opponentId() == null) {
-            UUID attackedPlayerId = liveAttacker != null && liveAttacker.getAttackTarget() != null
-                    ? liveAttacker.getAttackTarget() : entry.getAttackedTargetId();
-            if (attackedPlayerId != null && !gameData.playerIds.contains(attackedPlayerId)) {
-                Permanent attackedPermanent = gameQueryService.findPermanentById(gameData, attackedPlayerId);
-                attackedPlayerId = attackedPermanent != null && attackedPermanent.getCard().hasType(CardType.BATTLE)
-                        ? attackedPermanent.getProtectorPlayerId()
-                        : attackedPermanent != null
-                        ? gameQueryService.findPermanentController(gameData, attackedPlayerId)
-                        : entry.getDefendingPlayerId();
-            }
+            UUID attackedPlayerId = defendingPlayerId(gameData, liveAttacker, entry);
             if (attacker == null || !gameQueryService.isCreature(gameData, attacker)
                     || attackedPlayerId == null || !gameData.playerIds.contains(attackedPlayerId)) {
                 return;
@@ -101,6 +92,17 @@ public class CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffectHandler
         }
 
         completeChoice(gameData, entry, effect, true);
+    }
+
+    /**
+     * The defending player of the attack ability {@code entry}: that of what the attacker was made to attack since it
+     * triggered, else the one recorded then, whoever controls the attacked planeswalker now (CR 508.5).
+     */
+    private UUID defendingPlayerId(GameData gameData, Permanent liveAttacker, StackEntry entry) {
+        UUID attackTargetId = liveAttacker == null ? null : liveAttacker.getAttackTarget();
+        return attackTargetId == null || attackTargetId.equals(entry.getAttackedTargetId())
+                ? gameQueryService.defendingPlayerOf(gameData, entry)
+                : gameQueryService.defendingPlayerOfAttackTarget(gameData, attackTargetId);
     }
 
     /** Collects per-opponent decisions before placing every accepted copy in one battlefield event. */

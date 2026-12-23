@@ -609,6 +609,8 @@ public class AttackTriggers {
                             entry -> {
                                 entry.setEventValue(count);
                                 entry.setAttackedTargetId(attackedId);
+                                entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(gameData,
+                                        attackedId));
                                 entry.setNonTargeting(true);
                                 entry.setSourcePermanentSnapshot(new Permanent(permanent));
                             }).causedByAttack(), permanent.getCard(), "'s attack ability triggers.");
@@ -749,6 +751,8 @@ public class AttackTriggers {
                             entry.setAttackedTargetId(attacker.getAttackTarget());
                             entry.setTriggeringPermanentId(attacker.getId());
                             entry.setTriggeringPermanentControllerId(attackerControllerId);
+                            entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(gameData,
+                                    attacker.getAttackTarget()));
                             entry.setSourcePermanentSnapshot(attackerSnapshot);
                             entry.setSourcePlanarObject(plane);
                         }).causedByAttack(), card, "'s ability triggers.");
@@ -1069,6 +1073,8 @@ public class AttackTriggers {
                             entry.setTriggeringPermanentId(attacker.getId());
                             entry.setTriggeringPermanentControllerId(
                                     gameQueryService.findPermanentController(gameData, attacker.getId()));
+                            entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(gameData,
+                                    attacker.getAttackTarget()));
                         });
                 put(gameData, permanent == attacker ? request.causedBySourceAttacking() : request.causedByAttack(),
                         watcher.card(), "'s ability triggers.");

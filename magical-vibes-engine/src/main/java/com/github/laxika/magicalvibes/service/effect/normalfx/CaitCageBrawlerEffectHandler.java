@@ -122,13 +122,8 @@ public class CaitCageBrawlerEffectHandler implements NormalEffectHandlerBean {
     }
 
     private UUID defendingPlayerId(GameData gameData, StackEntry entry) {
-        UUID attackedTargetId = entry.getAttackedTargetId() != null
-                ? entry.getAttackedTargetId() : entry.getTargetId();
-        if (attackedTargetId == null) {
-            return null;
-        }
-        return gameData.playerIds.contains(attackedTargetId)
-                ? attackedTargetId
-                : gameQueryService.findPermanentController(gameData, attackedTargetId);
+        UUID defendingPlayerId = gameQueryService.defendingPlayerOf(gameData, entry);
+        return defendingPlayerId != null ? defendingPlayerId
+                : gameQueryService.defendingPlayerOfAttackTarget(gameData, entry.getTargetId());
     }
 }

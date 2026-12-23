@@ -4047,6 +4047,16 @@ public class GameQueryService {
         return findPermanentController(gameData, attackedTargetId);
     }
 
+    /**
+     * The defending player of {@code entry}'s ability: the one recorded as it triggered, who stays it after the
+     * attacked planeswalker or battle left the battlefield or changed hands and so was removed from combat (CR 506.4,
+     * 508.5), else the one its attack target names now.
+     */
+    public UUID defendingPlayerOf(GameData gameData, StackEntry entry) {
+        return entry.getDefendingPlayerId() != null ? entry.getDefendingPlayerId()
+                : defendingPlayerOfAttackTarget(gameData, entry.getAttackedTargetId());
+    }
+
     public boolean isBattle(GameData gameData, Permanent permanent) {
         return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.BATTLE);
     }

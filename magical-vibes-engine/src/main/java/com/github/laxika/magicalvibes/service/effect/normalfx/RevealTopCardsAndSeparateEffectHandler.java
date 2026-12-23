@@ -93,7 +93,7 @@ public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandl
         boolean controllerPicksSeparatingOpponent = !e.defendingPlayerChoosesPile() && !e.targetedSeparator()
                 && opponentIds.size() > 1;
         UUID opponentId = e.defendingPlayerChoosesPile()
-                ? defendingPlayerId(gameData, entry)
+                ? gameQueryService.defendingPlayerOf(gameData, entry)
                 : e.targetedSeparator()
                         ? entry.getTargetId()
                         : opponentIds.size() == 1 || e.controllerSeparates() && e.faceDownPile() && !opponentIds.isEmpty()
@@ -137,15 +137,5 @@ public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandl
             prompt = "Separate the revealed cards into two piles. Select cards for Pile 1 (unselected form Pile 2).";
         }
         playerInputService.beginMultiGraveyardChoice(gameData, separatorId, revealedCards, revealedCards.size(), prompt);
-    }
-
-    private UUID defendingPlayerId(GameData gameData, StackEntry entry) {
-        UUID attackedTargetId = entry.getAttackedTargetId();
-        if (attackedTargetId == null) {
-            return null;
-        }
-        return gameData.playerIds.contains(attackedTargetId)
-                ? attackedTargetId
-                : gameQueryService.findPermanentController(gameData, attackedTargetId);
     }
 }

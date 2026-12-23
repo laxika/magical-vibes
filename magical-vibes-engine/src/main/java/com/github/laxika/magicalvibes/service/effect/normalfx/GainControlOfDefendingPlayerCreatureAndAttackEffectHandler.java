@@ -35,7 +35,7 @@ public class GainControlOfDefendingPlayerCreatureAndAttackEffectHandler implemen
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID defendingPlayerId = defendingPlayerId(gameData, entry.getAttackedTargetId());
+        UUID defendingPlayerId = gameQueryService.defendingPlayerOf(gameData, entry);
         if (defendingPlayerId == null) {
             return;
         }
@@ -98,15 +98,5 @@ public class GainControlOfDefendingPlayerCreatureAndAttackEffectHandler implemen
             }
         }
         return ids;
-    }
-
-    private UUID defendingPlayerId(GameData gameData, UUID attackedTargetId) {
-        if (attackedTargetId == null) {
-            return null;
-        }
-        if (gameData.playerIds.contains(attackedTargetId)) {
-            return attackedTargetId;
-        }
-        return gameQueryService.findPermanentController(gameData, attackedTargetId);
     }
 }

@@ -886,6 +886,35 @@ class GameQueryServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("defendingPlayerOf an attack ability")
+    class DefendingPlayerOfAbility {
+
+        private StackEntry abilityAttacking(UUID attackedId) {
+            StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), player1Id, "ability",
+                    List.of());
+            entry.setAttackedTargetId(attackedId);
+            return entry;
+        }
+
+        @Test
+        @DisplayName("is the one recorded as it triggered, though the attacked planeswalker changed control since")
+        void recordedAsItTriggered() {
+            Card walker = new Card();
+            walker.setType(CardType.PLANESWALKER);
+            StackEntry entry = abilityAttacking(addPermanent(player1Id, walker).getId());
+            entry.setDefendingPlayerId(player2Id);
+
+            assertThat(gqs.defendingPlayerOf(gd, entry)).isEqualTo(player2Id);
+        }
+
+        @Test
+        @DisplayName("is the one its attack target names when none was recorded")
+        void namedByTheAttackTarget() {
+            assertThat(gqs.defendingPlayerOf(gd, abilityAttacking(player2Id))).isEqualTo(player2Id);
+        }
+    }
+
     // ===== findCardInGraveyardById =====
 
     @Nested

@@ -293,6 +293,8 @@ public class BlockTriggers {
         entry.setTriggeringPermanentControllerId(gameQueryService.findPermanentController(gameData, blocked.getId()));
         entry.setTriggeringPermanent(blocked);
         entry.setAttackedTargetId(blocked.getAttackTarget());
+        entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(gameData,
+                blocked.getAttackTarget()));
     }
 
     /**
@@ -870,6 +872,8 @@ public class BlockTriggers {
                                 entry.setTriggeringPermanentPowerAtTrigger(
                                         gameQueryService.getEffectivePower(gameData, attacker));
                                 entry.setAttackedTargetId(attacker.getAttackTarget());
+                                entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(gameData,
+                                        attacker.getAttackTarget()));
                             }), watcher.card(), "'s ability triggers.");
                 }
             }
@@ -1035,6 +1039,8 @@ public class BlockTriggers {
                                 entry.setTargetId(attacker.getId());
                                 entry.setNonTargeting(true);
                                 entry.setAttackedTargetId(attacker.getAttackTarget());
+                                entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(gameData,
+                                        attacker.getAttackTarget()));
                                 entry.setTriggeringPermanentId(attacker.getId());
                                 entry.setSourceExileEntryVersion(exileStay);
                             }), card, "'s unblocked-attacker ability triggers.");

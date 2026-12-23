@@ -197,8 +197,8 @@ class AutonSoldierTest extends BaseCardTest {
     private Player player3;
 
     @Test
-    @DisplayName("Myriad treats the last controller of an attacked planeswalker that left as the defending player")
-    void myriadUsesLastControllerOfDepartedAttackedPlaneswalker() {
+    @DisplayName("The player whose planeswalker was attacked stays the defending player for myriad after another player took and lost it")
+    void myriadKeepsTheDefendingPlayerThroughAControlChange() {
         player3 = harness.addOpponent("Charlie");
         Permanent auton = castAndCopy(new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
@@ -226,7 +226,7 @@ class AutonSoldierTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .singleElement()
-                .satisfies(token -> assertThat(token.getAttackTarget()).isEqualTo(player2.getId()));
+                .satisfies(token -> assertThat(token.getAttackTarget()).isEqualTo(player3.getId()));
     }
 
     @Test

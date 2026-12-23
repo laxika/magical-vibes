@@ -2400,7 +2400,9 @@ public class PermanentRemovalService {
                         entry.getLastKnownPermanentPowers().put(target.getId(), target.getLastKnownPower());
                         entry.getLastKnownPermanentToughnesses().put(target.getId(), target.getLastKnownToughness());
                     }
-                    if (target.getId().equals(entry.getAttackedTargetId())) {
+                    // The defending player recorded as the ability triggered stays it: a planeswalker or battle that
+                    // changed hands since was removed from combat then (CR 506.4, 508.5).
+                    if (target.getId().equals(entry.getAttackedTargetId()) && entry.getDefendingPlayerId() == null) {
                         if (gameQueryService.isBattle(gameData, target)) {
                             entry.setDefendingPlayerId(target.getProtectorPlayerId());
                         } else if (gameQueryService.isPlaneswalker(gameData, target)) {
