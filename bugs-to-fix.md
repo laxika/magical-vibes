@@ -5905,30 +5905,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 245. A copy of a spell whose text was changed also has the changed text
-
-**Found:** 2026-12-22, card review of TOR 22 (Alter Reality).
-
-CR 707.2 says a copy acquires the copiable values of the original object, and that other effects, including
-text-changing effects, are not copied. If Alter Reality (TOR 22) changes green to black on Perish (TMP 147, "Destroy all
-green creatures. They can't be regenerated.") and Twincast (SOK 60) then copies Perish, the copy must destroy all green
-creatures. Only the original destroys black creatures.
-
-The engine's copy destroys black creatures as well. TextChangeContinuation.changeText applies a text change to a spell
-by overwriting the effects on its stack entry through replaceEffectToResolve. CopySupport.createCopyStackEntry then
-builds the copy with a new list of source.getEffectsToResolve(), so the rewritten effects are copied as if they were
-copiable values. Every effect that copies a spell through that method has the same defect, and so does every
-text-changing card that can target a spell.
-
-The likely fix is to keep the spell's effects as they were announced and apply spellTextReplacements when the spell
-resolves, so that the copy starts from the unchanged effects. Alternatively, the stack entry could remember its effects
-from before any text change and createCopyStackEntry could copy those, keeping the chosen modes and other decisions.
-
-The failing test is in AlterRealityTest: "A copy of a spell doesn't copy the change made to the spell's text". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 246. A text change made to a permanent spell that is then countered applies to the permanent if the card later enters the battlefield without being cast
 
 **Found:** 2026-12-22, card review of TOR 22 (Alter Reality).

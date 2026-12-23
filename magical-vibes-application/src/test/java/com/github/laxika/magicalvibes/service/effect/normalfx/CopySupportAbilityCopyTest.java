@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
+import com.github.laxika.magicalvibes.model.TextReplacement;
+import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -72,5 +78,25 @@ class CopySupportAbilityCopyTest {
         Card card = new Card();
         card.setName(name);
         return card;
+    }
+
+    @Test
+    @DisplayName("A copy of a text-changed spell has the printed text, a copy of an ability the text it was created with")
+    void onlyAnAbilityCopyKeepsATextChange() {
+        CardEffect printed = new ProtectionFromColorsEffect(Set.of(CardColor.BLACK));
+        CardEffect changed = TextChangeTransformer.transform(printed, List.of(new TextReplacement("black", "blue")));
+        Card source = card("Perish");
+        StackEntry spell = new StackEntry(StackEntryType.SORCERY_SPELL, source, UUID.randomUUID(), "Perish",
+                List.of(changed));
+        StackEntry ability = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, UUID.randomUUID(),
+                "Perish's ability", List.of(changed));
+
+        StackEntry spellCopy = copySupport.createCopyStackEntry(spell, copySupport.createCopyCard(source),
+                spell.getControllerId(), null);
+        StackEntry abilityCopy = copySupport.createCopyStackEntry(ability, copySupport.createCopyCard(source),
+                ability.getControllerId(), null);
+
+        assertThat(spellCopy.getEffectsToResolve()).containsExactly(printed);
+        assertThat(abilityCopy.getEffectsToResolve()).containsExactly(changed);
     }
 }

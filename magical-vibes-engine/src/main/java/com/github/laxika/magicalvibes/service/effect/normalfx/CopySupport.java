@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -399,6 +400,19 @@ public class CopySupport {
                 List.of(), damageAssignments, targetIds);
     }
 
+    /**
+     * The effects a copy of {@code source} has: a spell's without the text changes made to it, which aren't copiable
+     * values (CR 707.2). An ability was created with the text it has, so its copy keeps that.
+     */
+    private static List<CardEffect> copiedEffects(StackEntry source) {
+        List<CardEffect> effects = new ArrayList<>(source.getEffectsToResolve());
+        if (source.getEntryType() != StackEntryType.ACTIVATED_ABILITY
+                && source.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
+            effects.replaceAll(TextChangedEffects::printed);
+        }
+        return effects;
+    }
+
     private StackEntry createCopyStackEntry(StackEntry source, Card copyCard, UUID controllerId,
                                              UUID targetId, Zone targetZone, List<UUID> targetCardIds) {
         return createCopyStackEntry(source, copyCard, controllerId, targetId, targetZone, targetCardIds,
@@ -412,7 +426,7 @@ public class CopySupport {
         StackEntry copy = StackEntry.derivedFrom(source, copyCard,
                 controllerId,
                 "Copy of " + source.getDescription(),
-                new ArrayList<>(source.getEffectsToResolve()),
+                copiedEffects(source),
                 (copyCard != null && copyCard.hasKeyword(Keyword.CONVERGE)) || source.isXValueSetByCastTrigger()
                         ? 0 : source.getXValue(),
                 targetId,
