@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.k.KjeldoranFrostbeast;
+import com.github.laxika.magicalvibes.cards.s.SleightOfMind;
 import com.github.laxika.magicalvibes.cards.w.WallOfShields;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -9,10 +11,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BattleFrenzy.class, BalduvianBears.class, BalduvianBarbarians.class,
-        KjeldoranFrostbeast.class, WallOfShields.class})
+        KjeldoranFrostbeast.class, WallOfShields.class, SleightOfMind.class})
 class BattleFrenzyTest extends BaseCardTest {
 
     private void castBattleFrenzy() {
@@ -102,6 +106,29 @@ class BattleFrenzyTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, laterBears)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, laterBarbarians)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, laterBarbarians)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Changing green to red in its text gives red creatures +1/+1 and nonred creatures +1/+0")
+    void changedColorWordAppliesToBothAbilities() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new BalduvianBears());
+        Permanent barbarians = harness.addToBattlefieldAndReturn(player1, new BalduvianBarbarians());
+        BattleFrenzy frenzy = new BattleFrenzy();
+        harness.castFromHand(player1, frenzy, "{2}{R}");
+
+        harness.setHand(player1, List.of(new SleightOfMind()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, frenzy.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "GREEN");
+        harness.handleListChoice(player1, "RED");
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, barbarians)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, barbarians)).isEqualTo(3);
     }
 
     @Test
