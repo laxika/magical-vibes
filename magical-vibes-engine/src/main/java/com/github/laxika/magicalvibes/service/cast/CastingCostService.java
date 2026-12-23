@@ -703,7 +703,10 @@ public class CastingCostService {
         int delta = (sourceZone == Zone.COMMAND || playerId.equals(gameData.commandCastPlayerId))
                 && card.getStaticEffects().stream().noneMatch(PayLifeInsteadOfCommanderTaxEffect.class::isInstance)
                 ? gameData.commanderTaxByCardId.getOrDefault(commanderId, 0) : 0;
-        delta += PerpetualCardCastCostSupport.changeFor(gameData, card);
+        // "This spell costs {1} less to cast": plotting a card casts nothing (CR 116.2k).
+        if (!plottingFromHand) {
+            delta += PerpetualCardCastCostSupport.changeFor(gameData, card);
+        }
         // A price an effect casts the spell for whose {X} is reduced once X is announced (CR 601.2f).
         CastSource castSource = gameData.castSourceOf(playerId);
         if (castSource != null && castSource.resolution() != null) {

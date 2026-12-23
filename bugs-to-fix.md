@@ -7,53 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 44. Absorb Identity doesn't make noncreature Shapeshifters you control become copies of the returned creature.
-
-**Found:** 2026-12-22, card review of KHM 383 (Absorb Identity).
-
-Absorb Identity says "You may have Shapeshifters you control become copies of that creature until end of turn." It
-doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of
-that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred
-Artifact with the Shapeshifter subtype and changeling (CR 702.73a), so it should become a copy even while it isn't a
-creature. The official ruling also says that either all Shapeshifters you control become copies or none of them do.
-
-The AbsorbIdentity constructor builds the affected-permanent predicate from PermanentIsCreaturePredicate,
-PermanentHasSubtypePredicate(CardSubtype.SHAPESHIFTER) and PermanentControlledBySourceControllerPredicate.
-EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffectHandler.resolve copies only onto
-permanents that match all three, so a noncreature Shapeshifter is skipped and stays what it was.
-
-The likely fix is to remove PermanentIsCreaturePredicate from the shapeshiftersYouControl predicate in AbsorbIdentity.
-The target predicate should still require a creature.
-
-The failing test is in AbsorbIdentityTest: "A noncreature Shapeshifter you control also becomes a copy".
-
----
-
-## 47. A perpetual change to what a card costs to cast also changes its plot cost
-
-**Found:** 2026-12-22, card review of YMID 12 (Absorb Energy).
-
-Absorb Energy makes cards in hand perpetually gain "This spell costs {1} less to cast." That ability changes only the
-cost of casting the spell. Plotting a card is a special action in which its owner exiles it from their hand and pays its
-plot cost (CR 702.170a, 702.170b, 116.2k). No spell is cast, so the plot cost must stay as printed.
-
-The engine applies the perpetual change to the plot cost as well. SpellCastingService.plotCardFromHand asks
-CastingCostService.getPlotCostModifier for the generic adjustment, which runs getCastCostModifierFromCurrentState with
-plottingFromHand set to true. That method skips the card's own static cost changes and the battlefield modifiers unless
-they are marked plotFromHandOnly, but it adds PerpetualCardCastCostSupport.changeFor(gameData, card) unconditionally. A
-Djinn of Fool's Fall discounted by Absorb Energy can therefore be plotted for {2}{U} instead of {3}{U}. Every other
-effect that writes to the same store is affected too, and a perpetual increase wrongly makes plotting more expensive.
-CastingCostService also uses getPlotCostModifier when it works out what the player can afford, so that check uses the
-same wrong cost.
-
-The likely fix is to add the perpetual change in getCastCostModifierFromCurrentState only when plottingFromHand is
-false.
-
-The failing test is AbsorbEnergyTest, "The perpetual discount doesn't reduce a card's plot cost, because plotting isn't
-casting".
-
----
-
 ## 66. Acidic Dagger stops the creature it destroys from being regenerated, though its Oracle text doesn't say so
 
 **Found:** 2026-12-22, card review of MIR 291 (Acidic Dagger).
