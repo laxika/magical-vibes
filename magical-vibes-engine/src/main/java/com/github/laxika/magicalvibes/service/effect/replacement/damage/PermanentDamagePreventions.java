@@ -249,10 +249,10 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 }));
         all.add(preventAll("ArtifactToEnchantedCreature", "Prevent damage from artifacts",
                 ctx -> !ctx.combat() && gameQueryService.isArtifactDamageToEnchantedCreaturePrevented(ctx.gameData(), ctx.target(),
-                        ctx.damageSource(), ctx.damageSource() == null ? ctx.entry().getEffectiveDamageSourceCard() : null)));
+                        preventionSource(ctx), preventionSource(ctx) == null ? ctx.entry().getEffectiveDamageSourceCard() : null)));
         all.add(preventAll("ArtifactToSelf", "Prevent damage from artifacts",
                 ctx -> !ctx.combat() && gameQueryService.isArtifactDamageToSelfPrevented(ctx.gameData(), ctx.target(),
-                        ctx.damageSource(), ctx.damageSource() == null ? ctx.entry().getEffectiveDamageSourceCard() : null)));
+                        preventionSource(ctx), preventionSource(ctx) == null ? ctx.entry().getEffectiveDamageSourceCard() : null)));
         for (CreatureDamageStep step : prevention.creatureDamageSteps()) {
             all.add(stepRule(step));
         }
@@ -367,13 +367,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
 
     /** The source the "can't deal damage" checks read: the dealing permanent, or its last known state. */
     private static Permanent preventionSource(PermanentDamageContext ctx) {
-        if (ctx.damageSource() != null) {
-            return ctx.damageSource();
-        }
-        Permanent snapshot = ctx.entry().getSourcePermanentSnapshot();
-        boolean otherObjectDealsDamage = snapshot != null && ctx.entry().getDamageSourceCard() != null
-                && ctx.entry().getDamageSourceCard() != snapshot.getCard();
-        return otherObjectDealsDamage ? null : snapshot;
+        return ctx.damageSource() != null ? ctx.damageSource() : departedSource(ctx.entry());
     }
 
     private Void logSourcePrevented(PermanentDamageContext ctx) {

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
@@ -22,6 +23,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -259,6 +261,32 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 }
             }
         }
+    }
+
+    /**
+     * The departed permanent that deals {@code entry}'s damage, as it last existed on the battlefield (CR 608.2h), or
+     * {@code null} when the entry has no such source or another object (a granting Equipment) deals the damage. Read it
+     * once the entry's source is no longer on the battlefield.
+     */
+    protected static Permanent departedSource(StackEntry entry) {
+        Permanent snapshot = entry.getSourcePermanentSnapshot();
+        boolean otherObjectDealsDamage = snapshot != null && entry.getDamageSourceCard() != null
+                && entry.getDamageSourceCard() != snapshot.getCard();
+        return otherObjectDealsDamage ? null : snapshot;
+    }
+
+    /**
+     * The colors of the source of {@code entry}'s damage as it is dealt (CR 609.7b): those {@code livePermanent} has
+     * now, those a departed source last had, or those of the spell or other object that deals it.
+     */
+    protected static Set<CardColor> sourceColors(GameData gameData, GameQueryService gameQueryService,
+                                                 StackEntry entry, Permanent livePermanent) {
+        Permanent source = livePermanent;
+        if (source == null && gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) == null) {
+            source = departedSource(entry);
+        }
+        return source != null ? gameQueryService.getEffectiveColors(gameData, source)
+                : gameQueryService.getEffectiveCardColors(gameData, entry.getEffectiveDamageSourceCard());
     }
 
     /** A label that names {@code object} between fixed text: "{@code before}object{@code after}". */

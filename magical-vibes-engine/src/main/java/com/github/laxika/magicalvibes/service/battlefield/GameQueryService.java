@@ -4019,8 +4019,14 @@ public class GameQueryService {
         return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.BATTLE);
     }
 
-    /** Whether the permanent has {@code type} after the CR 613 layered computation. */
+    /**
+     * Whether the permanent has {@code type} after the CR 613 layered computation. One that left the battlefield is
+     * judged by the types it had as it last existed there (CR 608.2h).
+     */
     public boolean hasEffectiveCardType(GameData gameData, Permanent permanent, CardType type) {
+        if (permanent.getLastKnownCardTypes() != null && findPermanentById(gameData, permanent.getId()) == null) {
+            return permanent.getLastKnownCardTypes().contains(type);
+        }
         return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), type);
     }
 
@@ -4545,7 +4551,7 @@ public class GameQueryService {
      * temporary granted card types, and static card type grants (e.g. from equipment).
      */
     public boolean isArtifact(GameData gameData, Permanent permanent) {
-        return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.ARTIFACT);
+        return hasEffectiveCardType(gameData, permanent, CardType.ARTIFACT);
     }
 
     /**
@@ -5589,6 +5595,12 @@ public class GameQueryService {
                 : findPermanentById(gameData, sourcePermanentId);
         if (sourcePermanent != null) {
             return hasEffectiveCardType(sourcePermanent, computeStaticBonus(gameData, sourcePermanent), sourceCardType);
+        }
+        // A source that left is judged as it last existed on the battlefield (CR 608.2b).
+        Permanent departed = sourceCard == null || sourcePermanentId == null
+                ? null : gameData.departedPermanentSnapshots.get(sourceCard.getId());
+        if (departed != null && departed.getId().equals(sourcePermanentId)) {
+            return hasEffectiveCardType(gameData, departed, sourceCardType);
         }
         return sourceCard != null && cardHasType(sourceCard, sourceCardType, gameData, sourceControllerId);
     }
@@ -9891,7 +9903,9 @@ public class GameQueryService {
                 .anyMatch(effect -> !effect.combatOnly() && effect.sourcePredicate() == null)) {
             return true;
         }
-        return sourcePermanent != null && isCreature(gameData, sourcePermanent)
+        return sourcePermanent != null
+                && (isCreature(gameData, sourcePermanent)
+                || hasEffectiveCardType(gameData, sourcePermanent, CardType.CREATURE))
                 && target.getCard().getStaticEffects().stream()
                 .filter(PreventDamageToSelfFromCreaturesEffect.class::isInstance)
                 .map(PreventDamageToSelfFromCreaturesEffect.class::cast)

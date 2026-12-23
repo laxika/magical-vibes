@@ -1004,8 +1004,12 @@ public class DamageSupport {
         if (source != null) return gameQueryService.isDamageByCreaturePrevented(gameData, source);
         Permanent snapshot = entry.getSourcePermanentSnapshot();
         Card sourceCard = entry.getEffectiveDamageSourceCard();
+        boolean dealtBySnapshot = snapshot != null
+                && (entry.getDamageSourceCard() == null || entry.getDamageSourceCard() == snapshot.getCard());
         return gameQueryService.isDamagePreventable(gameData)
-                && sourceCard != null && sourceCard.hasType(CardType.CREATURE)
+                && sourceCard != null && (dealtBySnapshot
+                ? gameQueryService.hasEffectiveCardType(gameData, snapshot, CardType.CREATURE)
+                : sourceCard.hasType(CardType.CREATURE))
                 && (snapshot == null || !gameQueryService.damageCantBePreventedFromSource(gameData, snapshot))
                 && (gameData.hasPrevention(PreventionScope.ALL_BY_CREATURES)
                 || gameData.preventionEffects(PreventionScope.ALL_BY_OPPONENT_CREATURES).stream()

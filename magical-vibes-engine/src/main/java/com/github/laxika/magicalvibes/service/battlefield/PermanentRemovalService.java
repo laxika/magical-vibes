@@ -2310,6 +2310,12 @@ public class PermanentRemovalService {
                 }
                 Card lastKnownCard = removalSnapshot != null ? removalSnapshot.getCard()
                         : snapshotEffectivePermanentCard(gameData, target);
+                Set<CardType> lastKnownCardTypes = EnumSet.noneOf(CardType.class);
+                lastKnownCardTypes.addAll(lastKnownCard.getAdditionalTypes());
+                if (lastKnownCard.getType() != null) {
+                    lastKnownCardTypes.add(lastKnownCard.getType());
+                }
+                target.setLastKnownCardTypes(Set.copyOf(lastKnownCardTypes));
                 List<StackEntry> snapshotEntries = gameData.stackEntriesAndTriggerRecords();
                 for (StackEntry resolving : java.util.Arrays.asList(
                         gameData.resolvingEntry, gameData.pendingEffectResolutionEntry)) {

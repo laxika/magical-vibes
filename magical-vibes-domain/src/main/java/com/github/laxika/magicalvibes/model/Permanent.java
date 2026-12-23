@@ -367,6 +367,8 @@ public class Permanent {
     @Setter private Integer lastKnownPower;
     /** Colors immediately before this permanent left the battlefield. */
     @Setter private Set<CardColor> lastKnownColors;
+    /** Card types immediately before this permanent left the battlefield, every continuous effect applied. */
+    @Setter private Set<CardType> lastKnownCardTypes;
     /** Effective subtypes immediately before this permanent left the battlefield. */
     @Setter private Set<CardSubtype> lastKnownSubtypes;
     /** Effective supertypes immediately before this permanent left the battlefield (layer-granted ones included). */
@@ -701,6 +703,7 @@ public class Permanent {
         this.lastKnownToughness = source.lastKnownToughness;
         this.lastKnownPower = source.lastKnownPower;
         this.lastKnownColors = source.lastKnownColors == null ? null : Set.copyOf(source.lastKnownColors);
+        this.lastKnownCardTypes = source.lastKnownCardTypes == null ? null : Set.copyOf(source.lastKnownCardTypes);
         this.lastKnownSubtypes = source.lastKnownSubtypes == null ? null : Set.copyOf(source.lastKnownSubtypes);
         this.lastKnownSupertypes = source.lastKnownSupertypes == null ? null : Set.copyOf(source.lastKnownSupertypes);
         this.lastKnownCard = source.lastKnownCard;

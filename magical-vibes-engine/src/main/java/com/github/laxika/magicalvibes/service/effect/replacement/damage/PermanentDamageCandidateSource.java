@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -82,18 +81,11 @@ abstract class PermanentDamageCandidateSource extends DamageCandidateSource<Perm
         UUID sourcePermanentId = explicitSource != null ? explicitSource.getId() : entry.getSourcePermanentId();
         UUID damageSourceKey = sourcePermanentId != null ? sourcePermanentId
                 : entry.getEffectiveDamageSourceCard().getId();
-        Set<CardColor> sourceColors = explicitSource != null
-                ? gameQueryService.getEffectiveColors(gameData, explicitSource)
-                : cardColors(gameData, entry.getEffectiveDamageSourceCard());
+        Set<CardColor> sourceColors = sourceColors(gameData, gameQueryService, entry, damageSource);
         return new PermanentDamageContext(gameData, event, target,
                 gameQueryService.findPermanentController(gameData, target.getId()), damageSource,
                 sourceControllerId, sourceCard, sourcePermanentId, damageSourceKey,
                 gameQueryService.getDamageSourceColors(gameData, sourceColors));
-    }
-
-    private static Set<CardColor> cardColors(GameData gameData, Card card) {
-        if (card == null) return Set.of();
-        return new HashSet<>(gameData.colorsOf(card));
     }
 
     /** "Damage to Permanent is prevented." */

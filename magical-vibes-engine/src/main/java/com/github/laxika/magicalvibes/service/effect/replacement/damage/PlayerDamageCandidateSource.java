@@ -65,9 +65,10 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
         Permanent sourcePermanent = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         UUID sourceControllerId = gameQueryService.findDamageSourceController(gameData, entry, sourcePermanent);
-        Set<CardColor> sourceColors = sourcePermanent == null
-                ? gameQueryService.getEffectiveCardColors(gameData, entry.getEffectiveDamageSourceCard())
-                : gameQueryService.getEffectiveColors(gameData, sourcePermanent);
+        boolean otherObjectDealsDamage = sourcePermanent != null && entry.getDamageSourceCard() != null
+                && entry.getDamageSourceCard() != sourcePermanent.getCard();
+        Set<CardColor> sourceColors = sourceColors(gameData, gameQueryService, entry,
+                otherObjectDealsDamage ? null : sourcePermanent);
         UUID damageSourceId = sourcePermanent != null ? sourcePermanent.getId()
                 : entry.getSourcePermanentId() != null ? entry.getSourcePermanentId()
                 : entry.getCard().getId();
