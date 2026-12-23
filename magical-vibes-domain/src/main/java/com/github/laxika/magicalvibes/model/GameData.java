@@ -1282,6 +1282,11 @@ public class GameData {
     public PendingInteraction.PermanentAuctionChoice pendingAuctionNext;
     public final WarpWorldOperationState warpWorldOperation = new WarpWorldOperationState();
     public boolean cleanupDiscardPending;
+    /**
+     * Whether players get priority in the current cleanup step, because a state-based action was performed or an
+     * ability triggered in it; another cleanup step then begins after it (CR 514.3a).
+     */
+    public boolean cleanupStepGivesPriority;
     /** Tracks exile-until-source-leaves connections (O-ring style).
      *  Maps source permanent UUID to the exiled cards + owner info.
      *  When the source permanent leaves the battlefield, the exiled cards return.
@@ -7637,6 +7642,7 @@ public class GameData {
         endStepsThisTurn = 0;
         additionalEndStepsPending = 0;
         cleanupDiscardPending = false;
+        cleanupStepGivesPriority = false;
         paidSearchTaxPermanentIds.clear();
         greatestManaValueNotedForPermanentThisTurn.clear();
         clearGreatestStackSourceCountThisTurn();
@@ -10260,6 +10266,7 @@ public class GameData {
         copy.firstCombatDamageTimingClosed = this.firstCombatDamageTimingClosed;
         copy.draftId = this.draftId;
         copy.cleanupDiscardPending = this.cleanupDiscardPending;
+        copy.cleanupStepGivesPriority = this.cleanupStepGivesPriority;
         copy.simulation = true;
         copy.alwaysOfferPriorityWindows = this.alwaysOfferPriorityWindows;
         copy.domainActionSequence = this.domainActionSequence;

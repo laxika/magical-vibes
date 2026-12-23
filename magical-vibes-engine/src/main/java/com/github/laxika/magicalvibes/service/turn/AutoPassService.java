@@ -234,6 +234,9 @@ public class AutoPassService {
 
             // When stack is non-empty, never auto-pass — players must explicitly pass
             if (!gameData.stack.isEmpty()) {
+                if (gameData.currentStep == TurnStep.CLEANUP) {
+                    gameData.cleanupStepGivesPriority = true;
+                }
                 invalidateForAllPlayers(gameData);
                 return;
             }

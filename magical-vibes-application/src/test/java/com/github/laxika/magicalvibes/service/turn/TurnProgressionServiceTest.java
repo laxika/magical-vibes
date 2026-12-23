@@ -464,6 +464,25 @@ class TurnProgressionServiceTest {
     class CleanupStep {
 
         @Test
+        @DisplayName("Another cleanup step follows one in which players got priority, and then the turn ends (CR 514.3a)")
+        void anotherCleanupStepFollowsOneThatGavePriority() {
+            gd.currentStep = TurnStep.CLEANUP;
+            gd.cleanupStepGivesPriority = true;
+            when(turnCleanupService.getMaxHandSize(gd, player1Id)).thenReturn(7);
+
+            turnProgressionService.advanceStep(gd);
+
+            assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
+            assertThat(gd.activePlayerId).isEqualTo(player1Id);
+            assertThat(gd.cleanupStepGivesPriority).isFalse();
+            verify(turnCleanupService).applyCleanupResets(gd);
+
+            turnProgressionService.advanceStep(gd);
+
+            assertThat(gd.activePlayerId).isEqualTo(player2Id);
+        }
+
+        @Test
         @DisplayName("Triggers discard when hand exceeds max hand size")
         void triggersDiscardWhenHandExceedsMax() {
             gd.currentStep = TurnStep.END_STEP;

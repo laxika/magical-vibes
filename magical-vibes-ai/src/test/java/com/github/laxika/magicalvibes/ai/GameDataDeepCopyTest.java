@@ -2472,4 +2472,12 @@ class GameDataDeepCopyTest {
 
         assertThat(gd.creaturesInFirstStrikeDamageStepThisCombat).containsExactly(creatureId);
     }
+
+    @Test
+    @DisplayName("Deep copy keeps that players get priority in the current cleanup step")
+    void deepCopyKeepsThatTheCleanupStepGivesPriority() {
+        gd.cleanupStepGivesPriority = true;
+
+        assertThat(gd.simulationCopy().cleanupStepGivesPriority).isTrue();
+    }
 }

@@ -125,6 +125,16 @@ public class TurnProgressionService {
             gameData.rulesEvents.occur(new TurnEvent.StepEnded(gameData.currentStep, gameData.activePlayerId));
         }
 
+        // CR 514.3a: once the players who got priority in a cleanup step have passed, another cleanup step begins.
+        if (gameData.currentStep == TurnStep.CLEANUP && gameData.cleanupStepGivesPriority) {
+            turnCleanupService.drainManaPools(gameData);
+            gameLogService.append(gameData, GameLog.text("Step: " + TurnStep.CLEANUP.getDisplayName()));
+            log.info("Game {} - Another cleanup step begins", gameData.id);
+            invalidateForAllPlayers(gameData);
+            beginCleanupStep(gameData);
+            return;
+        }
+
         if (runedTerrorActive && advanceRunedTerrorPhase(gameData)) {
             return;
         }
@@ -429,23 +439,31 @@ public class TurnProgressionService {
             } else if (next == TurnStep.END_STEP) {
                 stepTriggerService.handleEndStepTriggers(gameData);
             } else if (next == TurnStep.CLEANUP) {
-                // CR 514.1: Active player discards down to maximum hand size (normally 7)
-                UUID activePlayerId = gameData.activePlayerId;
-                List<Card> hand = gameData.playerHands.get(activePlayerId);
-                int maxHandSize = Math.max(turnCleanupService.getMaxHandSize(gameData, activePlayerId), 0);
-                if (hand != null && hand.size() > maxHandSize && !turnCleanupService.hasNoMaximumHandSize(gameData, activePlayerId)) {
-                    int discardCount = hand.size() - maxHandSize;
-                    gameData.cleanupDiscardPending = true;
-                    gameData.discardCausedByOpponent = false;
-                    playerInputService.beginDiscardChoice(gameData, activePlayerId, discardCount);
-                    return;
-                }
-                // CR 514.2: Remove damage and end "until end of turn" effects
-                applyCleanupResets(gameData);
+                beginCleanupStep(gameData);
             }
         } else {
             advanceTurn(gameData);
         }
+    }
+
+    /**
+     * Performs a cleanup step's turn-based actions: the active player discards down to their maximum hand size, normally
+     * seven (CR 514.1), then damage wears off and the "until end of turn" effects end (CR 514.2). While the discard is
+     * chosen the rest waits.
+     */
+    private void beginCleanupStep(GameData gameData) {
+        gameData.cleanupStepGivesPriority = false;
+        UUID activePlayerId = gameData.activePlayerId;
+        List<Card> hand = gameData.playerHands.get(activePlayerId);
+        int maxHandSize = Math.max(turnCleanupService.getMaxHandSize(gameData, activePlayerId), 0);
+        if (hand != null && hand.size() > maxHandSize
+                && !turnCleanupService.hasNoMaximumHandSize(gameData, activePlayerId)) {
+            gameData.cleanupDiscardPending = true;
+            gameData.discardCausedByOpponent = false;
+            playerInputService.beginDiscardChoice(gameData, activePlayerId, hand.size() - maxHandSize);
+            return;
+        }
+        applyCleanupResets(gameData);
     }
 
     /** Whether a Runed Terror effect is active; the board walk only reads, so it shares one query scope. */

@@ -9,6 +9,11 @@ After any number of extra turns, the next normal turn goes to the player after t
 Owner: `GameData.lastNormalTurnPlayerId`, read by `TurnProgressionService.nextPlayerInTurnOrder`.
 Why: an extra turn taken by another player would otherwise skip or repeat players.
 
+### Another cleanup step follows one in which players get priority (CR 514.3a)
+A cleanup step in which a state-based action is performed or an ability is put on the stack gives players priority; when they have passed, another cleanup step begins, with its own hand-size discard and end of "until end of turn" effects.
+Owner: `GameData.cleanupStepGivesPriority`, set by `StateBasedActionService` and `AutoPassService`, read by `TurnProgressionService.advanceStep`.
+Why: an "until end of turn" effect made in a cleanup step would otherwise last through the next turn.
+
 ### Each "doesn't untap during its next untap step" is its own effect; an exert-style one belongs to the player who chose it (CR 701.43a, 701.43b)
 Every resolution (exert, Vorinclex's lock, "it doesn't untap during its controller's next two untap steps") is its own floating effect on the permanent, used up by each untap step it applies to; two waiting for the same step both end in it, and a longer one outlasts a shorter one. An exert-style one applies only in the untap step of the player who chose it and ends with that step even if another player controls the permanent.
 Owner: `DoesntUntapDuringNextUntapStepsEffect`; `GameData.skipNextUntapSteps`, `useNextUntapStepSkips`, `endNextUntapStepSkipsOf`; `UntapStepService.expireControllerStepUntapRestrictions`.

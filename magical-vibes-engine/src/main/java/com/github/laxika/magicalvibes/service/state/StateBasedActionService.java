@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.outcome.LossOutcome;
 import com.github.laxika.magicalvibes.service.outcome.LossReason;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -225,6 +226,9 @@ public class StateBasedActionService {
             // Applied here, outside the battlefield iteration in the destroy pass that spent the
             // shield, because a control change moves the permanent between battlefield lists.
             anyPerformed |= creatureControlService.applyPendingRegenerationControlChanges(gameData);
+            if (anyPerformed && gameData.currentStep == TurnStep.CLEANUP) {
+                gameData.cleanupStepGivesPriority = true;
+            }
         } while (anyPerformed && ++passes < MAX_SBA_PASSES);
 
         if (passes >= MAX_SBA_PASSES) {
