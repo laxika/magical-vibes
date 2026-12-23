@@ -1961,8 +1961,8 @@ public class ConditionEvaluationService {
                     isSourceCardInCommandZone(gameData, ctx);
             case SourceCardOnBattlefield ignored ->
                     isSourceCardOnBattlefield(gameData, ctx);
-            case SourceCardInGraveyard ignored ->
-                    isSourceCardInGraveyard(gameData, ctx)
+            case SourceCardInGraveyard c ->
+                    isSourceCardInGraveyard(gameData, ctx, c.controllersOnly())
                             && (ctx.sourceGraveyardEntryVersion() < 0
                             || gameData.graveyardEntryVersion(sourceObjectCard(ctx).getId())
                             == ctx.sourceGraveyardEntryVersion());
@@ -3347,10 +3347,12 @@ public class ConditionEvaluationService {
                 ? ctx.sourcePermanent().getOriginalCard() : ctx.sourceCard();
     }
 
-    /** True when the stack entry's source card object is still in its controller's graveyard. */
-    private boolean isSourceCardInGraveyard(GameData gameData, ConditionContext ctx) {
+    /** True when the source card object is in a graveyard, with {@code controllersOnly} the source's controller's. */
+    private boolean isSourceCardInGraveyard(GameData gameData, ConditionContext ctx, boolean controllersOnly) {
         Card source = sourceObjectCard(ctx);
-        return source != null && gameData.playerGraveyards.values().stream()
+        return source != null && gameData.playerGraveyards.entrySet().stream()
+                .filter(graveyard -> !controllersOnly || graveyard.getKey().equals(ctx.controllerId()))
+                .map(Map.Entry::getValue)
                 .flatMap(List::stream)
                 .anyMatch(card -> card.getId().equals(source.getId()));
     }

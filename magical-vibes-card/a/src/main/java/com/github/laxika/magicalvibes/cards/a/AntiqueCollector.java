@@ -25,7 +25,7 @@ public class AntiqueCollector extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new PerpetuallyGrantTriggeredAbilityToTargetCreatureEffect(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
-                        new ConditionalEffect(new SourceCardInGraveyard(), new MayEffect(
+                        new ConditionalEffect(SourceCardInGraveyard.yours(), new MayEffect(
                                 SequenceEffect.of(
                                         new ShuffleSelfFromGraveyardIntoLibraryEffect(),
                                         CreateTokenEffect.ofClueToken(1)),
