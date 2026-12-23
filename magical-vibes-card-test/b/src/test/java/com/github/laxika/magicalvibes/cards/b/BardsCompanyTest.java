@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BardsCompany.class, EliteVanguard.class, Forest.class, GrizzlyBears.class})
+@CardUsed({BardsCompany.class, EliteVanguard.class, Forest.class, GrizzlyBears.class, Shock.class})
 class BardsCompanyTest extends BaseCardTest {
 
     @Test
@@ -164,6 +165,47 @@ class BardsCompanyTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("Losing the only Human in response doesn't stop the spell from resolving or recruiting")
+    void losingHumanInResponseDoesNotAffectSpell() {
+        Permanent human = harness.addToBattlefieldAndReturn(player1, new EliteVanguard());
+        prepareOpponentTurn();
+        harness.setHand(player1, List.of(new BardsCompany(), new Shock()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        addBardsMana();
+        harness.passPriority(player2);
+        harness.castCreature(player1, 0);
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, human.getId());
+        harness.assertInGraveyard(player1, "Elite Vanguard");
+
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Bard's Company");
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(findPermanents(player1, "Human Soldier")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Attacking and discarding a land doesn't create a token")
+    void attackingWithLandDiscardDoesNotCreateToken() {
+        addCreatureReady(player1, new BardsCompany());
+        harness.setHand(player1, List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInGraveyard(player1, "Forest");
+        harness.assertInHand(player1, "Grizzly Bears");
+        assertThat(findPermanents(player1, "Human Soldier")).isEmpty();
     }
 
     private void prepareRecruit(Card discardedCard, Card drawnCard) {
