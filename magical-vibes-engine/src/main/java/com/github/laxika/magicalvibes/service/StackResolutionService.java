@@ -737,7 +737,8 @@ public class StackResolutionService {
      */
     private void resolveReanimationAura(GameData gameData, StackEntry entry, Card card, UUID controllerId) {
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId());
-        if (graveyardCard == null || !graveyardCard.hasType(CardType.CREATURE)) {
+        if (graveyardCard == null || !graveyardCard.hasType(CardType.CREATURE)
+                || !isTargetedGraveyardObject(gameData, entry, graveyardCard)) {
             gameLogService.append(gameData, GameLog.builder()
                     .card(card)
                     .text(" fizzles (enchanted creature card no longer in a graveyard).")
@@ -765,6 +766,11 @@ public class StackResolutionService {
         processResolvedPermanentEtb(gameData, controllerId, card, null, entry);
     }
 
+    /** Whether {@code card} is still the graveyard object {@code entry} targeted, not one that left and came back (CR 400.7). */
+    private static boolean isTargetedGraveyardObject(GameData gameData, StackEntry entry, Card card) {
+        return entry.isTargetCardSameGraveyardObject(card.getId(), gameData.graveyardEntryVersion(card.getId()));
+    }
+
     /** Whether {@code card} is an Aura that enters attached to an instant card in a graveyard (Spellweaver Volute). */
     private static boolean isSpellweaverVolute(Card card) {
         return card.getSpellEffects().stream().anyMatch(SpellweaverVoluteEnterEffect.class::isInstance)
@@ -774,7 +780,8 @@ public class StackResolutionService {
     private void resolveSpellweaverVoluteAura(GameData gameData, StackEntry entry,
                                               Card card, Card characteristics, UUID controllerId) {
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId());
-        if (graveyardCard == null || !graveyardCard.hasType(CardType.INSTANT)) {
+        if (graveyardCard == null || !graveyardCard.hasType(CardType.INSTANT)
+                || !isTargetedGraveyardObject(gameData, entry, graveyardCard)) {
             gameLogService.append(gameData, GameLog.builder()
                     .card(characteristics)
                     .text(" fizzles (enchanted instant card is no longer in a graveyard).")

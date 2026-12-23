@@ -440,6 +440,7 @@ public class CopySupport {
             copy.setCastCard(copyCard.createRuntimeCopyWithFace(source.getTargetingCard()));
         }
         copy.setCopy(true);
+        copy.copyCardStaysFrom(source);
         if (source.getEntryType() == StackEntryType.ACTIVATED_ABILITY
                 || source.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
             // A copy of an ability is another instance of it, about the same trigger event (CR 707.10), with the

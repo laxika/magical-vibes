@@ -388,6 +388,11 @@ Why: Kefnet's copy is cast from the hand and Spellweaver Volute's from a graveya
 
 ## What a stack entry retains
 
+### A targeted card is the object it was as the entry went on the stack (CR 400.7, 608.2b)
+As an entry is added to the stack, the graveyard and exile stay of every card it targets, and the exile stay of each card its costs exiled, is recorded on it; a copy keeps the original's (CR 707.10). On resolution a card that left that zone and came back is an illegal target: one of several is dropped from the entry's target cards in place, so a handler may look its targets up by id.
+Owner: `GameData.recordCardStays`, `StackEntry.isTargetCardSameGraveyardObject`/`isSameExiledObject`, `TargetLegalityService.dropReturnedTargetCards`.
+Why: handlers find target cards by id, so each of them would otherwise affect the new object.
+
 ### The source's last-known information (CR 608.2h)
 `sourcePermanentSnapshot` is refreshed as the source leaves, with its attachments, combat state and damage history.
 Owner: `StackEntry`, `PermanentRemovalService`.

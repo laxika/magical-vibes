@@ -3918,6 +3918,7 @@ public class TargetLegalityService {
         if (entry.isNonTargeting()) {
             return false;
         }
+        dropReturnedTargetCards(gameData, entry);
 
         // A multi-target restriction between chosen permanents must still hold when the spell resolves
         // (CR 608.2b). Rivals' Duel: no shared creature type. Run Away Together: different controllers.
@@ -3993,7 +3994,9 @@ public class TargetLegalityService {
                 List<CardEffect> exiledTargetEffects = exiledCardTargetEffectsForDeclaredPosition(
                         gameData, entry, i);
                 boolean legal;
-                if (targetFilter instanceof ExiledCardPredicateTargetFilter exiledFilter) {
+                if (isReturnedToItsZone(gameData, entry, targetId)) {
+                    legal = false;
+                } else if (targetFilter instanceof ExiledCardPredicateTargetFilter exiledFilter) {
                     ExiledCardEntry exiled = gameData.findExiledCard(targetId);
                     legal = exiled != null && !exiled.faceDown()
                             && (exiledFilter.predicate() == null
@@ -4263,7 +4266,8 @@ public class TargetLegalityService {
                             entry.isTeamworkCostPaid()).isPresent();
                 }
             } else if (entry.getTargetZone() == Zone.GRAVEYARD) {
-                targetFizzled = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId()) == null;
+                targetFizzled = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId()) == null
+                        || isReturnedToItsZone(gameData, entry, entry.getTargetId());
                 if (!targetFizzled) {
                     List<CardEffect> graveyardTargetEffects = entry.getEffectsToResolve().stream()
                             .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
@@ -4433,7 +4437,35 @@ public class TargetLegalityService {
                 .isEmpty();
     }
 
+    /**
+     * Whether {@code targetId} is a card in a graveyard or in exile that isn't the object {@code entry} targeted there:
+     * it left that zone and came back, or was put there since, a new object (CR 400.7) and an illegal target
+     * (CR 608.2b).
+     */
+    private boolean isReturnedToItsZone(GameData gameData, StackEntry entry, UUID targetId) {
+        if (gameQueryService.findCardInGraveyardById(gameData, targetId) != null) {
+            return !entry.isTargetCardSameGraveyardObject(targetId, gameData.graveyardEntryVersion(targetId));
+        }
+        return gameData.findExiledCard(targetId) != null
+                && !entry.isSameExiledObject(targetId, gameData.exileEntryVersions.getOrDefault(targetId, 0L));
+    }
+
+    /**
+     * Drops each target card of {@code entry} that isn't the object it targeted any more ({@link #isReturnedToItsZone}):
+     * a spell or ability with another legal target still resolves, and none of its effects may find that card.
+     */
+    private void dropReturnedTargetCards(GameData gameData, StackEntry entry) {
+        for (UUID cardId : List.copyOf(entry.getTargetCardIds())) {
+            if (isReturnedToItsZone(gameData, entry, cardId)) {
+                entry.dropTargetCard(cardId);
+            }
+        }
+    }
+
     private boolean exileTargetExists(GameData gameData, StackEntry entry, UUID targetId) {
+        if (isReturnedToItsZone(gameData, entry, targetId)) {
+            return false;
+        }
         if (gameQueryService.findCardInExileById(gameData, targetId) != null) {
             return true;
         }
@@ -4634,7 +4666,8 @@ public class TargetLegalityService {
                     entry.isTeamworkCostPaid()).isEmpty();
         }
         if (entry.getTargetZone() == Zone.GRAVEYARD) {
-            if (gameQueryService.findCardInGraveyardById(gameData, targetId) == null) {
+            if (gameQueryService.findCardInGraveyardById(gameData, targetId) == null
+                    || isReturnedToItsZone(gameData, entry, targetId)) {
                 return false;
             }
             List<CardEffect> graveyardTargetEffects = entry.getEffectsToResolve().stream()

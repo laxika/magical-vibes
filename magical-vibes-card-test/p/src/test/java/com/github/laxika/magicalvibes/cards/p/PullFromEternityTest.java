@@ -100,4 +100,22 @@ class PullFromEternityTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).contains(exiledCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(exiledCard);
     }
+
+    @Test
+    @DisplayName("Doesn't resolve if its target left exile and was exiled again")
+    void doesNotFollowItsTargetIntoANewExileStay() {
+        BenalishCavalry exiledCard = new BenalishCavalry();
+        harness.setExile(player2, List.of(exiledCard));
+        harness.setHand(player1, List.of(new PullFromEternity()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castInstant(player1, 0, exiledCard.getId());
+        gd.removeFromExile(exiledCard.getId());
+        gd.addToExile(player2.getId(), exiledCard);
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
+        assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(exiledCard);
+        harness.assertInGraveyard(player1, "Pull from Eternity");
+    }
 }

@@ -1113,10 +1113,16 @@ public class StackEntry {
     /** Mixed-zone card targets remember their original permanent identity or graveyard incarnation. */
     private final Map<UUID, UUID> mixedZoneTargetPermanentIds = new HashMap<>();
     private final Map<UUID, Long> mixedZoneTargetGraveyardVersions = new HashMap<>();
-    /** Graveyard incarnation of each targeted card when it was chosen, keyed by card id. */
+    /**
+     * The graveyard stay ({@code GameData.graveyardEntryVersion}) each object this entry targets had as the entry was
+     * put on the stack, by card id: a card that left its graveyard and came back is a new object (CR 400.7).
+     */
     private final Map<UUID, Long> targetCardGraveyardVersions = new HashMap<>();
-    /** Graveyard entry chosen as this spell's primary target when it was cast. */
-    @Setter private long targetGraveyardEntryVersion = -1;
+    /**
+     * The exile stay ({@code GameData.exileEntryVersions}) of each object this entry targets and of each card its costs
+     * exiled, by card id, recorded as {@link #targetCardGraveyardVersions} are.
+     */
+    private final Map<UUID, Long> cardExileVersions = new HashMap<>();
     /**
      * The cards a "one or more cards" trigger event was about ("those cards", "the discarded cards"), as they were in
      * the event: the cards discarded (by one discard event or by the discard a resolving ability made), put into a
@@ -1829,7 +1835,7 @@ public class StackEntry {
         this.mixedZoneTargetPermanentIds.putAll(source.mixedZoneTargetPermanentIds);
         this.mixedZoneTargetGraveyardVersions.putAll(source.mixedZoneTargetGraveyardVersions);
         this.targetCardGraveyardVersions.putAll(source.targetCardGraveyardVersions);
-        this.targetGraveyardEntryVersion = source.targetGraveyardEntryVersion;
+        this.cardExileVersions.putAll(source.cardExileVersions);
         this.sacrificedCardId = source.sacrificedCardId;
         this.sacrificedCardGraveyardVersions = source.sacrificedCardGraveyardVersions;
         this.sacrificedCardIds = source.sacrificedCardIds.isEmpty()
@@ -2540,15 +2546,72 @@ public class StackEntry {
         }
     }
 
-    /** Records the graveyard incarnation of a targeted card as it is chosen as a target. */
+    /**
+     * Records the graveyard stay of a targeted card as it is chosen as a target. The first stay recorded is kept: a copy
+     * of a spell or ability has the targets of the original (CR 707.10), not the objects their cards became since.
+     */
     public void recordTargetCardGraveyardVersion(UUID cardId, long version) {
-        targetCardGraveyardVersions.put(cardId, version);
+        targetCardGraveyardVersions.putIfAbsent(cardId, version);
     }
 
     /** Whether the card is still the same graveyard object that was targeted (it has not left and returned). */
     public boolean isTargetCardSameGraveyardObject(UUID cardId, long currentVersion) {
         Long recorded = targetCardGraveyardVersions.get(cardId);
         return recorded == null || recorded == currentVersion;
+    }
+
+    /**
+     * Records the exile stay of a targeted card, or of one a cost of this entry exiled (CR 400.7j). The first stay
+     * recorded is kept, as {@link #recordTargetCardGraveyardVersion} keeps it.
+     */
+    public void recordCardExileVersion(UUID cardId, long version) {
+        cardExileVersions.putIfAbsent(cardId, version);
+    }
+
+    /** Whether the card is still the same exiled object that was recorded (it has not left exile and returned). */
+    public boolean isSameExiledObject(UUID cardId, long currentVersion) {
+        Long recorded = cardExileVersions.get(cardId);
+        return recorded == null || recorded == currentVersion;
+    }
+
+    /** Takes over the stays recorded for the cards {@code source} targets and its costs exiled, for a copy of it. */
+    public void copyCardStaysFrom(StackEntry source) {
+        targetCardGraveyardVersions.putAll(source.targetCardGraveyardVersions);
+        cardExileVersions.putAll(source.cardExileVersions);
+    }
+
+    /**
+     * Makes the target card {@code cardId} an illegal target that nothing finds, as if the card were in no graveyard:
+     * its place among the targets is kept, so the targets after it still belong to the same groups and effects.
+     */
+    public void dropTargetCard(UUID cardId) {
+        UUID nothing = UUID.randomUUID();
+        targetCardIds = targetCardIds.stream().map(id -> id.equals(cardId) ? nothing : id).toList();
+        if (!targetCardIdsByEffect.isEmpty()) {
+            Map<CardEffect, List<UUID>> byEffect = new java.util.IdentityHashMap<>();
+            targetCardIdsByEffect.forEach((effect, cardIds) -> byEffect.put(effect,
+                    cardIds.stream().map(id -> id.equals(cardId) ? nothing : id).toList()));
+            setTargetCardIdsByEffect(byEffect);
+        }
+    }
+
+    /**
+     * Whether "this card" in a graveyard whose current stay is {@code currentVersion} is still the object the ability is
+     * about ({@link #sourceCardGraveyardEntryVersion()}, {@code true} when none was recorded).
+     */
+    public boolean isSourceCardGraveyardStay(long currentVersion) {
+        long recorded = sourceCardGraveyardEntryVersion();
+        return recorded < 0 || recorded == currentVersion;
+    }
+
+    /** {@link #isSourceCardGraveyardStay} for "this card" in exile ({@link #sourceExileEntryVersion}). */
+    public boolean isSourceCardExileStay(long currentVersion) {
+        return sourceExileEntryVersion < 0 || sourceExileEntryVersion == currentVersion;
+    }
+
+    /** {@link #isSourceCardGraveyardStay} for "this card" in a hand ({@link #sourceHandEntryVersion}). */
+    public boolean isSourceCardHandStay(long currentVersion) {
+        return sourceHandEntryVersion < 0 || sourceHandEntryVersion == currentVersion;
     }
 
     /**

@@ -180,4 +180,28 @@ class CoinOfFateTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(coin);
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @DisplayName("Cards that left exile and were exiled again are not the exiled cards any more")
+    void doesNotFollowTheExiledCardsIntoANewExileStay() {
+        Card first = new GrizzlyBears();
+        Card second = new HillGiant();
+        Permanent coin = harness.addToBattlefieldAndReturn(player1, new CoinOfFate());
+        coin.setSummoningSick(false);
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+        for (Card card : List.of(first, second)) {
+            gd.removeFromExile(card.getId());
+            gd.addToExile(player1.getId(), card);
+        }
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
+        assertThat(gd.findExiledCard(first.getId())).isNotNull();
+        assertThat(gd.findExiledCard(second.getId())).isNotNull();
+        assertThat(gd.monarchPlayerId).isEqualTo(player1.getId());
+    }
 }

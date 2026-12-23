@@ -415,10 +415,6 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
      */
     private boolean isTargetedGraveyardObject(GameData gameData, StackEntry entry, UUID cardId) {
         long version = gameData.graveyardEntryVersion(cardId);
-        if (cardId.equals(entry.getTargetId()) && entry.getTargetGraveyardEntryVersion() >= 0
-                && version != entry.getTargetGraveyardEntryVersion()) {
-            return false;
-        }
         Long mixedZoneVersion = entry.getMixedZoneTargetGraveyardVersions().get(cardId);
         return (mixedZoneVersion == null || mixedZoneVersion == version)
                 && entry.isTargetCardSameGraveyardObject(cardId, version);

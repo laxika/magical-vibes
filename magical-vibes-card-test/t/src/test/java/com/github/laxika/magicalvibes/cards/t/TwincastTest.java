@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.Bandage;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
@@ -29,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Twincast.class, Bandage.class, Boomerang.class, CounselOfTheSoratami.class,
         GloriousAnthem.class, GrizzlyBears.class, MightOfOaks.class, Blaze.class,
-        Island.class, ShiftingBorders.class, OboroPalaceInTheClouds.class})
+        Island.class, ShiftingBorders.class, OboroPalaceInTheClouds.class, RaiseDead.class})
 class TwincastTest extends BaseCardTest {
 
     // ===== Casting =====
@@ -717,5 +718,30 @@ class TwincastTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player2, 16);
     }
-}
 
+    @Test
+    @DisplayName("A copy keeps the original's target object, not the card that came back to the graveyard since")
+    void copyKeepsTheOriginalGraveyardTargetObject() {
+        GrizzlyBears bears = new GrizzlyBears();
+        RaiseDead raiseDead = new RaiseDead();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setHand(player1, List.of(raiseDead, new Twincast()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castSorcery(player1, 0, bears.getId());
+        gd.markGraveyardExit(bears.getId());
+        gd.markGraveyardEntry(bears);
+        harness.castAndResolveInstant(player1, 0, raiseDead.getId());
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
+    }
+}

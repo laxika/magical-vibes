@@ -5883,12 +5883,31 @@ public class GameData {
         }
     }
 
-    private void recordGraveyardTargetVersions(StackEntry entry) {
-        if (entry.getTargetCardIds() == null) {
-            return;
+    /**
+     * Records on {@code entry}, put on the stack, which object each card it targets is, by its stay in a graveyard or in
+     * exile, and the exile stay of each card its costs exiled: a card that leaves that zone and comes back is a new
+     * object (CR 400.7), so it is no longer the target (CR 608.2b) nor the card the cost exiled (CR 400.7j).
+     */
+    private void recordCardStays(StackEntry entry) {
+        List<UUID> targets = new ArrayList<>(entry.getDeclaredTargetIds());
+        if (entry.getTargetCardIds() != null) {
+            targets.addAll(entry.getTargetCardIds());
         }
-        for (UUID cardId : entry.getTargetCardIds()) {
-            entry.recordTargetCardGraveyardVersion(cardId, graveyardEntryVersion(cardId));
+        if (entry.getTargetId() != null) {
+            targets.add(entry.getTargetId());
+        }
+        for (UUID targetId : targets) {
+            if (targetId != null) {
+                entry.recordTargetCardGraveyardVersion(targetId, graveyardEntryVersion(targetId));
+                entry.recordCardExileVersion(targetId, exileEntryVersions.getOrDefault(targetId, 0L));
+            }
+        }
+        if (entry.getExiledCostCardId() != null) {
+            entry.recordCardExileVersion(entry.getExiledCostCardId(),
+                    exileEntryVersions.getOrDefault(entry.getExiledCostCardId(), 0L));
+        }
+        for (UUID cardId : entry.getActivatedAbilityExiledCardIds()) {
+            entry.recordCardExileVersion(cardId, exileEntryVersions.getOrDefault(cardId, 0L));
         }
     }
 
@@ -6049,7 +6068,7 @@ public class GameData {
             gameData.giveTriggerRecordInHand(entry);
             boolean added = super.add(entry);
             if (added) {
-                gameData.recordGraveyardTargetVersions(entry);
+                gameData.recordCardStays(entry);
                 gameData.reportStackArrival(entry);
             }
             if (added && entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
@@ -6073,7 +6092,7 @@ public class GameData {
             gameData.stampSpellEnteringStack(entry);
             gameData.giveTriggerRecordInHand(entry);
             super.add(index, entry);
-            gameData.recordGraveyardTargetVersions(entry);
+            gameData.recordCardStays(entry);
             gameData.reportStackArrival(entry);
             gameData.recordCurrentStackSourceCount();
         }
@@ -6085,7 +6104,7 @@ public class GameData {
             entries.forEach(gameData::giveTriggerRecordInHand);
             boolean added = super.addAll(entries);
             if (added) {
-                entries.forEach(gameData::recordGraveyardTargetVersions);
+                entries.forEach(gameData::recordCardStays);
                 entries.forEach(gameData::reportStackArrival);
                 gameData.recordCurrentStackSourceCount();
             }
@@ -6099,7 +6118,7 @@ public class GameData {
             entries.forEach(gameData::giveTriggerRecordInHand);
             boolean added = super.addAll(index, entries);
             if (added) {
-                entries.forEach(gameData::recordGraveyardTargetVersions);
+                entries.forEach(gameData::recordCardStays);
                 entries.forEach(gameData::reportStackArrival);
                 gameData.recordCurrentStackSourceCount();
             }

@@ -1506,7 +1506,7 @@ public class SubjectResolutionService {
     /**
      * {@link CardSubject.ExiledAsCost}: the card a cast or activation cost exiled, and the cards an activated ability's
      * tracked graveyard-exile cost exiled ("exile two creature cards from your graveyard: ... one of the exiled
-     * cards"), those still in exile.
+     * cards"), those still in exile in the stay the cost put them in (CR 400.7j).
      */
     private List<LocatedCard> exiledAsCost(GameData gameData, StackEntry entry) {
         Set<UUID> cardIds = new LinkedHashSet<>();
@@ -1515,6 +1515,7 @@ public class SubjectResolutionService {
         }
         cardIds.addAll(entry.getActivatedAbilityExiledCardIds());
         List<ExiledCardEntry> held = cardIds.stream()
+                .filter(cardId -> entry.isSameExiledObject(cardId, gameData.exileEntryVersions.getOrDefault(cardId, 0L)))
                 .map(gameData::findExiledCard)
                 .filter(Objects::nonNull)
                 .toList();

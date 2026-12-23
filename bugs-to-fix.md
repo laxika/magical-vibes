@@ -617,35 +617,6 @@ sacrifice".
 
 ---
 
-## 37. A multi-target return from graveyards to the battlefield still returns a targeted card that left the graveyard and came back
-
-**Found:** 2026-12-22, card review of ECC 7 (Aberrant Return).
-
-Aberrant Return (ECC 7) puts one, two, or three target creature cards from graveyards onto the battlefield. An object
-that changes zones becomes a new object (CR 400.7), and a target that's no longer in the zone it was in when it was
-targeted is illegal (CR 608.2b). So if a targeted card is returned to the battlefield in response and dies again before
-the spell resolves, the card now in the graveyard is not the target and must stay there. If that was the only target,
-the spell doesn't resolve.
-
-The engine returns it anyway. GameData.recordGraveyardTargetVersions records each target card's graveyard stay on the
-stack entry, and StackEntry.isTargetCardSameGraveyardObject compares it, but only
-GraveyardReturnSupport.processTargetedGraveyardTargets and ExileCardsEffectHandler ask it.
-ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler finds each target by card id alone, both in
-resolveFromAllGraveyards and in resolveForController, so every card using
-ReturnTargetCardsFromGraveyardToBattlefieldEffect is affected. TargetLegalityService.isTargetCardLegalOnResolution also
-only checks that a card with that id is in a graveyard, so a spell whose only target did this isn't removed from the
-stack as having no legal target.
-
-The likely fix is to make TargetLegalityService.isTargetCardLegalOnResolution return false for a graveyard card when
-entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId)) is false, and to skip such a card
-in both target loops of ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler and in its
-resolveRandomTwoAndPutRestOnBottom, so the remaining legal targets still return.
-
-The failing test is in AberrantReturnTest: "Doesn't return a targeted card that left the graveyard and came back before
-resolution". It has not been run yet.
-
----
-
 ## 38. A modal triggered ability can choose a mode that targets a graveyard card while cards in graveyards can't be targeted
 
 **Found:** 2026-12-22, card review of MH2 1 (Abiding Grace).
@@ -898,37 +869,6 @@ false.
 
 The failing test is AbsorbEnergyTest, "The perpetual discount doesn't reduce a card's plot cost, because plotting isn't
 casting".
-
----
-
-## 48. An ability with a single graveyard target still resolves when the targeted card left the graveyard and came back
-
-**Found:** 2026-12-22, card review of ACR 79 (Abstergo Entertainment).
-
-Abstergo Entertainment (ACR 79) has "{3}, {T}, Exile Abstergo Entertainment: Return up to one target historic card from
-your graveyard to your hand, then exile all graveyards." An object that changes zones becomes a new object (CR 400.7),
-and a target that's no longer in the zone it was in when it was targeted is illegal; if all targets are illegal, the
-ability doesn't resolve (CR 608.2b). So if the targeted card leaves the graveyard and is put back there in response, it
-must stay in the graveyard and no graveyard may be exiled.
-
-The engine returns the card and exiles all graveyards anyway. When the target is announced as a single target id with
-the graveyard as its zone, AbilityStackEntryFactory stores it in the stack entry's targetId.
-GameData.recordGraveyardTargetVersions records the graveyard stay only of the cards in targetCardIds, so nothing is
-recorded for this target. The resolution check in TargetLegalityService (its Zone.GRAVEYARD branch for the entry's
-targetId, and the matching branch of isPrimaryTargetLegalOnResolution) only asks whether a card with that id is in a
-graveyard and still matches the filter. GraveyardReturnSupport.resolvePreTargetedById then finds the card by id as well.
-Other abilities and spells that keep their one graveyard target in targetId go through the same checks.
-
-This is related to the entry about multi-target returns from graveyards to the battlefield (Aberrant Return), but it is
-a separate path: that entry's fix changes isTargetCardLegalOnResolution, which reads the recorded stays of
-targetCardIds, and would not affect a target held in targetId.
-
-The likely fix is to make GameData.recordGraveyardTargetVersions also record the stay of targetId when the entry's
-target zone is the graveyard, and to have both Zone.GRAVEYARD branches in TargetLegalityService treat the target as
-illegal when StackEntry.isTargetCardSameGraveyardObject returns false for the card's current graveyard entry version.
-
-The failing test is in AbstergoEntertainmentTest: "Doesn't resolve if the targeted card left the graveyard and came back
-before resolution". It has not been run yet.
 
 ---
 
@@ -4167,36 +4107,6 @@ to make that choice and check the payment.
 
 ---
 
-## 216. A spell with graveyard target groups still resolves when its only targeted card left the graveyard and came back
-
-**Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
-
-All Suns' Dawn (5DN 81) returns up to one target card of each color from your graveyard to your hand, then exiles
-itself. A card that changes zones becomes a new object (CR 400.7), and a target that is no longer in the zone it was in
-when it was targeted is illegal; if all targets are illegal, the spell doesn't resolve and is put into its owner's
-graveyard (CR 608.2b). So if the only targeted card leaves the graveyard and is put back there in response, All Suns'
-Dawn must go to the graveyard and not be exiled.
-
-The engine resolves the spell and exiles it. The targets are in the stack entry's targetIds and targetCardIds, and
-GameData.recordGraveyardTargetVersions records their graveyard stays. The resolution check in TargetLegalityService, in
-its loop over the declared targets, has a branch for a GraveyardCardPredicateTargetFilter that checks only that a card
-with that id is in the right graveyard and matches the filter. It never asks StackEntry.isTargetCardSameGraveyardObject.
-The return itself does ask it, in GraveyardReturnSupport.processTargetedGraveyardTargets, so the card stays in the
-graveyard, but the remaining effects of the spell still happen. Other spells with declared graveyard target groups, such
-as Shreds of Sanity, go through the same branch.
-
-This is related to the entries about Aberrant Return and Abstergo Entertainment, but it is a separate path: their fixes
-change isTargetCardLegalOnResolution and the checks of a target held in targetId, and neither is used for a declared
-graveyard target group.
-
-The likely fix is to make that branch treat the target as illegal when entry.isTargetCardSameGraveyardObject(targetId,
-gameData.graveyardEntryVersion(targetId)) is false.
-
-The failing test is in AllSunsDawnTest: "Doesn't resolve or exile itself if its only target left the graveyard and came
-back". It has not been run yet.
-
----
-
 ## 217. A spell with graveyard target groups still affects its targets when cards in graveyards can no longer be targeted as it resolves
 
 **Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
@@ -6678,36 +6588,6 @@ comparison, the owner and the card added to the library.
 
 The failing test is ArashinSovereignTest, "A Clone that died as a copy of Arashin Sovereign may be put on top of its
 owner's library". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 372. Exiling up to several target cards from a graveyard still exiles a targeted card that left the graveyard and came back
-
-**Found:** 2026-12-22, card review of TDM 3 (Arashin Sunshield).
-
-Arashin Sunshield (TDM 3) says "When this creature enters, exile up to two target cards from a single graveyard." An
-object that changes zones becomes a new object (CR 400.7), and a target that's no longer in the zone it was in when it
-was targeted is illegal and isn't affected by the ability (CR 608.2b). So if one of the two targeted cards leaves the
-graveyard and is put back there in response, only the other card may be exiled.
-
-The engine exiles both. GameData.recordGraveyardTargetVersions records the graveyard stay of each card in targetCardIds
-as the ability is put on the stack, but ExileCardsFromGraveyardEffectHandler.resolve finds each target with
-GameQueryService.findCardInGraveyardById and never asks StackEntry.isTargetCardSameGraveyardObject. It only checks the
-graveyard's owner in some cases and the effect's filter. Every card that uses ExileCardsFromGraveyardEffect is affected,
-such as Rooftop Percher, Faerie Macabre and Rapid Decay.
-
-This is related to entry 37 (Aberrant Return). That entry's change to
-TargetLegalityService.isTargetCardLegalOnResolution would stop this ability from resolving when all its targets left and
-came back. It would not help when another target is still legal, because that check doesn't remove individual illegal
-ids from targetCardIds and this handler is not the one entry 37 changes.
-
-The likely fix is to treat a target as missing in ExileCardsFromGraveyardEffectHandler.resolve when
-entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId)) returns false, as
-ExileCardsEffectHandler.isTargetedGraveyardObject already does. The list of cards whose last known characteristics are
-recorded should skip it too.
-
-The failing test is in ArashinSunshieldTest: "Doesn't exile a targeted card that left the graveyard and came back before
-resolution". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

@@ -2160,6 +2160,24 @@ class TargetLegalityServiceTest {
         }
 
         @Test
+        @DisplayName("returns true when the targeted graveyard card left the graveyard and came back")
+        void returnsTrueWhenTheGraveyardTargetIsANewObject() {
+            Card target = createCreature("Bear", CardColor.GREEN);
+            gd.markGraveyardEntry(target);
+            when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, createTargetingSpell("Return", CardColor.BLACK),
+                    player1Id, "Return", List.of(), 0, target.getId(), null, Map.of(),
+                    com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, List.of(), List.of());
+            gd.stack.add(entry);
+            assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
+
+            gd.markGraveyardExit(target.getId());
+            gd.markGraveyardEntry(target);
+
+            assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
+        }
+
+        @Test
         @DisplayName("returns true when target has shroud")
         void returnsTrueWhenTargetHasShroud() {
             Permanent target = addPermanent(player2Id,

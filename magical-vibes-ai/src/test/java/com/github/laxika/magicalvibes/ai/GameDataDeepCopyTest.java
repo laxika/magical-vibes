@@ -1829,6 +1829,33 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the graveyard and exile stays of the cards a stack entry targets")
+    void deepCopyKeepsTheStaysOfTargetCards() {
+        GrizzlyBears inGraveyard = new GrizzlyBears();
+        GrizzlyBears inExile = new GrizzlyBears();
+        gd.markGraveyardEntry(inGraveyard);
+        gd.addToExile(player1.getId(), inExile);
+        long graveyardStay = gd.graveyardEntryVersion(inGraveyard.getId());
+        long exileStay = gd.exileEntryVersions.get(inExile.getId());
+        StackEntry entry = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Trigger", List.of());
+        entry.setTargetId(inExile.getId());
+        entry.setTargetCardIds(List.of(inGraveyard.getId()));
+        gd.stack.add(entry);
+        gd.markGraveyardExit(inGraveyard.getId());
+        gd.markGraveyardEntry(inGraveyard);
+        gd.removeFromExile(inExile.getId());
+        gd.addToExile(player1.getId(), inExile);
+
+        StackEntry copied = gd.simulationCopy().stack.getFirst();
+
+        assertThat(copied.isTargetCardSameGraveyardObject(inGraveyard.getId(), graveyardStay)).isTrue();
+        assertThat(copied.isTargetCardSameGraveyardObject(inGraveyard.getId(),
+                gd.graveyardEntryVersion(inGraveyard.getId()))).isFalse();
+        assertThat(copied.isSameExiledObject(inExile.getId(), exileStay)).isTrue();
+        assertThat(copied.isSameExiledObject(inExile.getId(), gd.exileEntryVersions.get(inExile.getId()))).isFalse();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps a stack entry's triggering permanent and attachments, independently")
     void deepCopyKeepsTriggeringPermanentIndependently() {
         Permanent dying = new Permanent(new GrizzlyBears());

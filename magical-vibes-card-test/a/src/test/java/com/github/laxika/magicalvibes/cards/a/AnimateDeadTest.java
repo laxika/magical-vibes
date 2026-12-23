@@ -491,4 +491,22 @@ class AnimateDeadTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Grizzly Bears");
     }
+
+    @Test
+    @DisplayName("Doesn't resolve if the targeted card left the graveyard and came back")
+    void doesNotReturnATargetThatLeftTheGraveyardAndCameBack() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setHand(player1, List.of(new AnimateDead()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castEnchantment(player1, 0, bears.getId());
+        gd.markGraveyardExit(bears.getId());
+        gd.markGraveyardEntry(bears);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Animate Dead");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
 }

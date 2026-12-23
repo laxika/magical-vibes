@@ -3290,9 +3290,6 @@ public class SpellCastingService {
                 return; // finishSpellCast handled in handleMultipleCardsChosen
             }
             gameData.stack.add(entry);
-            if (targets.targetIsGraveyardCard && targetId != null) {
-                entry.setTargetGraveyardEntryVersion(gameData.graveyardEntryVersion(targetId));
-            }
             gameData.graveyardTargetOperation.handCastCompletion = null;
             stampCast(gameData, entry, stamps);
             finishSpellCast(gameData, playerId, card, castModalBackFace, ctx.beholdCostRevealedCard());
@@ -8074,6 +8071,8 @@ public class SpellCastingService {
         if (additionalCostPayment.exiledCostCardId() != null) {
             entry.setExiledCostCardId(additionalCostPayment.exiledCostCardId());
             entry.setExiledCostCardSnapshot(additionalCostPayment.exiledCostCardSnapshot());
+            entry.recordCardExileVersion(additionalCostPayment.exiledCostCardId(),
+                    gameData.exileEntryVersions.getOrDefault(additionalCostPayment.exiledCostCardId(), 0L));
         }
         entry.setPutCounterCostPaid(isPutCounterCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
         entry.setCollectEvidenceCostPaid(
