@@ -186,7 +186,7 @@ class TheSeriemaTest extends BaseCardTest {
         legendary.tap();
         Permanent seriema = harness.addToBattlefieldAndReturn(player1, new TheSeriema());
         seriema.setCounterCount(CounterType.CHARGE, 7);
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, seriema);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, seriema);
 
         assertThat(gqs.isCreature(gd, seriema)).isTrue();
         assertThat(gqs.hasKeyword(gd, legendary, Keyword.INDESTRUCTIBLE)).isFalse();

@@ -198,7 +198,7 @@ class DebrisFieldCrusherTest extends BaseCardTest {
     void laterAbilityLossRemovesActivatedAbility() {
         Permanent crusher = harness.addToBattlefieldAndReturn(player1, new DebrisFieldCrusher());
         crusher.setCounterCount(CounterType.CHARGE, 8);
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, crusher);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, crusher);
         harness.addMana(player1, ManaColor.RED, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(crusher), 0, null, null))

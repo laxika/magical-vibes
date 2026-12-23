@@ -206,7 +206,7 @@ class SledgeClassSeedshipTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IntrepidTenderfoot()));
         Permanent seedship = addReadySeedship();
         seedship.setCounterCount(CounterType.CHARGE, 7);
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, seedship);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, seedship);
 
         declareAttack();
 

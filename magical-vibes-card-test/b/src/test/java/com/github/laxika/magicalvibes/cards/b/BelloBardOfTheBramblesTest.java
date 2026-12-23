@@ -102,7 +102,7 @@ class BelloBardOfTheBramblesTest extends BaseCardTest {
     void laterAbilityLossRemovesTheKeywordsAndTheTrigger() {
         harness.addToBattlefield(player1, new BelloBardOfTheBrambles());
         Permanent dynamo = addReadyPermanent(player1, new ThranDynamo());
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, dynamo);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, dynamo);
         dynamo.setAttacking(true);
         harness.forceActivePlayer(player1);
 
@@ -120,7 +120,7 @@ class BelloBardOfTheBramblesTest extends BaseCardTest {
         Permanent bello = harness.addToBattlefieldAndReturn(player1, new BelloBardOfTheBrambles());
         Permanent dynamo = harness.addToBattlefieldAndReturn(player1, new ThranDynamo());
         harness.forceActivePlayer(player1);
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, bello);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, bello);
 
         assertAnimated(dynamo);
         assertThat(gqs.computeStaticBonus(gd, dynamo).grantedEffects()).isNotEmpty();

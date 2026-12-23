@@ -166,7 +166,7 @@ class BraidOfFireTest extends BaseCardTest {
         Permanent braid = harness.addToBattlefieldAndReturn(player1, new BraidOfFire());
         gd.playerAutoStopSteps.put(player1.getId(), Set.of(TurnStep.UPKEEP));
         advanceToUpkeep(player1);
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, braid);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, braid);
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

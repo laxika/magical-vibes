@@ -129,7 +129,7 @@ class ProwlersHelmTest extends BaseCardTest {
         Permanent attacker = addAttackingCreature();
         Permanent helm = addHelmReady(player1);
         helm.setAttachedTo(attacker.getId());
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, helm);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, helm);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         prepareDeclareBlockers();

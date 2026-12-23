@@ -184,7 +184,7 @@ class HeartOfBogardanTest extends BaseCardTest {
         heart.setCounterCount(CounterType.AGE, 2);
         harness.setLife(player2, 20);
         advanceToUpkeep(player1);
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, heart);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, heart);
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);

@@ -188,7 +188,7 @@ class StaffOfTheAgesTest extends BaseCardTest {
     void staffWithoutAbilitiesLeavesLandwalkAlone() {
         harness.addToBattlefield(player2, new Swamp());
         Permanent staff = harness.addToBattlefieldAndReturn(player2, new StaffOfTheAges());
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, staff);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, staff);
         Permanent attacker = addSwampwalker(player1);
         Permanent blocker = addCreatureReady(player2, new BalduvianBears());
 

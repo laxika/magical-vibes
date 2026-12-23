@@ -207,7 +207,7 @@ class SilentArbiterTest extends BaseCardTest {
         addCreatureReady(player1, new DrossCrocodile());
         addCreatureReady(player2, new DrossCrocodile());
         addCreatureReady(player2, new DrossCrocodile());
-        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, arbiter);
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, arbiter);
         declareAttackersAndPrepareBlockers(List.of(1));
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(
