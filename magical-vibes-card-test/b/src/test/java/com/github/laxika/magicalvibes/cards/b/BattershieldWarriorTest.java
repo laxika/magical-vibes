@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -112,5 +114,69 @@ class BattershieldWarriorTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, remainingCreature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, remainingCreature)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Boast can be activated before blockers once Battershield Warrior is declared as an attacker")
+    void boastAfterBeingDeclaredAsAttacker() {
+        Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, warrior)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Another creature attacking doesn't let Battershield Warrior boast")
+    void anotherCreatureAttackingDoesNotEnableBoast() {
+        addCreatureReady(player1, new BattershieldWarrior());
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(1)));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("attacked this turn");
+    }
+
+    @Test
+    @DisplayName("A Battershield Warrior put onto the battlefield attacking can't boast")
+    void enteringAttackingDoesNotEnableBoast() {
+        Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
+        warrior.enterAttacking(true);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("attacked this turn");
+    }
+
+    @Test
+    @DisplayName("A player who gains control of an attacked Battershield Warrior can boast once for their own creatures")
+    void newControllerCanBoastOnceAfterItAttacked() {
+        Permanent warrior = addCreatureReady(player2, new BattershieldWarrior());
+        Permanent formerControllersCreature = addCreatureReady(player2, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        warrior.setAttackedThisTurn(true);
+        gd.playerBattlefields.get(player2.getId()).remove(warrior);
+        gd.playerBattlefields.get(player1.getId()).add(warrior);
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, warrior)).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, formerControllersCreature)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, formerControllersCreature)).isEqualTo(2);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("only once each turn");
     }
 }
