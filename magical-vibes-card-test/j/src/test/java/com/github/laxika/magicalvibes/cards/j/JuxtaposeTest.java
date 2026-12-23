@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.z.ZidaneTantalusThief;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.d.DancingScimitar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -273,5 +274,20 @@ class JuxtaposeTest extends BaseCardTest {
         assertThat(controls(player1.getId(), artifactCreature.getId())).isTrue();
         assertThat(controls(player1.getId(), theirCreature.getId())).isTrue();
         assertThat(controls(player2.getId(), ironStar.getId())).isTrue();
+    }
+
+    @Test
+    @CardUsed({Juxtapose.class, ZidaneTantalusThief.class, GrizzlyBears.class})
+    @DisplayName("The creatures change control at once, so an exchanged Zidane triggers only for the player who gave it away")
+    void exchangeIsOneEventForAWatcherThatMoves() {
+        Permanent zidane = harness.addToBattlefieldAndReturn(player1, new ZidaneTantalusThief());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        castJuxtapose();
+        resolveAllTriggers();
+
+        assertThat(controls(player2.getId(), zidane.getId())).isTrue();
+        assertThat(findPermanents(player1, "Treasure")).hasSize(1);
+        assertThat(findPermanents(player2, "Treasure")).isEmpty();
     }
 }

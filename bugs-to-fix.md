@@ -1307,35 +1307,6 @@ enters as a token". It has not been run yet.
 
 ---
 
-## 206. An effect that has each player gain control of the permanents they own moves them one after another, so a watcher that moves first misses the other control changes
-
-**Found:** 2026-12-22, card review of MSC 48 (Alicia Masters, Skilled Sculptor).
-
-Alicia Masters, Skilled Sculptor (MSC 48) says "At the beginning of your end step, each player gains control of all
-creatures they own." An action taken on multiple objects is in most cases processed simultaneously (CR 608.2f), and
-abilities that trigger when a player's opponent gains control of an object from that player look back in time (CR
-603.10d). If a player controls Zidane, Tantalus Thief and another creature, both owned by an opponent, both go back in
-one event. Zidane's "Whenever an opponent gains control of a permanent from you, you create a Treasure token" must
-therefore trigger twice for the player who loses them.
-
-The engine creates only one Treasure when Zidane comes before the other creature on the battlefield.
-EachPlayerGainsControlOfOwnedPermanentsMatchingEffectHandler.resolve collects the permanents to return, then calls
-CreatureControlService.applyControlEffect for each in turn. Each call recomputes control and moves its permanent at
-once. ControlChangeTriggers.opponentGains reads the watchers from the previous controller's battlefield, so once Zidane
-has moved it no longer sees the next creature change control. With the other creature first, both triggers happen, so
-the result depends on battlefield order. Homeward Path, Brooding Saurian, Trostani Discordant and Herald of Leshrac use
-the same effect and share the defect wherever several permanents return at once.
-
-The likely fix is to build one CreatureControlService.ControlGrant per permanent and make a single call to the
-CreatureControlService.applyControlEffects overload that takes a list of grants. That method stamps every control effect
-first, and recomputeControls then reports all the changes before any permanent moves. The effect has to keep giving
-permanent control to an owner who currently holds the permanent only through a temporary effect.
-
-The failing test is AliciaMastersSkilledSculptorTest, "Creatures return to their owner simultaneously, so a returning
-Zidane sees the other creature leave". It has not been run yet.
-
----
-
 ## 207. Alibou, Ancient Witness counts tapped artifacts again for its scry instead of using the same X as its damage
 
 **Found:** 2026-12-22, card review of MAR 39 (Alibou, Ancient Witness).
@@ -1548,34 +1519,6 @@ before the optional card type choice, so that both ways of completing the return
 
 The failing test is in AltarOfTheWretchedTest: "Don't Blink shuffles the crafted Bonemass into its owner's library as it
 would enter from exile". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 258. Aminatou, the Fateshifter's -6 moves permanents to their new controllers one after another, so a watcher that moves first misses the other control changes
-
-**Found:** 2026-12-22, card review of SLD 1421 (Aminatou, the Fateshifter).
-
-Aminatou, the Fateshifter (SLD 1421) says "Choose left or right. Each player gains control of all nonland permanents
-other than Aminatou controlled by the next player in the chosen direction." An action taken on multiple objects is in
-most cases processed simultaneously (CR 608.2f), and the official ruling for this ability says each player takes control
-of their new permanents at the same time. Abilities that trigger when a player's opponent gains control of an object
-from that player look back in time (CR 603.10d). If Aminatou's controller also controls Zidane, Tantalus Thief and
-another creature, both go to the opponent in one event, so Zidane's "Whenever an opponent gains control of a permanent
-from you, you create a Treasure token" must trigger twice for Aminatou's controller.
-
-The engine creates only one Treasure when Zidane comes before the other creature on the battlefield.
-GainControlOfNextPlayerNonlandPermanentsEffectHandler.resolve collects all the changes first, but then calls
-CreatureControlService.applyControlEffect for each one in turn, and each call recomputes control and moves its permanent
-at once. ControlChangeTriggers.opponentGains reads the watchers from the previous controller's battlefield, so once
-Zidane has moved it no longer sees the next permanent change control. This is the same pattern as entry 206, but in a
-different handler, so fixing EachPlayerGainsControlOfOwnedPermanentsMatchingEffectHandler does not fix it.
-
-The likely fix is to replace the handler's private ControlChange record with CreatureControlService.ControlGrant and
-make a single call to the CreatureControlService.applyControlEffects overload that takes a list of grants. That method
-stamps every control effect first, and recomputeControls then reports all the changes before any permanent moves.
-
-The failing test is AminatouTheFateshifterTest, "-6 changes control of all the permanents simultaneously, so a departing
-Zidane sees the other creature leave". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -3687,34 +3630,6 @@ activation, so that undoing the tap also removes them.
 
 The failing test is AvalancheOfSector7Test, "An opponent tapping an artifact Mountain for mana is dealt damage". It was
 written from reading the code and had not been run when this was reported.
-
----
-
-## 553. An exchange of control moves the two permanents one after another, so a watcher that moves first wrongly triggers for its new controller
-
-**Found:** 2026-12-22, card review of 5DN 104 (Avarice Totem).
-
-When control of two permanents controlled by different players is exchanged, each of those players simultaneously gains
-control of the other's permanent (CR 701.12b). Abilities that trigger when a player's opponent gains control of an
-object from that player look back in time (CR 603.10d). If Switcheroo (M13 71) exchanges player A's Zidane, Tantalus
-Thief with player B's creature, Zidane was controlled by A immediately before the event, so its "Whenever an opponent
-gains control of a permanent from you, you create a Treasure token" must trigger once, for A, and B must get nothing.
-
-The engine also gives B a Treasure when Zidane is the first target. CreatureControlService.exchangeControl stamps both
-control effects but then calls recomputeControl separately for the first and the second permanent. The first call moves
-Zidane to B's battlefield. The second call then reports that A gains control of B's creature, and
-ControlChangeTriggers.opponentGains reads the watchers from B's current battlefield, where it finds Zidane. With Zidane
-as the second target the result is correct, so it depends on target order. The method is used by
-ExchangeControlOfTargetPermanentsEffectHandler, which many exchange cards share. Avarice Totem (5DN 104) uses it too,
-but always moves itself first, so it doesn't show the defect. Entry 206 has a similar symptom, but its cause is in a
-different handler, and its fix would not change this method.
-
-The likely fix is to replace the two recomputeControl calls in CreatureControlService.exchangeControl with one call to
-recomputeControls for both permanents, which reports every change before any permanent moves.
-
-No failing test was added, because the defect can't be shown with Avarice Totem and the review could only edit that
-card's tests. It was confirmed by reading the code. A test for the fix belongs in SwitcherooTest: exchange Zidane as the
-first target with an opponent's creature and check that only Zidane's previous controller gets a Treasure.
 
 ---
 

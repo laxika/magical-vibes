@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.z.ZidaneTantalusThief;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -75,5 +77,23 @@ class MyWillIsIrresistibleTest extends BaseCardTest {
                 player2.getId(),
                 (Zone) null));
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({MyWillIsIrresistible.class, ZidaneTantalusThief.class, GrizzlyBears.class})
+    @DisplayName("Control of the rest is gained at once, so a taken Zidane sees the other creature taken")
+    void gainsControlOfTheRestAtOnce() {
+        Permanent zidane = addCreatureReady(player2, new ZidaneTantalusThief());
+        Permanent taken = addCreatureReady(player2, new GrizzlyBears());
+        Permanent left = addCreatureReady(player2, new GrizzlyBears());
+
+        resolveScheme();
+        harness.handleMultiplePermanentsChosen(player1, List.of(zidane.getId(), taken.getId(), left.getId()));
+        harness.handleMultiplePermanentsChosen(player2, List.of(left.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(zidane, taken);
+        assertThat(findPermanents(player2, "Treasure")).hasSize(2);
+        assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
 }

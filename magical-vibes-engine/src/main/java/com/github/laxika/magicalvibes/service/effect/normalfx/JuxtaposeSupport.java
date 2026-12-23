@@ -120,12 +120,9 @@ public class JuxtaposeSupport {
         }
 
         GainControlOfTargetEffect control = new GainControlOfTargetEffect(Duration.PERMANENT);
-        creatureControlService.applyControlEffect(gameData, targetPlayerId, controllerPerm, control,
-                Duration.PERMANENT, null, sourceCard.getName());
-        creatureControlService.applyControlEffect(gameData, controllerId, targetPerm, control,
-                Duration.PERMANENT, null, sourceCard.getName());
+        creatureControlService.exchangeControl(gameData, controllerPerm, targetPlayerId, targetPerm, controllerId,
+                control, Duration.PERMANENT, sourceCard.getName());
 
-        
         gameLogService.append(gameData, GameLog.builder().card(sourceCard).text(": ").card(controllerPerm.getCard()).text(" and ").card(targetPerm.getCard()).text(" exchange controllers.").build());
         log.info("Game {} - {} exchanges control of {} and {}", gameData.id, sourceCard.getName(),
                 controllerPerm.getCard().getName(), targetPerm.getCard().getName());

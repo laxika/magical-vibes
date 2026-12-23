@@ -17,7 +17,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Returns matching permanents to their respective owners with permanent control. */
+/** Returns matching permanents to their respective owners with permanent control, all at the same time. */
 @Component
 @RequiredArgsConstructor
 public class EachPlayerGainsControlOfOwnedPermanentsMatchingEffectHandler implements NormalEffectHandlerBean {
@@ -33,22 +33,20 @@ public class EachPlayerGainsControlOfOwnedPermanentsMatchingEffectHandler implem
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var resolvingEffect = (EachPlayerGainsControlOfOwnedPermanentsMatchingEffect) effect;
-        List<OwnedPermanent> toReturn = new ArrayList<>();
+        List<CreatureControlService.ControlGrant> toReturn = new ArrayList<>();
         gameData.forEachPermanent((controllerId, permanent) -> {
             UUID ownerId = gameData.defaultControllerOf(permanent.getId());
             if (ownerId != null && needsPermanentControlByOwner(gameData, permanent, ownerId, controllerId)
                     && predicateEvaluationService.matchesPermanentPredicate(
                     permanent, resolvingEffect.filter(), FilterContext.of(gameData)
                             .withSourceControllerId(entry.getControllerId()))) {
-                toReturn.add(new OwnedPermanent(ownerId, permanent));
+                toReturn.add(new CreatureControlService.ControlGrant(permanent, ownerId));
             }
         });
 
-        GainControlOfTargetEffect controlEffect = new GainControlOfTargetEffect(Duration.PERMANENT);
-        for (OwnedPermanent ownedPermanent : toReturn) {
-            creatureControlService.applyControlEffect(gameData, ownedPermanent.ownerId(), ownedPermanent.permanent(),
-                    controlEffect, Duration.PERMANENT, null, entry.getCard().getName());
-        }
+        creatureControlService.applyControlEffects(gameData, toReturn,
+                new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT, null,
+                entry.getCard().getName());
     }
 
     /**
@@ -64,8 +62,5 @@ public class EachPlayerGainsControlOfOwnedPermanentsMatchingEffectHandler implem
         FloatingContinuousEffect newest = gameData.newestControlEffectFor(permanent.getId());
         return newest != null && !(Duration.PERMANENT.equals(newest.duration())
                 && ownerId.equals(gameData.resolveControlEffectController(newest)));
-    }
-
-    private record OwnedPermanent(UUID ownerId, Permanent permanent) {
     }
 }

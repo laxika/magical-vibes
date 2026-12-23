@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.z.ZidaneTantalusThief;
 import com.github.laxika.magicalvibes.cards.h.HammerheadShark;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.v.VolrathsStronghold;
@@ -208,5 +209,30 @@ class ReinsOfPowerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player1, 0, targetPlayerId);
+    }
+
+    @Test
+    @CardUsed({ReinsOfPower.class, ZidaneTantalusThief.class, HammerheadShark.class})
+    @DisplayName("Creatures change control and later return at once, so a moving Zidane sees the other creatures move")
+    void exchangeAndReturnAreEachOneEvent() {
+        Permanent zidane = harness.addToBattlefieldAndReturn(player1, new ZidaneTantalusThief());
+        Permanent shark = harness.addToBattlefieldAndReturn(player1, new HammerheadShark());
+        harness.addToBattlefield(player2, new HammerheadShark());
+
+        castReins(player2.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(zidane, shark);
+        assertThat(findPermanents(player1, "Treasure")).hasSize(2);
+        assertThat(findPermanents(player2, "Treasure")).isEmpty();
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(zidane, shark);
+        assertThat(findPermanents(player1, "Treasure")).hasSize(2);
+        assertThat(findPermanents(player2, "Treasure")).hasSize(2);
     }
 }

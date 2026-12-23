@@ -105,19 +105,15 @@ public class TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffect
             return;
         }
 
-        GainControlOfTargetEffect controlEffect = new GainControlOfTargetEffect(Duration.PERMANENT);
+        List<Permanent> affected = new ArrayList<>();
         for (UUID permanentId : context.affectedPermanentIds()) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent != null) {
-                creatureControlService.applyControlEffect(
-                        gameData,
-                        chosenOpponentId,
-                        permanent,
-                        controlEffect,
-                        Duration.PERMANENT,
-                        null,
-                        context.sourceCardName());
+                affected.add(permanent);
             }
         }
+        creatureControlService.applyControlEffects(gameData, chosenOpponentId, affected,
+                new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT, null,
+                context.sourceCardName());
     }
 }

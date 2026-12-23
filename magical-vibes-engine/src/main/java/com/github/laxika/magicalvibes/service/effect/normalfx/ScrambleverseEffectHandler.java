@@ -45,8 +45,6 @@ public class ScrambleverseEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        // Collect first: applyControlEffect moves permanents between battlefield lists, so we
-        // cannot reassign control while iterating.
         List<Permanent> nonlands = new ArrayList<>();
         gameData.forEachPermanent((playerId, permanent) -> {
             if (!gameQueryService.isLand(gameData, permanent)) {
@@ -54,11 +52,13 @@ public class ScrambleverseEffectHandler implements NormalEffectHandlerBean {
             }
         });
 
-        for (Permanent permanent : nonlands) {
-            UUID chosen = players.get(ThreadLocalRandom.current().nextInt(players.size()));
-            creatureControlService.applyControlEffect(gameData, chosen, permanent, CONTROL_EFFECT,
-                    Duration.PERMANENT, null, entry.getCard().getName());
-        }
+        // Every player is chosen first, then each chosen player gains control at the same time (CR 608.2f).
+        List<CreatureControlService.ControlGrant> grants = nonlands.stream()
+                .map(permanent -> new CreatureControlService.ControlGrant(permanent,
+                        players.get(ThreadLocalRandom.current().nextInt(players.size()))))
+                .toList();
+        creatureControlService.applyControlEffects(gameData, grants, CONTROL_EFFECT, Duration.PERMANENT, null,
+                entry.getCard().getName());
 
         // Untap only after every control change, so untap triggers see the final controllers.
         for (Permanent permanent : nonlands) {

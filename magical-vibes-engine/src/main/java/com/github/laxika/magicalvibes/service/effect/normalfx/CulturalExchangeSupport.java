@@ -109,16 +109,14 @@ public class CulturalExchangeSupport {
             finish(gameData);
             return;
         }
-        for (Permanent permanent : firstCreatures) {
-            creatureControlService.applyControlEffect(gameData, context.secondPlayerId(), permanent,
-                    controlEffect, Duration.PERMANENT, null,
-                    context.sourceCard().getName());
-        }
-        for (Permanent permanent : secondCreatures) {
-            creatureControlService.applyControlEffect(gameData, context.firstPlayerId(), permanent,
-                    controlEffect, Duration.PERMANENT, null,
-                    context.sourceCard().getName());
-        }
+        // Both players gain control at the same time (CR 701.12b).
+        List<CreatureControlService.ControlGrant> grants = new ArrayList<>();
+        firstCreatures.forEach(permanent ->
+                grants.add(new CreatureControlService.ControlGrant(permanent, context.secondPlayerId())));
+        secondCreatures.forEach(permanent ->
+                grants.add(new CreatureControlService.ControlGrant(permanent, context.firstPlayerId())));
+        creatureControlService.applyControlEffects(gameData, grants, controlEffect, Duration.PERMANENT, null,
+                context.sourceCard().getName());
 
         gameLogService.append(gameData, GameLog.builder().card(context.sourceCard())
                 .text(": the chosen creatures exchange controllers.").build());

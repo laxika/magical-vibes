@@ -104,10 +104,7 @@ public class ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(permanent -> permanent != null)
                 .toList();
-        GainControlOfTargetEffect controlEffect = new GainControlOfTargetEffect(Duration.PERMANENT);
-        for (Permanent permanent : toSeize) {
-            creatureControlService.applyControlEffect(gameData, controllerId, permanent,
-                    controlEffect, Duration.PERMANENT, null, sourceName);
-        }
+        creatureControlService.applyControlEffects(gameData, controllerId, toSeize,
+                new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT, null, sourceName);
     }
 }

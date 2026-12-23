@@ -177,8 +177,9 @@ public class CreatureControlService {
     /**
      * Exchanges control of two permanents as one simultaneous event (CR 701.12a). The caller has
      * already checked that both permanents may change controllers; both control effects are stamped
-     * before either is recomputed, so a "can't be controlled by other players" ability that the first
-     * permanent carries (Guardian Beast) can't block the second half once it has switched sides.
+     * before control of both is recomputed together, so a "can't be controlled by other players" ability
+     * that the first permanent carries (Guardian Beast) can't block the second half, and each player's
+     * control-change triggers are read from the permanents they controlled before the exchange (CR 603.10d).
      */
     public void exchangeControl(GameData gameData, Permanent first, UUID firstNewControllerId,
                                 Permanent second, UUID secondNewControllerId,
@@ -189,15 +190,14 @@ public class CreatureControlService {
         gameData.addFloatingEffect(new FloatingContinuousEffect(
                 UUID.randomUUID(), sourceCardName, null, secondNewControllerId,
                 wrappedEffect, second.getId(), null, null, duration, 0));
-        recomputeControl(gameData, first);
-        recomputeControl(gameData, second);
+        recomputeControls(gameData, List.of(first, second));
     }
 
     /**
      * Applies the control changes queued by a spent Debt of Loyalty regeneration shield
      * ({@link GameData#pendingRegenerationControlChanges}). Regeneration is resolved inside the
      * state-based-action sweep, which iterates the battlefield lists this moves permanents between,
-     * so the change is queued there and flushed here once the sweep is done.
+     * so the change is queued there and flushed here, all of them as one event, once the sweep is done.
      *
      * @return true when at least one control change was applied
      */
@@ -206,19 +206,17 @@ public class CreatureControlService {
             return false;
         }
         List<UUID> permanentIds = new ArrayList<>(gameData.pendingRegenerationControlChanges.keySet());
-        boolean applied = false;
+        List<ControlGrant> grants = new ArrayList<>();
         for (UUID permanentId : permanentIds) {
             UUID newControllerId = gameData.pendingRegenerationControlChanges.remove(permanentId);
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent == null || newControllerId == null) {
                 continue;
             }
-            boolean controlApplied = applyControlEffect(gameData, newControllerId, permanent,
-                    new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT,
-                    null, "Debt of Loyalty");
-            applied |= controlApplied;
+            grants.add(new ControlGrant(permanent, newControllerId));
         }
-        return applied;
+        return !applyControlEffects(gameData, grants, new GainControlOfTargetEffect(Duration.PERMANENT),
+                Duration.PERMANENT, null, "Debt of Loyalty").isEmpty();
     }
 
     /**
@@ -247,10 +245,13 @@ public class CreatureControlService {
     }
 
     /**
-     * Recomputes control of several permanents as one simultaneous event. Control-change triggers
-     * are collected for every changing permanent while all of them still sit on their previous
-     * controller's battlefield, so a permanent that is itself changing control still sees the other
-     * changes (Insurrection stealing Zidane and another creature at once makes Zidane trigger twice).
+     * Recomputes control of several permanents as one simultaneous event. The abilities that trigger on an
+     * opponent gaining or a player losing control look back in time (CR 603.10d), so they are collected for every
+     * changing permanent while all of them still sit on their previous controller's battlefield, and a permanent
+     * that is itself changing control still sees the other changes (Insurrection stealing Zidane and another
+     * creature at once makes Zidane trigger twice). What reads the board after the event (ascend, "when you gain
+     * control of this", effects lasting while their source stays under one player's control) runs once all of
+     * them have moved.
      */
     public void recomputeControls(GameData gameData, Collection<Permanent> permanents) {
         List<ControlChange> changes = new ArrayList<>();
@@ -270,30 +271,40 @@ public class CreatureControlService {
                     change.previousControllerId(), change.newControllerId()));
         }
         for (ControlChange change : changes) {
+            gameData.rulesEvents.occur(new ControlChangeEvent.Lost(change.permanent(), change.previousControllerId()));
+        }
+        for (ControlChange change : changes) {
             moveControl(gameData, change.permanent(), change.previousControllerId(), change.newControllerId());
+        }
+        List<Permanent> dependents = new ArrayList<>();
+        for (ControlChange change : changes) {
+            for (Permanent dependent : settleControl(gameData, change.permanent(), change.newControllerId())) {
+                if (!dependents.contains(dependent)) {
+                    dependents.add(dependent);
+                }
+            }
         }
         // An Aura's "you control enchanted creature" is the Aura's controller's from the moment the Aura changes
         // control (CR 611.3a, 613.1b), so the permanents the moved ones are attached to are recomputed with them.
-        List<Permanent> hosts = new ArrayList<>();
         for (ControlChange change : changes) {
             UUID hostId = change.permanent().getAttachedTo();
             Permanent host = hostId == null ? null : gameQueryService.findPermanentById(gameData, hostId);
-            if (host != null && !hosts.contains(host)) {
-                hosts.add(host);
+            if (host != null && !dependents.contains(host)) {
+                dependents.add(host);
             }
         }
-        if (!hosts.isEmpty()) {
-            recomputeControls(gameData, hosts);
+        if (!dependents.isEmpty()) {
+            recomputeControls(gameData, dependents);
         }
     }
 
     private record ControlChange(Permanent permanent, UUID previousControllerId, UUID newControllerId) {
     }
 
+    /** Puts the permanent on its new controller's battlefield with everything a control change does to it. */
     private void moveControl(GameData gameData, Permanent permanent, UUID current, UUID derived) {
         gameData.ringStates.replaceAll((playerId, ringState) ->
                 permanent.getId().equals(ringState.bearerId()) ? ringState.withBearer(null) : ringState);
-        queueSelfControlLossTriggers(gameData, permanent, current);
         boolean revertedToDefault = gameData.newestControlEffectFor(permanent.getId()) == null;
 
         CombatRemoval.removeFromCombat(gameData, permanent);
@@ -329,12 +340,6 @@ public class CreatureControlService {
                 gameData.grantExileLookPermission(exiled.card().getId(), derived);
             }
         }
-        if (ascendEffectHandler != null) {
-            ascendEffectHandler.checkPermanentAscend(gameData, derived);
-        }
-        if (storiedEffectHandler != null) {
-            storiedEffectHandler.checkPermanentStoried(gameData, derived);
-        }
         // Soulbond lasts only while you control both (CR 702.95) — control change breaks the pair.
         UUID partnerId = permanent.getPairedWithId();
         if (partnerId != null) {
@@ -363,25 +368,25 @@ public class CreatureControlService {
         }
         log.info("Game {} - {} controls {}", gameData.id, newControllerName, permanent.getCard().getName());
 
-        queueSelfControlChangeTriggers(gameData, permanent, derived);
+    }
 
-        // "For as long as you control [source]" effects keyed to THIS permanent end when it
-        // changes controllers away from their creator (CR 611.2b); cascade to the permanents they held.
-        for (FloatingContinuousEffect ended : durationClock.sourceChangedControl(gameData, permanent, derived)) {
-            Permanent affected = gameQueryService.findPermanentById(gameData, ended.affectedPermanentId());
-            if (affected != null) {
-                recomputeControl(gameData, affected);
-            }
+    /**
+     * What follows for {@code permanent}, now {@code controllerId}'s, once every permanent of the event has moved.
+     * "For as long as you control [source]" effects keyed to it end when it changes controllers away from their
+     * creator (CR 611.2b); returns the permanents they affected, whose control is to be recomputed.
+     */
+    private List<Permanent> settleControl(GameData gameData, Permanent permanent, UUID controllerId) {
+        if (ascendEffectHandler != null) {
+            ascendEffectHandler.checkPermanentAscend(gameData, controllerId);
         }
-    }
-
-    private void queueSelfControlChangeTriggers(GameData gameData, Permanent permanent, UUID controllerId) {
+        if (storiedEffectHandler != null) {
+            storiedEffectHandler.checkPermanentStoried(gameData, controllerId);
+        }
         gameData.rulesEvents.occur(new ControlChangeEvent.Gained(permanent, controllerId));
-    }
-
-    private void queueSelfControlLossTriggers(GameData gameData, Permanent permanent,
-                                              UUID controllerId) {
-        gameData.rulesEvents.occur(new ControlChangeEvent.Lost(permanent, controllerId));
+        return durationClock.sourceChangedControl(gameData, permanent, controllerId).stream()
+                .map(ended -> gameQueryService.findPermanentById(gameData, ended.affectedPermanentId()))
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     /**
@@ -391,7 +396,8 @@ public class CreatureControlService {
      * control effect or ownership record. Called after battlefield removals
      * ({@code AuraAttachmentService.removeOrphanedAuras}) and at the cleanup step, replacing
      * the old {@code returnStolenCreatures} revert-to-owner scan — control falls back to the
-     * NEXT most recent still-active effect, not blindly to the owner.
+     * NEXT most recent still-active effect, not blindly to the owner. The permanents whose effects ended
+     * together (at cleanup, or as their one source left) change control as one event.
      */
     public void reconcileControl(GameData gameData) {
         ensureControlAuraEffects(gameData);
@@ -403,6 +409,7 @@ public class CreatureControlService {
                 affectedIds.add(fe.affectedPermanentId());
             }
         }
+        List<Permanent> affected = new ArrayList<>();
         for (UUID permanentId : affectedIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent == null && isPhasedOut(gameData, permanentId)) {
@@ -414,8 +421,9 @@ public class CreatureControlService {
                 gameData.expireControlEffectsForDepartedPermanent(permanentId);
                 continue;
             }
-            recomputeControl(gameData, permanent);
+            affected.add(permanent);
         }
+        recomputeControls(gameData, affected);
     }
 
     private boolean isPhasedOut(GameData gameData, UUID permanentId) {

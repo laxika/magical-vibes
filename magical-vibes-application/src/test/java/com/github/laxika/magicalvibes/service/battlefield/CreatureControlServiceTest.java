@@ -265,6 +265,34 @@ class CreatureControlServiceTest {
     }
 
     @Nested
+    @DisplayName("exchangeControl")
+    class ExchangeControl {
+
+        @Test
+        @DisplayName("Ascend counts each player's permanents only after both have moved")
+        void ascendIsCheckedAfterBothMoved() {
+            var ascend = org.mockito.Mockito.mock(
+                    com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(creatureControlService, "ascendEffectHandler",
+                    ascend);
+            Permanent bear = addCreature(player1Id, "Grizzly Bears");
+            Permanent giant = addCreature(player2Id, "Hill Giant");
+            List<Integer> counts = new ArrayList<>();
+            org.mockito.Mockito.doAnswer(invocation -> {
+                counts.add(gd.playerBattlefields.get(invocation.<UUID>getArgument(1)).size());
+                return null;
+            }).when(ascend).checkPermanentAscend(eq(gd), any(UUID.class));
+
+            creatureControlService.exchangeControl(gd, bear, player2Id, giant, player1Id,
+                    new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT, "Switcheroo");
+
+            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(giant);
+            assertThat(gd.playerBattlefields.get(player2Id)).containsExactly(bear);
+            assertThat(counts).containsExactly(1, 1);
+        }
+    }
+
+    @Nested
     @DisplayName("applyControlEffects")
     class ApplyControlEffects {
 

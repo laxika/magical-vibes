@@ -54,15 +54,14 @@ public class ExchangeControlOfAllMatchingPermanentsWithTargetPlayerEffectHandler
             return;
         }
         GainControlOfTargetEffect controlEffect = new GainControlOfTargetEffect(exchange.duration());
-
-        for (Permanent permanent : controlledPermanents) {
-            creatureControlService.applyControlEffect(gameData, targetPlayerId, permanent,
-                    controlEffect, exchange.duration(), null, entry.getCard().getName());
-        }
-        for (Permanent permanent : targetPermanents) {
-            creatureControlService.applyControlEffect(gameData, controllerId, permanent,
-                    controlEffect, exchange.duration(), null, entry.getCard().getName());
-        }
+        // Both players gain control at the same time (CR 701.12b).
+        List<CreatureControlService.ControlGrant> grants = new ArrayList<>();
+        controlledPermanents.forEach(permanent ->
+                grants.add(new CreatureControlService.ControlGrant(permanent, targetPlayerId)));
+        targetPermanents.forEach(permanent ->
+                grants.add(new CreatureControlService.ControlGrant(permanent, controllerId)));
+        creatureControlService.applyControlEffects(gameData, grants, controlEffect, exchange.duration(), null,
+                entry.getCard().getName());
     }
 
     private List<Permanent> matchingPermanents(GameData gameData, UUID playerId,

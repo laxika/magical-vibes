@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.z.ZidaneTantalusThief;
 import com.github.laxika.magicalvibes.cards.a.AvenFisher;
 import com.github.laxika.magicalvibes.cards.a.AvenSmokeweaver;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -168,5 +169,24 @@ class CulturalExchangeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactlyInAnyOrder(restricted, own);
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .containsExactlyInAnyOrder(opponentFirst, opponentSecond);
+    }
+
+    @Test
+    @CardUsed({CulturalExchange.class, ZidaneTantalusThief.class, AvenFisher.class})
+    @DisplayName("All chosen creatures change control at once, so a leaving Zidane sees the other creature leave too")
+    void exchangeIsOneEventForAWatcherThatMoves() {
+        prepare();
+        Permanent zidane = harness.addToBattlefieldAndReturn(player1, new ZidaneTantalusThief());
+        Permanent ownFisher = harness.addToBattlefieldAndReturn(player1, new AvenFisher());
+        Permanent firstFisher = harness.addToBattlefieldAndReturn(player2, new AvenFisher());
+        Permanent secondFisher = harness.addToBattlefieldAndReturn(player2, new AvenFisher());
+
+        harness.castAndResolveSorcery(player1, 0, List.of(player1.getId(), player2.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(zidane.getId(), ownFisher.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstFisher.getId(), secondFisher.getId()));
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Treasure")).hasSize(2);
+        assertThat(findPermanents(player2, "Treasure")).isEmpty();
     }
 }

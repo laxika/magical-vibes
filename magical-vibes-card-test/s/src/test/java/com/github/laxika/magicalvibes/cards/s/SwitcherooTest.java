@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.z.ZidaneTantalusThief;
 import com.github.laxika.magicalvibes.cards.c.CanyonMinotaur;
 import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -173,5 +174,22 @@ class SwitcherooTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Switcheroo");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({Switcheroo.class, ZidaneTantalusThief.class, GrizzlyBears.class})
+    @DisplayName("Only the player who gives Zidane away is seen losing a permanent, since both change control at once")
+    void exchangeIsOneEventForAWatcherThatMoves() {
+        Permanent zidane = harness.addToBattlefieldAndReturn(player1, new ZidaneTantalusThief());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        prepare();
+
+        harness.castAndResolveSorcery(player1, 0, List.of(zidane.getId(), bears.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(zidane);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
+        assertThat(findPermanents(player1, "Treasure")).hasSize(1);
+        assertThat(findPermanents(player2, "Treasure")).isEmpty();
     }
 }

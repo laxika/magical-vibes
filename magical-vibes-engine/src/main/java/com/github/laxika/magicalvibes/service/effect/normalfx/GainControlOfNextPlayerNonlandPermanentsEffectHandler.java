@@ -15,7 +15,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Resolves Aminatou's permanent control rotation. */
+/** Resolves Aminatou's permanent control rotation: every player gains control of their permanents at the same time. */
 @Component
 @RequiredArgsConstructor
 public class GainControlOfNextPlayerNonlandPermanentsEffectHandler implements NormalEffectHandlerBean {
@@ -38,7 +38,7 @@ public class GainControlOfNextPlayerNonlandPermanentsEffectHandler implements No
         }
 
         int offset = rotation.direction() == Direction.RIGHT ? 1 : -1;
-        List<ControlChange> changes = new ArrayList<>();
+        List<CreatureControlService.ControlGrant> grants = new ArrayList<>();
         UUID sourcePermanentId = entry.getSourcePermanentId();
         for (int i = 0; i < players.size(); i++) {
             UUID currentControllerId = players.get(i);
@@ -49,19 +49,13 @@ public class GainControlOfNextPlayerNonlandPermanentsEffectHandler implements No
                         || gameQueryService.isLand(gameData, permanent)) {
                     continue;
                 }
-                changes.add(new ControlChange(permanent, newControllerId));
+                grants.add(new CreatureControlService.ControlGrant(permanent, newControllerId));
             }
         }
 
         GainControlOfTargetEffect controlEffect = new GainControlOfTargetEffect(
                 rotation.controlDuration());
-        for (ControlChange change : changes) {
-            creatureControlService.applyControlEffect(
-                    gameData, change.newControllerId(), change.permanent(), controlEffect,
-                    rotation.controlDuration(), null, entry.getCard().getName());
-        }
-    }
-
-    private record ControlChange(Permanent permanent, UUID newControllerId) {
+        creatureControlService.applyControlEffects(gameData, grants, controlEffect,
+                rotation.controlDuration(), null, entry.getCard().getName());
     }
 }
