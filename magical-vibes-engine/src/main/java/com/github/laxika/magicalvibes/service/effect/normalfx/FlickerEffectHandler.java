@@ -685,9 +685,9 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         // Immediately return from exile as a new permanent
         gameData.removeFromExile(card.getId());
         // A copy-on-enter card returning alone gets its copy choice however it was flickered, and the
-        // flicker's own tapped return still applies to the copy.
+        // flicker's own tapped return still applies to the copy. One returning attacking is asked as it is placed.
         boolean soleReturn = simultaneous.size() == 1;
-        if ((e.subject() instanceof PermanentSubject.Source || soleReturn)
+        if (!e.returnAttacking() && (e.subject() instanceof PermanentSubject.Source || soleReturn)
                 && cloneService.prepareCloneReplacementEffect(
                         gameData, returnControllerId, card, null, 0)) {
             gameData.cloneOperation.entersTapped = e.returnTapped() || e.tapOnImmediateReturn();
@@ -698,15 +698,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             returned.tap();
         }
         if (e.returnAttacking()) {
-            UUID attackTargetId = entry.getAttackedTargetId();
-            if (attackTargetId == null && entry.getSourcePermanentId() != null) {
-                Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-                if (source != null) {
-                    attackTargetId = source.getAttackTarget();
-                }
-            }
-            returned.setAttackTarget(attackTargetId);
-            // Put onto the battlefield attacking without being declared: attacking, but never "attacked" (CR 508.4).
+            // Its controller chooses what it attacks as it enters (CR 508.4).
             returned.enterAttacking(true);
         }
         if (e.returnFaceDown()) {

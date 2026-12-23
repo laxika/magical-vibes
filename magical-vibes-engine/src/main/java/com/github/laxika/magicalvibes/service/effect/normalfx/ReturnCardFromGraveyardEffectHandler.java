@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -69,6 +70,9 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
         List<MovedCard> moved = new ArrayList<>();
         before.forEach((cardId, ownerId) -> {
             if (inGraveyards.contains(cardId)) {
+                if (entersWithWaitingBatch(gameData, cardId)) {
+                    entry.awaitReturnedEntry(cardId, ownerId);
+                }
                 return;
             }
             UUID returnedId = inHands.contains(cardId) ? cardId : permanentsByCard.get(cardId);
@@ -85,6 +89,15 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
             }
         });
         entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(returned, owners, moved));
+    }
+
+    /** Whether a card still in its graveyard is part of an entry batch that waits for an as-enters choice. */
+    private static boolean entersWithWaitingBatch(GameData gameData, UUID cardId) {
+        var batch = gameData.pendingBattlefieldEntryBatch != null
+                ? gameData.pendingBattlefieldEntryBatch : gameData.cloneOperation.battlefieldEntryBatch;
+        return gameData.interaction.isAwaitingInput() && batch != null
+                && Stream.concat(batch.remaining().stream(), batch.ready().stream())
+                .anyMatch(member -> member.card().getId().equals(cardId));
     }
 
     /** Whether a card that isn't in a graveyard, a hand or on the battlefield is in no other zone either. */

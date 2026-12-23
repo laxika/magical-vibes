@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsAttackingEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -34,7 +33,7 @@ public class ParhelionII extends Card {
                 List.of(CardSubtype.ANGEL),
                 Set.of(Keyword.FLYING, Keyword.VIGILANCE),
                 Set.of(),
-                false,
+                true,
                 false,
                 List.of(),
                 List.of(),
@@ -42,8 +41,7 @@ public class ParhelionII extends Card {
                 false,
                 false,
                 0,
-                Set.of()),
-                new MakeCreatedPermanentsAttackingEffect());
+                Set.of()).withAttackingUntapped());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

@@ -84,8 +84,7 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
         if (battlefield) {
             entry.recordStep(StepKind.CONJURE, StepOutcome.NONE);
         }
-        boolean tapped = conjure.destination().tapped()
-                || MakeCreatedPermanentsAttackingEffectHandler.entersTappedAndAttacking(entry);
+        boolean tapped = conjure.destination().tapped();
         var enteringAs = conjure.entering() == null ? null : conjure.entering().withCounterCount(
                 conjure.entering().counter() == null ? 0 : Math.max(0, amountEvaluationService.evaluate(
                         gameData, conjure.entering().counters(), AmountContext.forStackEntry(entry, null))));

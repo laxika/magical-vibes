@@ -4,10 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeChosenPermanentAttackingEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -25,23 +23,6 @@ public class JetRebelLeader extends Card {
     private static final CardPredicate ELIGIBLE_CREATURE = new CardAllOfPredicate(List.of(
             new CardTypePredicate(CardType.CREATURE),
             new CardMaxManaValuePredicate(3)));
-
-    private static final LibrarySelectionFollowUp ATTACK_FOLLOW_UP = new LibrarySelectionFollowUp() {
-        @Override
-        public CardEffect effect() {
-            return MakeChosenPermanentAttackingEffect.pickedPermanent();
-        }
-
-        @Override
-        public String prompt() {
-            return "Choose the player or planeswalker for the creature to attack.";
-        }
-
-        @Override
-        public boolean optional() {
-            return false;
-        }
-    };
 
     public JetRebelLeader() {
         addTrigger(Triggers.attacks(), new LookAtTopCardsEffect(
@@ -61,6 +42,6 @@ public class JetRebelLeader extends Card {
                 false,
                 false,
                 0,
-                ATTACK_FOLLOW_UP));
+                LibrarySelectionFollowUp.enteringAttacking(null)));
     }
 }

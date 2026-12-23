@@ -718,34 +718,6 @@ graveyard". It has not been run yet.
 
 ---
 
-## 147. A creature that enters attacking as a copy through ninjutsu, and on a few other paths, is marked as having attacked this turn
-
-**Found:** 2026-12-22, card review of PIP 89 (Agent Frank Horrigan).
-
-A creature put onto the battlefield attacking is an attacking creature, but for trigger events and effects it never
-"attacked" (CR 508.4). Agent Frank Horrigan has indestructible as long as it attacked this turn, and its official ruling
-(2024-03-08) says that if it enters the battlefield attacking it doesn't have indestructible, since it was never
-declared as an attacker. A Sakashima's Student put onto the battlefield with ninjutsu as a copy of Agent Frank Horrigan
-must therefore be attacking without indestructible.
-
-Permanent has two methods for this. enterAttacking only makes the creature attacking, while setAttacking(true) also sets
-attackedThisTurn and attackedThisCombat and raises the attack counts. NinjutsuEffectHandler and
-BattlefieldEntryBatchSupport correctly use enterAttacking, but CloneService calls setAttacking(true) when a creature
-entering through ninjutsu becomes a copy. The copy then satisfies the SourceAttackedThisTurn condition and gains
-indestructible. The same wrong call is made for creatures that enter attacking in
-ResolvedPermanentSpellEntrySupport.applyCastContext (a permanent spell cast for an alternate cost that records an
-attacked target), MeldWithNamedCreatureEffectHandler and
-RevealUntilCardPredicateRestOnBottomRandomEffectHandler.completeAttackTargetChoice. Anything that reads whether or how
-often a creature attacked is affected on those paths.
-
-The likely fix is to replace setAttacking(true) with enterAttacking(true) in those four places, so that only the attack
-declaration in CombatAttackService records an attack.
-
-The failing test is in AgentFrankHorriganTest: "A copy of Agent Frank Horrigan that enters attacking hasn't attacked and
-isn't indestructible".
-
----
-
 ## 148. Dies and leaves-the-battlefield triggers that ask whether the permanent was a token ignore creatures made tokens by Intangible Vibes
 
 **Found:** 2026-12-22, card review of SPM 49 (Agent Venom).
@@ -1089,33 +1061,6 @@ frozen.
 
 The failing test is in AlchemistsRetrievalTest: "It is offered as castable for its cleave cost when only an opponent
 controls a nonland permanent". It covers the castability check and not the target listings. It has not been run yet.
-
----
-
-## 195. A Clone returned from a graveyard tapped and attacking doesn't let its controller choose what it attacks
-
-**Found:** 2026-12-22, card review of FRF 90 (Alesha, Who Smiles at Death).
-
-Alesha, Who Smiles at Death returns a creature card with power 2 or less to the battlefield tapped and attacking. CR
-508.4 says the creature's controller chooses which defending player, planeswalker or battle it is attacking as it
-enters, and Alesha's official ruling (2021-03-19) says it doesn't have to attack the same player or planeswalker as
-Alesha. That also holds for a returned Clone, a 0/0 card that Alesha can target.
-
-GraveyardReturnSupport.resolvePreTargetedById puts the card onto the battlefield, sets its attack target to the one
-Alesha is attacking, and then calls MakeChosenPermanentAttackingEffectHandler.resolve to offer the real choice. For a
-Clone, the placement pauses for the copy choice (CloneService.beginEntryCopyChoice), so the permanent isn't on the
-battlefield yet. The handler's findPermanentById call returns null and it returns without asking. When the copy choice
-is answered, CloneService.completeCloneEntry places the permanent and never offers the attack choice. With the opponent
-controlling a planeswalker and Alesha attacking the player, the Clone always attacks the player. Other cards whose
-targeted graveyard return uses enterAttacking go through the same path.
-
-The likely fix is to defer the attack choice when the returned permanent is still waiting for its copy choice. For
-example, resolvePreTargetedById could insert a MakeChosenPermanentAttackingEffect for that permanent into the parked
-stack entry, as the same method already does for its created-tokens-if-subtype check, so that it runs once the copy has
-entered.
-
-The failing test is in AleshaWhoSmilesAtDeathTest: "A returned Clone that enters as a copy can attack a planeswalker
-while Alesha attacks the player". It has not been run yet.
 
 ---
 
@@ -2244,82 +2189,6 @@ cast again". It was not run during the review; the defect was confirmed by readi
 
 ---
 
-## 456. A creature put onto the battlefield attacking from hand doesn't trigger "enters attacking" abilities when its controller has a choice of what it attacks
-
-**Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).
-
-Arni Metalbrow (MAT 16) says "Whenever a creature you control attacks or enters attacking, you may pay {1}{R}." CR 508.4
-says the controller of a creature put onto the battlefield attacking chooses what it's attacking as it enters, so it is
-already attacking when enters triggers are checked (CR 603.6a). Arni's official ruling (2023-05-12) says that putting a
-creature onto the battlefield attacking with the ability causes the ability to trigger again.
-
-CardChoiceHandlerService.resolveUntargetedCardChoice makes the creature attacking before it processes the enters
-abilities only when there is a single legal attack target. When the opponent also controls a planeswalker or protects a
-battle, chooseAttackTarget is true. The method then calls handleCreatureEnteredBattlefield while the creature isn't
-attacking and begins the attack target choice only at the end. RulesEventPipeline.triggerEnteringObservers judges Arni's
-PermanentIsAttackingPredicate filter during that call, so it doesn't match.
-ChosenPermanentActionContinuation.attackChosenTarget later marks the creature as attacking but triggers nothing. The
-same happens when Ilharg, the Raze-Boar puts the creature onto the battlefield.
-
-The likely fix is to make the attack target choice before the enters abilities are processed, and to process them once
-the creature is attacking the chosen player or permanent. Marking the creature as attacking first would not be enough,
-because the triggered ability also records what it is attacking. Other paths that offer the attack choice after the
-creature has entered, such as MakeChosenPermanentAttackingEffectHandler, should be checked for the same order.
-
-The failing test is in ArniMetalbrowTest: "A creature put onto the battlefield attacking triggers the ability when its
-controller chooses what it attacks". It has not been run yet.
-
----
-
-## 457. A creature put onto the battlefield attacking from hand attacks a planeswalker that already left the battlefield instead of the defending player
-
-**Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).
-
-Arni Metalbrow (MAT 16) puts a creature card from hand onto the battlefield tapped and attacking without saying what it
-attacks. CR 508.4 then lets its controller choose among the defending players, their planeswalkers and the battles they
-protect as it enters. If the attacked planeswalker left before the ability resolves and the opponent has no other
-planeswalker or battle, the defending player is the only legal choice, so the creature must attack that player.
-
-CardChoiceHandlerService.resolveUntargetedCardChoice counts the legal attack targets. With only one, it calls
-enterAttackingWithInheritedTarget, which copies the attacked target recorded on the resolving ability, or the source
-creature's current attack target, without checking that it is still legal. The creature therefore enters attacking the
-id of the planeswalker that is gone. CombatDamageService.accumulatePlayerDamageInternal finds no permanent with that id
-and returns, so the unblocked creature deals no combat damage.
-
-The likely fix is to use the single id returned by AttackLegalityService.getValidAttackTargetIds when there is only one,
-as MakeChosenPermanentAttackingEffectHandler.resolve already does. Every effect that puts a card from hand onto the
-battlefield attacking through this method is affected.
-
-The failing test is in ArniMetalbrowTest: "After the attacked planeswalker leaves, the creature put onto the battlefield
-attacks the defending player". It has not been run yet.
-
----
-
-## 458. A copy creature put onto the battlefield attacking from hand doesn't let its controller choose what it attacks
-
-**Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).
-
-Arni Metalbrow (MAT 16) puts a creature card from hand onto the battlefield tapped and attacking. CR 508.4 says its
-controller chooses which defending player, planeswalker or battle it is attacking as it enters. That also holds for a
-creature that enters as a copy, such as Phantasmal Image.
-
-CardChoiceHandlerService.resolveUntargetedCardChoice begins the entry, and CloneService.beginEntryCopyChoice pauses it
-with the question whether the creature enters as a copy. When the method reaches its attack target choice, that question
-is still open, so its isAwaitingInput branch calls enterAttackingWithInheritedTarget instead of offering the choice.
-CloneService.completeCloneEntry later places the creature and never asks. With Arni attacking the player and the
-opponent controlling a planeswalker, the copy always attacks the player.
-
-This resembles the documented defect for a Clone returned from a graveyard by Alesha, Who Smiles at Death, but that one
-is in GraveyardReturnSupport and the fix described there doesn't reach this path. The likely fix here is to defer the
-attack target choice while another choice is open, for example by inserting a MakeChosenPermanentAttackingEffect for the
-permanent into the parked stack entry. The creature must also be attacking before its enters triggers are checked, so
-that Arni still triggers for it.
-
-The failing test is in ArniMetalbrowTest: "A Phantasmal Image put onto the battlefield as a copy can attack a
-planeswalker while Arni attacks the player". It has not been run yet.
-
----
-
 ## 459. Arrester's Zeal grants flying to a player who gained control of it during their main phase although an opponent cast it
 
 **Found:** 2026-12-22, card review of RNA 4 (Arrester's Zeal).
@@ -2398,36 +2267,6 @@ Bloodcaster does for its Blood tokens, and to use it for all three static effect
 
 The failing test is ArterialAlchemyTest, "A nontoken copy of a Blood token doesn't become Equipment". It was not run
 during the review; the defect was confirmed by reading the code.
-
----
-
-## 466. A creature put onto the battlefield attacking from the top of the library never triggers "enters attacking" abilities
-
-**Found:** 2026-12-22, card review of BLC 41 (Arthur, Marigold Knight).
-
-Arthur, Marigold Knight (BLC 41) says "You may put a creature card from among them onto the battlefield tapped and
-attacking." CR 508.4 says the controller of a creature put onto the battlefield attacking chooses what it's attacking as
-it enters, so it is already attacking when enters-the-battlefield abilities are checked (CR 603.6a). If the chosen card
-is Arni Metalbrow, whose ability triggers whenever a creature its controller controls attacks or enters attacking, that
-ability must trigger.
-
-Arthur's LookAtTopCardsEffect makes the creature attacking through a LibrarySelectionFollowUp holding
-MakeChosenPermanentAttackingEffect. LibraryChoiceHandlerService.completeLibraryRevealChoice places the card, taps it and
-calls BattlefieldEntryService.handleCreatureEnteredBattlefield while it isn't attacking. Only afterwards does
-queueLibrarySelectionFollowUp insert the follow-up, and MakeChosenPermanentAttackingEffectHandler.resolve marks the
-creature as attacking when that step resolves. RulesEventPipeline.triggerEnteringObservers has by then judged Arni's
-PermanentIsAttackingPredicate filter against a creature that wasn't attacking, so nothing triggers. Unlike the
-documented defect for creatures put onto the battlefield from hand, which needs more than one legal attack target, this
-happens every time. Winota, Joiner of Forces uses the same follow-up mechanism to make its creature attack.
-
-The likely fix is to make attacking part of the entry on this path. LookAtTopCardsEffect and LibraryRevealChoice could
-carry a tapped-and-attacking destination, so that completeLibraryRevealChoice settles the attack target and marks the
-creature as attacking before it processes the enters abilities. When there are several legal targets, the enters
-abilities should wait until the choice is answered. This could share its solution with the put-from-hand path in
-CardChoiceHandlerService.resolveUntargetedCardChoice.
-
-The failing test is ArthurMarigoldKnightTest, "Arni Metalbrow put onto the battlefield attacking triggers its own
-enters-attacking ability". It has not been run; the defect was confirmed by reading the code.
 
 ---
 
@@ -3270,37 +3109,6 @@ of a single one.
 
 The failing test is in AxebaneGuardianTest: "Kinnan's additional mana can be of any type among the combination the
 Guardian produced". It has not been run yet; the defect was found by reading the code.
-
----
-
-## 589. A creature put onto the battlefield with ninjutsu is still attacking when the planeswalker or battle it would attack has left the battlefield
-
-**Found:** 2026-12-23, card review of MH1 79 (Azra Smokeshaper).
-
-Azra Smokeshaper (MH1 79) has ninjutsu. CR 702.49c says the creature enters attacking the same player, planeswalker or
-battle as the creature that was returned to its owner's hand. CR 508.4a says that if a creature would be put onto the
-battlefield attacking a planeswalker or battle that is no longer on the battlefield, is no longer a planeswalker or
-battle, or is no longer controlled or protected by a defending player, the creature is put onto the battlefield but is
-never considered an attacking creature. So if the attacked planeswalker is destroyed in response to the ninjutsu
-ability, Azra must enter tapped and not attacking.
-
-AbilityActivationPipeline.returnNinjutsuAttacker records the id of what the returned creature was attacking, and that id
-travels on the NinjutsuEffect. NinjutsuEffectHandler.resolve then always calls enterAttacking(true) and setAttackTarget
-with that id, without checking that it still names a legal object to attack. The creature is therefore an attacking
-creature with the id of a missing permanent as its attack target, and anything that counts, targets or affects attacking
-creatures wrongly includes it. LibraryNinjutsuEffectHandler also calls enterAttacking(true) unconditionally and should
-be checked, as should the copy path that starts in CloneService.prepareNinjutsuCloneReplacementEffect.
-
-This is separate from entry 457, where an effect that doesn't say what the creature attacks must fall back to the
-defending player. Ninjutsu specifies what is attacked, so the creature must not attack at all, and the code is in a
-different class.
-
-The likely fix is to check, as the ability resolves, that the recorded id is still a player in the game, a planeswalker
-controlled by a defending player or a battle protected by one, and to mark the creature as attacking only then. It still
-enters tapped in either case.
-
-The failing test is in AzraSmokeshaperTest: "Azra enters tapped but not attacking if the attacked planeswalker left
-before ninjutsu resolved". It has not been run yet.
 
 ---
 

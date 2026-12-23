@@ -416,8 +416,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   what it attacks as it enters, CR 508.4; Senu's "put it onto the battlefield attacking" over `sourceCard()`), and
   `.attacking(AttackTargetRestriction)` when the effect says what it attacks ("tapped and attacking that player or a planeswalker
   they control": `AttackTargetRestriction.playerOrTheirPlaneswalkers(defendingPlayer())`, the player worked out as the step applies,
-  its `Side` carried on `EnteringAs` to the batch's attack-target choice; Zara, Renegade Recruiter, entry 16 C81). A token created
-  "tapped and attacking that player" is `CreateTokenEffect.attacking(player)` (Combat Calligrapher, Soaring Lightbringer); both go
+  its `Side` set on the permanent (`setEntryAttackSide`) for its as-enters attack choice; Zara, Renegade Recruiter, entry 16 C81). A token created
+  "tapped and attacking that player" is `CreateTokenEffect.attacking(player)` (Combat Calligrapher, Soaring Lightbringer), chosen
   through `ChooseAttackTargetsForCreatedTokensEffectHandler.chooseAttackTargets(..., side)`;
   a later step names the returned permanent with `returnedThisResolution()` and reads its toughness on the battlefield with
   `AmountThisWay.returnedToughness()` ("if you do, discard cards equal to that creature's toughness"), its mana value with

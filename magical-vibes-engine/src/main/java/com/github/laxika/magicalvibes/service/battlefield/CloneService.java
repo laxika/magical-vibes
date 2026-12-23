@@ -257,17 +257,6 @@ public class CloneService {
         return prepareCloneReplacementEffect(gameData, controllerId, card, targetId, xValue, xValue, landPlay);
     }
 
-    public boolean prepareNinjutsuCloneReplacementEffect(GameData gameData, UUID controllerId, Card card,
-                                                        UUID attackTargetId) {
-        boolean prepared = prepareCloneReplacementEffect(gameData, controllerId, card, null, 0, false);
-        if (prepared) {
-            gameData.cloneOperation.ninjutsuEntry = true;
-            gameData.cloneOperation.ninjutsuAttackTargetId = attackTargetId;
-            gameData.cloneOperation.entersTapped = true;
-        }
-        return prepared;
-    }
-
     private boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
                                                   int xValue, int filterXValue, boolean landPlay) {
         CopyPermanentOnEnterEffect copyEffect = findCopyEffect(gameData, controllerId, card);
@@ -530,8 +519,6 @@ public class CloneService {
         boolean addVanishingIfCopiedPermanentLacksIt =
                 gameData.cloneOperation.addVanishingIfCopiedPermanentLacksIt;
         boolean entersTapped = gameData.cloneOperation.entersTapped;
-        boolean ninjutsuEntry = gameData.cloneOperation.ninjutsuEntry;
-        UUID ninjutsuAttackTargetId = gameData.cloneOperation.ninjutsuAttackTargetId;
         boolean landPlay = gameData.cloneOperation.landPlay;
         int xValue = gameData.cloneOperation.xValue;
         List<CloneOperationState.OwedReflexiveAbility> owedAbilities =
@@ -578,8 +565,6 @@ public class CloneService {
         gameData.cloneOperation.addVanishingIfCopiedPermanentLacksIt = false;
         gameData.cloneOperation.entersTapped = false;
         gameData.cloneOperation.copyUntilEndOfTurn = false;
-        gameData.cloneOperation.ninjutsuEntry = false;
-        gameData.cloneOperation.ninjutsuAttackTargetId = null;
         gameData.cloneOperation.landPlay = false;
         gameData.cloneOperation.xValue = 0;
         gameData.cloneOperation.copyCardFilter = null;
@@ -674,10 +659,6 @@ public class CloneService {
                 }
         }
 
-        if (ninjutsuEntry) {
-            perm.tap();
-        }
-
         if (grantHasteUntilEndOfTurn && copiedCard != null) {
             gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, perm).renderPublic(), null, controllerId,
                     new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);
@@ -745,10 +726,6 @@ public class CloneService {
             battlefieldEntryService.putLandOntoBattlefield(gameData, controllerId, perm, landPlayZone);
         } else {
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm, copiedEntryX, false);
-        }
-        if (ninjutsuEntry) {
-            perm.setAttacking(true);
-            perm.setAttackTarget(ninjutsuAttackTargetId);
         }
 
         // The copy enters under the control its copied abilities name (CR 707.5), which its entry goes on with.

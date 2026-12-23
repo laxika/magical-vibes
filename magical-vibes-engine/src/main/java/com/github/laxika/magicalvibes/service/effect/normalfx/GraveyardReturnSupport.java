@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
@@ -63,6 +64,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -127,7 +129,7 @@ public class GraveyardReturnSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private List<GraveyardReturnRidersHandler> ridersHandlers;
-    private final MakeChosenPermanentAttackingEffectHandler makeChosenPermanentAttackingEffectHandler;
+    private final SubjectResolutionService subjectResolutionService;
 
     /** Appends {@code cards} to {@code builder} as comma-separated card segments. */
     private static void appendCardList(GameLog.Builder builder, List<Card> cards) {
@@ -367,6 +369,11 @@ public class GraveyardReturnSupport {
             }
         }
 
+        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD && effect.enterAttacking()) {
+            returnToBattlefieldTogether(gameData, effect, controllerId, Map.of(targetOwnerId, List.of(targetCard)));
+            return;
+        }
+
         // A card that returns to the battlefield leaves the graveyard as that move happens, so the
         // "leaves your graveyard" notifications wait until it has entered (it is then a new object that may be
         // judged against effects such as Hushbringer's).
@@ -437,20 +444,6 @@ public class GraveyardReturnSupport {
         }
 
         if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
-            if (returnedPermanent != null && effect.enterAttacking()) {
-                UUID attackTargetId = entry.getAttackedTargetId();
-                if (attackTargetId == null && entry.getSourcePermanentId() != null) {
-                    Permanent sourcePermanent = gameQueryService.findPermanentById(
-                            gameData, entry.getSourcePermanentId());
-                    if (sourcePermanent != null) {
-                        attackTargetId = sourcePermanent.getAttackTarget();
-                    }
-                }
-                if (attackTargetId == null && effect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
-                    attackTargetId = targetOwnerId;
-                }
-                returnedPermanent.setAttackTarget(attackTargetId);
-            }
             applyBattlefieldReturnRiders(gameData, destinationPlayerId, targetCard, effect, entry,
                     plusOneCountersAsEntering);
             trackAndLinkReanimatedPermanent(gameData, entry, effect, destinationPlayerId, targetCard, targetOwnerId);
@@ -514,32 +507,6 @@ public class GraveyardReturnSupport {
                         " gains haste until end of turn."));
             }
         }
-        if (returnedPermanent != null && effect.enterAttacking()
-                && attacksSameOpponentAsAbilitySource(gameData, entry, effect, targetOwnerId)) {
-            // CR 508.4: the effect already specified what the creature attacks ("attacking that player").
-            returnedPermanent.enterAttacking(true);
-            returnedPermanent.setAttackedOrBlockedSinceLastUpkeep(true);
-            returnedPermanent.setAttackTarget(targetOwnerId);
-        } else if (returnedPermanent != null && effect.enterAttacking()) {
-            makeChosenPermanentAttackingEffectHandler.resolve(gameData, entry,
-                    new com.github.laxika.magicalvibes.model.effect.MakeChosenPermanentAttackingEffect(returnedPermanent.getId()));
-        }
-    }
-
-    /**
-     * True when the returned creature comes from an opponent's graveyard on an ability whose attacking
-     * source is already attacking that same opponent, so "enters tapped and attacking that player"
-     * leaves nothing for the controller to choose.
-     */
-    private boolean attacksSameOpponentAsAbilitySource(GameData gameData, StackEntry entry,
-                                                       ReturnCardFromGraveyardEffect effect, UUID targetOwnerId) {
-        if (effect.source() != GraveyardSearchScope.OPPONENT_GRAVEYARD || targetOwnerId == null
-                || entry.getSourcePermanentId() == null) {
-            return false;
-        }
-        Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        return sourcePermanent != null && sourcePermanent.isAttacking()
-                && targetOwnerId.equals(sourcePermanent.getAttackTarget());
     }
 
     private boolean matchesReturnCardFilter(GameData gameData, StackEntry entry,
@@ -1321,6 +1288,8 @@ public class GraveyardReturnSupport {
     private void returnToBattlefieldTogether(GameData gameData, ReturnCardFromGraveyardEffect effect,
                                              UUID controllerId, Map<UUID, List<Card>> cardsByGraveyard) {
         GraveyardReturnRiders riders = GraveyardReturnRiders.of(effect);
+        PutCardsOntoBattlefieldEffect.EnteringAs attacking = effect.enterAttacking()
+                ? enteringAttacking(gameData, effect) : null;
         List<BattlefieldEntryCard> entering = new ArrayList<>();
         cardsByGraveyard.forEach((graveyardOwnerId, cards) -> {
             for (Card card : cards) {
@@ -1328,10 +1297,26 @@ public class GraveyardReturnSupport {
                         : card.getOwnerId() == null ? graveyardOwnerId : card.getOwnerId();
                 entering.add(new BattlefieldEntryCard(recipientId, graveyardOwnerId, card, Zone.GRAVEYARD, null)
                         .withTapped(effect.enterTapped())
+                        .withEntering(attacking)
                         .withReturnRiders(riders));
             }
         });
         battlefieldEntryBatchSupport.begin(gameData, entering);
+    }
+
+    /**
+     * A card {@code effect} returns attacking: what its controller chooses as it enters, or the player the effect names
+     * ("tapped and attacking that player"), worked out once as it is applied (CR 508.4).
+     */
+    private PutCardsOntoBattlefieldEffect.EnteringAs enteringAttacking(GameData gameData,
+                                                                       ReturnCardFromGraveyardEffect effect) {
+        AttackTargetRestriction restriction = effect.attackRestriction();
+        if (restriction == null) {
+            return PutCardsOntoBattlefieldEffect.EnteringAs.ATTACKING;
+        }
+        return PutCardsOntoBattlefieldEffect.EnteringAs.ATTACKING.withAttackSide(new AttackTargetRestriction.Side(
+                subjectResolutionService.player(gameData, resolvingEntry(gameData), effect, restriction.player()),
+                restriction.planeswalkersTheyControl()));
     }
 
     /**
@@ -1377,8 +1362,7 @@ public class GraveyardReturnSupport {
 
     /**
      * What a graveyard return does to the cards of its batch once they are on the battlefield (CR 614.12): each
-     * enters attacking when its controller is attacking (CR 508.4), is exiled if it would leave, gets its delayed
-     * exile or sacrifice at end step and the riders of {@link #applyBattlefieldReturnRiders}; "exile them at your next
+     * is exiled if it would leave, gets its delayed exile or sacrifice at end step and the riders of {@link #applyBattlefieldReturnRiders}; "exile them at your next
      * upkeep" is one delayed triggered ability for the members each player got (CR 603.7a). Called by the entry batch
      * after its members are placed, before their entry abilities. A member that didn't enter still keeps what the
      * return perpetually gives its card. The members of another return go to its handler ({@link GraveyardReturnRidersHandler}), each return's together.
@@ -1410,11 +1394,6 @@ public class GraveyardReturnSupport {
                 continue;
             }
             keepOwnAbilityBoundToMovedSource(gameData, entry, entering.card());
-            if (effect.enterAttacking() && controllerId.equals(gameData.activePlayerId)
-                    && gameData.currentStep != null && gameData.currentStep.isCombatPhase()
-                    && gameQueryService.isCreature(gameData, permanent)) {
-                permanent.enterAttacking(true);
-            }
             if (effect.exileIfLeavesBattlefield()) {
                 // Unearth's second clause (CR 702.84a): if it would leave the battlefield for any other reason,
                 // exile it instead.
@@ -2075,12 +2054,13 @@ public class GraveyardReturnSupport {
         if (originZone == Zone.GRAVEYARD) {
             permanent.setEnteredFromGraveyardOwnerId(controllerId);
         }
+        if (enterAttacking) {
+            // Its controller chooses what it attacks as it enters (CR 508.4).
+            permanent.enterAttacking(true);
+        }
         beforeEntry.accept(permanent);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
                 List.of());
-        if (enterAttacking) {
-            permanent.enterAttacking(true);
-        }
 
         String playerName = gameData.playerIdToName.get(controllerId);
         String stateText = (enterTapped && enterAttacking) ? " tapped and attacking"
@@ -2346,14 +2326,15 @@ public class GraveyardReturnSupport {
         }
         permanent.setEnteredFromZone(Zone.GRAVEYARD);
         permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
+        if (enterAttacking) {
+            // Its controller chooses what it attacks as it enters (CR 508.4).
+            permanent.enterAttacking(true);
+        }
         beforeEntry.accept(permanent);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
                 List.of());
         if (enterTapped) {
             permanent.tap();
-        }
-        if (enterAttacking) {
-            permanent.enterAttacking(true);
         }
         if (exileIfLeavesBattlefield) {
             // Unearth's second clause (CR 702.84a): if it would leave the battlefield for any other

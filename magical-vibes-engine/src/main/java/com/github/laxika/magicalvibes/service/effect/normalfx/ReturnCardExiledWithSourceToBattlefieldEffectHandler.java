@@ -54,7 +54,6 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
     private final GameMutationCoordinator mutationCoordinator;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GrantKeywordEffectHandler grantKeywordEffectHandler;
-    private final ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetChooser;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -233,6 +232,10 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
         if (enterTapped) {
             permanent.tap();
         }
+        if (enterAttacking) {
+            // Its controller chooses what it attacks as it enters (CR 508.4).
+            permanent.enterAttacking(true);
+        }
         if (battlefieldEntryReplacement != null) {
             battlefieldEntryService.putPermanentOntoBattlefield(
                     gameData, controllerId, permanent,
@@ -249,19 +252,12 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
             grantKeywordEffectHandler.grantToPermanent(gameData, sourceName, controllerId,
                     permanent, Set.of(Keyword.HASTE));
         }
-        if (enterAttacking) {
-            // Put onto the battlefield attacking, it never attacked (CR 508.4).
-            permanent.enterAttacking(true);
-        }
         gameLogService.append(gameData, GameLog.textCardText(
                 gameData.playerIdToName.get(controllerId) + " returns ", card,
                 " from exile to the battlefield."));
         log.info("Game {} - {} returns from exile ({}) to the battlefield",
                 gameData.id, card.getName(), sourceName);
         battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
-        if (enterAttacking) {
-            attackTargetChooser.enteredAttacking(gameData, controllerId, List.of(permanent.getId()), null);
-        }
     }
 
     private boolean matches(GameData gameData, StackEntry entry, ReturnCardExiledWithSourceToBattlefieldEffect e,

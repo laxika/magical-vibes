@@ -9,9 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -24,9 +22,8 @@ public class StormforgedArmor extends Card {
     public StormforgedArmor() {
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.attacks(),
-                SequenceEffect.of(
-                        ConjureCardsEffect.named("DRK", "57", ConjureDestination.ontoBattlefield()),
-                        new MakeCreatedPermanentsAttackingEffect(true))),
+                        ConjureCardsEffect.named("DRK", "57", ConjureDestination.ontoBattlefieldTapped())
+                                .enteringAttacking()),
                 Subjects.attachedCreature()));
 
         addActivatedAbility(new ActivatedAbility(

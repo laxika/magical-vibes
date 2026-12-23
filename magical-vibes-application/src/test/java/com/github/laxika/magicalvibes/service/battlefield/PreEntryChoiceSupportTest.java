@@ -11,7 +11,11 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -350,6 +354,136 @@ class PreEntryChoiceSupportTest {
         void plainChoiceDoesNot() {
             assertThat(PreEntryChoiceSupport.subtypeChoiceShapesEntryCounters(
                     cardWithStatic(new ChooseSubtypeOnEnterEffect()))).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("begin: what a permanent entering attacking attacks")
+    class AttackTarget {
+
+        private final UUID controllerId = UUID.randomUUID();
+        private final UUID opponentId = UUID.randomUUID();
+        private final Permanent entering = new Permanent(cardWithStatic(new DrawCardEffect(1)));
+        private final Permanent planeswalker = new Permanent(new Card());
+        private GameQueryService gameQueryService;
+        private PlayerInputService playerInputService;
+        private GameData gameData;
+        private PreEntryChoiceSupport support;
+
+        @BeforeEach
+        void setUp() {
+            gameQueryService = mock(GameQueryService.class);
+            playerInputService = mock(PlayerInputService.class);
+            support = new PreEntryChoiceSupport(gameQueryService, playerInputService,
+                    mock(PredicateEvaluationService.class), mock(AmountEvaluationService.class),
+                    mock(DestructionSupport.class), mock(PermanentRemovalService.class),
+                    mock(PermanentCounterSupport.class), mock(GameLogService.class));
+            BattlefieldPlacementService placement = mock(BattlefieldPlacementService.class);
+            when(placement.resolveEnteringController(any(), eq(controllerId), any())).thenReturn(controllerId);
+            ReflectionTestUtils.setField(support, "battlefieldPlacementService", placement);
+            gameData = new GameData(UUID.randomUUID(), "test", controllerId, "Player");
+            gameData.orderedPlayerIds.addAll(List.of(controllerId, opponentId));
+            for (UUID playerId : gameData.orderedPlayerIds) {
+                gameData.playerBattlefields.put(playerId, Collections.synchronizedList(new ArrayList<>()));
+            }
+            gameData.activePlayerId = controllerId;
+            gameData.currentStep = TurnStep.DECLARE_ATTACKERS;
+            entering.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+            entering.enterAttacking(true);
+            when(gameQueryService.isCreature(eq(gameData), any(), eq(controllerId))).thenReturn(true);
+            when(gameQueryService.isPlaneswalker(gameData, planeswalker)).thenReturn(true);
+        }
+
+        private boolean begin() {
+            return support.begin(gameData, new BattlefieldEntryRequest(controllerId, entering, Set.of(), List.of(), 0,
+                    false, List.of(), 0, null, null, null, null));
+        }
+
+        @Test
+        @DisplayName("With a player and a planeswalker to attack, its controller is asked before it enters")
+        void asksItsController() {
+            gameData.playerBattlefields.get(opponentId).add(planeswalker);
+
+            assertThat(begin()).isTrue();
+
+            var context = forClass(PermanentChoiceContext.class);
+            verify(playerInputService).beginRuleAnyTargetChoice(eq(gameData), eq(controllerId),
+                    eq(List.of(planeswalker.getId())), eq(List.of(opponentId)), context.capture(), any(GameText.class));
+            assertThat(((PermanentChoiceContext.EntryAttackTarget) context.getValue()).entryRequest().permanent())
+                    .isSameAs(entering);
+        }
+
+        @Test
+        @DisplayName("The only opponent is attacked without a question")
+        void attacksTheOnlyChoice() {
+            assertThat(begin()).isFalse();
+            assertThat(entering.isAttacking()).isTrue();
+            assertThat(entering.getAttackTarget()).isEqualTo(opponentId);
+        }
+
+        @Test
+        @DisplayName("An effect that specifies a player leaves out the planeswalkers they control")
+        void specifiedPlayerIsAttacked() {
+            gameData.playerBattlefields.get(opponentId).add(planeswalker);
+            entering.setEntryAttackSide(new AttackTargetRestriction.Side(opponentId, false));
+
+            assertThat(begin()).isFalse();
+            assertThat(entering.getAttackTarget()).isEqualTo(opponentId);
+        }
+
+        @Test
+        @DisplayName("When what the effect specified is gone, it enters without attacking")
+        void specifiedTargetGone() {
+            entering.setAttackTarget(planeswalker.getId());
+
+            assertDoesNotAttack();
+        }
+
+        @Test
+        @DisplayName("A permanent that isn't a creature enters without attacking")
+        void noncreatureDoesNotAttack() {
+            when(gameQueryService.isCreature(eq(gameData), any(), eq(controllerId))).thenReturn(false);
+
+            assertDoesNotAttack();
+        }
+
+        @Test
+        @DisplayName("A planeswalker that is a creature while it has loyalty counters attacks as it enters with them")
+        void judgedWithTheLoyaltyItEntersWith() {
+            Card card = new Card();
+            card.setLoyalty(4);
+            Permanent kaito = new Permanent(card);
+            kaito.enterAttacking(true);
+            when(gameQueryService.isCreature(eq(gameData), any(), eq(controllerId))).thenAnswer(call ->
+                    call.<Permanent>getArgument(1).getCounterCount(CounterType.LOYALTY) == 4);
+
+            support.begin(gameData, new BattlefieldEntryRequest(controllerId, kaito, Set.of(), List.of(), 0,
+                    false, List.of(), 0, null, null, null, null));
+
+            assertThat(kaito.getAttackTarget()).isEqualTo(opponentId);
+            assertThat(kaito.getCounterCount(CounterType.LOYALTY)).isZero();
+        }
+
+        @Test
+        @DisplayName("A creature entering under a player who isn't attacking enters without attacking")
+        void nonattackingPlayersCreatureDoesNotAttack() {
+            gameData.activePlayerId = opponentId;
+
+            assertDoesNotAttack();
+        }
+
+        @Test
+        @DisplayName("A creature entering outside combat enters without attacking")
+        void outsideCombatDoesNotAttack() {
+            gameData.currentStep = TurnStep.POSTCOMBAT_MAIN;
+
+            assertDoesNotAttack();
+        }
+
+        private void assertDoesNotAttack() {
+            assertThat(begin()).isFalse();
+            assertThat(entering.isAttacking()).isFalse();
+            assertThat(entering.getAttackTarget()).isNull();
         }
     }
 }

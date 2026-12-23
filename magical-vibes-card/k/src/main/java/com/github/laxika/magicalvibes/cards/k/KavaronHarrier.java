@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -30,8 +29,8 @@ public class KavaronHarrier extends Card {
                                 List.of(CardSubtype.ROBOT),
                                 Set.of(),
                                 Set.of(CardType.ARTIFACT),
-                                false,
                                 true,
+                                false,
                                 List.of(),
                                 List.of(),
                                 false,
@@ -39,7 +38,6 @@ public class KavaronHarrier extends Card {
                                 false,
                                 0,
                                 Set.of()),
-                        new MakeCreatedPermanentsAttackingEffect(true),
                         new SacrificeCreatedPermanentsAtEndOfCombatEffect())).withPrompt("Pay {2} to create a Robot token?"));
     }
 }

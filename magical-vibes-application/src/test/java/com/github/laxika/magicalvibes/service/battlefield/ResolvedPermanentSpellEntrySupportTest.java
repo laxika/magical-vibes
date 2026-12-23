@@ -162,38 +162,6 @@ class ResolvedPermanentSpellEntrySupportTest {
         }
 
         @Test
-        @DisplayName("A spell cast attacking enters attacking the chosen target")
-        void sneakAttackEntersAttacking() {
-            Card card = creature("Sneaking creature");
-            StackEntry entry = spell(card);
-            entry.setAlternateCost(true);
-            entry.setAttackedTargetId(player2Id);
-            gd.activePlayerId = player1Id;
-            Permanent permanent = new Permanent(card);
-
-            support.applyCastContext(gd, player1Id, permanent, entry);
-
-            assertThat(permanent.isAttacking()).isTrue();
-            assertThat(permanent.getAttackTarget()).isEqualTo(player2Id);
-        }
-
-        @Test
-        @DisplayName("A sneak spell controlled by a player who isn't attacking doesn't enter attacking")
-        void sneakUnderANonattackingPlayerDoesNotAttack() {
-            Card card = creature("Sneaking creature");
-            StackEntry entry = spell(card);
-            entry.setAlternateCost(true);
-            entry.setAttackedTargetId(player2Id);
-            gd.activePlayerId = player2Id;
-            Permanent permanent = new Permanent(card);
-
-            support.applyCastContext(gd, player1Id, permanent, entry);
-
-            assertThat(permanent.isAttacking()).isFalse();
-            assertThat(permanent.getAttackTarget()).isNull();
-        }
-
-        @Test
         @DisplayName("A spell controlled by a non-owner keeps its permanent with that controller")
         void nonOwnerControllerIsTracked() {
             Card card = creature("Stolen creature");

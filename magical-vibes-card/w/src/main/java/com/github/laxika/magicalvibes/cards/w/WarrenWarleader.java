@@ -10,14 +10,12 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsAttackingEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "38")
 public class WarrenWarleader extends Card {
@@ -32,8 +30,7 @@ public class WarrenWarleader extends Card {
                         "Create a 1/1 white Rabbit creature token that's tapped and attacking.",
                         List.of(
                                 new CreateTokenEffect(1, "Rabbit", 1, 1, CardColor.WHITE,
-                                        List.of(CardSubtype.RABBIT), Set.of(), Set.of(), true),
-                                new MakeCreatedPermanentsAttackingEffect())),
+                                        List.of(CardSubtype.RABBIT), true))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Attacking creatures you control get +1/+1 until end of turn.",
                         BoostEffect.creaturesYouControl(1, 1, new PermanentIsAttackingPredicate()))

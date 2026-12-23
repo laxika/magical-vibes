@@ -84,6 +84,7 @@ import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
@@ -1778,6 +1779,24 @@ class GameDataDeepCopyTest {
 
         assertThat(entering.takeInstructedEntryCounters()).containsExactly(Map.entry(CounterType.PLUS_ONE_PLUS_ONE, 2));
         assertThat(copied.takeInstructedEntryCounters()).containsExactly(Map.entry(CounterType.PLUS_ONE_PLUS_ONE, 3));
+    }
+
+    @Test
+    @DisplayName("Deep copy gives an open choice of what an entering creature attacks its own entering permanent")
+    void deepCopyCopiesEntryAttackTargetEnteringPermanent() {
+        Permanent entering = new Permanent(new GrizzlyBears());
+        entering.enterAttacking(true);
+        var side = new AttackTargetRestriction.Side(player2.getId(), true);
+        entering.setEntryAttackSide(side);
+        gd.interaction.setPermanentChoiceContext(new PermanentChoiceContext.EntryAttackTarget(player1.getId(),
+                new BattlefieldEntryRequest(player1.getId(), entering, Set.of(), List.of(), 0, false, List.of())));
+
+        var copied = (PermanentChoiceContext.EntryAttackTarget)
+                gd.simulationCopy().interaction.permanentChoiceContext();
+        copied.entryRequest().permanent().setAttackTarget(player2.getId());
+
+        assertThat(copied.entryRequest().permanent().getEntryAttackSide()).isEqualTo(side);
+        assertThat(entering.getAttackTarget()).isNull();
     }
 
     @Test

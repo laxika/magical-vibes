@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.combat.attack.EnteringAttackTargets;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.effect.YouAndOpponentChooseCardNamesOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
@@ -126,17 +127,20 @@ public class PreEntryChoiceSupport {
     private CardRevealService cardRevealService;
 
     /**
-     * Asks the next unanswered as-enters choice of the entering {@code request} permanent.
+     * Asks the next unanswered as-enters choice of the entering {@code request} permanent: those of its abilities,
+     * which one put face down doesn't have (CR 708.3), then what it attacks when it enters attacking.
      *
      * @return {@code true} if a choice was begun and the entry must wait for its answer
      */
     public boolean begin(GameData gameData, BattlefieldEntryRequest request) {
-        Permanent entering = request.permanent();
-        if (entering.isFaceDown()) {
-            return false;
-        }
         UUID controllerId = battlefieldPlacementService.resolveEnteringController(
-                gameData, request.controllerId(), entering);
+                gameData, request.controllerId(), request.permanent());
+        return !request.permanent().isFaceDown() && beginAbilityChoice(gameData, request, controllerId)
+                || beginAttackTargetChoice(gameData, request, controllerId);
+    }
+
+    private boolean beginAbilityChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
         boolean printedAbilitiesApply = !gameQueryService.hasLostPrintedAbilitiesAsEntering(
                 gameData, controllerId, entering);
         return printedAbilitiesApply && beginCardNameChoice(gameData, request, controllerId)
@@ -154,6 +158,62 @@ public class PreEntryChoiceSupport {
                 || printedAbilitiesApply && beginTributeChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginRevealForCountersChoice(gameData, request, controllerId)
                 || beginReadAheadChoice(gameData, request, controllerId, printedAbilitiesApply);
+    }
+
+    /**
+     * A permanent put onto the battlefield attacking ({@link Permanent#enterAttacking} before it enters): the player
+     * it enters under chooses what it attacks as it enters, unless the effect specified it ({@link
+     * Permanent#getAttackTarget}) or left one choice, so it is attacking that as its entry abilities are checked (CR
+     * 508.4, 603.6a). It enters but isn't attacking when it doesn't enter as a creature (CR 506.3a) or under the
+     * attacking player's control (CR 506.3b), or when it has nothing left to attack or what the effect specified is no
+     * longer legal (CR 508.4a).
+     */
+    private boolean beginAttackTargetChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (!entering.isAttacking()) {
+            return false;
+        }
+        boolean attacks = controllerId.equals(gameData.activePlayerId)
+                && gameData.currentStep != null && gameData.currentStep.isCombatPhase()
+                && entersAsCreature(gameData, entering, controllerId);
+        EnteringAttackTargets legal = EnteringAttackTargets.of(gameData, gameQueryService, controllerId,
+                entering.getEntryAttackSide());
+        if (attacks && entering.getAttackTarget() == null && legal.size() > 1) {
+            playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, legal.permanentIds(), legal.playerIds(),
+                    new PermanentChoiceContext.EntryAttackTarget(controllerId, request.withControllerId(controllerId)),
+                    GameText.builder().text("Choose the player, planeswalker, or battle for ")
+                            .ref(FaceDownVisibility.ref(gameData, entering)).text(" to attack.").build());
+            return true;
+        }
+        if (attacks && entering.getAttackTarget() == null && legal.size() == 1) {
+            entering.setAttackTarget(legal.only());
+        } else if (!attacks || !legal.contains(entering.getAttackTarget())) {
+            entering.enterAttacking(false);
+            entering.setAttackTarget(null);
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code entering} enters as a creature, judged with the counters it enters with (CR 614.12): Kaito, Bane
+     * of Nightmares is one as long as he has loyalty counters.
+     */
+    private boolean entersAsCreature(GameData gameData, Permanent entering, UUID controllerId) {
+        Permanent entered = new Permanent(entering);
+        entered.takeInstructedEntryCounters().forEach((type, count) ->
+                entered.setCounterCount(type, entered.getCounterCount(type) + count));
+        Integer printedLoyalty = entered.getCard().getLoyalty();
+        if (!entered.isFaceDown() && printedLoyalty != null && entered.getCounterCount(CounterType.LOYALTY) == 0) {
+            entered.setCounterCount(CounterType.LOYALTY, printedLoyalty);
+        }
+        return gameQueryService.isCreature(gameData, entered, controllerId);
+    }
+
+    /** Has the entering permanent attack what its controller chose, and resumes its entry. */
+    public void completeAttackTarget(GameData gameData, UUID attackTargetId,
+                                     PermanentChoiceContext.EntryAttackTarget context) {
+        context.entryRequest().permanent().setAttackTarget(attackTargetId);
+        resumeEntry(gameData, context.entryRequest());
     }
 
     /**

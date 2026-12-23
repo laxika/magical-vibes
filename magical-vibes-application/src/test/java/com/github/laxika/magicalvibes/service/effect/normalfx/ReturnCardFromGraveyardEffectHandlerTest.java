@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -59,7 +58,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -342,37 +340,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                         .withReturnRiders(GraveyardReturnRiders.of(effect).preparedWith(false)), null)));
 
         assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
-    }
-
-    @Test
-    @DisplayName("A permanent returned attacking attacks only when its controller is the attacking player in combat")
-    void finishReturnedEntriesMakesItAttackOnlyInItsControllersCombat() {
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .returnAll(true)
-                .enterAttacking(true)
-                .build();
-        Card mineCard = createCard("My creature");
-        Permanent mine = new Permanent(mineCard);
-        Card theirsCard = createCard("Their creature");
-        Permanent theirs = new Permanent(theirsCard);
-        gd.playerBattlefields.get(player1Id).add(mine);
-        gd.playerBattlefields.get(player2Id).add(theirs);
-        gd.activePlayerId = player1Id;
-        gd.currentStep = TurnStep.DECLARE_ATTACKERS;
-        when(gameQueryService.findPermanentController(gd, mine.getId())).thenReturn(player1Id);
-        when(gameQueryService.findPermanentController(gd, theirs.getId())).thenReturn(player2Id);
-        when(gameQueryService.isCreature(gd, mine)).thenReturn(true);
-        GraveyardReturnRiders riders = GraveyardReturnRiders.of(effect).preparedWith(false);
-
-        support.finishReturnedEntries(gd, List.of(
-                new GraveyardReturnSupport.ReturnedEntry(new BattlefieldEntryCard(
-                        player1Id, player1Id, mineCard, Zone.GRAVEYARD, null).withReturnRiders(riders), mine),
-                new GraveyardReturnSupport.ReturnedEntry(new BattlefieldEntryCard(
-                        player2Id, player2Id, theirsCard, Zone.GRAVEYARD, null).withReturnRiders(riders), theirs)));
-
-        assertThat(mine.isAttacking()).isTrue();
-        assertThat(theirs.isAttacking()).isFalse();
     }
 
     @Test

@@ -32,86 +32,39 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        MakeChosenPermanentAttackingEffect makeAttacking = (MakeChosenPermanentAttackingEffect) effect;
-        UUID permanentId;
-        if (makeAttacking.picked()) {
-            List<UUID> picks = entry.getResolutionResults().pickedIds();
-            permanentId = picks.isEmpty() ? null : picks.getFirst();
-        } else {
-            permanentId = makeAttacking.permanentId() == null
-                    ? entry.getSourcePermanentId() : makeAttacking.permanentId();
-        }
-        Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+        Permanent permanent = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (permanent == null || !gameQueryService.isCreature(gameData, permanent)) {
             return;
         }
 
-        UUID requiredAttackingPlayerId = makeAttacking.onlyTargetsAttackedByTriggeringPlayer()
-                ? entry.getTargetId() : null;
-        List<UUID> opponentIds = requiredAttackingPlayerId == null
-                ? gameData.orderedPlayerIds.stream()
-                        .filter(playerId -> !playerId.equals(entry.getControllerId()))
-                        .toList()
-                : List.of();
-        Set<UUID> attackTargetIds = requiredAttackingPlayerId == null
-                ? Set.of()
-                : currentAttackTargetIds(gameData, requiredAttackingPlayerId);
-        if (requiredAttackingPlayerId != null && attackTargetIds.isEmpty()) {
-            return;
-        }
-        List<UUID> validPlayerIds = requiredAttackingPlayerId == null
-                ? opponentIds
-                : attackTargetIds.stream().filter(gameData.playerIds::contains).toList();
-        List<UUID> planeswalkerIds = requiredAttackingPlayerId == null
-                ? opponentIds.stream()
-                        .flatMap(playerId -> gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream())
-                        .filter(candidate -> gameQueryService.isPlaneswalker(gameData, candidate))
-                        .map(Permanent::getId)
-                        .toList()
-                : attackTargetIds.stream()
-                        .map(id -> gameQueryService.findPermanentById(gameData, id))
-                        .filter(candidate -> candidate != null && gameQueryService.isPlaneswalker(gameData, candidate)
-                                && !gameQueryService.cantBeChosen(gameData, candidate))
-                        .map(Permanent::getId)
-                        .toList();
-
-        List<UUID> permanentTargetIds = new java.util.ArrayList<>(planeswalkerIds);
-        gameData.forEachPermanent((playerId, candidate) -> {
-            if (gameQueryService.isBattle(gameData, candidate)
-                    && !entry.getControllerId().equals(candidate.getProtectorPlayerId())
-                    && (requiredAttackingPlayerId == null || attackTargetIds.contains(candidate.getId())
-                            && !gameQueryService.cantBeChosen(gameData, candidate))) {
-                permanentTargetIds.add(candidate.getId());
-            }
-        });
-
-        if (validPlayerIds.isEmpty() && permanentTargetIds.isEmpty()) {
+        UUID attackingPlayerId = entry.getTargetId();
+        Set<UUID> attackTargetIds = currentAttackTargetIds(gameData, attackingPlayerId);
+        List<UUID> playerIds = attackTargetIds.stream().filter(gameData.playerIds::contains).toList();
+        List<UUID> permanentIds = attackTargetIds.stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .filter(candidate -> candidate != null && !gameQueryService.cantBeChosen(gameData, candidate)
+                        && (gameQueryService.isPlaneswalker(gameData, candidate)
+                        || gameQueryService.isBattle(gameData, candidate)
+                        && !entry.getControllerId().equals(candidate.getProtectorPlayerId())))
+                .map(Permanent::getId)
+                .toList();
+        if (playerIds.isEmpty() && permanentIds.isEmpty()) {
             // Nothing legal to attack (e.g. the only attacked object is a battle this player protects),
             // so the permanent does not attack and there is no choice to offer.
             return;
         }
-        if (validPlayerIds.size() + permanentTargetIds.size() == 1) {
+        if (playerIds.size() + permanentIds.size() == 1) {
             permanent.enterAttacking(true);
-            permanent.setAttackedOrBlockedSinceLastUpkeep(true);
-            permanent.setAttackTarget(validPlayerIds.isEmpty() ? permanentTargetIds.getFirst() : validPlayerIds.getFirst());
+            permanent.setAttackTarget(playerIds.isEmpty() ? permanentIds.getFirst() : playerIds.getFirst());
             return;
         }
 
+        // The ability itself says "choose a player or planeswalker that opponent is attacking".
         gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ChosenPermanentAttackTarget(
-                        permanent.getId(), requiredAttackingPlayerId));
-        GameText prompt = GameText.builder().text("Choose the player, planeswalker, or battle for ")
-                .ref(FaceDownVisibility.ref(gameData, permanent)).text(" to attack.").build();
-        if (requiredAttackingPlayerId != null) {
-            // The ability itself says "choose a player or planeswalker that opponent is attacking".
-            playerInputService.beginAnyTargetChoice(
-                    gameData, entry.getControllerId(), permanentTargetIds, validPlayerIds, prompt);
-            return;
-        }
-        // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
-        // planeswalker or battle that can't be chosen is still offered.
-        playerInputService.beginRuleAnyTargetChoice(gameData, entry.getControllerId(), permanentTargetIds,
-                validPlayerIds, gameData.interaction.permanentChoiceContext(), prompt);
+                new PermanentChoiceContext.ChosenPermanentAttackTarget(permanent.getId(), attackingPlayerId));
+        playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), permanentIds, playerIds,
+                GameText.builder().text("Choose the player, planeswalker, or battle for ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent)).text(" to attack.").build());
     }
 
     private Set<UUID> currentAttackTargetIds(GameData gameData, UUID attackingPlayerId) {

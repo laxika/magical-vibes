@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -43,7 +44,8 @@ import java.util.UUID;
  *       nothing more is ended here, {@link Epilogue#NONE});</li>
  *   <li>the untapped land sacrificed so that a land enters (Balduvian Trading Post) or the permanent sacrificed for a
  *       land's casualty; the controller's own id declines. A sacrifice runs with a creature's competing death
- *       replacements asked first (CR 616.1).</li>
+ *       replacements asked first (CR 616.1);</li>
+ *   <li>what a permanent entering attacking attacks (CR 508.4).</li>
  * </ul>
  * Each ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} when nothing more is asked ({@link Epilogue#NONE} when the
  * entry abilities asked something). An entering
@@ -67,6 +69,7 @@ public class AsEntersChoiceContinuation implements PermanentChoiceContinuation<P
     private final DestructionSupport destructionSupport;
     private final PermanentRemovalService permanentRemovalService;
     private final ObjectProvider<AttachmentTriggers> attachmentTriggers;
+    private final ObjectProvider<PreEntryChoiceSupport> preEntryChoiceSupport;
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
@@ -76,7 +79,8 @@ public class AsEntersChoiceContinuation implements PermanentChoiceContinuation<P
                 PermanentChoiceContext.ChooseNonlandPermanentAsEnter.class,
                 PermanentChoiceContext.ChooseEquipmentToAttachAsEnter.class,
                 PermanentChoiceContext.SacrificePermanentToEnter.class,
-                PermanentChoiceContext.LandCasualty.class);
+                PermanentChoiceContext.LandCasualty.class,
+                PermanentChoiceContext.EntryAttackTarget.class);
     }
 
     @Override
@@ -176,6 +180,11 @@ public class AsEntersChoiceContinuation implements PermanentChoiceContinuation<P
             case PermanentChoiceContext.ChooseEquipmentToAttachAsEnter ctx -> attachEquipment(gameData, chosenId, ctx);
             case PermanentChoiceContext.SacrificePermanentToEnter ctx -> sacrificeToEnter(gameData, chosenId, ctx);
             case PermanentChoiceContext.LandCasualty ctx -> landCasualty(gameData, chosenId, ctx);
+            case PermanentChoiceContext.EntryAttackTarget ctx -> {
+                // The resumed entry ends the answer itself.
+                preEntryChoiceSupport.getObject().completeAttackTarget(gameData, chosenId, ctx);
+                yield Epilogue.NONE;
+            }
             default -> throw new IllegalStateException("Not an as-enters choice: " + context);
         };
     }

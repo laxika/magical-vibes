@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.combat.attack.EnteringAttackTargets;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -130,39 +131,23 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
      */
     public boolean chooseAttackTargets(GameData gameData, UUID controllerId, List<UUID> tokenIds,
                                        AttackTargetRestriction.Side side) {
-        List<UUID> opponentIds = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(controllerId))
-                .filter(playerId -> side == null || playerId.equals(side.playerId()))
-                .toList();
-        List<UUID> permanentTargetIds = new ArrayList<>();
-        gameData.forEachPermanent((playerId, permanent) -> {
-            if (side != null) {
-                if (side.planeswalkersTheyControl() && opponentIds.contains(playerId)
-                        && gameQueryService.isPlaneswalker(gameData, permanent)) {
-                    permanentTargetIds.add(permanent.getId());
-                }
-            } else if ((gameQueryService.isPlaneswalker(gameData, permanent) && opponentIds.contains(playerId))
-                    || (gameQueryService.isBattle(gameData, permanent)
-                    && opponentIds.contains(permanent.getProtectorPlayerId()))) {
-                permanentTargetIds.add(permanent.getId());
-            }
-        });
+        EnteringAttackTargets targets = EnteringAttackTargets.of(gameData, gameQueryService, controllerId, side);
         for (int i = 0; i < tokenIds.size(); i++) {
             Permanent token = gameQueryService.findPermanentById(gameData, tokenIds.get(i));
             if (token == null) {
                 continue;
             }
-            if (opponentIds.size() + permanentTargetIds.size() <= 1) {
-                if (opponentIds.isEmpty() && permanentTargetIds.isEmpty()) {
-                    token.enterAttacking(false);
-                } else {
-                    token.setAttackTarget(opponentIds.isEmpty() ? permanentTargetIds.getFirst() : opponentIds.getFirst());
-                }
+            if (targets.size() == 0) {
+                token.enterAttacking(false);
+                continue;
+            }
+            if (targets.size() == 1) {
+                token.setAttackTarget(targets.only());
                 continue;
             }
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TokenAttackTargetChoice(
                     controllerId, tokenIds.subList(i, tokenIds.size()), side));
-            playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, permanentTargetIds, opponentIds,
+            playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, targets.permanentIds(), targets.playerIds(),
                     gameData.interaction.permanentChoiceContext(),
                     GameText.builder().text("Choose the player, planeswalker, or battle for ")
                             .ref(FaceDownVisibility.ref(gameData, token)).text(" to attack.").build());

@@ -129,7 +129,8 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             case PermanentChoiceContext.ChampionCreature ctx when chosenId == null -> championDeclined(gameData, ctx);
             case PermanentChoiceContext.ChampionCreature ctx -> champion(gameData, chosenId, ctx);
             case PermanentChoiceContext.Populate ctx -> populateSupport.createCopy(gameData, ctx.controllerId(),
-                    gameQueryService.findPermanentById(gameData, chosenId), gameData.pendingEffectResolutionEntry);
+                    gameQueryService.findPermanentById(gameData, chosenId), gameData.pendingEffectResolutionEntry,
+                    ctx.tappedAndAttacking());
             case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored -> putOnTop(gameData, chosenId);
             case PermanentChoiceContext.SoulbondChoosePartner ctx -> soulbond(gameData, chosenId, ctx);
             case PermanentChoiceContext.BlightCreatureChoice ctx -> blight(gameData, chosenId, ctx);
@@ -307,11 +308,10 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     private void attackChosenTarget(GameData gameData, UUID attackTargetId,
                                     PermanentChoiceContext.ChosenPermanentAttackTarget context) {
         Permanent permanent = gameQueryService.findPermanentById(gameData, context.permanentId());
-        boolean legalForRestrictedChoice = context.requiredAttackingPlayerId() == null
-                || currentAttackTargetIds(gameData, context.requiredAttackingPlayerId()).contains(attackTargetId);
+        boolean legalForRestrictedChoice =
+                currentAttackTargetIds(gameData, context.requiredAttackingPlayerId()).contains(attackTargetId);
         if (permanent != null && gameQueryService.isCreature(gameData, permanent) && legalForRestrictedChoice) {
             permanent.enterAttacking(true);
-            permanent.setAttackedOrBlockedSinceLastUpkeep(true);
             permanent.setAttackTarget(attackTargetId);
         }
     }
@@ -338,8 +338,8 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
                 .contains(attackTargetId);
         if (attacker != null && attacker.isAttacking()
                 && gameQueryService.isCreature(gameData, attacker) && validTarget) {
-            attacker.setAttackTarget(attackTargetId);
             attacker.setAttackTargetReselected(true);
+            attacker.setAttackTarget(attackTargetId);
         }
     }
 }

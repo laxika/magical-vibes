@@ -765,23 +765,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Raph & Mikey: choose the player, planeswalker, or battle the revealed creature attacks. */
-    record RevealUntilCardPredicateAttackTarget(Card sourceCard, UUID controllerId, Card foundCard,
-                                                List<Card> remainingRevealedCards)
-            implements PermanentChoiceContext {
-
-        public RevealUntilCardPredicateAttackTarget {
-            remainingRevealedCards = List.copyOf(remainingRevealedCards);
-        }
-    }
-    /** Winota: choose the player or planeswalker for the selected Human to attack. */
+    /**
+     * The controller of a creature on the battlefield chooses what it attacks from now on, among what
+     * {@code requiredAttackingPlayerId} is attacking (Tahngarth, First Mate).
+     */
     record ChosenPermanentAttackTarget(UUID permanentId, UUID requiredAttackingPlayerId)
-            implements PermanentChoiceContext {
-
-        public ChosenPermanentAttackTarget(UUID permanentId) {
-            this(permanentId, null);
-        }
-    }
+            implements PermanentChoiceContext {}
 
     /** {@code ReselectAttackingCreatureAttackTargetEffect}: choose a new player or permanent for the attacking creature to attack. */
     record ReselectAttackingCreatureTarget(UUID permanentId) implements PermanentChoiceContext {}
@@ -1026,6 +1015,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  id to decline. The entering land remains parked until the choice is completed. */
     record LandCasualty(UUID controllerId, BattlefieldEntryRequest entryRequest) implements PermanentChoiceContext {}
 
+    /**
+     * The player a creature put onto the battlefield attacking enters under chooses what it attacks, before it enters
+     * (CR 508.4). The entering permanent remains parked until the choice is completed.
+     */
+    record EntryAttackTarget(UUID controllerId, BattlefieldEntryRequest entryRequest)
+            implements PermanentChoiceContext {}
+
     /** Champion a creature: exile the chosen creature until the source permanent leaves the battlefield. */
     record ChampionCreature(UUID sourcePermanentId, UUID controllerId) implements PermanentChoiceContext {}
 
@@ -1033,8 +1029,11 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  creatures (the source itself is a legal choice) as the effect resolves. (Nulltread Gargantuan.) */
     record PutControlledCreatureOnTopOfLibrary(UUID controllerId) implements PermanentChoiceContext {}
 
-    /** Populate (CR 701.36a): the controller chooses which creature token they control is copied. */
-    record Populate(UUID controllerId) implements PermanentChoiceContext {}
+    /**
+     * Populate (CR 701.36a): the controller chooses which creature token they control is copied; the copy enters {@code
+     * tappedAndAttacking} when the effect says so.
+     */
+    record Populate(UUID controllerId, boolean tappedAndAttacking) implements PermanentChoiceContext {}
 
     /**
      * Esix: choose the creature whose copiable characteristics the replacement creates; the copies get the replaced

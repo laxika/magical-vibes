@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCounters
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromChosenOwnPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RevealUntilCardPredicateRestOnBottomRandomEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TurnOwnCreatureFaceUpEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler;
@@ -62,7 +61,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
     private final RemoveAllMireCountersFromChosenLandEffectHandler removeAllMireCountersFromChosenLandEffectHandler;
     private final RedHerringExchangeEffectHandler redHerringExchangeEffectHandler;
     private final ZndrsplatsJudgmentEffectHandler zndrsplatsJudgmentEffectHandler;
-    private final RevealUntilCardPredicateRestOnBottomRandomEffectHandler revealUntilCardHandler;
     private final DemonstrateEffectHandler demonstrateEffectHandler;
     private final ObjectProvider<InputCompletionService> inputCompletionService;
 
@@ -82,7 +80,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                 PermanentChoiceContext.CyclopeanTombUpkeepLandChoice.class,
                 PermanentChoiceContext.RedHerringExchange.class,
                 PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice.class,
-                PermanentChoiceContext.RevealUntilCardPredicateAttackTarget.class,
                 PermanentChoiceContext.DemonstrateOpponentChoice.class);
     }
 
@@ -149,10 +146,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
             case PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice ctx -> {
                 zndrsplatsJudgmentEffectHandler.completeCreatureChoice(gameData, chosenId, ctx);
                 return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
-            }
-            case PermanentChoiceContext.RevealUntilCardPredicateAttackTarget ctx -> {
-                revealUntilCardHandler.completeAttackTargetChoice(gameData, chosenId, ctx);
-                return Epilogue.MAY_THEN_AUTO_PASS;
             }
             case PermanentChoiceContext.DemonstrateOpponentChoice ctx -> {
                 demonstrateEffectHandler.completeOpponentChoice(gameData, chosenId, ctx);

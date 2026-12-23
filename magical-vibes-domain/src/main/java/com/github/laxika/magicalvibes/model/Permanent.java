@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -111,6 +112,11 @@ public class Permanent {
     private boolean attacking;
     /** The UUID of the player or planeswalker this creature is attacking. Null when not attacking. */
     private UUID attackTarget;
+    /**
+     * Until it is on the battlefield: among what the effect putting it there attacking lets its controller choose what
+     * it attacks (CR 508.4), or {@code null} for anything.
+     */
+    @Setter private AttackTargetRestriction.Side entryAttackSide;
     private boolean attackedThisTurn;
     /** Number of times this permanent has been declared as an attacker this turn. */
     @Setter private int attacksThisTurn;
@@ -628,6 +634,7 @@ public class Permanent {
                 this.entryCountersPlacedByOtherPlayers.put(playerId, new EnumMap<>(counters)));
         this.attacking = source.attacking;
         this.attackTarget = source.attackTarget;
+        this.entryAttackSide = source.entryAttackSide;
         this.attackedThisTurn = source.attackedThisTurn;
         this.attacksThisTurn = source.attacksThisTurn;
         this.attacksThisGame = source.attacksThisGame;
@@ -1139,14 +1146,22 @@ public class Permanent {
         }
     }
 
-    /** Puts this permanent into combat attacking without declaring it as an attacker. */
+    /**
+     * Puts this permanent into combat attacking without declaring it as an attacker, so it never attacked (CR 508.4).
+     * Called before it enters, what it attacks is settled as it enters: the attack target already set, if that is
+     * still legal, or its controller's choice ({@code PreEntryChoiceSupport}).
+     */
     public void enterAttacking(boolean attacking) {
         this.attacking = attacking;
     }
 
+    /**
+     * Sets what it is attacking. Only what it was declared as an attacker attacking is recorded as attacked: a creature
+     * that entered attacking never attacked it (CR 508.4).
+     */
     public void setAttackTarget(UUID attackTarget) {
         this.attackTarget = attackTarget;
-        if (attacking && attackTarget != null) {
+        if (attacking && attackedThisCombat && !attackTargetReselected && attackTarget != null) {
             playersAttackedThisCombat.add(attackTarget);
         }
     }

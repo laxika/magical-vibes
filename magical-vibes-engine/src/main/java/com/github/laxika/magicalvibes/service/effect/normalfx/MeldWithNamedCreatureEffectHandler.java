@@ -162,8 +162,8 @@ public class MeldWithNamedCreatureEffectHandler implements NormalEffectHandlerBe
         melded.getMeldComponentCards().add(partnerCard);
         if (e.entersTappedAndAttacking()) {
             melded.tap();
-            melded.setAttacking(true);
-            melded.setAttackTarget(source.getAttackTarget());
+            // Its controller chooses what it attacks as it enters (CR 508.4).
+            melded.enterAttacking(true);
         }
 
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, melded);

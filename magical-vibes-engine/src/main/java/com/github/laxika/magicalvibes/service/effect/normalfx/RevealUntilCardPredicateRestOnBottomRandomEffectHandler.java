@@ -8,11 +8,11 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestOnBottomRandomEffect.ControllerOfEachExiledThisWay;
 import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestOnBottomRandomEffect.InOrder;
 import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestOnBottomRandomEffect.Players;
@@ -24,12 +24,10 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchS
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
-import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,8 +50,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
     private final BattlefieldEntryService battlefieldEntryService;
     private final LegendRuleService legendRuleService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final AttackLegalityService attackLegalityService;
-    private final PlayerInputService playerInputService;
     private final EquipSupport equipSupport;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final AmountEvaluationService amountEvaluationService;
@@ -79,7 +75,7 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
 
     private void revealTogether(GameData gameData, StackEntry entry,
                                 RevealUntilCardPredicateRestOnBottomRandomEffect reveal, List<UUID> playerIds) {
-        if (reveal.destination() != LibrarySearchDestination.BATTLEFIELD || reveal.enterTappedAndAttacking()) {
+        if (reveal.destination() != LibrarySearchDestination.BATTLEFIELD) {
             for (UUID playerId : playerIds) {
                 resolve(gameData, revealedBy(entry, playerId), reveal, reveal.shuffleRest());
             }
@@ -201,8 +197,7 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
         Permanent permanent = null;
         boolean entryBlocked = foundCard != null && toBattlefield
                 && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, foundCard, Zone.LIBRARY);
-        if (typedEffect.destination() == LibrarySearchDestination.BATTLEFIELD
-                && !typedEffect.enterTappedAndAttacking()) {
+        if (typedEffect.destination() == LibrarySearchDestination.BATTLEFIELD) {
             List<BattlefieldEntryCard> cards = batchCards == null ? new ArrayList<>() : batchCards;
             List<BattlefieldEntryLibraryRemainder> remainders = batchRemainders == null
                     ? new ArrayList<>() : batchRemainders;
@@ -217,7 +212,10 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
                             " can't enter the battlefield from a library; it stays in the library."));
                 } else if (predicateEvaluationService.matchesCardPredicate(foundCard, new CardIsPermanentPredicate(),
                         entry.getCard().getId(), gameData, controllerId)) {
-                    cards.add(new BattlefieldEntryCard(controllerId, controllerId, foundCard, Zone.LIBRARY, null));
+                    var entering = new BattlefieldEntryCard(controllerId, controllerId, foundCard, Zone.LIBRARY, null);
+                    cards.add(typedEffect.enterTappedAndAttacking()
+                            ? entering.withTapped(true).withEntering(PutCardsOntoBattlefieldEffect.EnteringAs.ATTACKING)
+                            : entering);
                 }
             } else {
                 gameLogService.append(gameData, GameLog.text(
@@ -239,12 +237,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
         }
         if (foundCard != null) {
             revealedCards.remove(foundCard);
-            if (toBattlefield && typedEffect.enterTappedAndAttacking()) {
-                beginAttackTargetChoice(gameData, new PermanentChoiceContext.RevealUntilCardPredicateAttackTarget(
-                        entry.getCard(), controllerId, foundCard, revealedCards));
-                return;
-            }
-
             if (toBattlefield) {
                 permanent = new Permanent(foundCard, Zone.LIBRARY);
                 battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent);
@@ -283,58 +275,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
         }
         if (permanent != null && !gameData.interaction.isAwaitingInput()) {
             legendRuleService.checkLegendRule(gameData, controllerId);
-        }
-    }
-
-    private void beginAttackTargetChoice(
-            GameData gameData, PermanentChoiceContext.RevealUntilCardPredicateAttackTarget context) {
-        var validTargetIds = attackLegalityService.getValidAttackTargetIds(gameData, context.controllerId());
-        List<UUID> validPlayerIds = gameData.orderedPlayerIds.stream()
-                .filter(validTargetIds::contains)
-                .toList();
-        List<UUID> validPermanentIds = gameData.orderedPlayerIds.stream()
-                .flatMap(playerId -> gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream())
-                .filter(permanent -> validTargetIds.contains(permanent.getId()))
-                .map(Permanent::getId)
-                .toList();
-
-        gameData.interaction.setPermanentChoiceContext(context);
-        // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
-        // permanent that can't be chosen is still offered.
-        playerInputService.beginRuleAnyTargetChoice(
-                gameData, context.controllerId(), validPermanentIds, validPlayerIds,
-                gameData.interaction.permanentChoiceContext(),
-                "Choose the player, planeswalker, or battle for "
-                        + context.foundCard().getName() + " to attack.");
-    }
-
-    public void completeAttackTargetChoice(
-            GameData gameData, UUID attackTargetId,
-            PermanentChoiceContext.RevealUntilCardPredicateAttackTarget context) {
-        List<Card> deck = gameData.playerDecks.get(context.controllerId());
-        if (deck != null && !context.remainingRevealedCards().isEmpty()) {
-            List<Card> remainingRevealedCards = new ArrayList<>(context.remainingRevealedCards());
-            Collections.shuffle(remainingRevealedCards);
-            deck.addAll(remainingRevealedCards);
-        }
-
-        Permanent permanent = new Permanent(context.foundCard(), Zone.LIBRARY);
-        permanent.tap();
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, context.controllerId(), permanent);
-        if (context.foundCard().hasType(CardType.CREATURE)) {
-            permanent.setAttacking(true);
-            permanent.setAttackTarget(attackTargetId);
-        }
-        gameLogService.append(gameData,
-                GameLog.cardThen(context.foundCard(), " enters the battlefield tapped and attacking."));
-
-        if (context.foundCard().hasType(CardType.PLANESWALKER)
-                && context.foundCard().getLoyalty() != null) {
-            permanent.setSummoningSick(false);
-        }
-        battlefieldEntryService.processEntry(gameData, permanent);
-        if (!gameData.interaction.isAwaitingInput()) {
-            legendRuleService.checkLegendRule(gameData, context.controllerId());
         }
     }
 }

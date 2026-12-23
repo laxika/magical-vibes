@@ -13,8 +13,8 @@ import java.util.UUID;
  * {@link LibrarySearchDestination#HAND}), and the other revealed cards are put on the bottom of the
  * library in a random order, or shuffled into it ({@code shuffleRest}).
  *
- * @param enterTappedAndAttacking if true, a battlefield card enters tapped and attacking after its
- *                                controller chooses a legal attack destination
+ * @param enterTappedAndAttacking if true, a battlefield card enters tapped and attacking what its
+ *                                controller chooses as it enters
  * @param recordFoundCardManaValue if true, the found card's mana value is recorded as the stack
  *                                 entry's event value, or zero when no matching card is found
  * @param recordRevealedCount if true, stores the number of revealed cards in the stack entry's

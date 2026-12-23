@@ -149,6 +149,10 @@ public class InteractionState {
             return new PermanentChoiceContext.LandCasualty(casualty.controllerId(),
                     casualty.entryRequest().deepCopy());
         }
+        if (context instanceof PermanentChoiceContext.EntryAttackTarget attackTarget) {
+            return new PermanentChoiceContext.EntryAttackTarget(attackTarget.controllerId(),
+                    attackTarget.entryRequest().deepCopy());
+        }
         return context;
     }
 

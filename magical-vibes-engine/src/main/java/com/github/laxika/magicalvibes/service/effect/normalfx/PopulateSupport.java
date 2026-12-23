@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -49,16 +50,19 @@ public class PopulateSupport {
     /**
      * Creates a token copy of {@code sourceToken} for {@code controllerId} through the shared token-copy pipeline:
      * one token creation event whose count replacements and additions the player orders (CR 616.1), offered to
-     * Jinnie Fay, and whose copies and added tokens enter together. A copy that "enters tapped and attacking"
-     * (Ghired, Conclave Exile) enters tapped; the entry's following attack step makes it attacking.
+     * Jinnie Fay, and whose copies and added tokens enter together. With {@code tappedAndAttacking} each enters tapped
+     * and attacking what its controller chooses (CR 508.4; Ghired, Conclave Exile).
      */
-    public void createCopy(GameData gameData, UUID controllerId, Permanent sourceToken, StackEntry entry) {
-        CreateTokenCopyOfTargetPermanentEffect copyEffect =
-                MakeCreatedPermanentsAttackingEffectHandler.entersTappedAndAttacking(entry)
-                        ? CreateTokenCopyOfTargetPermanentEffect.tappedTokenCopy()
-                        : new CreateTokenCopyOfTargetPermanentEffect();
+    public void createCopy(GameData gameData, UUID controllerId, Permanent sourceToken, StackEntry entry,
+                           boolean tappedAndAttacking) {
         log.info("Game {} - Populate creates a token copy of {}", gameData.id, sourceToken.getCard().getName());
-        tokenCopySupport.getObject().createTokenCopies(gameData, entry, List.of(PermanentCopierService.cardToCopy(sourceToken)), null,
-                controllerId, copyEffect);
+        List<Card> copied = List.of(PermanentCopierService.cardToCopy(sourceToken));
+        if (tappedAndAttacking) {
+            tokenCopySupport.getObject().createTokenCopiesChoosingAttackTargets(gameData, entry, copied, null,
+                    controllerId, CreateTokenCopyOfTargetPermanentEffect.tappedAndAttackingWithTargetChoice());
+            return;
+        }
+        tokenCopySupport.getObject().createTokenCopies(gameData, entry, copied, null, controllerId,
+                new CreateTokenCopyOfTargetPermanentEffect());
     }
 }

@@ -810,8 +810,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
   ask then act insert their own step; a later step reads `StepKind.CHOOSE`; a held card rides `PendingMayAbility.withHeldCard`), accepted players
   (`setAcceptedPlayerIds`, `Subjects.acceptedPlayers()`), produced mana (`setProducedManaColors`), picks
   (`StackEntry.recordPicks`, `ResolutionResults.pickedIds`, recorded by `LibraryChoiceHandlerService` and read by
-  `LibrarySelectionFollowUp.effect()`: `MakeChosenPermanentAttackingEffect.pickedPermanent()`,
-  `Subjects.picked(filter)`), a question's card
+  `LibrarySelectionFollowUp.effect()`: `Subjects.picked(filter)`), a question's card
   (`PendingMayAbility.targetCardId`), votes
   (`triggeringVotingResult`). A handler may rebuild its own effect with its progress but never puts an effect with a
   chosen object bound in on the stack.

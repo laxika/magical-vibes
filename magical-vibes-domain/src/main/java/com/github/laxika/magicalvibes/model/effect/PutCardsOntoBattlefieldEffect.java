@@ -68,6 +68,10 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         /** Nothing beyond its card: an entry batch member that stays under the control it was put under. */
         public static final EnteringAs NOTHING_ELSE = new EnteringAs(null, null, new Fixed(0), List.of(), null);
 
+        /** Attacking what its controller chooses as it enters (CR 508.4). */
+        public static final EnteringAs ATTACKING =
+                new EnteringAs(null, null, new Fixed(0), List.of(), null, false, List.of(), null, true);
+
         public EnteringAs {
             Objects.requireNonNull(counters, "counters");
             grants = List.copyOf(grants);

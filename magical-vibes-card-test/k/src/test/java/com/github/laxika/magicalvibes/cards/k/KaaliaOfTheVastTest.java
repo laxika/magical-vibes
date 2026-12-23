@@ -30,8 +30,8 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         declareAttackers(player1, List.of(0), Map.of(0, player2.getId()));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        chooseFirstCardInHand();
 
         Permanent angel = findPermanent(player1, "Angel of the Dawn");
         assertThat(angel).isNotNull();
@@ -50,8 +50,8 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         declareAttackers(player1, List.of(0), Map.of(0, player2.getId()));
         resolveAllTriggers();
 
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
-                .containsExactly(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(gd.playerHands.get(player1.getId()).get(1));
     }
 
     @Test
@@ -83,8 +83,8 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DragonlordDromoka()));
         attackWithKaalia();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        chooseFirstCardInHand();
 
         Permanent dragon = findPermanent(player1, "Dragonlord Dromoka");
         assertThat(dragon).isNotNull();
@@ -99,9 +99,9 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears(), new DragonlordDromoka()));
         attackWithKaalia();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
-                .containsExactly(1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(gd.playerHands.get(player1.getId()).get(1));
     }
 
     @Test
@@ -110,10 +110,29 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DragonlordDromoka()));
         attackWithKaalia();
 
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.assertNotOnBattlefield(player1, "Dragonlord Dromoka");
+    }
+
+    @Test
+    @DisplayName("What the creature attacks isn't chosen: it attacks that opponent, not a planeswalker they control")
+    void attacksThatOpponentWithAPlaneswalkerAround() {
+        harness.addToBattlefield(player2, new ChandraNalaar());
+        harness.setHand(player1, List.of(new DragonlordDromoka()));
+        addCreatureReady(player1, new KaaliaOfTheVast());
+        declareAttackers(player1, List.of(0), Map.of(0, player2.getId()));
+        harness.passBothPriorities();
+
+        harness.withAutoStop(TurnStep.END_OF_COMBAT, this::chooseFirstCardInHand);
+
+        assertThat(findPermanent(player1, "Dragonlord Dromoka").getAttackTarget()).isEqualTo(player2.getId());
+    }
+
+    private void chooseFirstCardInHand() {
+        harness.handleMultipleCardsChosen(player1,
+                List.of(gd.playerHands.get(player1.getId()).getFirst().getId()));
     }
 
     private void attackWithKaalia() {
@@ -128,7 +147,7 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         attackWithKaalia();
 
-        harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> harness.handleCardChosen(player1, 0));
+        harness.withAutoStop(TurnStep.END_OF_COMBAT, this::chooseFirstCardInHand);
 
         Permanent demon = findPermanent(player1, "Demon of Death's Gate");
         assertThat(demon).isNotNull();
@@ -157,7 +176,7 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(kaalia.getCard());
         resolveAllTriggers();
 
-        harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> harness.handleCardChosen(player1, 0));
+        harness.withAutoStop(TurnStep.END_OF_COMBAT, this::chooseFirstCardInHand);
 
         Permanent dragon = findPermanent(player1, "Dragonlord Dromoka");
         assertThat(dragon).isNotNull();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.NinjutsuEffect;
-import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import java.util.List;
@@ -24,7 +24,8 @@ import org.springframework.stereotype.Component;
  * <p>The ninja enters attacking the same player or planeswalker the creature returned as part of the
  * cost was attacking (CR 702.49c) — that defender was captured at activation time and travels on the
  * effect. It was never declared as an attacker, so no attack triggers or attack legality checks apply
- * (CR 508.4).
+ * (CR 508.4). When that player, planeswalker or battle is no longer there to be attacked, it enters tapped but isn't
+ * attacking (CR 508.4a, settled as it enters).
  *
  * <p>If the card has left the owner's hand in response (discarded, milled, stolen), the ability does
  * nothing, even if the card has come back to the hand since: it is a new object (CR 400.7).
@@ -35,7 +36,7 @@ import org.springframework.stereotype.Component;
 public class NinjutsuEffectHandler implements NormalEffectHandlerBean {
 
     private final BattlefieldEntryService battlefieldEntryService;
-    private final CloneService cloneService;
+    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
 
     @Override
@@ -55,18 +56,19 @@ public class NinjutsuEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        if (cloneService.prepareNinjutsuCloneReplacementEffect(gameData, controllerId, card, e.attackTargetId())) {
-            return;
-        }
-
         Permanent permanent = new Permanent(card, Zone.HAND);
         permanent.tap();
         permanent.enterAttacking(true);
         permanent.setAttackTarget(e.attackTargetId());
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent);
 
-        gameLogService.append(gameData, GameLog.cardThen(card, " enters the battlefield tapped and attacking."));
-        log.info("Game {} - {} enters tapped and attacking via ninjutsu", gameData.id, card.getName());
+        if (gameQueryService.findPermanentById(gameData, permanent.getId()) == null) {
+            // An as-enters choice paused its entry, or it entered elsewhere.
+            return;
+        }
+        gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), permanent.isAttacking()
+                ? " enters the battlefield tapped and attacking." : " enters the battlefield tapped."));
+        log.info("Game {} - {} enters via ninjutsu", gameData.id, card.getName());
 
         battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
     }

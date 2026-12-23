@@ -24,7 +24,7 @@ public class TahngarthFirstMate extends Card {
                 new MayEffect(
                         TargetPlayerGainsControlOfSourceCreatureEffect.triggeringPlayer(
                                 Duration.UNTIL_END_OF_COMBAT,
-                                MakeChosenPermanentAttackingEffect.attackingTargetOfTriggeringPlayer()),
+                                new MakeChosenPermanentAttackingEffect()),
                         "Have that opponent gain control of Tahngarth until end of combat?"));
     }
 }

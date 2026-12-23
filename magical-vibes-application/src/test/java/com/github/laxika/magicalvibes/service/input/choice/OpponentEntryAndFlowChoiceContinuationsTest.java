@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchS
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
@@ -253,17 +254,28 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
 
         private BattlefieldEntryService battlefieldEntryService;
         private DestructionSupport destructionSupport;
+        private PreEntryChoiceSupport preEntryChoiceSupport;
         private AsEntersChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             battlefieldEntryService = mock(BattlefieldEntryService.class);
             destructionSupport = mock(DestructionSupport.class);
+            preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
             continuation = new AsEntersChoiceContinuation(gameQueryService, mock(GameLogService.class),
                     playerInputService, battlefieldEntryService, mock(PermanentChoiceBattlefieldHandlerService.class),
                     mock(UpgradeSupport.class), mock(PermanentCounterSupport.class), mock(EquipSupport.class),
                     mock(DurationClock.class), destructionSupport, mock(PermanentRemovalService.class),
-                    provider(mock(AttachmentTriggers.class)));
+                    provider(mock(AttachmentTriggers.class)), provider(preEntryChoiceSupport));
+        }
+
+        @Test
+        @DisplayName("What a creature entering attacking attacks is handed to its paused entry, which ends itself")
+        void entryAttackTargetResumesTheEntry() {
+            var context = new PermanentChoiceContext.EntryAttackTarget(alice.getId(), null);
+
+            assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.NONE);
+            verify(preEntryChoiceSupport).completeAttackTarget(gameData, bob.getId(), context);
         }
 
         @Test

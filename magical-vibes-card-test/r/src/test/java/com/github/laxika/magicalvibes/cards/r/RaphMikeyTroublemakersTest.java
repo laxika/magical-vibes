@@ -94,7 +94,6 @@ class RaphMikeyTroublemakersTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 
         Permanent entered = findPermanent(player1, "Grizzly Bears");
@@ -117,7 +116,6 @@ class RaphMikeyTroublemakersTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);

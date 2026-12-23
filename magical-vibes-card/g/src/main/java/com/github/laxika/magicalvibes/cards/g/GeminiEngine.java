@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.amount.SourceToughness;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -31,7 +30,7 @@ public class GeminiEngine extends Card {
                 List.of(CardSubtype.CONSTRUCT),
                 Set.of(),
                 Set.of(CardType.ARTIFACT),
-                false,
+                true,
                 false,
                 List.of(),
                 List.of(),
@@ -39,8 +38,7 @@ public class GeminiEngine extends Card {
                 false,
                 false,
                 0,
-                Set.of()),
-                new MakeCreatedPermanentsAttackingEffect(),
+                Set.of()).withAttackingUntapped(),
                 new SacrificeCreatedPermanentsAtEndOfCombatEffect());
     }
 }

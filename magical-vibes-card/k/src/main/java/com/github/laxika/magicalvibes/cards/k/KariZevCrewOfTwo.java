@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.ScheduleCreatedPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -29,8 +28,8 @@ public class KariZevCrewOfTwo extends Card {
                                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),
                                 new PermanentHasSubtypePredicate(CardSubtype.MONKEY))))),
                 SequenceEffect.of(
-                        ConjureCardsEffect.named("MH2", "138", ConjureDestination.ontoBattlefield()),
-                        new MakeCreatedPermanentsAttackingEffect(true),
+                        ConjureCardsEffect.named("MH2", "138", ConjureDestination.ontoBattlefieldTapped())
+                                .enteringAttacking(),
                         new ScheduleCreatedPermanentsEffect(DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP)));
     }
 }

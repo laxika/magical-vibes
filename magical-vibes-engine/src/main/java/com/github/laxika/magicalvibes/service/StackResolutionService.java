@@ -349,6 +349,11 @@ public class StackResolutionService {
                 perm.setTurnsFaceUpOnDamageOrTap(true);
             }
         }
+        if (entry.isAlternateCost() && entry.getAttackedTargetId() != null) {
+            // Sneak: it enters attacking what the returned creature was attacking, if it still can (CR 702.190b).
+            perm.enterAttacking(true);
+            perm.setAttackTarget(entry.getAttackedTargetId());
+        }
         perm.setCastFromZone(entry.getSourceZone());
         perm.setCastFromAnotherPlayersHand(entry.getSourceZone() == Zone.HAND && !entry.wasCastFrom(Zone.HAND));
         if (entry.getSourceZone() == Zone.GRAVEYARD) {

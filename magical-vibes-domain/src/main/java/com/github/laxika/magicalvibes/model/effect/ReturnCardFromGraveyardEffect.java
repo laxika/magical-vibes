@@ -312,6 +312,8 @@ import lombok.Builder;
  * @param sacrificeAtYourNextEndStep with {@link #cards}, each returned permanent is sacrificed at the beginning of the
  *                             effect controller's next end step ("sacrifice it at the beginning of your next end
  *                             step", Come Back Wrong), not at the next end step of any player
+ * @param attackRestriction    with {@link #enterAttacking}, what the returned permanent attacks when the effect says
+ *                             ("tapped and attacking that player", CR 508.4); {@code null} for its controller's choice
  */
 @Builder(toBuilder = true)
 public record ReturnCardFromGraveyardEffect(
@@ -402,7 +404,8 @@ public record ReturnCardFromGraveyardEffect(
         boolean returnToHandAtYourNextEndStep,
         boolean attachToSourceOptional,
         boolean sacrificeAtYourNextEndStep,
-        CardSubject cards) implements TargetCardGroupEffect {
+        CardSubject cards,
+        AttackTargetRestriction attackRestriction) implements TargetCardGroupEffect {
 
     public ReturnCardFromGraveyardEffect {
         if (cards != null && !returnAll) {
@@ -488,7 +491,7 @@ public record ReturnCardFromGraveyardEffect(
         Duration battlefieldEffectGrantDuration,
         int targetGroup
 ) {
-            this(destination, filter, sourceChosenSubtype, source, targetGraveyard, mandatory, upTo, returnAll, thisTurnOnly, fromBattlefieldThisTurn, fromAnywhereThisTurn, discardedOrCycledThisTurn, discardedByOpponentThisTurn, targetPutIntoGraveyardFromBattlefieldThisTurn, false, false, false, false, targetNotPutIntoGraveyardThisCombat, attachmentTarget, chooseAuraAttachment, gainLifeEqualToManaValue, gainLifeEqualToReturnedToughness, loseLifeEqualToManaValue, attachToSource, grantHaste, grantHasteUntilNextTurn, grantKeywords, exileAtEndStep, exileAtYourNextEndStep, sacrificeAtEndStep, returnToHandAtEndStep, requiresManaValueEqualsX, manaValueXOffset, requiresManaValueAtMostX, grantColor, grantSubtype, grantSubtypes, grantIndestructible, enterTapped, underOwnersControl, returnAtRandom, randomCount, choosePermanentType, exileSourceFromGraveyard, enterAttacking, maxManaValueEqualsLifeGainedThisTurn, false, enterWithMannequinCounter, grantSourceHasteIfSubtype, greatestPower, topmost, exileIfLeavesBattlefield, exileIfDying, grantCumulativeUpkeepCost, plusOneCountersIfSubtype, plusOneCountersIfExiledCostCardHasSubtype, counterIfExiledCostCardHasSubtype, counterCountIfExiledCostCardHasSubtype, plusOneCountersIfCardType, plusOneCountersIfCondition, plusOneCounterCount, createTokensIfSubtype, createTokensEffect, enterWithCounter, enterWithCounterCount, enterWithCounters, linkToSource, battlefieldIfCreatureElseHand, battlefieldIfCreatureElseExile, shuffleGraveyardBeforeRandomSelection, dynamicMaxManaValue, unearth, exileAtNextUpkeep, battlefieldEffectGrants, List.of(), false, eventCardIdsOnly, battlefieldEffectGrantDuration, targetGroup, null, null, false, false, false, false, false, null);
+            this(destination, filter, sourceChosenSubtype, source, targetGraveyard, mandatory, upTo, returnAll, thisTurnOnly, fromBattlefieldThisTurn, fromAnywhereThisTurn, discardedOrCycledThisTurn, discardedByOpponentThisTurn, targetPutIntoGraveyardFromBattlefieldThisTurn, false, false, false, false, targetNotPutIntoGraveyardThisCombat, attachmentTarget, chooseAuraAttachment, gainLifeEqualToManaValue, gainLifeEqualToReturnedToughness, loseLifeEqualToManaValue, attachToSource, grantHaste, grantHasteUntilNextTurn, grantKeywords, exileAtEndStep, exileAtYourNextEndStep, sacrificeAtEndStep, returnToHandAtEndStep, requiresManaValueEqualsX, manaValueXOffset, requiresManaValueAtMostX, grantColor, grantSubtype, grantSubtypes, grantIndestructible, enterTapped, underOwnersControl, returnAtRandom, randomCount, choosePermanentType, exileSourceFromGraveyard, enterAttacking, maxManaValueEqualsLifeGainedThisTurn, false, enterWithMannequinCounter, grantSourceHasteIfSubtype, greatestPower, topmost, exileIfLeavesBattlefield, exileIfDying, grantCumulativeUpkeepCost, plusOneCountersIfSubtype, plusOneCountersIfExiledCostCardHasSubtype, counterIfExiledCostCardHasSubtype, counterCountIfExiledCostCardHasSubtype, plusOneCountersIfCardType, plusOneCountersIfCondition, plusOneCounterCount, createTokensIfSubtype, createTokensEffect, enterWithCounter, enterWithCounterCount, enterWithCounters, linkToSource, battlefieldIfCreatureElseHand, battlefieldIfCreatureElseExile, shuffleGraveyardBeforeRandomSelection, dynamicMaxManaValue, unearth, exileAtNextUpkeep, battlefieldEffectGrants, List.of(), false, eventCardIdsOnly, battlefieldEffectGrantDuration, targetGroup, null, null, false, false, false, false, false, null, null);
         }
 
     /**
@@ -506,6 +509,13 @@ public record ReturnCardFromGraveyardEffect(
         private List<CardEffect> perpetualBattlefieldEffectGrants = List.of();
         private Duration battlefieldEffectGrantDuration = Duration.PERMANENT;
         private int targetGroup = -1;
+
+        /** The returned permanent enters attacking what {@code restriction} names ("attacking that player"). */
+        public ReturnCardFromGraveyardEffectBuilder attacking(AttackTargetRestriction restriction) {
+            this.enterAttacking = true;
+            this.attackRestriction = restriction;
+            return this;
+        }
 
         /** The returned permanent enters with this fixed number of +1/+1 counters. */
         public ReturnCardFromGraveyardEffectBuilder plusOneCounterCount(int count) {

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -26,7 +25,6 @@ import java.util.UUID;
 public class LibraryNinjutsuEffectHandler implements NormalEffectHandlerBean {
 
     private final BattlefieldEntryService battlefieldEntryService;
-    private final CloneService cloneService;
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
 
@@ -50,19 +48,19 @@ public class LibraryNinjutsuEffectHandler implements NormalEffectHandlerBean {
         }
         library.removeIf(candidate -> candidate.getId().equals(card.getId()));
 
-        if (cloneService.prepareNinjutsuCloneReplacementEffect(
-                gameData, controllerId, card, libraryNinjutsu.attackTargetId())) {
+        Permanent permanent = new Permanent(card, Zone.LIBRARY);
+        permanent.tap();
+        permanent.enterAttacking(true);
+        permanent.setAttackTarget(libraryNinjutsu.attackTargetId());
+        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent);
+        if (gameQueryService.findPermanentById(gameData, permanent.getId()) == null) {
+            // An as-enters choice paused its entry, or it entered elsewhere.
             return;
         }
 
-        Permanent permanent = new Permanent(card, Zone.LIBRARY);
-        permanent.tap();
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent);
-        permanent.enterAttacking(true);
-        permanent.setAttackTarget(libraryNinjutsu.attackTargetId());
-
-        gameLogService.append(gameData, GameLog.cardThen(card, " enters the battlefield tapped and attacking."));
-        log.info("Game {} - {} enters tapped and attacking via library ninjutsu", gameData.id, card.getName());
+        gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), permanent.isAttacking()
+                ? " enters the battlefield tapped and attacking." : " enters the battlefield tapped."));
+        log.info("Game {} - {} enters via library ninjutsu", gameData.id, card.getName());
         battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
     }
 }

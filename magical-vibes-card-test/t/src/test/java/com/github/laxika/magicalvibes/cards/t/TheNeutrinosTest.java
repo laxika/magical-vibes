@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.m.MouserMarkIII;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TheNeutrinos.class, MouserMarkIII.class})
+@CardUsed({TheNeutrinos.class, MouserMarkIII.class, JaceBeleren.class})
 class TheNeutrinosTest extends BaseCardTest {
 
     @Test
@@ -149,5 +152,26 @@ class TheNeutrinosTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, neutrinos)).isEqualTo(4);
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
         assertThat(gqs.getEffectivePower(gd, neutrinos)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The returned creature may attack a planeswalker while The Neutrinos attacks its controller")
+    void returnedCreatureMayAttackAPlaneswalker() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+        addCreatureReady(player1, new TheNeutrinos());
+        Permanent target = addCreatureReady(player1, new MouserMarkIII());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player1, jace.getId());
+
+            Permanent returned = findPermanent(player1, "Mouser Mark III");
+            assertThat(returned.isTapped()).isTrue();
+            assertThat(returned.isAttacking()).isTrue();
+            assertThat(returned.getAttackTarget()).isEqualTo(jace.getId());
+        });
     }
 }

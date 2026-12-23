@@ -49,11 +49,6 @@ class FirefluxSquadTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice attackTarget =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(attackTarget.validPlayerIds()).containsExactly(player2.getId());
-
-        harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(exiledAttacker.getOriginalCard().getId())).isNotNull();
@@ -165,8 +160,6 @@ class FirefluxSquadTest extends BaseCardTest {
         }
 
         assertThat(gd.findExiledCard(attacker.getOriginalCard().getId())).isNotNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(creature.getId()));

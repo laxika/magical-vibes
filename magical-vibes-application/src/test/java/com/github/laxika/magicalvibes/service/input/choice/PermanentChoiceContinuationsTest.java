@@ -48,7 +48,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPerma
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromChosenOwnPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RevealUntilCardPredicateRestOnBottomRandomEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
@@ -242,7 +241,7 @@ class PermanentChoiceContinuationsTest {
         @DisplayName("A creature token that is gone is refused for populate")
         void goneTokenRefused() {
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.Populate(alice.getId()), UUID.randomUUID()))
+                    new PermanentChoiceContext.Populate(alice.getId(), false), UUID.randomUUID()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Chosen creature token no longer exists");
         }
@@ -267,11 +266,11 @@ class PermanentChoiceContinuationsTest {
             when(gameQueryService.findPermanentById(gameData, token.getId())).thenReturn(token);
             parkResolution();
 
-            Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.Populate(alice.getId()),
+            Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.Populate(alice.getId(), true),
                     token.getId());
 
             assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
-            verify(populateSupport).createCopy(gameData, alice.getId(), token, gameData.pendingEffectResolutionEntry);
+            verify(populateSupport).createCopy(gameData, alice.getId(), token, gameData.pendingEffectResolutionEntry, true);
         }
 
         @Test
@@ -423,7 +422,6 @@ class PermanentChoiceContinuationsTest {
                     mock(CreateTokenAttachedToTargetEffectHandler.class), turnFaceUpHandler, removeCounterHandler,
                     mock(RemoveAllMireCountersFromChosenLandEffectHandler.class), redHerringHandler,
                     mock(ZndrsplatsJudgmentEffectHandler.class),
-                    mock(RevealUntilCardPredicateRestOnBottomRandomEffectHandler.class),
                     mock(DemonstrateEffectHandler.class), completion);
         }
 

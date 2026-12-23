@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -30,7 +29,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffec
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
@@ -43,10 +41,7 @@ import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -93,7 +88,7 @@ public class BattlefieldEntryBatchSupport {
     private AttachmentTriggers attachmentTriggers;
     @Autowired
     @Lazy
-    private ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetChooser;
+    private PreEntryChoiceSupport preEntryChoiceSupport;
     @Autowired
     @Lazy
     private GraveyardReturnSupport graveyardReturnSupport;
@@ -451,8 +446,15 @@ public class BattlefieldEntryBatchSupport {
                 prepared = prepared.withReturnRiders(
                         graveyardReturnSupport.prepareReturnedEntry(gameData, prepared, permanent));
             }
-            if (candidate.entering() != null && permanent.isFaceDown()) {
-                // Turned face down before it enters, so its card's as-enters choices have no effect (CR 708.3).
+            boolean attacks = candidate.entering() != null && candidate.entering().attacking();
+            if (attacks && permanent.getAttackTarget() == null) {
+                // What it attacks is settled as it enters (CR 508.4), after its own as-enters choices.
+                permanent.enterAttacking(true);
+                permanent.setEntryAttackSide(candidate.entering().attackSide());
+            }
+            // Turned face down before it enters, so its card's as-enters choices have no effect (CR 708.3).
+            boolean faceDown = candidate.entering() != null && permanent.isFaceDown();
+            if (faceDown && !attacks) {
                 gameData.pendingBattlefieldEntryRequests.remove(candidate.card().getId());
                 ready.add(prepared);
                 continue;
@@ -465,6 +467,12 @@ public class BattlefieldEntryBatchSupport {
             pending.set(0, prepared);
             gameData.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(
                     pending, ready, false, remainders, tokenEntry);
+            if (faceDown) {
+                if (preEntryChoiceSupport.begin(gameData, request)) return null;
+                gameData.pendingBattlefieldEntryRequests.remove(candidate.card().getId());
+                ready.add(prepared);
+                continue;
+            }
             if (battlefieldPlacementService.prepareNativeBatchChoices(gameData, request)) return null;
             if (request.unleashChoice() == null) request = request.withUnleashChoice(false);
             if (request.riotCounters() == null) request = request.withRiotChoices(0, false);
@@ -496,7 +504,6 @@ public class BattlefieldEntryBatchSupport {
         var enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         List<Permanent> entered = new ArrayList<>();
         List<GraveyardReturnSupport.ReturnedEntry> returned = new ArrayList<>();
-        Map<UUID, AttackTargetRestriction.Side> attackSides = new HashMap<>();
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
             for (BattlefieldEntryCard candidate : cards) {
@@ -529,9 +536,6 @@ public class BattlefieldEntryBatchSupport {
                 }
                 if (onBattlefield) {
                     entered.add(permanent);
-                    if (candidate.entering() != null && candidate.entering().attackSide() != null) {
-                        attackSides.put(permanent.getId(), candidate.entering().attackSide());
-                    }
                     if (candidate.recordsStep() != null) {
                         recordEntry(gameData, candidate, permanent);
                     }
@@ -566,28 +570,6 @@ public class BattlefieldEntryBatchSupport {
             gameData.simultaneousCreatureEntryTriggers.clear();
         }
         askAsEntersChoicesInTurn(gameData, entered, alreadyCollectingEntries);
-        chooseEnteredAttackTargets(gameData, entered, attackSides);
-    }
-
-    /**
-     * Has the controller of each member that entered attacking choose what it attacks (CR 508.4), among what the
-     * effect's restriction leaves when it named one ({@code attackSides}, by permanent): now, or, while another choice
-     * of the batch is open, in a step after the effect that put it there.
-     */
-    private void chooseEnteredAttackTargets(GameData gameData, List<Permanent> entered,
-                                            Map<UUID, AttackTargetRestriction.Side> attackSides) {
-        record Chooser(UUID controllerId, AttackTargetRestriction.Side side) {
-        }
-        Map<Chooser, List<UUID>> attackingByChooser = new LinkedHashMap<>();
-        for (Permanent permanent : entered) {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-            if (controllerId != null && permanent.isAttacking() && permanent.getAttackTarget() == null) {
-                attackingByChooser.computeIfAbsent(new Chooser(controllerId, attackSides.get(permanent.getId())),
-                        chooser -> new ArrayList<>()).add(permanent.getId());
-            }
-        }
-        attackingByChooser.forEach((chooser, permanentIds) -> attackTargetChooser.enteredAttacking(
-                gameData, chooser.controllerId(), permanentIds, chooser.side()));
     }
 
     /**
@@ -686,11 +668,6 @@ public class BattlefieldEntryBatchSupport {
         }
         if (as.tappedIf() != null && entersAs(gameData, permanent, controllerId, as.tappedIf())) {
             permanent.tap();
-        }
-        // Only a creature entering under the attacking player's control is attacking (CR 506.3a, 506.3b).
-        if (as.attacking() && controllerId.equals(gameData.activePlayerId) && gameData.currentStep != null
-                && gameData.currentStep.isCombatPhase() && entersAs(gameData, permanent, controllerId, CardType.CREATURE)) {
-            permanent.enterAttacking(true);
         }
         for (PutCardsOntoBattlefieldEffect.EntryCounter counter : as.entryCounters()) {
             if (counter.count() <= 0 || counter.ifEntersAs() != null

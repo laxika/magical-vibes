@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureU
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.effect.MakeChosenPermanentAttackingEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -32,33 +30,14 @@ public class WinotaJoinerOfForces extends Card {
             new CardTypePredicate(CardType.CREATURE),
             new CardSubtypePredicate(CardSubtype.HUMAN)));
 
-    private static final LibrarySelectionFollowUp HUMAN_ATTACK_FOLLOW_UP = new LibrarySelectionFollowUp() {
-        @Override
-        public CardEffect effect() {
-            return SequenceEffect.of(
-                    MakeChosenPermanentAttackingEffect.pickedPermanent(),
-                    new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(
-                            Keyword.INDESTRUCTIBLE, null, true));
-        }
-
-        @Override
-        public String prompt() {
-            return "Choose the player or planeswalker for the Human to attack.";
-        }
-
-        @Override
-        public boolean optional() {
-            return false;
-        }
-    };
-
     public WinotaJoinerOfForces() {
         CardEffect ability = new LookAtTopCardsEffect(
                 new Fixed(6), new Fixed(1), HUMAN_CREATURE,
                 LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
                 LibrarySearchDestination.BATTLEFIELD_TAPPED, true,
                 false, null, false, 0,
-                false, false, false, false, 0, HUMAN_ATTACK_FOLLOW_UP);
+                false, false, false, false, 0, LibrarySelectionFollowUp.enteringAttacking(
+                        new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(Keyword.INDESTRUCTIBLE, null, true)));
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
                 ability);

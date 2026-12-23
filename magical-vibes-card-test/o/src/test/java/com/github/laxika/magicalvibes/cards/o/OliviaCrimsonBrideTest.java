@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.h.HerosDownfall;
 import com.github.laxika.magicalvibes.cards.p.PersistentSpecimen;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,13 +11,14 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({OliviaCrimsonBride.class, PersistentSpecimen.class, HerosDownfall.class})
+@CardUsed({OliviaCrimsonBride.class, PersistentSpecimen.class, HerosDownfall.class, JaceBeleren.class})
 class OliviaCrimsonBrideTest extends BaseCardTest {
 
     @Test
@@ -198,5 +201,32 @@ class OliviaCrimsonBrideTest extends BaseCardTest {
     private void resolveAttackTrigger() {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
+    }
+
+    @Test
+    @DisplayName("The returned creature may attack a planeswalker, and keeps the ability that exiles it")
+    void returnedCreatureAttacksAPlaneswalkerAndIsStillExiled() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+        Permanent olivia = addReadyOlivia();
+        Card returnedCard = new PersistentSpecimen();
+        harness.setGraveyard(player1, List.of(returnedCard));
+        declareAttackers(List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(returnedCard.getId()));
+        resolveAttackTrigger();
+
+        harness.assertNotOnBattlefield(player1, "Persistent Specimen");
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> harness.handlePermanentChosen(player1, jace.getId()));
+
+        Permanent returned = findPermanent(player1, "Persistent Specimen");
+        assertThat(returned.isTapped()).isTrue();
+        assertThat(returned.getAttackTarget()).isEqualTo(jace.getId());
+
+        harness.setHand(player1, List.of(new HerosDownfall()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, olivia.getId());
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(returnedCard);
     }
 }

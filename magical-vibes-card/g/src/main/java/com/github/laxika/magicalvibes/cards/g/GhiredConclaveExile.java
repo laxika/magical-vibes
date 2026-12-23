@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.PopulateEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,6 +19,6 @@ public class GhiredConclaveExile extends Card {
     public GhiredConclaveExile() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect("Rhino", 4, 4,
                 CardColor.GREEN, List.of(CardSubtype.RHINO), Set.of(Keyword.TRAMPLE), Set.of()));
-        addTrigger(Triggers.attacks(), new PopulateEffect(), new MakeCreatedPermanentsAttackingEffect(true));
+        addTrigger(Triggers.attacks(), PopulateEffect.enteringTappedAndAttacking());
     }
 }

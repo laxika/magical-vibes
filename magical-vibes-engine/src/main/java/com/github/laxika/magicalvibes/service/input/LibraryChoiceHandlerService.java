@@ -3712,6 +3712,11 @@ public class LibraryChoiceHandlerService
                 if (libraryRevealChoice.selectedToBattlefieldTapped()) {
                     perm.tap();
                 }
+                if (libraryRevealChoice.battlefieldSelectionFollowUp() != null
+                        && libraryRevealChoice.battlefieldSelectionFollowUp().entersAttacking()) {
+                    // Its controller chooses what it attacks as it enters (CR 508.4).
+                    perm.enterAttacking(true);
+                }
                 battlefieldEntryService.putPermanentOntoBattlefield(
                         gameData, controllerId, perm, enterTappedTypesSnapshot, simultaneouslyEntered,
                         libraryRevealChoice.battlefieldEntryReplacement());
@@ -4047,7 +4052,7 @@ public class LibraryChoiceHandlerService
     public void queueLibrarySelectionFollowUp(GameData gameData,
                                                LibrarySelectionFollowUp followUp,
                                                List<UUID> selectedPermanentIds) {
-        if (followUp == null || selectedPermanentIds.isEmpty()
+        if (followUp == null || followUp.effect() == null || selectedPermanentIds.isEmpty()
                 || !followUp.shouldOffer(gameData, selectedPermanentIds)
                 || gameData.pendingEffectResolutionEntry == null) {
             return;

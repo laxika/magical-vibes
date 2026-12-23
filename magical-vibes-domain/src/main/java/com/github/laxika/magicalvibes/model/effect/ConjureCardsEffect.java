@@ -32,7 +32,7 @@ import java.util.Objects;
  * library"); {@link #conjuredBy} names the players who conjure, each into their own zone ("that player conjures a card
  * named Juggernaut into their hand"). Each conjuring player's cards are one conjure event (CR 603.2c). Cards conjured
  * onto the battlefield ({@link ConjureDestination#ontoBattlefield()}) enter as one batch under their owner's control
- * (CR 603.6a), tapped when the destination says so or when a later step makes them attack tapped; the step then records
+ * (CR 603.6a), tapped when the destination says so and attacking with {@link #enteringAttacking}; the step then records
  * the permanents, also as created this resolution ({@code Subjects.createdThisResolution()}).
  *
  * <p>The log names a card only where the zone it goes to is public, the card was public already, or the text names
@@ -56,7 +56,7 @@ import java.util.Objects;
  *                                  done again while each owner's hand is smaller than this amount, evaluated after each
  *                                  time; {@code null} for once
  * @param entering                  for the battlefield: what each permanent is as it enters beyond its card (the
- *                                  counters it enters with, {@link #withCounters}); {@code null} for nothing
+ *                                  counters it enters with, {@link #withCounters}, and whether it enters attacking); {@code null} for nothing
  * @param draft                     whether the cards are drafted from a spellbook rather than conjured
  *                                  ({@link #drafted()}): not conjured cards, and no conjure event
  */
@@ -79,7 +79,7 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
             throw new IllegalArgumentException("Only a conjure into a hand repeats while the hand is small");
         }
         if (entering != null && destination.zone() != Zone.BATTLEFIELD) {
-            throw new IllegalArgumentException("Only cards conjured onto the battlefield enter with counters");
+            throw new IllegalArgumentException("Only cards conjured onto the battlefield enter with counters or attacking");
         }
     }
 
@@ -207,6 +207,15 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
         return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, abilities,
                 repeatWhileHandSmallerThan, new PutCardsOntoBattlefieldEffect.EnteringAs(null,
                 Objects.requireNonNull(counter, "counter"), counters, List.of(), null), draft);
+    }
+
+    /**
+     * "Onto the battlefield tapped and attacking": each permanent enters attacking what its controller chooses as it
+     * enters (CR 508.4), tapped when the {@code destination} says so.
+     */
+    public ConjureCardsEffect enteringAttacking() {
+        return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, abilities,
+                repeatWhileHandSmallerThan, PutCardsOntoBattlefieldEffect.EnteringAs.ATTACKING, draft);
     }
 
     /** {@link #withCounters(CounterType, DynamicAmount)} with a fixed number. */

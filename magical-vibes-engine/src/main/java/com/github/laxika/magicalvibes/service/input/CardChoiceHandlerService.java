@@ -128,7 +128,6 @@ public class CardChoiceHandlerService {
 
     private final PlayerInputService playerInputService;
 
-    private final com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService attackLegalityService;
 
     private final TurnProgressionService turnProgressionService;
 
@@ -2129,8 +2128,10 @@ public class CardChoiceHandlerService {
             gameData.addEffectOnPermanent(card.getName(), permanent.getId(), playerId,
                     new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.PERMANENT);
         }
-        UUID attackTargetId = enterAttacking && gameData.pendingEffectResolutionEntry != null
-                ? gameData.pendingEffectResolutionEntry.getAttackedTargetId() : null;
+        if (enterAttacking) {
+            // Its controller chooses what it attacks as it enters (CR 508.4).
+            permanent.enterAttacking(true);
+        }
         if (markEntryAsPutByTriggeringPermanent) {
             permanent.setPutOntoBattlefieldWithAbilitySourcePermanentId(triggeringSourcePermanentId);
         }
@@ -2147,14 +2148,6 @@ public class CardChoiceHandlerService {
             combatBlockService.markTokenAsBlocking(gameData, permanent,
                     gameQueryService.findPermanentById(gameData, blockingAttackerId));
         }
-        // CR 508.4: the controller of a creature put onto the battlefield attacking chooses which
-        // player, planeswalker, or battle it attacks whenever more than one is a legal choice.
-        boolean chooseAttackTarget = enterAttacking && gameQueryService.isCreature(gameData, permanent)
-                && attackLegalityService.getValidAttackTargetIds(gameData, playerId).size() > 1;
-        if (enterAttacking && !chooseAttackTarget) {
-            enterAttackingWithInheritedTarget(gameData, permanent, attackTargetId);
-        }
-
         String stateSuffix = enterTapped && enterAttacking ? " tapped and attacking"
                 : enterTapped ? " tapped"
                 : enterAttacking ? " attacking"
@@ -2234,52 +2227,7 @@ public class CardChoiceHandlerService {
                     UnlessPaysEffect.unlessYouPay(reducedCost,
                             new SacrificeSelfEffect(Subjects.thisWay(StepKind.CHOOSE)))));
         }
-        if (chooseAttackTarget) {
-            if (gameData.interaction.isAwaitingInput()) {
-                enterAttackingWithInheritedTarget(gameData, permanent, attackTargetId);
-            } else {
-                beginEnteringAttackerTargetChoice(gameData, playerId, permanent);
-            }
-        }
         return permanent;
-    }
-
-    private void enterAttackingWithInheritedTarget(GameData gameData, Permanent permanent, UUID attackTargetId) {
-        permanent.enterAttacking(true);
-        permanent.setAttackTarget(attackTargetId);
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry != null) {
-            UUID attackTarget = pendingEntry.getAttackedTargetId();
-            if (attackTarget == null && pendingEntry.getSourcePermanentId() != null) {
-                Permanent attackingSource = gameQueryService.findPermanentById(
-                        gameData, pendingEntry.getSourcePermanentId());
-                if (attackingSource != null) {
-                    attackTarget = attackingSource.getAttackTarget();
-                }
-            }
-            permanent.setAttackTarget(attackTarget);
-        }
-    }
-
-    private void beginEnteringAttackerTargetChoice(GameData gameData, UUID playerId, Permanent permanent) {
-        Set<UUID> validTargetIds = attackLegalityService.getValidAttackTargetIds(gameData, playerId);
-        List<UUID> validPlayerIds = gameData.orderedPlayerIds.stream()
-                .filter(validTargetIds::contains)
-                .toList();
-        List<UUID> validPermanentIds = new ArrayList<>();
-        gameData.forEachPermanent((ownerId, candidate) -> {
-            if (validTargetIds.contains(candidate.getId())) {
-                validPermanentIds.add(candidate.getId());
-            }
-        });
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ChosenPermanentAttackTarget(permanent.getId()));
-        // What a creature put onto the battlefield attacking attacks is a game rule's choice (CR 508.4), so a
-        // permanent that can't be chosen is still offered.
-        playerInputService.beginRuleAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds,
-                gameData.interaction.permanentChoiceContext(),
-                GameText.builder().text("Choose the player, planeswalker, or battle for ")
-                        .ref(FaceDownVisibility.ref(gameData, permanent)).text(" to attack.").build());
     }
 
     /**

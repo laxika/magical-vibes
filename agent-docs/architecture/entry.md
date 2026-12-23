@@ -96,6 +96,11 @@ The controller it enters under (Gather Specimens, CR 616.1b) is settled first an
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 
+### What a permanent entering attacking attacks is a pre-entry choice (CR 508.4)
+Before placement call `Permanent.enterAttacking(true)`, with `setAttackTarget` when the effect specifies the target and `setEntryAttackSide` when it narrows the choice. Its controller chooses as it enters, or it enters without attacking (CR 506.3a, 506.3b, 508.4a). Tokens still choose after they enter.
+Owner: `PreEntryChoiceSupport`, `EnteringAttackTargets`, `BattlefieldEntryBatchSupport`.
+Why: set after placement, attacking came too late for "enters attacking" abilities, and a target that was gone stayed set.
+
 ### A permanent entering without its abilities makes no as-enters choice (CR 614.12)
 Before placement an own as-enters effect is read only when `hasLostPrintedAbilitiesAsEntering` is false for the player it enters under (Humility, Alpine Moon); after it, when `hasLostPrintedAbilities` is. That covers its copy choice, names, types, colors, payments and reveals. Find the effect first, then ask: the check runs a layered pass.
 Owner: `BattlefieldPlacementService.entersWithPrintedAbilities`, `CloneService`, `PreEntryChoiceSupport`, `StackResolutionService.asEntersChoice`, `AsEntersInteractionService`, `EtbTriggerService.processLandETBEffects`.

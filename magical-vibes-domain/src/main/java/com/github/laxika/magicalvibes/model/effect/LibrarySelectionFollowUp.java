@@ -15,7 +15,10 @@ import java.util.UUID;
  */
 public interface LibrarySelectionFollowUp {
 
-    /** The follow-up's effect, which reads the selected permanents from the resolving entry's picks. */
+    /**
+     * The follow-up's effect, which reads the selected permanents from the resolving entry's picks; {@code null} when
+     * nothing follows.
+     */
     CardEffect effect();
 
     String prompt();
@@ -28,6 +31,40 @@ public interface LibrarySelectionFollowUp {
     /** Whether the follow-up is offered as a separate reflexive may ability. */
     default boolean optional() {
         return true;
+    }
+
+    /** Whether the selected permanents enter attacking what their controller chooses as they enter (CR 508.4). */
+    default boolean entersAttacking() {
+        return false;
+    }
+
+    /**
+     * "Put it onto the battlefield [tapped and] attacking": the selected permanents enter attacking, then {@code next}
+     * ("it gains indestructible until end of turn"), {@code null} for nothing, is the next step of the resolution,
+     * reading them as {@code Subjects.picked(...)}.
+     */
+    static LibrarySelectionFollowUp enteringAttacking(CardEffect next) {
+        return new LibrarySelectionFollowUp() {
+            @Override
+            public CardEffect effect() {
+                return next;
+            }
+
+            @Override
+            public String prompt() {
+                return "";
+            }
+
+            @Override
+            public boolean optional() {
+                return false;
+            }
+
+            @Override
+            public boolean entersAttacking() {
+                return true;
+            }
+        };
     }
 
     /**

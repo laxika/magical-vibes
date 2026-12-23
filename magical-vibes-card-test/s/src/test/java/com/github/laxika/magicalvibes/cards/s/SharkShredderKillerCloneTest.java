@@ -191,4 +191,53 @@ class SharkShredderKillerCloneTest extends BaseCardTest {
     private Permanent addReadyShark() {
         return addCreatureReady(player1, new SharkShredderKillerClone());
     }
+
+    @Test
+    @DisplayName("The returned creature attacks the damaged player, without a choice of their planeswalker")
+    void returnedCreatureAttacksThatPlayerNotTheirPlaneswalker() {
+        addReadyJace();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(bears));
+        Permanent shark = addReadyShark();
+        shark.setAttacking(true);
+        shark.setAttackTarget(player2.getId());
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveCombat();
+            harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+            resolveAllTriggers();
+        });
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(findPermanent(player1, "Grizzly Bears").getAttackTarget()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Sneak puts it onto the battlefield tapped but not attacking if the attacked planeswalker is gone")
+    void sneakDoesNotAttackAPlaneswalkerThatLeft() {
+        Permanent jace = addReadyJace();
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(jace.getId());
+        harness.setHand(player1, List.of(new SharkShredderKillerClone()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+
+        harness.castWithAlternateCost(player1, 0, List.of(attacker.getId()));
+        gd.playerBattlefields.get(player2.getId()).remove(jace);
+        harness.passBothPriorities();
+
+        Permanent shark = findPermanent(player1, "Shark Shredder, Killer Clone");
+        assertThat(shark.isTapped()).isTrue();
+        assertThat(shark.isAttacking()).isFalse();
+        assertThat(shark.getAttackTarget()).isNull();
+    }
+
+    private Permanent addReadyJace() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+        return jace;
+    }
 }

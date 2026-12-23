@@ -31,8 +31,8 @@ import java.util.Set;
  * {@code plusOnePlusOneCountersOnReturn}, counters apply only if the exiled permanent had that
  * subtype. {@code returnUnderController} is only meaningful for {@link ReturnTiming#IMMEDIATE}
  * TARGET flickers and self-flickers that return under the effect controller's control.
- * {@code returnAttacking} makes an immediate target flicker return tapped and attacking the
- * defender recorded by the attack trigger. {@code grantHaste} gives each returning permanent
+ * {@code returnAttacking} makes an immediate target flicker return tapped and attacking what
+ * its controller chooses as it enters (CR 508.4). {@code grantHaste} gives each returning permanent
  * haste and is only meaningful for
  * {@link ReturnTiming#AT_STEP}. {@code chooseAnyNumber} makes a controller-scoped flicker prompt
  * for any number of matching permanents instead of selecting all of them. When
@@ -507,7 +507,7 @@ public record FlickerEffect(
                 TurnStep.END_STEP, false, null, null, 0, true, false);
     }
 
-    /** Immediately returns the target under your control, tapped and attacking the current defender. */
+    /** Immediately returns the target under your control, tapped and attacking what you choose. */
     public static FlickerEffect flickerTargetUnderYourControlTappedAndAttacking() {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, true, null, null, 0, true, false,

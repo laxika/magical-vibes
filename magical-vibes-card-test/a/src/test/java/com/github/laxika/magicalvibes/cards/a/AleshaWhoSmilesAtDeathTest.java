@@ -223,15 +223,16 @@ class AleshaWhoSmilesAtDeathTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, giant.getId());
 
-        Permanent copy = findPermanent(player1, "Hill Giant");
-        assertThat(copy.isTapped()).isTrue();
-        assertThat(copy.isAttacking()).isTrue();
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validPermanentIds()).contains(ugin.getId());
         assertThat(choice.validPlayerIds()).contains(player2.getId());
         harness.handlePermanentChosen(player1, ugin.getId());
+
+        Permanent copy = findPermanent(player1, "Hill Giant");
+        assertThat(copy.isTapped()).isTrue();
+        assertThat(copy.isAttacking()).isTrue();
         assertThat(copy.getAttackTarget()).isEqualTo(ugin.getId());
     }
 }

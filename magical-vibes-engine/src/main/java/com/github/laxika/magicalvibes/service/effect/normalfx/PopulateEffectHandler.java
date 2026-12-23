@@ -37,6 +37,7 @@ public class PopulateEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
+        boolean tappedAndAttacking = ((PopulateEffect) effect).tappedAndAttacking();
         List<Permanent> tokens = populateSupport.creatureTokensControlledBy(gameData, controllerId);
 
         if (tokens.isEmpty()) {
@@ -45,11 +46,11 @@ public class PopulateEffectHandler implements NormalEffectHandlerBean {
         }
 
         if (tokens.size() == 1) {
-            populateSupport.createCopy(gameData, controllerId, tokens.getFirst(), entry);
+            populateSupport.createCopy(gameData, controllerId, tokens.getFirst(), entry, tappedAndAttacking);
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.Populate(controllerId));
+        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.Populate(controllerId, tappedAndAttacking));
         playerInputService.beginPermanentChoice(gameData, controllerId,
                 new java.util.ArrayList<>(tokens.stream().map(Permanent::getId).toList()),
                 "Populate: choose a creature token you control to copy.");

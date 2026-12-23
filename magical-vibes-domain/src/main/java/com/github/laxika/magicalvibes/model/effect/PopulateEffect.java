@@ -11,6 +11,18 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>The bulk form ("for each creature token you control...") is {@link CreateTokenCopyOfTargetPermanentEffect}
  * over a {@code controlledBy(you(), token creature)} subject.
+ *
+ * @param tappedAndAttacking whether "the token enters tapped and attacking": the player who populates chooses what it
+ *                           attacks (CR 508.4)
  */
-public record PopulateEffect() implements CardEffect {
+public record PopulateEffect(boolean tappedAndAttacking) implements CardEffect {
+
+    public PopulateEffect() {
+        this(false);
+    }
+
+    /** "Populate. The token enters tapped and attacking." */
+    public static PopulateEffect enteringTappedAndAttacking() {
+        return new PopulateEffect(true);
+    }
 }

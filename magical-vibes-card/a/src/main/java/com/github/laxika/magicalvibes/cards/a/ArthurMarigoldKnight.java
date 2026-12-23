@@ -10,37 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.effect.MakeChosenPermanentAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetPermanentToHandAtEndOfCombatEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-
 @CardRegistration(set = "BLC", collectorNumber = "41")
 public class ArthurMarigoldKnight extends Card {
-
-    private static final LibrarySelectionFollowUp CREATURE_ATTACK_AND_RETURN_FOLLOW_UP =
-            new LibrarySelectionFollowUp() {
-                @Override
-                public CardEffect effect() {
-                    return SequenceEffect.of(
-                            MakeChosenPermanentAttackingEffect.pickedPermanent(),
-                            new ReturnTargetPermanentToHandAtEndOfCombatEffect(Subjects.searched()));
-                }
-
-                @Override
-                public String prompt() {
-                    return "Choose the player or planeswalker for the creature to attack.";
-                }
-
-                @Override
-                public boolean optional() {
-                    return false;
-                }
-            };
 
     public ArthurMarigoldKnight() {
         CardEffect ability = new LookAtTopCardsEffect(
@@ -60,7 +37,8 @@ public class ArthurMarigoldKnight extends Card {
                 false,
                 false,
                 0,
-                CREATURE_ATTACK_AND_RETURN_FOLLOW_UP);
+                LibrarySelectionFollowUp.enteringAttacking(
+                        new ReturnTargetPermanentToHandAtEndOfCombatEffect(Subjects.searched())));
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(2)), ability);
     }
 }
