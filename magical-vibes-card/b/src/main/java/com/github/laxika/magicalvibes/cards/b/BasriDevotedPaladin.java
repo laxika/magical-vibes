@@ -44,7 +44,7 @@ public class BasriDevotedPaladin extends Card {
                 -6,
                 List.of(
                         BoostEffect.creaturesYouControl(2, 2),
-                        new GrantKeywordEffect(Keyword.FLYING, Subjects.otherCreaturesYouControl())
+                        new GrantKeywordEffect(Keyword.FLYING, Subjects.creaturesYouControl())
                 ),
                 "−6: Creatures you control get +2/+2 and gain flying until end of turn."));
     }

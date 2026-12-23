@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.testutil.TestCards;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.c.CopperHostCrusher;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RealmbreakersGrasp;
@@ -229,5 +232,21 @@ class InvasionOfTolvadaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gs.playCard(gd, player1, 0, 0, player2.getId(), null);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({InvasionOfTolvada.class, TheBrokenSky.class})
+    @DisplayName("The Broken Sky gives itself +1/+0 and lifelink while it is a creature token")
+    void backFaceBoostsItselfAsCreatureToken() {
+        Permanent brokenSky = harness.addToBattlefieldAndReturn(player1, new TheBrokenSky());
+        Card token = TestCards.mutableCard(brokenSky);
+        token.setToken(true);
+        token.setType(CardType.CREATURE);
+        token.setPower(1);
+        token.setToughness(1);
+
+        assertThat(gqs.getEffectivePower(gd, brokenSky)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, brokenSky)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, brokenSky, Keyword.LIFELINK)).isTrue();
     }
 }

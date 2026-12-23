@@ -18,7 +18,7 @@ public class AvenWindGuide extends Card {
 
         // Creature tokens you control have flying and vigilance.
         addStaticEffect(new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.VIGILANCE),
-                Subjects.otherCreaturesYouControl(), new PermanentIsTokenPredicate()));
+                Subjects.creaturesYouControl(), new PermanentIsTokenPredicate()));
 
         // Embalm {4}{W}{U} ({4}{W}{U}, Exile this card from your graveyard: Create a token that's a copy
         // of it, except it's a white Zombie Bird Warrior with no mana cost. Embalm only as a sorcery.)

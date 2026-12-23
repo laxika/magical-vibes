@@ -18,7 +18,7 @@ public class TheBrokenSky extends Card {
 
     public TheBrokenSky() {
         addStaticEffect(new StaticBoostEffect(1, 0, Set.of(Keyword.LIFELINK),
-                Subjects.otherCreaturesYouControl(), new PermanentIsTokenPredicate()));
+                Subjects.creaturesYouControl(), new PermanentIsTokenPredicate()));
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
                 1, "Spirit", 1, 1, CardColor.WHITE,
                 Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.SPIRIT),

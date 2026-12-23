@@ -11013,34 +11013,6 @@ run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 569. An Aven Wind Guide token doesn't give flying and vigilance to itself
-
-**Found:** 2026-12-23, card review of AKH 195 (Aven Wind Guide).
-
-Aven Wind Guide (AKH 195) reads "Creature tokens you control have flying and vigilance." The wording is not "other
-creature tokens", so the ability also applies to the Wind Guide while it is itself a creature token, most commonly after
-its embalm ability creates a token copy of it. The token's printed flying and vigilance usually hide this. It shows when
-an older effect removes one of them: with Gravity Sphere ("All creatures lose flying") already on the battlefield when
-the embalmed token enters, the token loses its printed flying and then regains flying from its own ability, because
-within a layer an effect with a later timestamp applies after one with an earlier timestamp (CR 613.7), and a static
-ability's effect normally has its object's timestamp (CR 613.7a).
-
-The AvenWindGuide constructor registers the grant as a GrantKeywordEffect with the subject
-Subjects.otherCreaturesYouControl() and a PermanentIsTokenPredicate filter. That subject excludes the source, so
-GrantKeywordSelfEffectHandler.apply finds that the grant doesn't name the source and adds nothing. The embalmed token
-stays without flying.
-
-The likely fix is to use Subjects.creaturesYouControl() with the same token filter. GrantKeywordSelfEffectHandler
-already evaluates the subject and filter against the source, so no engine change should be needed, and a nontoken Wind
-Guide is still left out by the filter. This is the same kind of mistake as the "Vehicles you control have" entry for
-Aeronaut Admiral, but on another card. TheBrokenSky and InsidiousRoots also combine Subjects.otherCreaturesYouControl()
-with the token filter and should be checked against their wording at the same time.
-
-The failing test is AvenWindGuideTest, "Embalmed Wind Guide grants flying to itself after an older effect removed
-flying". It was not run during the review.
-
----
-
 ## 571. A queued "skip your next untap step" is used up by an untap step that Stasis or Sands of Time already skips.
 
 **Found:** 2026-12-23, card review of WTH 35 (Avizoa).
@@ -13009,31 +12981,6 @@ rooms 6 and 7.
 
 The failing test is BarrowinOfClanUndurrTest, "Venturing from Undercity's Trap! room leads only to Archives (CR
 701.49b)". It has not been run yet.
-
----
-
-## 666. Basri, Devoted Paladin's -6 doesn't give flying to Basri himself while he is a creature
-
-**Found:** 2026-12-23, card review of M21 320 (Basri, Devoted Paladin).
-
-Basri, Devoted Paladin (M21 320) has "-6: Creatures you control get +2/+2 and gain flying until end of turn." The
-wording is not "other creatures", so both parts apply to Basri if he is a creature as the ability resolves. The set of
-affected objects is determined when the continuous effect begins (CR 611.2c). This can happen when Luxior, Giada's Gift
-(SNC 240) is attached to him: he is then a creature and not a planeswalker, and his loyalty abilities can still be
-activated. With seven loyalty counters he stays on the battlefield with one counter after paying the cost, and should
-become a 3/3 with flying.
-
-The engine gives him +2/+2 but not flying. The BasriDevotedPaladin constructor builds the boost with
-BoostEffect.creaturesYouControl(2, 2), which includes the source, but builds the keyword grant as a GrantKeywordEffect
-with the subject Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
-GrantKeywordEffectHandler.resolveSet leaves Basri out of the permanents it grants flying to.
-
-The likely fix is to use Subjects.creaturesYouControl() for the flying grant in the BasriDevotedPaladin constructor. No
-engine change should be needed. This is the same kind of mistake as the At Knifepoint and Aven Wind Guide entries, but
-in a different card class that needs its own fix.
-
-The failing test is BasriDevotedPaladinTest, "-6 gives Basri +2/+2 and flying while he is a creature". It was not run
-during the review; the defect was confirmed by reading the code.
 
 ---
 
