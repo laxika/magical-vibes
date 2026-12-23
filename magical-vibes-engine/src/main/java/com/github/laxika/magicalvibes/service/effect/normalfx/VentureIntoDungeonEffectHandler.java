@@ -11,10 +11,17 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AdditionalDungeonRoomTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CompleteDungeonEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
@@ -26,6 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.VentureIntoDungeonEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
@@ -260,11 +268,24 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                         CardType.CREATURE, 1, "Skeleton", 4, 1, com.github.laxika.magicalvibes.model.CardColor.BLACK,
                         null, List.of(CardSubtype.SKELETON), java.util.Set.of(Keyword.MENACE), java.util.Set.of(), false, false,
                         java.util.List.of(), java.util.List.of(), false, false, false, 0, java.util.Set.of()));
-                case 8 -> List.of(new CompleteDungeonEffect(progress.dungeon()));
+                case 8 -> List.of(throneOfTheDeadThree(), new CompleteDungeonEffect(progress.dungeon()));
                 default -> List.of();
             };
         }
         return List.of();
+    }
+
+    /**
+     * "Reveal the top ten cards of your library. Put a creature card from among them onto the battlefield with three
+     * +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle."
+     */
+    private static CardEffect throneOfTheDeadThree() {
+        LibrarySelectionFollowUp gainsHexproof = LibrarySelectionFollowUp.inResolution(
+                new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.picked(), Duration.UNTIL_YOUR_NEXT_TURN));
+        return new LookAtTopCardsEffect(new Fixed(10), new Fixed(1), new CardTypePredicate(CardType.CREATURE),
+                LookDestination.SHUFFLE_INTO_LIBRARY, true, LibrarySearchDestination.BATTLEFIELD, false, false, null,
+                false, 0, true, false, false, false, 0, gainsHexproof,
+                new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3)));
     }
 
     private CreateTokenEffect creatureToken(String name, int count, int power, int toughness,

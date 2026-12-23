@@ -289,7 +289,9 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
         int maxCount = Math.min(chooseCount, matchingCards.size());
         int minCount = e.exactChooseCount() ? maxCount : 0;
-        String prompt = remainingToExile
+        String prompt = minCount == 1 && maxCount == 1 && shuffleIntoLibrary
+                ? "Choose a card to put onto the battlefield. The rest are shuffled into your library."
+                : remainingToExile
                 ? "Choose any number of eligible cards to put onto the battlefield. Exile the rest."
                 : restToGraveyard
                 ? "Choose any number of eligible cards to put onto the battlefield. The rest go into your graveyard."

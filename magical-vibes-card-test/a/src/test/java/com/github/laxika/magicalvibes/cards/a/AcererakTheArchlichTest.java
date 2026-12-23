@@ -187,19 +187,57 @@ class AcererakTheArchlichTest extends BaseCardTest {
     @DisplayName("Venturing into Throne of the Dead Three puts a revealed creature onto the battlefield with three +1/+1 counters and hexproof")
     void throneOfTheDeadThreePutsCreatureOntoBattlefield() {
         gd.playerDungeonProgress.put(player1.getId(), new DungeonProgress(Dungeon.UNDERCITY, 7));
-        harness.setLibrary(player1, List.of(new DireWolfProwler()));
+        DireWolfProwler prowler = new DireWolfProwler();
+        harness.setLibrary(player1, List.of(prowler));
         castAcererak(player1);
 
         resolveAllTriggers();
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handleCardChosen(player1, 0);
-        }
+        harness.handleMultipleCardsChosen(player1, List.of(prowler.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
             assertThat(permanent.getCard()).isInstanceOf(DireWolfProwler.class);
             assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
             assertThat(gqs.hasKeyword(gd, permanent, Keyword.HEXPROOF)).isTrue();
         });
+    }
+
+    @Test
+    @DisplayName("Throne of the Dead Three puts nothing onto the battlefield when no creature card is among the top ten, and completes the dungeon")
+    void throneOfTheDeadThreeWithoutCreature() {
+        gd.playerDungeonProgress.put(player1.getId(), new DungeonProgress(Dungeon.UNDERCITY, 7));
+        harness.setLibrary(player1, List.of(new Stifle(), new PowerWordKill()));
+        castAcererak(player1);
+
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        assertThat(gd.completedDungeonsByPlayer.get(player1.getId())).contains(Dungeon.UNDERCITY);
+    }
+
+    @Test
+    @DisplayName("Throne of the Dead Three puts only one of several creature cards onto the battlefield, with hexproof until its controller's next turn")
+    void throneOfTheDeadThreeHexproofEndsAtNextTurn() {
+        gd.playerDungeonProgress.put(player1.getId(), new DungeonProgress(Dungeon.UNDERCITY, 7));
+        DireWolfProwler prowler = new DireWolfProwler();
+        harness.setLibrary(player1, List.of(prowler, new DireWolfProwler(), new Stifle(), new Stifle()));
+        harness.setLibrary(player2, List.of(new Stifle(), new Stifle()));
+        castAcererak(player1);
+
+        resolveAllTriggers();
+        harness.handleMultipleCardsChosen(player1, List.of(prowler.getId()));
+
+        Permanent put = gd.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.passUntil(player2, TurnStep.UPKEEP);
+        assertThat(gqs.hasKeyword(gd, put, Keyword.HEXPROOF)).isTrue();
+        harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
+        assertThat(gqs.hasKeyword(gd, put, Keyword.HEXPROOF)).isFalse();
+        assertThat(put.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
     @Test
