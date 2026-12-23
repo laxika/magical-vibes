@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CircleOfProtectionRed;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranWarrior;
+import com.github.laxika.magicalvibes.cards.k.KnightOfStromgald;
 import com.github.laxika.magicalvibes.cards.n.NobleOx;
 import com.github.laxika.magicalvibes.cards.p.PaleBears;
 import com.github.laxika.magicalvibes.cards.p.PalaceGuard;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BattleCry.class, CircleOfProtectionRed.class, KjeldoranWarrior.class, PaleBears.class,
-        PalaceGuard.class, NobleOx.class})
+        PalaceGuard.class, NobleOx.class, KnightOfStromgald.class})
 class BattleCryTest extends BaseCardTest {
 
     @Test
@@ -172,6 +173,24 @@ class BattleCryTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, whiteBlocker)).isZero();
         assertThat(PermanentGrants.powerBoostOf(gd, greenBlocker)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, attacker)).isZero();
+    }
+
+    @Test
+    @DisplayName("A blocker with protection from white still gets the boost because it is not targeted")
+    void boostsBlockerWithProtectionFromWhite() {
+        addCreatureReady(player1, new PaleBears());
+        Permanent blocker = addCreatureReady(player2, new KnightOfStromgald());
+
+        harness.castFromHand(player1, new BattleCry(), "{2}{W}");
+        harness.passBothPriorities();
+        declareAttackersAndPrepareBlockers(List.of(0));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+            resolveAllTriggers();
+        });
+
+        assertThat(PermanentGrants.toughnessBoostOf(gd, blocker)).isEqualTo(1);
+        assertThat(PermanentGrants.powerBoostOf(gd, blocker)).isZero();
     }
 
     @Test
