@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.rules.DamageRecord;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -60,10 +61,16 @@ public final class DamageRecords {
         Card card;
         String name;
         Set<CardColor> colors;
+        Permanent departed = onBattlefield || permanentId == null || otherObject ? null
+                : departed(gameData, permanentId, explicitSource == null ? entry.getDamageSourceCard() : null);
         if (onBattlefield) {
             card = snapshotCard(gameQueryService, gameData, permanent);
             name = gameQueryService.getEffectiveName(gameData, permanent);
             colors = gameQueryService.getEffectiveColors(gameData, permanent);
+        } else if (departed != null) {
+            card = departed.getCard();
+            name = departed.isFaceDown() ? null : card.getName();
+            colors = gameData.colorsOf(card);
         } else {
             card = explicitSource != null ? explicitSource.getCard() : entry.getEffectiveDamageSourceCard();
             name = card == null ? null : card.getName();
@@ -83,6 +90,16 @@ public final class DamageRecords {
     }
 
     /**
+     * The permanent {@code permanentId} as it last existed on the battlefield, with its characteristics then (CR
+     * 608.2h), or {@code null}: it hasn't left, or {@code dealingCard} deals the damage instead and isn't its card.
+     */
+    private static Permanent departed(GameData gameData, UUID permanentId, Card dealingCard) {
+        Permanent departed = ConditionEvaluationService.lastKnownPermanent(gameData, permanentId);
+        return departed == null || dealingCard != null && !dealingCard.getId().equals(departed.getCard().getId())
+                ? null : departed;
+    }
+
+    /**
      * The source of combat damage: the permanent {@code source} as it deals the damage, read on the battlefield, or as
      * given when it is no longer there.
      */
@@ -91,6 +108,10 @@ public final class DamageRecords {
         Permanent live = sourceId == null ? null : gameQueryService.findPermanentById(gameData, sourceId);
         if (live == null && source != null && gameQueryService.findPermanentById(gameData, source.getId()) != null) {
             live = source;
+        }
+        Permanent departed = live == null && source != null ? departed(gameData, source.getId(), null) : null;
+        if (departed != null) {
+            source = departed;
         }
         Card card;
         String name;

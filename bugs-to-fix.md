@@ -1842,32 +1842,6 @@ may cast Have a Bite". It has not been run; the failure is expected from reading
 
 ---
 
-## 95. The damage history records a source that has left the battlefield with its printed creature types instead of its last known ones
-
-**Found:** 2026-12-22, card review of KHM 200 (Aegar, the Freezing Flame).
-
-Aegar, the Freezing Flame checks whether a Giant, Wizard, or spell you controlled dealt damage to the permanent this
-turn. If the source of an ability is no longer on the battlefield, its last known information is used (CR 608.2h, CR
-113.7a). With Maskwood Nexus on the battlefield, Ember Hauler is every creature type, so it was a Giant as it was
-sacrificed for its own ability, and its 2 damage to a creature with toughness 1 should make Aegar trigger.
-
-DamageRecords.noncombatSource builds the layered characteristics with snapshotCard only while the source permanent is on
-the battlefield. Otherwise it stores entry.getEffectiveDamageSourceCard(), which returns the card of the source snapshot
-with its printed subtypes. DamageHistory.bySubtype reads that card, so Ember Hauler is recorded only as a Goblin and the
-GiantWizardOrSpellDealtDamageToTargetThisTurn condition is false in ConditionEvaluationService. The same branch doesn't
-add the creature types of a changeling that has left, although the on-battlefield branch does. Colors and card types
-changed by other effects are read from the same card and are likely to be wrong too.
-
-The likely fix is to record the source's last known characteristics when it has left. The off-battlefield branch of
-noncombatSource could build the card from the stack entry's source permanent snapshot, using its last known subtypes
-(Permanent.getLastKnownSubtypes) or the departure recorded for that permanent, and expand changeling as snapshotCard
-does. The snapshot must have those subtypes filled in before the source leaves as a cost.
-
-The failing test is in AegarTheFreezingFlameTest: "Triggers when a creature that was a Giant as it was sacrificed deals
-the excess damage". It has not been run yet.
-
----
-
 ## 96. Suspend's last-counter cast ability doesn't trigger at all while an opponent's Teferi holds the owner to sorcery timing
 
 **Found:** 2026-12-22, card review of PLC 32 (Aeon Chronicler).
