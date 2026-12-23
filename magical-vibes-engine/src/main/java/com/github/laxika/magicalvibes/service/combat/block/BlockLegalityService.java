@@ -228,7 +228,7 @@ public class BlockLegalityService {
      */
     public boolean canBlock(BlockLegalityContext context, Permanent creature) {
         if (!gameQueryService.isCreature(context.gameData, creature)
-                || (creature.isTapped() && !canBlockAsThoughUntapped(context, creature))
+                || (context.gameData.isTappedAsDeclared(creature) && !canBlockAsThoughUntapped(context, creature))
                 || context.gameData.hasFloatingEffectOnPermanent(creature.getId(), CantBlockEffect.class)
                 || gameQueryService.isLockedFromBlocking(context.gameData, creature.getId())
                 || gameQueryService.hasSuspectedAbilities(context.gameData, creature)) {
@@ -333,7 +333,7 @@ public class BlockLegalityService {
     private BlockDenial findBlockDenial(BlockLegalityContext context, Permanent blocker, Permanent attacker,
                                         boolean ignoreTapped) {
         GameData gameData = context.gameData;
-        if (!ignoreTapped && blocker.isTapped() && !canBlockAsThoughUntapped(context, blocker)) {
+        if (!ignoreTapped && gameData.isTappedAsDeclared(blocker) && !canBlockAsThoughUntapped(context, blocker)) {
             return BlockDenial.CANT_BLOCK;
         }
         BlockLegalityContext.AttackerFacts atk = context.attackerFacts.computeIfAbsent(

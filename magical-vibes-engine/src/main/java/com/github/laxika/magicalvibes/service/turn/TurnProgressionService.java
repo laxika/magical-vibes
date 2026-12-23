@@ -204,6 +204,9 @@ public class TurnProgressionService {
             if (next.isCombatPhase()) {
                 gameData.reachCombatStep(next);
             }
+            if (next == TurnStep.DECLARE_ATTACKERS || next == TurnStep.DECLARE_BLOCKERS) {
+                gameData.clearDeclarationMana();
+            }
             if (next == TurnStep.DECLARE_BLOCKERS) {
                 gameData.declareBlockersStepThisCombat = true;
             }

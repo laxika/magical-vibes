@@ -474,6 +474,29 @@ public class CombatBlockService {
         return current;
     }
 
+    /** The total mana the proposed blocks cost (CR 509.1d). */
+    private int blockManaCost(GameData gameData, List<Permanent> attackerBattlefield,
+                              List<Permanent> defenderBattlefield, List<BlockerAssignment> blockerAssignments) {
+        int total = 0;
+        Set<Integer> blockerIndices = new HashSet<>();
+        for (BlockerAssignment assignment : blockerAssignments) {
+            Permanent attacker = attackerBattlefield.get(assignment.attackerIndex());
+            Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
+
+            // Additional cost to declare this block (e.g. Hipparion — {1} to block power 3+).
+            total += gameQueryService.getBlockManaTax(gameData, blocker, attacker);
+            if (blockerIndices.add(assignment.blockerIndex())) {
+                // Board-wide mana tax to block at all (Archangel of Tithes, War Cadence): once per
+                // unique blocker, however many attackers it blocks.
+                total += gameQueryService.getGlobalBlockManaTax(gameData, blocker);
+            } else {
+                total -= gameQueryService.getEnchantedCreatureBlockerTax(gameData, blocker);
+                total -= gameQueryService.getPerCreatureBlockTax(gameData, blocker);
+            }
+        }
+        return total;
+    }
+
     private CombatResult processBlockerDeclaration(GameData gameData, UUID activeId, UUID defenderId,
                                                     String playerName,
                                                     List<BlockerAssignment> blockerAssignments) {
@@ -486,6 +509,13 @@ public class CombatBlockService {
                                                     boolean defenderAcceptedCosts) {
         List<Permanent> defenderBattlefield = gameData.playerBattlefields.get(defenderId);
         List<Permanent> attackerBattlefield = gameData.playerBattlefields.get(activeId);
+        // Asked before the blocks are validated, so an index that isn't legal costs nothing.
+        gameData.declarationCostsMana = blockManaCost(gameData, attackerBattlefield, defenderBattlefield,
+                blockerAssignments.stream()
+                        .filter(assignment -> assignment.blockerIndex() >= 0 && assignment.attackerIndex() >= 0
+                                && assignment.blockerIndex() < defenderBattlefield.size()
+                                && assignment.attackerIndex() < attackerBattlefield.size())
+                        .toList()) > 0;
         List<Integer> blockable = getBlockableCreatureIndices(gameData, defenderId);
 
         // One shared legality context for the whole validation pass (no game-state mutation
@@ -497,26 +527,11 @@ public class CombatBlockService {
         validateBlockRequirements(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
                 blockerAssignments);
 
-        int blockTaxTotal = 0;
+        int blockTaxTotal = blockManaCost(gameData, attackerBattlefield, defenderBattlefield, blockerAssignments);
         Map<UUID, Integer> blockLifeTaxByBlocker = new HashMap<>();
-        Map<UUID, Integer> globalBlockManaTaxByBlocker = new HashMap<>();
-        Map<Integer, Integer> blockerUsageCount = new HashMap<>();
         for (BlockerAssignment assignment : blockerAssignments) {
-            int usageCount = blockerUsageCount.merge(assignment.blockerIndex(), 1, Integer::sum);
             Permanent attacker = attackerBattlefield.get(assignment.attackerIndex());
             Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
-
-            // Additional cost to declare this block (e.g. Hipparion — {1} to block power 3+).
-            blockTaxTotal += gameQueryService.getBlockManaTax(gameData, blocker, attacker);
-            if (usageCount > 1) {
-                blockTaxTotal -= gameQueryService.getEnchantedCreatureBlockerTax(gameData, blocker);
-                blockTaxTotal -= gameQueryService.getPerCreatureBlockTax(gameData, blocker);
-            }
-
-            // Board-wide mana tax to block at all (Archangel of Tithes, War Cadence): once per
-            // unique blocker, however many attackers it blocks.
-            globalBlockManaTaxByBlocker.computeIfAbsent(blocker.getId(),
-                    ignored -> gameQueryService.getGlobalBlockManaTax(gameData, blocker));
 
             // Board-wide life tax (Heat Wave): once per unique qualifying blocker.
             int lifeTax = gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker);
@@ -525,7 +540,6 @@ public class CombatBlockService {
             }
         }
         int blockLifeTaxTotal = blockLifeTaxByBlocker.values().stream().mapToInt(Integer::intValue).sum();
-        blockTaxTotal += globalBlockManaTaxByBlocker.values().stream().mapToInt(Integer::intValue).sum();
 
         List<Permanent> declaredBlockers = blockerAssignments.stream()
                 .map(assignment -> defenderBattlefield.get(assignment.blockerIndex()))
@@ -613,6 +627,7 @@ public class CombatBlockService {
             blocker.addBlockingTargetId(attacker.getId());
             recordCombatOpponents(gameData, blocker, attacker);
         }
+        gameData.clearDeclarationMana();
 
         // CR 702.22h: when a blocker blocks one member of an attacking band, every other creature in
         // that band becomes blocked by that same blocker (even one it couldn't otherwise block, e.g.

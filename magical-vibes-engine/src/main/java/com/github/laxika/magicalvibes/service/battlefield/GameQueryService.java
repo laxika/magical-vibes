@@ -14531,8 +14531,13 @@ public class GameQueryService {
         return hasPermanentLock(gameData, permanentId, PermanentLockEffect::locksAttacking);
     }
 
+    /** Whether declaring {@code creature} as an attacker taps it: not with vigilance or a permission (CR 508.1f). */
+    public boolean attackingCausesTapping(GameData gameData, Permanent creature) {
+        return !hasKeyword(gameData, creature, Keyword.VIGILANCE) && !attackingDoesNotCauseTapping(gameData, creature);
+    }
+
     /** Whether the given attacker skips tapping because of an active combat permission. */
-    public boolean attackingDoesNotCauseTapping(GameData gameData, Permanent attacker) {
+    private boolean attackingDoesNotCauseTapping(GameData gameData, Permanent attacker) {
         UUID attackerControllerId = findPermanentController(gameData, attacker.getId());
         if (attackerControllerId == null) {
             return false;

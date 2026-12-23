@@ -110,7 +110,9 @@ public class AttackLegalityService {
         if (isExcludedFromThisCombat(gameData, creature)) {
             return false;
         }
-        if (creature.isTapped()) return false;
+        // One that attacking would tap can't be tapped for mana after it is chosen (CR 508.1f, 508.1i).
+        if (creature.isTapped() && (gameData.isTappedAsDeclared(creature)
+                || gameQueryService.attackingCausesTapping(gameData, creature))) return false;
         if (isCantAttackByPlayerCreaturesRestriction(gameData, creature)) return false;
         if (gameData.hasFloatingEffectOnPermanent(creature.getId(), CantAttackThisTurnEffect.class)) return false;
         if (gameQueryService.isLockedFromAttacking(gameData, creature.getId())) return false;

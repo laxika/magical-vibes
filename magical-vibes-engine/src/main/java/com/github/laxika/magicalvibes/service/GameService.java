@@ -1402,7 +1402,7 @@ public class GameService {
             requireWordOfCommandLandManaSource(gameData, actor, permanentIndex);
             Runnable activation = () -> abilityActivationService.tapPermanent(gameData, actor, permanentIndex);
             if (manaPayment) {
-                activateDuringManaPayment(gameData, activation);
+                activateDuringManaPayment(gameData, actor, activation);
             } else {
                 int revertableBefore = gameData.revertableManaActivations.size();
                 PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
@@ -1542,7 +1542,7 @@ public class GameService {
             if (normalPriorityActivation) {
                 activation.run();
             } else {
-                activateDuringManaPayment(gameData, activation);
+                activateDuringManaPayment(gameData, player, activation);
             }
         } finally {
             if (castingSpell != null) {
@@ -1576,13 +1576,19 @@ public class GameService {
      * restrictions still see it; a prompt the ability opens for its own choices (the colour of
      * "any color" mana) is answered first, and the payment prompt then returns.
      */
-    private void activateDuringManaPayment(GameData gameData, Runnable activation) {
+    private void activateDuringManaPayment(GameData gameData, Player player, Runnable activation) {
+        List<Permanent> untapped = isCombatCostManaPayment(gameData, player)
+                ? gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
+                .filter(permanent -> !permanent.isTapped()).toList()
+                : List.of();
         gameData.interaction.openNestedPromptWindow();
         try {
             activation.run();
         } finally {
             gameData.interaction.closeNestedPromptWindow();
         }
+        untapped.stream().filter(Permanent::isTapped).map(Permanent::getId)
+                .forEach(gameData.tappedForManaDuringDeclaration::add);
     }
 
     /**
@@ -1751,7 +1757,7 @@ public class GameService {
             ActivationRequest built = request.build();
             Runnable activation = () -> abilityActivationPipeline.activate(gameData, actor, built);
             if (manaPayment) {
-                activateDuringManaPayment(gameData, activation);
+                activateDuringManaPayment(gameData, actor, activation);
             } else {
                 activation.run();
             }

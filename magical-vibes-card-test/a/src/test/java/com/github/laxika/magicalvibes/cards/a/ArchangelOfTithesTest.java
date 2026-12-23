@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FaeburrowElder;
 import com.github.laxika.magicalvibes.cards.g.GideonBattleForged;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.k.KytheonHeroOfAkros;
@@ -234,6 +235,50 @@ class ArchangelOfTithesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature tapped for mana can't block when the block costs nothing")
+    void creatureTappedForManaCannotBlockForFree() {
+        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new YevasForcemage());
+        attacker.setSummoningSick(false);
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
+        addCreatureReady(player2, new LeafGilder());
+        prepareDeclareBlockers();
+
+        gs.tapPermanent(gd, player2, 0);
+
+        int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, attackerIdx))))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed(FaeburrowElder.class)
+    @DisplayName("An attacker with vigilance can tap for mana to pay its own attack cost")
+    void vigilantAttackerCanTapForManaToPayItsOwnAttackCost() {
+        harness.addToBattlefield(player1, new ArchangelOfTithes());
+        Permanent elder = addCreatureReady(player2, new FaeburrowElder());
+        prepareDeclareAttackers(player2);
+
+        gs.tapPermanent(gd, player2, 0);
+        gs.declareAttackers(gd, player2, List.of(0), Map.of());
+
+        assertThat(elder.isAttacking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("An attacker without vigilance can't tap for mana to pay its own attack cost, as attacking taps it")
+    void attackerWithoutVigilanceCannotPayItsOwnAttackCost() {
+        harness.addToBattlefield(player1, new ArchangelOfTithes());
+        addCreatureReady(player2, new LeafGilder());
+        prepareDeclareAttackers(player2);
+
+        gs.tapPermanent(gd, player2, 0);
+
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), Map.of()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @DisplayName("Attacking a battle its controller protects is free")
     @CardUsed({InvasionOfZendikar.class, AwakenedSkyclave.class})
     void attackingABattleDoesNotRequirePayment() {
@@ -254,11 +299,15 @@ class ArchangelOfTithesTest extends BaseCardTest {
         harness.withAutoStop(gd.currentStep, () -> harness.passBothPriorities());
     }
 
-    private void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
+    private void prepareDeclareAttackers(Player player) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
+    }
+
+    private void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
+        prepareDeclareAttackers(player);
         gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 

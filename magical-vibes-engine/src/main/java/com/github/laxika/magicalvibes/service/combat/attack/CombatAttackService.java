@@ -531,6 +531,24 @@ public class CombatAttackService {
     /**
      * Validates and processes a player's attacker declaration.
      */
+    /**
+     * Whether the proposed attack costs mana, so that its player gets to activate mana abilities (CR 508.1i). Asked before
+     * the attack is validated, so an index or a target that isn't legal costs nothing.
+     */
+    private boolean attackCostsMana(GameData gameData, UUID playerId, List<Permanent> battlefield,
+                                    List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
+        Set<UUID> validTargetIds = attackLegalityService.getValidAttackTargetIds(gameData, playerId);
+        return attackerIndices.stream().filter(index -> index >= 0 && index < battlefield.size()).anyMatch(index -> {
+            Permanent attacker = battlefield.get(index);
+            UUID chosenTargetId = attackTargets == null ? null : attackTargets.get(index);
+            UUID targetId = chosenTargetId == null ? gameQueryService.getOpponentId(gameData, playerId) : chosenTargetId;
+            return gameQueryService.getCreatureAttackTax(gameData, attacker) > 0
+                    || validTargetIds.contains(targetId)
+                    && (castingCostService.getAttackPaymentPerCreature(gameData, playerId, targetId, attacker) > 0
+                    || !castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId, targetId).isEmpty());
+        });
+    }
+
     public CombatResult declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
         return declareAttackers(gameData, player, attackerIndices, attackTargets, null);
     }
@@ -587,6 +605,7 @@ public class CombatAttackService {
 
         UUID playerId = gameData.activePlayerId;
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+        gameData.declarationCostsMana = attackCostsMana(gameData, playerId, battlefield, attackerIndices, attackTargets);
         List<Integer> attackable = getAttackableCreatureIndices(gameData, playerId);
 
         // CR 508.1c: a lone creature with "can't attack alone" is removed from the attackable set, so its
@@ -822,13 +841,13 @@ public class CombatAttackService {
             if (attackTarget != null && gameData.playerIds.contains(attackTarget)) {
                 gameData.playersAttackedThisCombat.add(attackTarget);
             }
-            if (!gameQueryService.hasKeyword(gameData, attacker, Keyword.VIGILANCE)
-                    && !gameQueryService.attackingDoesNotCauseTapping(gameData, attacker)) {
+            if (gameQueryService.attackingCausesTapping(gameData, attacker)) {
                 attacker.tap();
                 gameData.rulesEvents.occur(new TapEvent.BecameTapped(attacker, null, true));
             }
         }
         gameData.endPermanentTapTriggerBatch();
+        gameData.clearDeclarationMana();
 
         // Assign band membership (CR 702.22): every member of a band shares one band id, which
         // persists for the rest of combat even if banding is later removed (CR 702.22e).

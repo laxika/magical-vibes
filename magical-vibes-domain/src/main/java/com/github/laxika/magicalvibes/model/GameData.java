@@ -1264,6 +1264,27 @@ public class GameData {
      * the first combat phase. Read by {@link #isBeforeFirstCombats}.
      */
     public TurnStep furthestCombatStepThisTurn;
+    /**
+     * Permanents tapped by mana abilities their controller activated while declaring attackers or blockers. A player
+     * makes the mana for what a declaration costs only after choosing the creatures (CR 508.1i, 509.1e), but the mana is
+     * made here before the declaration is submitted, so these creatures were still untapped as they were chosen.
+     */
+    public final Set<UUID> tappedForManaDuringDeclaration = ConcurrentHashMap.newKeySet();
+    /** Whether the declaration being judged costs mana: only then did its player get to activate mana abilities. */
+    public boolean declarationCostsMana;
+
+    /** Whether {@code creature} is tapped as the attackers or blockers of the current declaration are chosen. */
+    public boolean isTappedAsDeclared(Permanent creature) {
+        return creature.isTapped()
+                && !(declarationCostsMana && tappedForManaDuringDeclaration.contains(creature.getId()));
+    }
+
+    /** Forgets the mana abilities of the last attacker or blocker declaration. */
+    public void clearDeclarationMana() {
+        tappedForManaDuringDeclaration.clear();
+        declarationCostsMana = false;
+    }
+
     /** Whether the current combat phase has had a declare blockers step, which is skipped when nothing attacks (CR 508.8). */
     public boolean declareBlockersStepThisCombat;
 
@@ -7768,6 +7789,7 @@ public class GameData {
         combatPhasesThisTurn = 0;
         furthestCombatStepThisTurn = null;
         declareBlockersStepThisCombat = false;
+        clearDeclarationMana();
         endStepsThisTurn = 0;
         additionalEndStepsPending = 0;
         cleanupDiscardPending = false;
@@ -10414,6 +10436,8 @@ public class GameData {
         copy.combatPhasesThisTurn = this.combatPhasesThisTurn;
         copy.furthestCombatStepThisTurn = this.furthestCombatStepThisTurn;
         copy.declareBlockersStepThisCombat = this.declareBlockersStepThisCombat;
+        copy.tappedForManaDuringDeclaration.addAll(this.tappedForManaDuringDeclaration);
+        copy.declarationCostsMana = this.declarationCostsMana;
         copy.draftId = this.draftId;
         copy.cleanupDiscardPending = this.cleanupDiscardPending;
         copy.cleanupStepGivesPriority = this.cleanupStepGivesPriority;

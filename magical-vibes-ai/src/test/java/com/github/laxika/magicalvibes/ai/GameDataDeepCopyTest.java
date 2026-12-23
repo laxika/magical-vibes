@@ -2503,6 +2503,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the creatures tapped for mana during the current declaration independently")
+    void deepCopyKeepsDeclarationMana() {
+        UUID creatureId = UUID.randomUUID();
+        gd.tappedForManaDuringDeclaration.add(creatureId);
+        gd.declarationCostsMana = true;
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.tappedForManaDuringDeclaration).containsExactly(creatureId);
+        assertThat(copy.declarationCostsMana).isTrue();
+        copy.clearDeclarationMana();
+
+        assertThat(gd.tappedForManaDuringDeclaration).containsExactly(creatureId);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps that players get priority in the current cleanup step")
     void deepCopyKeepsThatTheCleanupStepGivesPriority() {
         gd.cleanupStepGivesPriority = true;
