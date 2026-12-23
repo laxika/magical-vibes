@@ -17,9 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -65,9 +63,9 @@ public class CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler impl
                         .build());
     }
 
+    /** Copies the chosen tokens, whose names {@code ParkedEntryMultiChoiceContinuation} has checked to differ. */
     public void completeChoice(GameData gameData, List<UUID> permanentIds, StackEntry entry) {
         List<Card> sourceCards = new ArrayList<>();
-        Set<String> names = new HashSet<>();
         for (UUID permanentId : permanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent == null || !permanent.getCard().isToken()
@@ -75,9 +73,7 @@ public class CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler impl
                     && !gameQueryService.isCreature(gameData, permanent))) {
                 continue;
             }
-            if (names.add(permanent.getCard().getName())) {
-                sourceCards.add(PermanentCopierService.cardToCopy(permanent));
-            }
+            sourceCards.add(PermanentCopierService.cardToCopy(permanent));
         }
 
         // "For each of them, create a token that's a copy of it": one action on several objects, processed simultaneously (CR 608.2f).

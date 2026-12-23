@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
@@ -1006,7 +1007,7 @@ public class PredicateEvaluationService {
                         ? findPermanentByOriginalCardId(gameData, sourceCardId)
                         : gameQueryService.findPermanentById(gameData, sourcePermanentId);
                 yield source != null && gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
-                        .anyMatch(exiled -> card.getName() != null && card.getName().equals(exiled.getName()));
+                        .anyMatch(exiled -> CardNames.share(card, exiled));
             }
             case CardHasSourceChosenColorPredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
@@ -1556,7 +1557,7 @@ public class PredicateEvaluationService {
             case CardNamedPredicate p ->
                     card.hasName(p.cardName());
             case CardNameStartsWithPredicate p ->
-                    card.getName() != null && card.getName().startsWith(p.prefix());
+                    card.getName() != null && (card.hasAllCardNames() || card.getName().startsWith(p.prefix()));
             case CardSurveilledThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null
                             && card != null
@@ -1595,15 +1596,15 @@ public class PredicateEvaluationService {
             case CardNameInControllerGraveyardPredicate ignored ->
                     gameData != null && cardOwnerId != null
                             && gameData.playerGraveyards.getOrDefault(cardOwnerId, List.of()).stream()
-                            .anyMatch(graveyardCard -> graveyardCard.getName().equals(card.getName()));
+                            .anyMatch(graveyardCard -> CardNames.share(graveyardCard, card));
             case CardSharesNameWithAPermanentPredicate ignored ->
                     gameData != null && gameData.playerBattlefields.values().stream()
                             .flatMap(java.util.List::stream)
-                            .anyMatch(perm -> !perm.isFaceDown() && perm.getCard().getName().equals(card.getName()));
+                            .anyMatch(perm -> CardNames.share(gameQueryService.namesOf(gameData, perm), CardNames.of(card)));
             case CardSharesNameWithSpellCastThisTurnPredicate ignored ->
                     gameData != null && gameData.orderedPlayerIds.stream()
                             .flatMap(playerId -> gameData.getSpellsCastThisTurn(playerId).stream())
-                            .anyMatch(spell -> sharesAName(card, spell));
+                            .anyMatch(spell -> CardNames.share(card, spell));
             // Only the graveyard count that has the resolving entry knows the triggering spell (AmountEvaluationService).
             case CardSharesNameWithTriggeringSpellPredicate ignored -> false;
             // Bound to the resolving entry's triggering spell by AmountEvaluationService.bindTriggeringSpellCardTypes.
@@ -1641,11 +1642,10 @@ public class PredicateEvaluationService {
                     yield false;
                 }
                 List<Permanent> controlledBattlefield = gameData.playerBattlefields.get(cardOwnerId);
-                String cardName = card.getName();
-                yield cardName != null && controlledBattlefield != null
+                yield controlledBattlefield != null
                         && controlledBattlefield.stream().anyMatch(permanent ->
                         gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.LEGENDARY)
-                                && cardName.equals(gameQueryService.getEffectiveName(gameData, permanent)));
+                                && CardNames.share(CardNames.of(card), gameQueryService.namesOf(gameData, permanent)));
             }
             case CardNotPredicate p ->
                     !matchesCardPredicateInternal(card, p.predicate(), sourceCardId, gameData, cardOwnerId,
@@ -1662,13 +1662,11 @@ public class PredicateEvaluationService {
                     card.getOwnerId() != null && cardOwnerId != null && !card.getOwnerId().equals(cardOwnerId);
             case CardDoesNotShareNameWithControlledRoomPredicate ignored ->
                     cardOwnerId != null && gameData != null
-                            && RoomNameSupport.allDoorNames(card).stream()
-                            .noneMatch(name -> gameData.playerBattlefields
-                                    .getOrDefault(cardOwnerId, List.of()).stream()
-                                    .filter(permanent -> gameQueryService.hasEffectiveSubtype(
-                                            gameData, permanent, CardSubtype.ROOM))
-                                    .flatMap(permanent -> RoomNameSupport.unlockedDoorNames(permanent).stream())
-                                    .anyMatch(name::equals));
+                            && gameData.playerBattlefields.getOrDefault(cardOwnerId, List.of()).stream()
+                            .filter(permanent -> gameQueryService.hasEffectiveSubtype(
+                                    gameData, permanent, CardSubtype.ROOM))
+                            .noneMatch(room -> CardNames.share(RoomNameSupport.allDoorNames(card),
+                                    gameQueryService.namesOf(gameData, room)));
             case CardDoesNotShareLandTypeWithControlledLandPredicate ignored -> {
                 if (gameData == null || cardOwnerId == null) {
                     yield false;
@@ -3356,21 +3354,19 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null) {
                     yield false;
                 }
-                yield namesMatch(
-                        effectiveName(permanent, filterContext),
-                        effectiveName(sourcePermanent, filterContext));
+                yield CardNames.share(names(permanent, filterContext), names(sourcePermanent, filterContext));
             }
             case PermanentSharesNameWithAnotherPermanentPredicate ignored -> {
                 if (gameData == null) {
                     yield false;
                 }
-                String name = effectiveName(permanent, filterContext);
+                List<String> names = names(permanent, filterContext);
                 boolean[] foundOther = {false};
                 gameData.forEachBattlefield((playerId, battlefield) -> {
                     if (foundOther[0]) return;
                     for (Permanent other : battlefield) {
                         if (!other.getId().equals(permanent.getId())
-                                && namesMatch(name, effectiveName(other, filterContext))) {
+                                && CardNames.share(names, names(other, filterContext))) {
                             foundOther[0] = true;
                             return;
                         }
@@ -3389,10 +3385,10 @@ public class PredicateEvaluationService {
                 if (controllerBattlefield == null) {
                     yield false;
                 }
-                String name = effectiveName(permanent, filterContext);
+                List<String> names = names(permanent, filterContext);
                 yield controllerBattlefield.stream()
                         .anyMatch(other -> !other.getId().equals(permanent.getId())
-                                && name.equals(effectiveName(other, filterContext)));
+                                && CardNames.share(names, names(other, filterContext)));
             }
             case PermanentSharesNameWithControlledCreatureOrGraveyardCreaturePredicate ignored -> {
                 if (gameData == null) {
@@ -3403,28 +3399,28 @@ public class PredicateEvaluationService {
                 if (controllerId == null) {
                     yield false;
                 }
-                String name = effectiveName(permanent, filterContext);
+                List<String> names = names(permanent, filterContext);
                 List<Permanent> controllerBattlefield = gameData.playerBattlefields.get(controllerId);
                 boolean sharesWithControlledCreature = controllerBattlefield != null
                         && controllerBattlefield.stream().anyMatch(other ->
                         !other.getId().equals(permanent.getId())
                                 && gameQueryService.isCreature(gameData, other)
-                                && namesMatch(name, effectiveName(other, filterContext)));
+                                && CardNames.share(names, names(other, filterContext)));
                 boolean sharesWithGraveyardCreature = gameData.playerGraveyards
                         .getOrDefault(controllerId, List.of()).stream()
                         .anyMatch(card -> card.hasType(CardType.CREATURE)
-                                && namesMatch(name, card.getName()));
+                                && CardNames.share(names, CardNames.of(card)));
                 yield sharesWithControlledCreature || sharesWithGraveyardCreature;
             }
             case PermanentSharesNameWithControlledTokenPredicate ignored -> {
                 if (gameData == null || sourceControllerId == null) {
                     yield false;
                 }
-                String name = effectiveName(permanent, filterContext);
+                List<String> names = names(permanent, filterContext);
                 List<Permanent> controllerBattlefield = gameData.playerBattlefields.get(sourceControllerId);
                 yield controllerBattlefield != null && controllerBattlefield.stream()
                         .anyMatch(other -> other.getCard().isToken()
-                                && name.equals(effectiveName(other, filterContext)));
+                                && CardNames.share(names, names(other, filterContext)));
             }
             case PermanentHasSourceChosenSubtypePredicate ignored -> {
                 Permanent sourcePermanent = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
@@ -3513,14 +3509,12 @@ public class PredicateEvaluationService {
                             && matchesPermanentPredicate(permanent,
                                     new PermanentColorInPredicate(Set.of(gameData.chosenSpellColor)), filterContext);
             case PermanentNamedPredicate namedPredicate ->
-                    namesMatch(effectiveName(permanent, filterContext), namedPredicate.cardName());
+                    CardNames.share(names(permanent, filterContext), List.of(namedPredicate.cardName()));
             case PermanentHasNoNamePredicate ignored -> {
-                String name = effectiveName(permanent, filterContext);
-                yield name == null || name.isEmpty();
+                yield names(permanent, filterContext).isEmpty();
             }
             case PermanentNameInPredicate nameInPredicate -> {
-                String name = effectiveName(permanent, filterContext);
-                yield name != null && nameInPredicate.cardNames().contains(name);
+                yield CardNames.share(names(permanent, filterContext), nameInPredicate.cardNames());
             }
             case PermanentHasCountersPredicate hasCountersPredicate -> {
                 if (hasCountersPredicate.counterType() == CounterType.ANY) {
@@ -3601,9 +3595,9 @@ public class PredicateEvaluationService {
                 if (sourceControllerId == null || gameData == null) {
                     yield false;
                 }
-                String name = effectiveName(permanent, filterContext);
-                yield name != null && gameData.permanentDamageSourceNamesToPlayersLastTurn
-                        .getOrDefault(sourceControllerId, Set.of()).contains(name);
+                List<String> names = names(permanent, filterContext);
+                yield CardNames.share(names, gameData.permanentDamageSourceNamesToPlayersLastTurn
+                        .getOrDefault(sourceControllerId, Set.of()));
             }
             case PermanentAttackedSourceControllerThisTurnPredicate ignored -> {
                 if (sourceControllerId == null || gameData == null) {
@@ -4132,9 +4126,7 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null) {
                     yield false;
                 }
-                yield namesMatch(
-                        effectiveName(permanent, context),
-                        effectiveName(sourcePermanent, context));
+                yield CardNames.share(names(permanent, context), names(sourcePermanent, context));
             }
             case PermanentHasSourceChosenSubtypePredicate ignored -> {
                 CardSubtype chosen = sourceChosenSubtype(context);
@@ -4687,10 +4679,10 @@ public class PredicateEvaluationService {
                 ? null
                 : gameData.playerBattlefields.get(controllerId);
         if (controllerBattlefield == null) return false;
-        String name = effectiveName(permanent, context);
+        List<String> names = names(permanent, context);
         return controllerBattlefield.stream()
                 .anyMatch(other -> !other.getId().equals(permanent.getId())
-                        && name.equals(effectiveName(other, context)));
+                        && CardNames.share(names, names(other, context)));
     }
 
     private boolean sharesNameWithControlledCreatureOrGraveyardCreatureStatic(
@@ -4701,17 +4693,17 @@ public class PredicateEvaluationService {
         UUID controllerId = sourceControllerId != null
                 ? sourceControllerId : gameData.findControllerOf(permanent);
         if (controllerId == null) return false;
-        String name = effectiveName(permanent, context);
+        List<String> names = names(permanent, context);
         List<Permanent> controllerBattlefield = gameData.playerBattlefields.get(controllerId);
         boolean sharesWithControlledCreature = controllerBattlefield != null
                 && controllerBattlefield.stream().anyMatch(other ->
                 !other.getId().equals(permanent.getId())
                         && isCreatureForStaticEvaluation(other)
-                        && namesMatch(name, effectiveName(other, context)));
+                        && CardNames.share(names, names(other, context)));
         boolean sharesWithGraveyardCreature = gameData.playerGraveyards
                 .getOrDefault(controllerId, List.of()).stream()
                 .anyMatch(card -> card.hasType(CardType.CREATURE)
-                        && namesMatch(name, card.getName()));
+                        && CardNames.share(names, CardNames.of(card)));
         return sharesWithControlledCreature || sharesWithGraveyardCreature;
     }
 
@@ -4790,27 +4782,20 @@ public class PredicateEvaluationService {
      * entering permanent has no layered state yet, so its intrinsic name is used while its
      * game's pass is being built instead of recursively starting another static-bonus assembly.
      */
-    /**
-     * Whether {@code permanent} has {@code chosenName} (CR 709.4a): a name set by a continuous effect
-     * replaces the printed one, a Room has only its unlocked doors' names (CR 709.5), and otherwise
-     * either half of a split card matches.
-     */
+    /** Whether {@code permanent} has {@code chosenName}: one of its {@link #names} (CR 709.4a). */
     private boolean permanentHasChosenName(Permanent permanent, String chosenName, FilterContext context) {
         if (chosenName == null) {
             return false;
         }
-        String name = effectiveName(permanent, context);
-        if (name == null) {
-            return false;
-        }
-        Card card = permanent.getCard();
-        if (!name.equals(card.getName())) {
-            return chosenName.equals(name);
-        }
-        if (card.getSubtypes().contains(CardSubtype.ROOM)) {
-            return RoomNameSupport.unlockedDoorNames(permanent).contains(chosenName);
-        }
-        return card.hasName(chosenName);
+        return CardNames.share(names(permanent, context), List.of(chosenName));
+    }
+
+    /**
+     * The names {@code permanent} has now ({@link GameQueryService#namesOf(GameData, Permanent)}), safe while static
+     * effects are being evaluated like {@link #effectiveName}, which gives only the one it is shown by.
+     */
+    public List<String> names(Permanent permanent, FilterContext context) {
+        return GameQueryService.namesOf(permanent, effectiveName(permanent, context));
     }
 
     /**
@@ -4832,10 +4817,6 @@ public class PredicateEvaluationService {
         return gameData == null
                 ? permanent.isFaceDown() ? null : permanent.getCard().getName()
                 : gameQueryService.getEffectiveName(gameData, permanent);
-    }
-
-    private static boolean namesMatch(String firstName, String secondName) {
-        return firstName != null && firstName.equals(secondName);
     }
 
     private Set<CardColor> recursionSafeColors(GameData gameData, Permanent permanent) {
@@ -5444,11 +5425,11 @@ public class PredicateEvaluationService {
             case PermanentHasKeywordPredicate p ->
                     p.printedOnly() ? hasPrintedKeyword(permanent, p.keyword()) : state.hasKeyword(p.keyword());
             case PermanentNamedPredicate p ->
-                    namesMatch(state.getName(), p.cardName());
+                    CardNames.share(GameQueryService.namesOf(permanent, state.getName()), List.of(p.cardName()));
             case PermanentHasNoNamePredicate ignored ->
-                    state.getName() == null || state.getName().isEmpty();
+                    GameQueryService.namesOf(permanent, state.getName()).isEmpty();
             case PermanentNameInPredicate p ->
-                    state.getName() != null && p.cardNames().contains(state.getName());
+                    CardNames.share(GameQueryService.namesOf(permanent, state.getName()), p.cardNames());
             case PermanentHasProtectionFromColorPredicate p ->
                     state.hasProtectionColor(p.color());
             case PermanentHasSupertypePredicate p ->
@@ -6150,7 +6131,7 @@ public class PredicateEvaluationService {
         Permanent source = findPermanentByOriginalCardId(gameData, sourceCardId);
         Card imprinted = source == null ? null : gameData.getImprintedCard(source.getCard());
         return imprinted != null && gameData.findExiledCard(imprinted.getId()) != null
-                && namesMatch(effectiveName(permanent, filterContext), imprinted.getName());
+                && CardNames.share(names(permanent, filterContext), CardNames.of(imprinted));
     }
 
     /**
@@ -6210,18 +6191,6 @@ public class PredicateEvaluationService {
         Permanent live = sourceId == null || filterContext.gameData() == null
                 ? null : gameQueryService.findPermanentById(filterContext.gameData(), sourceId);
         return live != null ? live : filterContext.sourcePermanentSnapshot();
-    }
-
-    /**
-     * Whether {@code card} and {@code spell} have a name in common: a spell with no name (one cast face down) has none
-     * (CR 201.2a), a split card has each half's name (CR 709.4a), and a card that has all card names shares each one.
-     */
-    private static boolean sharesAName(Card card, Card spell) {
-        List<String> spellNames = spell.getNames().stream().filter(name -> !name.isBlank()).toList();
-        if (spell.hasAllCardNames()) {
-            return card.hasAllCardNames() || card.getNames().stream().anyMatch(name -> !name.isBlank());
-        }
-        return spellNames.stream().anyMatch(card::hasName);
     }
 
     private static boolean hasCyclingAbility(Card card) {

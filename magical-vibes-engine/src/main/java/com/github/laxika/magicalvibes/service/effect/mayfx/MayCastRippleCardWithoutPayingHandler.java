@@ -62,7 +62,7 @@ public class MayCastRippleCardWithoutPayingHandler implements MayEffectHandlerBe
         rippleFreeCastSupport.clearPendingOffers(gameData);
         heldCards.removeIf(heldCard -> heldCard.getId().equals(card.getId()));
         boolean hasMoreSameName = heldCards.stream()
-                .anyMatch(heldCard -> group.cardName().equals(heldCard.getName()));
+                .anyMatch(heldCard -> heldCard.hasName(group.cardName()));
         if (hasMoreSameName) {
             rippleFreeCastSupport.offerOrBottom(
                     gameData, group.ownerId(), group.casterId(), group.cardName(), heldCards);

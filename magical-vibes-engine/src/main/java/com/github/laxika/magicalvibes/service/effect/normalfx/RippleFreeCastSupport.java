@@ -25,7 +25,7 @@ public class RippleFreeCastSupport {
     public void offerOrBottom(GameData gameData, UUID ownerId, UUID casterId, String cardName,
                               List<Card> heldCards) {
         List<Card> castable = heldCards.stream()
-                .filter(card -> cardName.equals(card.getName()) && !card.hasType(CardType.LAND))
+                .filter(card -> card.hasName(cardName) && !card.hasType(CardType.LAND))
                 .toList();
         if (castable.isEmpty()) {
             beginBottomReorder(gameData, ownerId, heldCards);

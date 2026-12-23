@@ -1,15 +1,14 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Answers the search of Intuition, Burning-Rune Demon and Ecological Appreciation: the AI reveals the first cards
@@ -31,18 +30,19 @@ class IntuitionSearchChoiceAiStrategy
             return;
         }
 
-        List<UUID> chosen = new ArrayList<>();
-        Set<String> names = new HashSet<>();
+        List<Card> chosen = new ArrayList<>();
         for (Card card : interaction.pool()) {
             if (chosen.size() < interaction.count()
-                    && (!interaction.requireDifferentNames() || names.add(card.getName()))) {
-                chosen.add(card.getId());
+                    && (!interaction.requireDifferentNames() || CardNames.differentInSearch(
+                    Stream.concat(chosen.stream(), Stream.of(card)).toList(),
+                    found -> !interaction.graveyardCardIds().contains(found.getId())))) {
+                chosen.add(card);
             }
         }
         if (interaction.requireDifferentNames() && !interaction.upTo() && chosen.size() < interaction.count()) {
             chosen.clear();
         }
         log.info("AI: Finding {} cards in a library search in game {}", chosen.size(), ctx.gameId());
-        ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(List.copyOf(chosen)));
+        ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(chosen.stream().map(Card::getId).toList()));
     }
 }

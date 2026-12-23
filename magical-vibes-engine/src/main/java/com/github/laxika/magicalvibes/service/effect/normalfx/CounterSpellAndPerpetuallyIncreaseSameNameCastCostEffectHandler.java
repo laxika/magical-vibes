@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -41,7 +42,7 @@ public class CounterSpellAndPerpetuallyIncreaseSameNameCastCostEffectHandler
         }
 
         // A face-down spell has no name, so no card has the same name (CR 708.4, 201.2a).
-        String spellName = CastingPermissionService.spellAsEffectsSeeIt(targetEntry).getCard().getName();
+        List<String> spellNames = CardNames.of(CastingPermissionService.spellAsEffectsSeeIt(targetEntry).getCard());
         UUID spellControllerId = targetEntry.getControllerId();
         StackEntry counterableTarget = counterSupport.findCounterTarget(gameData, targetCardId, entry);
         if (counterableTarget != null) {
@@ -50,24 +51,21 @@ public class CounterSpellAndPerpetuallyIncreaseSameNameCastCostEffectHandler
 
         CounterSpellAndPerpetuallyIncreaseSameNameCastCostEffect taxEffect =
                 (CounterSpellAndPerpetuallyIncreaseSameNameCastCostEffect) effect;
-        rememberMatchingCards(gameData, spellControllerId, spellName, taxEffect.amount());
+        rememberMatchingCards(gameData, spellControllerId, spellNames, taxEffect.amount());
     }
 
-    private void rememberMatchingCards(GameData gameData, UUID playerId, String name, int amount) {
-        if (name == null || name.isEmpty()) {
-            return;
-        }
-        rememberMatchingCards(gameData, gameData.playerGraveyards.get(playerId), name, amount);
-        rememberMatchingCards(gameData, gameData.playerHands.get(playerId), name, amount);
-        rememberMatchingCards(gameData, gameData.playerDecks.get(playerId), name, amount);
+    private void rememberMatchingCards(GameData gameData, UUID playerId, List<String> names, int amount) {
+        rememberMatchingCards(gameData, gameData.playerGraveyards.get(playerId), names, amount);
+        rememberMatchingCards(gameData, gameData.playerHands.get(playerId), names, amount);
+        rememberMatchingCards(gameData, gameData.playerDecks.get(playerId), names, amount);
     }
 
-    private void rememberMatchingCards(GameData gameData, List<Card> cards, String name, int amount) {
+    private void rememberMatchingCards(GameData gameData, List<Card> cards, List<String> names, int amount) {
         if (cards == null) {
             return;
         }
         for (Card card : cards) {
-            if (name.equals(card.getName())) {
+            if (CardNames.share(names, CardNames.of(card))) {
                 PerpetualCardCastCostSupport.rememberIncrease(gameData, card, amount);
             }
         }

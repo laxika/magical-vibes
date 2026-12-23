@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -65,15 +66,15 @@ public final class DamageRecords {
                 : departed(gameData, permanentId, explicitSource == null ? entry.getDamageSourceCard() : null);
         if (onBattlefield) {
             card = snapshotCard(gameQueryService, gameData, permanent);
-            name = gameQueryService.getEffectiveName(gameData, permanent);
+            name = nameToCompare(gameQueryService.namesOf(gameData, permanent));
             colors = gameQueryService.getEffectiveColors(gameData, permanent);
         } else if (departed != null) {
             card = departed.getCard();
-            name = departed.isFaceDown() ? null : card.getName();
+            name = departed.isFaceDown() ? null : nameToCompare(CardNames.of(card));
             colors = gameData.colorsOf(card);
         } else {
             card = explicitSource != null ? explicitSource.getCard() : entry.getEffectiveDamageSourceCard();
-            name = card == null ? null : card.getName();
+            name = nameToCompare(CardNames.of(card));
             colors = card == null ? Set.of() : gameData.colorsOf(card);
         }
         UUID sourceId = permanentId != null ? permanentId : entry.getCard().getId();
@@ -87,6 +88,14 @@ public final class DamageRecords {
                 gameQueryService.getDamageSourceColors(gameData, colors),
                 controllerId != null ? controllerId : entry.getControllerId(), entryType, entry.isCopy(), spell,
                 commander);
+    }
+
+    /**
+     * The name a source is recorded with, {@code null} without one: {@link CardNames#EVERY} for one with all card names.
+     * The first of two is enough, since no other card has only the second.
+     */
+    private static String nameToCompare(List<String> names) {
+        return names.isEmpty() ? null : names.getFirst();
     }
 
     /**
@@ -118,11 +127,11 @@ public final class DamageRecords {
         Set<CardColor> colors;
         if (live != null) {
             card = snapshotCard(gameQueryService, gameData, live);
-            name = gameQueryService.getEffectiveName(gameData, live);
+            name = nameToCompare(gameQueryService.namesOf(gameData, live));
             colors = gameQueryService.getEffectiveColors(gameData, live);
         } else {
             card = source == null ? null : source.getCard();
-            name = card == null || source.isFaceDown() ? null : card.getName();
+            name = card == null || source.isFaceDown() ? null : nameToCompare(CardNames.of(card));
             colors = card == null ? Set.of() : gameData.colorsOf(card);
         }
         Permanent known = live != null ? live : source;

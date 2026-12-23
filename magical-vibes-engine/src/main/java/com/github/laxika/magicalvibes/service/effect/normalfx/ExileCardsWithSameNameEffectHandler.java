@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -65,7 +66,7 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
                 if (named.zone() == Zone.HAND) {
                     namedInHand.add(named);
                 }
-                names.addAll(named.card().getNames());
+                names.addAll(CardNames.of(named.card()));
                 if (e.searched() == null && !searched.contains(named.ownerId())) {
                     searched.add(named.ownerId());
                 }

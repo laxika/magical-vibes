@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
@@ -1192,7 +1193,7 @@ public class LibraryChoiceHandlerService
         }
 
         if (requireDifferentNames) {
-            excludedCardNames.add(chosenCard.getName());
+            excludeNamesOf(chosenCard, excludedCardNames);
         }
 
         if (!removed) {
@@ -1300,9 +1301,8 @@ public class LibraryChoiceHandlerService
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " reveals ", chosenCard, "."));
 
-            java.util.Set<String> excluded = java.util.Set.copyOf(excludedCardNames);
             List<Card> remainingMatches = deck.stream()
-                    .filter(c -> !excluded.contains(c.getName()))
+                    .filter(c -> !hasExcludedName(c, excludedCardNames))
                     .filter(c -> !requireDifferentPowers || accumulatedCards.stream()
                             .noneMatch(selected -> java.util.Objects.equals(
                                     searchPower(gameData, selected, deckOwnerId),
@@ -1504,7 +1504,7 @@ public class LibraryChoiceHandlerService
                                         c, filterPredicate, null, gameData, playerId))
                                 .toList());
                 newSearchCards = newSearchCards.stream().filter(searchCards::contains)
-                        .filter(c -> !requireDifferentNames || !excludedCardNames.contains(c.getName()))
+                        .filter(c -> !requireDifferentNames || !hasExcludedName(c, excludedCardNames))
                         .toList();
                 if (newSearchCards.isEmpty()) {
                     if (shuffleAfterSelection) {
@@ -1615,7 +1615,7 @@ public class LibraryChoiceHandlerService
                         StepOutcome.ofObjects(List.of(chosenCard.getId()), List.of(deckOwnerId)));
             }
             if (requireDifferentNames) {
-                excludedCardNames.add(chosenCard.getName());
+                excludeNamesOf(chosenCard, excludedCardNames);
             }
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " exiles ", chosenCard, "."));
@@ -1627,11 +1627,11 @@ public class LibraryChoiceHandlerService
             List<Card> remainingMatches = filterPredicate != null
                     ? deck.stream().filter(c -> predicateEvaluationService.matchesCardPredicate(
                             c, filterPredicate, null, gameData, deckOwnerId)
-                            && (!requireDifferentNames || !excludedCardNames.contains(c.getName()))).toList()
+                            && (!requireDifferentNames || !hasExcludedName(c, excludedCardNames))).toList()
                     : new ArrayList<>(deck);
             if (requireDifferentNames && filterPredicate == null) {
                 remainingMatches = remainingMatches.stream()
-                        .filter(c -> !excludedCardNames.contains(c.getName()))
+                        .filter(c -> !hasExcludedName(c, excludedCardNames))
                         .toList();
             }
             if (remainingCount > 1 && !remainingMatches.isEmpty()) {
@@ -1875,7 +1875,7 @@ public class LibraryChoiceHandlerService
             int newRemaining = remainingCount - 1;
             List<Card> newSearchCards;
             if (filterCardName != null) {
-                newSearchCards = deck.stream().filter(c -> filterCardName.equals(c.getName())).toList();
+                newSearchCards = deck.stream().filter(c -> c.hasName(filterCardName)).toList();
             } else if (filterPredicate != null) {
                 final com.github.laxika.magicalvibes.model.filter.CardPredicate fp = filterPredicate;
                 newSearchCards = deck.stream().filter(c -> predicateEvaluationService.matchesCardPredicate(c, fp, null, gameData)).toList();
@@ -1906,9 +1906,8 @@ public class LibraryChoiceHandlerService
                         .toList();
             }
             if (requireDifferentNames && !excludedCardNames.isEmpty()) {
-                java.util.Set<String> excluded = java.util.Set.copyOf(excludedCardNames);
                 newSearchCards = newSearchCards.stream()
-                        .filter(c -> !excluded.contains(c.getName()))
+                        .filter(c -> !hasExcludedName(c, excludedCardNames))
                         .toList();
             }
             if (librarySearch.requireSharedLandType() && !accumulatedCards.isEmpty()) {
@@ -2179,7 +2178,7 @@ public class LibraryChoiceHandlerService
 
         List<String> excludedCardNames = new ArrayList<>(librarySearch.excludedCardNames());
         if (librarySearch.requireDifferentNames()) {
-            excludedCardNames.add(chosenCard.getName());
+            excludeNamesOf(chosenCard, excludedCardNames);
         }
 
         if (librarySearch.remainingCount() > 1) {
@@ -2251,12 +2250,26 @@ public class LibraryChoiceHandlerService
                 player.getUsername() + " exiles ", chosenCard, " and may play it for as long as it remains exiled."));
     }
 
+    /**
+     * Adds the names of {@code found} to those a later pick for cards with different names can't have. A library card
+     * with every card name is found in place of any of them ({@link CardNames#differentInSearch}) and adds none.
+     */
+    private static void excludeNamesOf(Card found, List<String> excludedCardNames) {
+        if (!found.hasAllCardNames()) {
+            excludedCardNames.addAll(CardNames.of(found));
+        }
+    }
+
+    private static boolean hasExcludedName(Card card, List<String> excludedCardNames) {
+        return !card.hasAllCardNames() && CardNames.share(CardNames.of(card), excludedCardNames);
+    }
+
     private List<Card> findOppositionAgentSearchMatches(GameData gameData, List<Card> deck,
                                                          LibrarySearchParams librarySearch,
                                                          UUID deckOwnerId, List<String> excludedCardNames) {
         List<Card> matches;
         if (librarySearch.filterCardName() != null) {
-            matches = deck.stream().filter(c -> librarySearch.filterCardName().equals(c.getName())).toList();
+            matches = deck.stream().filter(c -> c.hasName(librarySearch.filterCardName())).toList();
         } else if (librarySearch.filterPredicate() != null) {
             matches = deck.stream().filter(c -> predicateEvaluationService.matchesCardPredicate(
                     c, librarySearch.filterPredicate(), null, gameData, deckOwnerId)).toList();
@@ -2286,8 +2299,7 @@ public class LibraryChoiceHandlerService
                     .toList();
         }
         if (librarySearch.requireDifferentNames() && !excludedCardNames.isEmpty()) {
-            Set<String> excluded = Set.copyOf(excludedCardNames);
-            matches = matches.stream().filter(c -> !excluded.contains(c.getName())).toList();
+            matches = matches.stream().filter(c -> !hasExcludedName(c, excludedCardNames)).toList();
         }
         return matches;
     }
@@ -2495,7 +2507,7 @@ public class LibraryChoiceHandlerService
         if (inLibrary == null
                 || params.filterCardTypes() != null && !params.filterCardTypes().isEmpty()
                 && !com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport.matchesCardTypes(inLibrary, params.filterCardTypes())
-                || params.filterCardName() != null && !params.filterCardName().equals(inLibrary.getName())
+                || params.filterCardName() != null && !inLibrary.hasName(params.filterCardName())
                 || params.filterPredicate() != null && !predicateEvaluationService.matchesCardPredicate(
                 inLibrary, params.filterPredicate(), null, gameData, deckOwnerId)) {
             return search;
@@ -2567,8 +2579,7 @@ public class LibraryChoiceHandlerService
         List<Card> deck = gameData.playerDecks.get(controllerId);
 
         Card chosen = null;
-        long distinctNames = pool.stream().map(Card::getName).distinct().count();
-        if (pool.size() == 3 && distinctNames == 3) {
+        if (pool.size() == 3 && CardNames.differentInSearch(pool, card -> true)) {
             chosen = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
             gameData.addCardToHand(controllerId, chosen);
             gameLogService.append(gameData, GameLog.textCardText(

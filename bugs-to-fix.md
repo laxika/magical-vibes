@@ -1493,32 +1493,6 @@ graveyard". It was added from reading the code and has not been run locally.
 
 ---
 
-## 279. A spell that counts cards with a given name in a graveyard doesn't count a card that has all card names
-
-**Found:** 2026-12-22, card review of SOS 106 (Ancestral Anger).
-
-Ancestral Anger gives +X/+0, where X is 1 plus the number of cards named Ancestral Anger in your graveyard. Omnipresent
-Impostor says that it has all card names. That is a characteristic-defining ability, which functions in all zones (CR
-604.3), so an Omnipresent Impostor in the graveyard is a card named Ancestral Anger and X should be 2.
-
-The engine makes X 1. While a spell resolves, AmountEvaluationService.countGraveyardCards passes the spell's name to
-matchesGraveyardCountFilter, whose CardNamedPredicate case compares named.cardName() with card.getName() and otherwise
-accepts only a CountAsNamedCardForSpellEffect (Pardic Firecat, Diligent Farmhand). It never asks Card.hasName, which
-covers cards with all names and both names of a split card. The ordinary CardNamedPredicate case in
-PredicateEvaluationService does use Card.hasName, so the same count made by an ability is correct.
-
-The defect is shared by the other spells that count named cards in graveyards through CardsInGraveyard, such as
-Accumulated Knowledge, Take Inventory, Frantic Inventory, Galvanic Bombardment, Growth Cycle, Kindle, Flame Burst,
-Muscle Burst, Life Burst, Rite of Flame and Rune Snag.
-
-The likely fix is to replace the name comparison in the CardNamedPredicate case of matchesGraveyardCountFilter with
-card.hasName(named.cardName()), keeping the CountAsNamedCardForSpellEffect check as the alternative.
-
-The failing test is AncestralAngerTest, "A card with all card names in your graveyard counts as a card named Ancestral
-Anger". It has not been run yet.
-
----
-
 ## 281. Exiling any number of the looked-at cards with Ancestral Knowledge or Dimir Machinations exiles them as a separate event for each card
 
 **Found:** 2026-12-22, card review of WTH 32 (Ancestral Knowledge).
@@ -2856,35 +2830,6 @@ ability triggers Ashnod". It was written from reading the code and had not been 
 
 ---
 
-## 511. Searching for a card with the same name as a revealed or exiled card ignores that the card has all card names
-
-**Found:** 2026-12-22, card review of MMQ 286 (Assembly Hall).
-
-Assembly Hall says to reveal a creature card in your hand and search your library for a card with the same name as that
-card. Omnipresent Impostor has all card names. Its ruling (2024-11-08) says this is a characteristic-defining ability
-that functions in all zones, which agrees with CR 604.3. Two objects have the same name if they have at least one name
-in common (CR 201.2a), so after revealing Omnipresent Impostor the player may find any named card in the library.
-
-The engine offers only cards named Omnipresent Impostor and otherwise ends the search with nothing found.
-SearchLibraryEffectHandler.doResolve binds the filter through SubjectResolutionService.bindCardSubjects. Its
-CardSharesNameWithCardsPredicate case collects Card.getNames() of the named cards and turns each into a
-CardNamedPredicate. Card.getNames() returns only the printed name, or the two halves of a split card, and the case never
-asks Card.hasAllCardNames(). The opposite direction works, because the CardNamedPredicate case in
-PredicateEvaluationService uses Card.hasName and the search handler always accepts a library card with all names.
-
-Infernal Tutor and Secret Salvage use the same predicate and are affected in the same way. This is separate from the
-entry about Ancestral Anger, which concerns counting named cards in a graveyard in AmountEvaluationService.
-
-The likely fix is in the CardSharesNameWithCardsPredicate case of bindCardSubjects: when one of the cards has all card
-names, bind the predicate to one that matches every card with a name.
-SearchLibraryForTargetCreatureNameToBattlefieldEffectHandler already treats a target with all names this way for
-Bifurcate.
-
-The failing test is AssemblyHallTest, "Revealing a creature card with all card names can find any card in the library".
-It has not been run yet.
-
----
-
 ## 523. A Commander deck can't designate two commanders, so partner abilities such as Atreus, Impulsive Son's "Partner—Father & son" do nothing
 
 **Found:** 2026-12-22, card review of SLD 2212 (Atreus, Impulsive Son).
@@ -3281,36 +3226,6 @@ game data and the graveyard's owner, keeping the existing token check.
 
 The failing test is AvatarOfWoeTest, "Grist in a graveyard is a creature card and counts toward the ten creature cards".
 It was added without being run; the defect was confirmed by reading the code.
-
----
-
-## 566. "The same name as that spell" ignores that the triggering spell has all card names
-
-**Found:** 2026-12-23, card review of ODY 9 (Aven Shrine).
-
-Aven Shrine says "Whenever a player casts a spell, that player gains X life, where X is the number of cards in all
-graveyards with the same name as that spell." Omnipresent Impostor has all card names. That is a characteristic-defining
-ability, which functions in all zones (CR 604.3), so the spell has every card name while it is on the stack. Two objects
-have the same name if they have at least one name in common (CR 201.2a), so casting Omnipresent Impostor should gain its
-caster 1 life for each named card in all graveyards.
-
-The engine gains life only for graveyard cards named Omnipresent Impostor or with all card names, and usually none.
-AmountEvaluationService.triggeringSpellName returns only spell.getCard().getName(), and the
-CardSharesNameWithTriggeringSpellPredicate case of AmountEvaluationService.bindTriggeringSpellName turns that single
-name into a CardNamedPredicate. Neither asks Card.hasAllCardNames(). The opposite direction works: an Omnipresent
-Impostor in a graveyard is counted for any named spell, because the CardNamedPredicate case in
-PredicateEvaluationService uses Card.hasName.
-
-Cabal Shrine, Cephalid Shrine, Dwarven Shrine, Nantuko Shrine, Bloodbond March, Harness the Storm and Mishra, Artificer
-Prodigy use the same predicate, so any of them that can trigger for such a spell is affected. This is separate from the
-entry about Assembly Hall, which concerns SubjectResolutionService.bindCardSubjects, and from the entry about Ancestral
-Anger, which concerns the name comparison in matchesGraveyardCountFilter while a spell resolves.
-
-The likely fix is in the CardSharesNameWithTriggeringSpellPredicate case of bindTriggeringSpellName: when the triggering
-spell isn't face down and its card has all card names, bind the predicate to one that matches every card with a name.
-
-The failing test is AvenShrineTest, "Casting a spell with all card names counts every card in all graveyards". It has
-not been run yet; the defect was found by reading the code.
 
 ---
 
@@ -3801,35 +3716,5 @@ BogardanHellkite does for its "any number of targets", and to correct the filter
 DealDamageEffect.toEachTarget without a target filter, needs no change to its own target declaration.
 
 The failing test is BatrocTheLeaperTest, "Batroc can deal damage to a battle". It was added without being run.
-
----
-
-## 673. Battle for Bretagard's chapter III compares tokens by their printed names, ignoring names set by effects and face-down status
-
-**Found:** 2026-12-23, card review of KHM 203 (Battle for Bretagard).
-
-Chapter III of Battle for Bretagard (KHM 203) says "Choose any number of artifact tokens and/or creature tokens you
-control with different names. For each of them, create a token that's a copy of it." Objects have different names only
-if each of them has at least one name and no two of them have a name in common (CR 201.2b). An effect that sets an
-object's name makes it lose any names it had and have only the specified name (CR 612.8), and a face-down permanent has
-no characteristics other than those listed by what made it face down (CR 708.2). With two Elf Warrior tokens, one of
-them enchanted with Witness Protection and so named Legitimate Businessperson, both may be chosen. Two tokens that are
-both enchanted with Witness Protection may not be chosen together.
-
-The engine does the opposite in both cases. ParkedEntryMultiChoiceContinuation.validate collects
-permanent.getCard().getName() for each chosen token, and
-CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler.completeChoice filters the choices again by the same
-printed name. Neither reads the layered name or checks whether the token is face down, so two face-down tokens with
-different hidden names are also accepted together although neither has a name, and a refused choice can reveal that
-hidden names match.
-
-The likely fix is for both methods to read the name through GameQueryService.getEffectiveName and to refuse a choice of
-two or more tokens when one of them has no name. The copies must still use the copiable values, as they do now, because
-a name set by such an effect isn't copied (CR 707.2). This has the same shape as entry 213, but that entry is about
-AmountEvaluationService.countDistinctPermanentNames, which this card doesn't use.
-
-The failing tests are in BattleForBretagardTest: "Chapter III can copy two Elf Warrior tokens when Witness Protection
-has renamed one of them" and "Chapter III can't copy two tokens that Witness Protection has given the same name". They
-were not run during the review; the defect was confirmed by reading the code.
 
 ---

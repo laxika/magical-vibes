@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.effect.HasAllCardNamesEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -41,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -85,8 +88,8 @@ class LegendRuleServiceTest {
                 .thenAnswer(invocation -> ((Permanent) invocation.getArgument(1)).getCard()
                         .getSupertypes().contains(invocation.getArgument(2)));
         // Names and static abilities come from the printed cards: no copy or text-changing effects here.
-        lenient().when(gameQueryService.getEffectiveName(any(), any()))
-                .thenAnswer(invocation -> ((Permanent) invocation.getArgument(1)).getCard().getName());
+        lenient().when(gameQueryService.namesOf(any(GameData.class), any(Permanent.class)))
+                .thenAnswer(invocation -> CardNames.of(((Permanent) invocation.getArgument(1)).getCard()));
         lenient().when(gameQueryService.getActiveStaticEffects(any(), any(Permanent.class)))
                 .thenAnswer(invocation -> ((Permanent) invocation.getArgument(1)).getCard().getStaticEffects());
         lenient().when(gameQueryService.activeStaticEffects(any(), any(Class.class)))
@@ -211,6 +214,20 @@ class LegendRuleServiceTest {
 
             assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
             verify(playerInputService, never()).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("A legendary permanent with all card names has the same name as each other one, which differ")
+        void comparesEveryCardNameWithEachLegend() {
+            Card everyName = createLegendaryCreature("Impostor");
+            everyName.addStaticEffect(new HasAllCardNamesEffect());
+            Permanent first = addPermanent(player1Id, everyName);
+            addPermanent(player1Id, createLegendaryCreature("Legend A"));
+            addPermanent(player1Id, createLegendaryCreature("Legend B"));
+
+            assertThat(svc.checkLegendRule(gd, player1Id)).isTrue();
+            verify(playerInputService).beginRulePermanentChoice(any(), any(),
+                    argThat(ids -> ids.size() == 2 && ids.contains(first.getId())), any(), anyString());
         }
 
         @Test

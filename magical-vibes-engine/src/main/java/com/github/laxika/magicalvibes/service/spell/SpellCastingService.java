@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
@@ -14229,7 +14230,7 @@ public class SpellCastingService {
             }
             filteredSpellEffects.addAll(splicedEffects);
             costs.add(splice);
-            splicedNames.add(spliceCard.getName());
+            splicedNames.addAll(CardNames.of(spliceCard));
             splicedKeywords.addAll(splice.splicedKeywords());
             gameLogService.append(gameData, GameLog.builder()
                     .text(gameData.playerIdToName.get(playerId) + " splices ")

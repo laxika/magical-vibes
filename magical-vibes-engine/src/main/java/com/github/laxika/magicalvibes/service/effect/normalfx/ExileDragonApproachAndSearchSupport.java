@@ -32,7 +32,7 @@ public class ExileDragonApproachAndSearchSupport {
         String cardName = entry.getCard().getName();
         List<Card> matchingCards = gameData.playerGraveyards
                 .getOrDefault(controllerId, List.of()).stream()
-                .filter(card -> cardName.equals(card.getName()))
+                .filter(card -> card.hasName(cardName))
                 .toList();
 
         if (matchingCards.size() < REQUIRED_GRAVEYARD_CARDS) {
@@ -70,7 +70,7 @@ public class ExileDragonApproachAndSearchSupport {
                     .filter(card -> card.getId().equals(cardId))
                     .findFirst()
                     .orElse(null);
-            if (selected == null || !cardName.equals(selected.getName())) {
+            if (selected == null || !selected.hasName(cardName)) {
                 return false;
             }
             selectedCards.add(selected);

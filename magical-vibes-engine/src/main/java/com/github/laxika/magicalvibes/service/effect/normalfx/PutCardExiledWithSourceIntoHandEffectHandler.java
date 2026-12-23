@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.Card;
@@ -45,10 +46,10 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         PutCardExiledWithSourceIntoHandEffect returnEffect = (PutCardExiledWithSourceIntoHandEffect) effect;
-        // "One of those cards with that name": the name of the card the trigger event was about, read now.
-        String requiredName = returnEffect.sameNameAsTriggeringCard()
-                ? AmountEvaluationService.triggeringCardName(gameData, entry) : null;
-        if (returnEffect.sameNameAsTriggeringCard() && requiredName == null) return;
+        // "One of those cards with that name": the names of the card the trigger event was about, read now.
+        List<String> requiredNames = returnEffect.sameNameAsTriggeringCard()
+                ? AmountEvaluationService.triggeringCardNames(gameData, entry) : null;
+        if (returnEffect.sameNameAsTriggeringCard() && requiredNames.isEmpty()) return;
         var filter = returnEffect.filter();
         UUID controllerId = entry.getControllerId();
         UUID sourcePermanentId = resolveSourcePermanentId(gameData, entry);
@@ -60,7 +61,7 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
                 .filter(e -> e.exiledWith(sourcePermanentId, entry.getCard())
                         && (returnEffect.toOwnersHand() || controllerId.equals(e.ownerId())))
                 .map(com.github.laxika.magicalvibes.model.ExiledCardEntry::card)
-                .filter(c -> (requiredName == null || requiredName.equals(c.getName()))
+                .filter(c -> (requiredNames == null || CardNames.share(requiredNames, CardNames.of(c)))
                         && (filter == null || predicateEvaluationService.matchesCardPredicate(
                         c, filter, entry.getCard().getId(), gameData, controllerId)))
                 .toList();
@@ -70,9 +71,10 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
             return;
         }
 
-        // A name-filtered pool is homogeneous, so "choose one of those cards with that name" has no
-        // decision to make — take the first without prompting.
-        if (matching.size() == 1 || requiredName != null) {
+        // Cards of one name leave "one of those cards with that name" no decision: the first is taken without prompting.
+        // A spell or a card with every card name can match cards that differ.
+        if (matching.size() == 1 || requiredNames != null
+                && matching.stream().map(CardNames::of).distinct().count() == 1) {
             Card card = matching.getFirst();
             putIntoHand(gameData, controllerId, card, returnEffect.toOwnersHand());
             return;

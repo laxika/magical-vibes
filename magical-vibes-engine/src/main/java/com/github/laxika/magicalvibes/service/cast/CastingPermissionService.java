@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.OracleData;
@@ -826,10 +827,10 @@ public class CastingPermissionService {
                         // The restriction names the exiled card, so it ends once that card leaves exile.
                         Card imprinted = gameData.getImprintedCard(perm.getCard());
                         if (imprinted != null && gameData.findExiledCard(imprinted.getId()) != null) {
-                            forbidden.addAll(imprinted.getNames());
+                            forbidden.addAll(CardNames.of(imprinted));
                         }
                         gameData.getCardsExiledWith(perm.getId(), perm.getCard()).stream()
-                                .map(Card::getNames)
+                                .map(CardNames::of)
                                 .forEach(forbidden::addAll);
                     }
                     if (effect instanceof SpellsWithChosenNameCantBeCastEffect chosenNameCast) {
@@ -894,10 +895,10 @@ public class CastingPermissionService {
                     nontokenPermanentNames = getNontokenPermanentNames(gameData);
                 }
                 boolean nonbasicLandRestricted = !gameData.supertypesOf(card).contains(CardSupertype.BASIC)
-                        && restriction.forbiddenNonbasicLandNames(nontokenPermanentNames)
-                        .contains(card.getName());
-                boolean landRestricted = restriction.forbiddenLandNames(nontokenPermanentNames)
-                        .contains(card.getName());
+                        && restriction.forbiddenNonbasicLandNames(nontokenPermanentNames).stream()
+                        .anyMatch(card::hasName);
+                boolean landRestricted = restriction.forbiddenLandNames(nontokenPermanentNames).stream()
+                        .anyMatch(card::hasName);
                 if (nonbasicLandRestricted || landRestricted) {
                     return true;
                 }
@@ -915,7 +916,7 @@ public class CastingPermissionService {
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
                 if (!permanent.getCard().isToken()) {
-                    names.add(gameQueryService.getEffectiveName(gameData, permanent));
+                    names.addAll(gameQueryService.namesOf(gameData, permanent));
                 }
             }
         }
@@ -952,8 +953,8 @@ public class CastingPermissionService {
         }
         // An aftermath half is cast only from a graveyard, where it is judged by itself (CR 702.127a).
         return card.isAftermathSplitCard()
-                ? forbiddenCardNames.contains(halves.getFirst().name())
-                : halves.stream().allMatch(half -> forbiddenCardNames.contains(half.name()));
+                ? CardNames.share(forbiddenCardNames, halves.getFirst().names())
+                : halves.stream().allMatch(half -> CardNames.share(forbiddenCardNames, half.names()));
     }
 
     /**
@@ -972,8 +973,8 @@ public class CastingPermissionService {
         }
         List<OracleData> halves = card.getSplitHalves();
         return modeIndex < halves.size()
-                ? forbidden.contains(halves.get(modeIndex).name())
-                : halves.stream().anyMatch(half -> forbidden.contains(half.name()));
+                ? CardNames.share(forbidden, halves.get(modeIndex).names())
+                : halves.stream().anyMatch(half -> CardNames.share(forbidden, half.names()));
     }
 
     /** A split card with both halves, not the runtime copy cast as one of them, which has that half's name alone. */

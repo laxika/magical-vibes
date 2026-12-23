@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -44,9 +45,8 @@ public class CounterSpellIfNameFoundElsewhereEffectHandler implements NormalEffe
         StackEntry targetEntry = counterSupport.findCounterTarget(gameData, targetCardId, entry);
         if (targetEntry == null) return;
 
-        String spellName = targetEntry.getCard().getName();
         // A face-down spell has no name (CR 708.2), so no card has the same one.
-        if (targetEntry.isCastFaceDown() || !nameFoundElsewhere(gameData, spellName)) {
+        if (targetEntry.isCastFaceDown() || !nameFoundElsewhere(gameData, CardNames.of(targetEntry.getCard()))) {
             GameText shownName = GameText.of(FaceDownVisibility.ref(gameData, targetEntry));
             gameLogService.append(gameData, GameLog.builder().text(entry.getCard().getName() + " does not counter ")
                     .text(shownName).text(" — no card with that name in a graveyard or on the battlefield.").build());
@@ -56,16 +56,17 @@ public class CounterSpellIfNameFoundElsewhereEffectHandler implements NormalEffe
         counterSupport.counterSpell(gameData, entry, targetEntry);
     }
 
-    private boolean nameFoundElsewhere(GameData gameData, String spellName) {
+    private boolean nameFoundElsewhere(GameData gameData, List<String> spellNames) {
         for (List<Card> graveyard : gameData.playerGraveyards.values()) {
             for (Card card : graveyard) {
-                if (spellName.equals(card.getName())) return true;
+                if (CardNames.share(spellNames, CardNames.of(card))) return true;
             }
         }
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent permanent : battlefield) {
                 Card card = permanent.getCard();
-                if (!card.isToken() && spellName.equals(gameQueryService.getEffectiveName(gameData, permanent))) return true;
+                if (!card.isToken()
+                        && CardNames.share(spellNames, gameQueryService.namesOf(gameData, permanent))) return true;
             }
         }
         return false;

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentContinuation;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
@@ -63,7 +64,6 @@ public class TurtlesForeverSearchChoiceInteractionHandler
             cardsById.put(card.getId(), card);
         }
         Set<UUID> chosenIds = new HashSet<>();
-        Set<String> chosenNames = new HashSet<>();
         for (UUID cardId : cardIds) {
             Card card = cardsById.get(cardId);
             if (card == null) {
@@ -72,13 +72,13 @@ public class TurtlesForeverSearchChoiceInteractionHandler
             if (!chosenIds.add(cardId)) {
                 throw new IllegalStateException("Duplicate card ID: " + cardId);
             }
-            if (!chosenNames.add(card.getName())) {
-                throw new IllegalStateException("Must choose cards with different names");
-            }
             validateSourceContainsCard(gameData, interaction, cardId);
         }
 
         List<Card> chosen = cardIds.stream().map(cardsById::get).toList();
+        if (!CardNames.differentInSearch(chosen, card -> interaction.libraryCardIds().contains(card.getId()))) {
+            throw new IllegalStateException("Must choose cards with different names");
+        }
         gameData.interaction.clearAwaitingInput();
         if (chosen.isEmpty()) {
             LibraryShuffleHelper.shuffleLibrary(gameData, interaction.playerId());

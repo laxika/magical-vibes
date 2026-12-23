@@ -6819,7 +6819,7 @@ public class GameData {
         spellAdditionalEnterCounters.remove(card.getId());
         recordPlayerActionDuringOwnTurn(playerId);
         spellNameCastCountsThisGame.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
-                .merge(card.getName(), 1, Integer::sum);
+                .merge(card.hasAllCardNames() ? CardNames.EVERY : card.getName(), 1, Integer::sum);
         if (stack.stream().anyMatch(entry -> entry.getCard() != null
                 && entry.getCard().getId().equals(card.getId())
                 && playerId.equals(entry.getControllerId())
@@ -6940,7 +6940,7 @@ public class GameData {
         if (card == null) return;
         if (card.getName() != null) {
             cardNameCycleCountsThisGame.computeIfAbsent(playerId, ignored -> new ConcurrentHashMap<>())
-                    .merge(card.getName(), 1, Integer::sum);
+                    .merge(card.hasAllCardNames() ? CardNames.EVERY : card.getName(), 1, Integer::sum);
         }
     }
 
@@ -7177,12 +7177,17 @@ public class GameData {
      * Returns how many spells with the given name the player has cast this game (persists across turns).
      */
     public int getSpellsCastThisGameByNameCount(UUID playerId, String name) {
-        return spellNameCastCountsThisGame.getOrDefault(playerId, Map.of()).getOrDefault(name, 0);
+        return countNamed(spellNameCastCountsThisGame.getOrDefault(playerId, Map.of()), name);
     }
 
     /** Returns how many cards with the given name the player has cycled this game. */
     public int getCardsCycledThisGameByNameCount(UUID playerId, String name) {
-        return cardNameCycleCountsThisGame.getOrDefault(playerId, Map.of()).getOrDefault(name, 0);
+        return countNamed(cardNameCycleCountsThisGame.getOrDefault(playerId, Map.of()), name);
+    }
+
+    /** The count of {@code name}, with that of the objects that had every card name. */
+    private static int countNamed(Map<String, Integer> countsByName, String name) {
+        return countsByName.getOrDefault(name, 0) + countsByName.getOrDefault(CardNames.EVERY, 0);
     }
 
     /**

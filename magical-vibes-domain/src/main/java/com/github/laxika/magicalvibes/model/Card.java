@@ -2872,10 +2872,13 @@ public class Card {
         return OracleData.names(name);
     }
 
-    /** Whether this card has the chosen name, including either half of a split card (CR 709.4a). */
+    /**
+     * Whether this card has the chosen name, including either half of a split card (CR 709.4a). Compare two cards with
+     * {@link CardNames#share(Card, Card)}.
+     */
     public boolean hasName(String chosenName) {
-        return chosenName != null && (hasAllCardNames() || getNames().contains(chosenName)
-                || chosenName.equals(name));
+        return chosenName != null
+                && (chosenName.equals(name) || CardNames.share(CardNames.of(this), List.of(chosenName)));
     }
 
     public boolean isAura() {

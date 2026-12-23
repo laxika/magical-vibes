@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -8,9 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsRepeatOnDuplicateEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -66,13 +65,7 @@ public class ExileTopCardsRepeatOnDuplicateEffectHandler implements NormalEffect
             sb.append(".");
             gameLogService.append(gameData, GameLog.text(sb.toString()));
 
-            Set<String> seen = new HashSet<>();
-            for (Card card : exiledThisRound) {
-                if (!seen.add(card.getName())) {
-                    repeat = true;
-                    break;
-                }
-            }
+            repeat = !CardNames.allDifferent(exiledThisRound.stream().map(CardNames::of).toList());
 
             if (repeat) {
                 String repeatLog = "Two or more exiled cards share the same name — repeating the process.";

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -9,9 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealHandAndDiscardDuplicateNonlandCardsEffect;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -49,17 +48,10 @@ public class RevealHandAndDiscardDuplicateNonlandCardsEffectHandler implements N
             return;
         }
 
-        Set<String> duplicateNames = new HashSet<>();
-        Set<String> seenNames = new HashSet<>();
-        for (Card card : hand) {
-            if (!seenNames.add(card.getName())) {
-                duplicateNames.add(card.getName());
-            }
-        }
-
         List<Card> toDiscard = new ArrayList<>();
         for (Card card : hand) {
-            if (!card.hasType(CardType.LAND) && duplicateNames.contains(card.getName())) {
+            if (!card.hasType(CardType.LAND) && hand.stream()
+                    .anyMatch(other -> other != card && CardNames.share(card, other))) {
                 toDiscard.add(card);
             }
         }

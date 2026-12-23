@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -1178,7 +1179,8 @@ class AiTargetSelector {
                 case ATTACHED_TO_FIRST_TARGET -> java.util.Objects.equals(other.getId(), candidate.getAttachedTo());
                 case BLOCKED_BY_FIRST_TARGET -> BlockHistory.attackersBlockedBy(gameData.turnHistory(), other.getId())
                         .contains(candidate.getId());
-                case DIFFERENT_NAMES -> !other.getCard().getName().equals(candidate.getCard().getName());
+                case DIFFERENT_NAMES -> CardNames.allDifferent(List.of(
+                        gameQueryService.namesOf(gameData, other), gameQueryService.namesOf(gameData, candidate)));
                 case DIFFERENT_MANA_VALUES -> gameQueryService.getPermanentManaValue(gameData, other)
                         != gameQueryService.getPermanentManaValue(gameData, candidate);
                 case MANA_VALUE_AT_MOST_FIRST_TARGET ->

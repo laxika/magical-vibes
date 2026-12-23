@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.d.DuskImp;
 import com.github.laxika.magicalvibes.cards.e.Embolden;
+import com.github.laxika.magicalvibes.cards.o.OmnipresentImpostor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TaintedPact.class, DuskImp.class, Embolden.class})
+@CardUsed({TaintedPact.class, DuskImp.class, Embolden.class, OmnipresentImpostor.class})
 class TaintedPactTest extends BaseCardTest {
 
     @Test
@@ -181,5 +182,18 @@ class TaintedPactTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remaining);
         assertThat(gd.exiledCards).isEmpty();
         harness.assertInGraveyard(player2, "Tainted Pact");
+    }
+
+    @Test
+    @DisplayName("Stops on a card with all card names, which has the same name as the card exiled before it")
+    void stopsOnCardWithAllCardNames() {
+        Card remaining = new Embolden();
+        harness.setLibrary(player1, List.of(new DuskImp(), new OmnipresentImpostor(), remaining));
+        harness.castFromHand(player1, new TaintedPact(), "{1}{B}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
     }
 }

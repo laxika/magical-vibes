@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -77,9 +78,9 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
             throw new IllegalStateException("Choose at most " + interaction.maxCount() + " valid cards");
         }
 
-        if (interaction.differentNames() && interaction.pool().stream()
-                .filter(card -> selectedIds.contains(card.getId())).map(Card::getName).distinct().count()
-                < selectedIds.size()) {
+        // "A card named X and/or a card named Y": a card with every card name can be the one the others aren't.
+        if (interaction.differentNames() && !CardNames.differentInSearch(interaction.pool().stream()
+                .filter(card -> selectedIds.contains(card.getId())).toList(), card -> true)) {
             throw new IllegalStateException("Choose cards with different names");
         }
         if (selectedIds.isEmpty() && interaction.mustFind()) {

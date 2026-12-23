@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -651,7 +652,7 @@ public class GraveyardChoiceHandlerService {
                 Set<UUID> excludedCardIds = new HashSet<>(next.excludedCardIds());
                 List<Card> graveyard = gameData.playerGraveyards.getOrDefault(next.playerId(), List.of());
                 for (Card graveyardCard : graveyard) {
-                    if (graveyardCard.getName().equals(card.getName())) {
+                    if (CardNames.share(graveyardCard, card)) {
                         excludedCardIds.add(graveyardCard.getId());
                     }
                 }
@@ -1353,12 +1354,10 @@ public class GraveyardChoiceHandlerService {
 
         if (pendingCard != null
                 && pendingCard.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_NAMES) {
-            Set<String> names = new HashSet<>();
-            for (UUID cardId : cardIds) {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (card != null && !names.add(card.getName())) {
-                    throw new IllegalStateException("Chosen cards must have different names");
-                }
+            if (!CardNames.allDifferent(cardIds.stream()
+                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                    .filter(java.util.Objects::nonNull).map(CardNames::of).toList())) {
+                throw new IllegalStateException("Chosen cards must have different names");
             }
         }
         if (pendingCard != null

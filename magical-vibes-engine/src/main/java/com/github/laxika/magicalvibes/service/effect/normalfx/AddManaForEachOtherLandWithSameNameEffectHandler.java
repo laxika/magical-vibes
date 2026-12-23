@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -52,13 +53,13 @@ public class AddManaForEachOtherLandWithSameNameEffectHandler implements NormalE
         if (tappedLand == null || pool == null || !gameQueryService.isLand(gameData, tappedLand)) {
             return;
         }
-        String tappedLandName = gameQueryService.getEffectiveName(gameData, tappedLand);
+        List<String> tappedLandNames = gameQueryService.namesOf(gameData, tappedLand);
         // A land with no name doesn't have the same name as any other (CR 201.2a).
-        int matchingLandCount = tappedLandName == null ? 0 : Math.toIntExact(gameData.playerBattlefields
+        int matchingLandCount = Math.toIntExact(gameData.playerBattlefields
                 .getOrDefault(recipientId, List.of()).stream()
                 .filter(other -> !other.getId().equals(tappedLand.getId()))
                 .filter(other -> gameQueryService.isLand(gameData, other))
-                .filter(other -> tappedLandName.equals(gameQueryService.getEffectiveName(gameData, other)))
+                .filter(other -> CardNames.share(tappedLandNames, gameQueryService.namesOf(gameData, other)))
                 .count());
         List<ManaColor> choices = TappedLandManaSupport.producedManaTypes(entry, tappedLand).stream().sorted().toList();
         if (matchingLandCount == 0 || choices.isEmpty()) {
@@ -84,6 +85,6 @@ public class AddManaForEachOtherLandWithSameNameEffectHandler implements NormalE
                 + " additional mana of a type produced by ").text(GameText.of(FaceDownVisibility.ref(gameData, tappedLand)))
                 .text(".").build());
         log.info("Game {} - {} adds {} additional mana for lands named {}", gameData.id, playerName,
-                matchingLandCount, tappedLandName);
+                matchingLandCount, tappedLandNames);
     }
 }

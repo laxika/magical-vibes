@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -58,7 +59,8 @@ public class RippleEffectHandler implements NormalEffectHandlerBean {
 
     private String resolveRippleCardName(GameData gameData, StackEntry entry) {
         Card triggeringCard = findCardById(gameData, entry.getTriggeringCardId());
-        return triggeringCard != null ? triggeringCard.getName() : entry.getCard().getName();
+        Card spell = triggeringCard != null ? triggeringCard : entry.getCard();
+        return spell.hasAllCardNames() ? CardNames.EVERY : spell.getName();
     }
 
     private static Card findCardById(GameData gameData, UUID cardId) {

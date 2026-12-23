@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -18,7 +19,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /** Resolves Stroke of Luck's top-library choice and its same-name continuation. */
@@ -83,7 +83,7 @@ public class LookAtTopCardsChooseSameNameToHandEffectHandler implements NormalEf
         List<Card> deck = gameData.playerDecks.get(controllerId);
         int cardsPutIntoHand = 0;
         for (Card card : lookedAtCards) {
-            if (!Objects.equals(card.getName(), chosenCard.getName())) {
+            if (!CardNames.share(card, chosenCard)) {
                 continue;
             }
             if (card.getId().equals(chosenCard.getId())) {

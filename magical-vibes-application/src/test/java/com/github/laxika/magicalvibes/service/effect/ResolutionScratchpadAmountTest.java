@@ -163,9 +163,9 @@ class ResolutionScratchpadAmountTest {
         UUID notAPermanent = UUID.randomUUID();
         entry.recordStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(own, first, second, notAPermanent),
                 List.of(controllerId, opponentId)).withLastKnownPermanents(List.of(
-                new LastKnownCardStats(own, 5, 5, 3, "Own", controllerId),
-                new LastKnownCardStats(first, 2, 2, 2, "First", opponentId),
-                new LastKnownCardStats(second, 4, 4, 4, "Second", opponentId))));
+                new LastKnownCardStats(own, 5, 5, 3, List.of("Own"), controllerId),
+                new LastKnownCardStats(first, 2, 2, 2, List.of("First"), opponentId),
+                new LastKnownCardStats(second, 4, 4, 4, List.of("Second"), opponentId))));
         AmountThisWay count = new AmountThisWay(StepKind.EXILE).controlledByYou();
         AmountThisWay power = AmountThisWay.exiledPower().controlledByYou();
         AmountContext opponents = AmountContext.forStackEntry(entry, null).withControllerId(opponentId);

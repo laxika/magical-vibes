@@ -47,10 +47,8 @@ public class SearchLibraryForSameNameAsEachPermanentEffectHandler implements Nor
         }
         List<String> names = new ArrayList<>();
         for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, search.permanents())) {
-            String name = gameQueryService.getEffectiveName(gameData, permanent);
-            if (name != null && !name.isEmpty()) {
-                names.add(name);
-            }
+            // One name is enough to find each card that shares one: a card with two names has both.
+            gameQueryService.namesOf(gameData, permanent).stream().findFirst().ifPresent(names::add);
         }
         // "You may search ..., then shuffle": a player who can't search can't choose to, so nothing is shuffled
         // (Leonin Arbiter's ruling); "search ..., then shuffle" still shuffles.

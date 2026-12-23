@@ -328,7 +328,7 @@ public class LibrarySearchSupport {
             }
             List<Card> matches = deck.stream()
                     .filter(card -> !queue.selectedCards().contains(card))
-                    .filter(card -> card.hasAllCardNames() || name.equals(card.getName()))
+                    .filter(card -> card.hasName(name))
                     .filter(card -> !queue.creatureOnly() || card.hasType(CardType.CREATURE))
                     .filter(card -> queue.searchableCardIds().contains(card.getId()))
                     .toList();

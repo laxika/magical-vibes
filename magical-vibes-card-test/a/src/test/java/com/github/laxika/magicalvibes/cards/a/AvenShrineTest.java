@@ -147,7 +147,10 @@ class AvenShrineTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 2);
 
         harness.passPriority(player1);
-        harness.castAndResolveInstant(player2, 0, archer.getId());
+        harness.castInstant(player2, 0, archer.getId());
+        // The Shrine triggers for Counterspell too: that ability resolves before Counterspell does.
+        harness.passBothPriorities();
+        harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Aven Archer");
         harness.passBothPriorities();
 

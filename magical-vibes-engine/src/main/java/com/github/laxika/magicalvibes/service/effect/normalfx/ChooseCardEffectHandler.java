@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Zone;
 import java.util.Collections;
 import java.util.concurrent.ThreadLocalRandom;
@@ -188,9 +189,9 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         return namesAmong(chosen) < chosen.size();
     }
 
-    /** The number of different names among {@code cards}. */
+    /** How many of {@code cards} can be chosen together with different names. */
     private static int namesAmong(List<LocatedCard> cards) {
-        return (int) cards.stream().map(located -> located.card().getName()).distinct().count();
+        return CardNames.mostDifferent(cards.stream().map(located -> CardNames.of(located.card())).toList());
     }
 
     /**

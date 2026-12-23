@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.AllCardNamesEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForTargetCreatureNameToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -38,8 +39,7 @@ public class SearchLibraryForTargetCreatureNameToBattlefieldEffectHandler implem
         }
 
         String targetName = gameQueryService.getEffectiveName(gameData, target);
-        boolean allNames = gameQueryService.hasActiveStaticEffectIncludingGranted(
-                gameData, target, AllCardNamesEffect.class);
+        List<String> targetNames = gameQueryService.namesOf(gameData, target);
         UUID controllerId = entry.getControllerId();
         String cardType = searchEffect.creatureCardOnly()
                 ? "creature card"
@@ -53,8 +53,7 @@ public class SearchLibraryForTargetCreatureNameToBattlefieldEffectHandler implem
         librarySearchSupport.performLibrarySearch(
                 gameData,
                 controllerId,
-                card -> (allNames || card.hasAllCardNames()
-                        || (targetName != null && targetName.equals(card.getName())))
+                card -> (card.hasAllCardNames() || CardNames.share(targetNames, CardNames.of(card)))
                         && (!searchEffect.permanentCardOnly() || card.getType().isPermanentType())
                         && (!searchEffect.creatureCardOnly()
                         || card.hasType(com.github.laxika.magicalvibes.model.CardType.CREATURE)),

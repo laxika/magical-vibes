@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.staticfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.BoostByOtherCreaturesWithSameNameEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -7,6 +8,8 @@ import com.github.laxika.magicalvibes.service.effect.StaticBonusAccumulator;
 import com.github.laxika.magicalvibes.service.effect.StaticEffectContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * Scoped form of {@link BoostByOtherCreaturesWithSameNameEffect}: a continuous effect of its source that
@@ -31,10 +34,7 @@ public class BoostByOtherCreaturesWithSameNameScopedEffectHandler implements Sta
             return;
         }
         Permanent boosted = context.target();
-        String name = BoostByOtherCreaturesWithSameNameSelfEffectHandler.sameNameCheckName(boosted);
-        if (name == null) {
-            return;
-        }
+        List<String> names = BoostByOtherCreaturesWithSameNameSelfEffectHandler.sameNameCheckNames(boosted);
         boolean hasAnimateArtifacts = support.hasAnimateArtifactEffect(context.gameData());
 
         final int[] count = {0};
@@ -42,7 +42,9 @@ public class BoostByOtherCreaturesWithSameNameScopedEffectHandler implements Sta
             if (permanent.getId().equals(boosted.getId())) return;
             if (boost.onlyControlled() && !playerId.equals(context.sourceControllerId())) return;
             if (!support.isEffectivelyCreature(context.gameData(), permanent, hasAnimateArtifacts)) return;
-            if (!name.equals(BoostByOtherCreaturesWithSameNameSelfEffectHandler.sameNameCheckName(permanent))) return;
+            if (!CardNames.share(names, BoostByOtherCreaturesWithSameNameSelfEffectHandler.sameNameCheckNames(permanent))) {
+                return;
+            }
             count[0]++;
         });
 

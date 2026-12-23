@@ -1,16 +1,14 @@
 package com.github.laxika.magicalvibes.service.cost;
 
-import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificeDistinctNamePermanentsCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -39,8 +37,8 @@ public class SacrificeDistinctNamePermanentsCostHandler
 
     @Override
     public boolean canPay(CostContext context, SacrificeDistinctNamePermanentsCost cost, int xValue) {
-        return matching(context, cost).stream().map(p -> nameOf(context.gameData(), p)).distinct().count()
-                >= cost.count();
+        return CardNames.mostDifferent(matching(context, cost).stream()
+                .map(permanent -> namesOf(context, permanent)).toList()) >= cost.count();
     }
 
     /** The named matching permanents the payer could sacrifice. */
@@ -54,12 +52,8 @@ public class SacrificeDistinctNamePermanentsCostHandler
                          CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         List<UUID> candidates = candidates(context, cost, xValue).permanentIds();
-        Set<String> names = new HashSet<>();
-        for (UUID id : ids) {
-            Permanent permanent = gameQueryService.findPermanentById(context.gameData(), id);
-            if (!candidates.contains(id) || permanent == null || !names.add(nameOf(context.gameData(), permanent))) {
-                throw new IllegalStateException("Must sacrifice artifact tokens with different names");
-            }
+        if (!candidates.containsAll(ids) || !CardNames.allDifferent(namesOf(context, ids))) {
+            throw new IllegalStateException("Must sacrifice artifact tokens with different names");
         }
         if (ids.size() != cost.count()) {
             throw new IllegalStateException("Must select exactly " + cost.count() + " permanents");
@@ -88,14 +82,14 @@ public class SacrificeDistinctNamePermanentsCostHandler
         if (remaining <= 0) {
             return List.of();
         }
-        GameData gameData = context.gameData();
-        List<Permanent> candidates = matching(context, cost);
-        Set<String> chosenNames = chosenNames(context, chosenSoFar);
+        List<List<String>> chosenNames = namesOf(context, chosenSoFar);
+        List<Permanent> candidates = matching(context, cost).stream()
+                .filter(permanent -> differsFrom(namesOf(context, permanent), chosenNames)).toList();
         return candidates.stream()
-                .filter(permanent -> !chosenSoFar.contains(permanent.getId()))
-                .filter(permanent -> !chosenNames.contains(nameOf(gameData, permanent)))
-                .filter(permanent -> distinctNamesAfterChoice(gameData, candidates, permanent, chosenNames,
-                        chosenSoFar) >= remaining - 1)
+                .filter(permanent -> CardNames.mostDifferent(candidates.stream()
+                        .map(other -> namesOf(context, other))
+                        .filter(names -> differsFrom(names, List.of(namesOf(context, permanent)))).toList())
+                        >= remaining - 1)
                 .map(Permanent::getId)
                 .toList();
     }
@@ -113,14 +107,7 @@ public class SacrificeDistinctNamePermanentsCostHandler
     public boolean forced(CostContext context, SacrificeDistinctNamePermanentsCost cost, int xValue,
                           List<UUID> chosenSoFar, int remaining) {
         List<UUID> valid = choosableNext(context, cost, xValue, chosenSoFar);
-        Set<String> names = new HashSet<>();
-        for (UUID id : valid) {
-            Permanent permanent = gameQueryService.findPermanentById(context.gameData(), id);
-            if (permanent != null) {
-                names.add(nameOf(context.gameData(), permanent));
-            }
-        }
-        return valid.size() <= remaining && names.size() == valid.size();
+        return valid.size() <= remaining && CardNames.allDifferent(namesOf(context, valid));
     }
 
     @Override
@@ -134,43 +121,27 @@ public class SacrificeDistinctNamePermanentsCostHandler
     }
 
     private List<Permanent> matching(CostContext context, SacrificeDistinctNamePermanentsCost cost) {
-        GameData gameData = context.gameData();
         return support.candidates(context, cost.filter(), false).stream()
-                .filter(permanent -> nameOf(gameData, permanent) != null)
+                .filter(permanent -> !namesOf(context, permanent).isEmpty())
                 .toList();
     }
 
-    private Set<String> chosenNames(CostContext context, List<UUID> chosenSoFar) {
-        Set<String> names = new HashSet<>();
-        for (UUID id : chosenSoFar) {
-            Permanent permanent = gameQueryService.findPermanentById(context.gameData(), id);
-            if (permanent != null) {
-                names.add(nameOf(context.gameData(), permanent));
-            }
-        }
-        return names;
+    /** Whether an object with {@code names} has a different name than each of {@code others} (CR 201.2c). */
+    private static boolean differsFrom(List<String> names, List<List<String>> others) {
+        return others.stream().noneMatch(other -> CardNames.share(names, other));
     }
 
-    private int distinctNamesAfterChoice(GameData gameData, List<Permanent> candidates, Permanent chosen,
-                                         Set<String> chosenNames, List<UUID> chosenSoFar) {
-        String chosenName = nameOf(gameData, chosen);
-        Set<String> names = new HashSet<>();
-        for (Permanent candidate : candidates) {
-            String name = nameOf(gameData, candidate);
-            if (candidate != chosen && !chosenSoFar.contains(candidate.getId()) && !chosenNames.contains(name)
-                    && !name.equals(chosenName)) {
-                names.add(name);
-            }
-        }
-        return names.size();
+    /** The names of each of the permanents {@code ids} still on the battlefield. */
+    private List<List<String>> namesOf(CostContext context, List<UUID> ids) {
+        return ids.stream().map(id -> gameQueryService.findPermanentById(context.gameData(), id))
+                .filter(Objects::nonNull).map(permanent -> namesOf(context, permanent)).toList();
     }
 
     /**
-     * {@code permanent}'s name as it is now (a name-changing effect applied), or null when it has none: face down
-     * (CR 708.2), or a token copied from a face-down permanent.
+     * {@code permanent}'s names as it is now (a name-changing effect applied); none when it is face down (CR 708.2), or
+     * a token copied from a face-down permanent.
      */
-    private String nameOf(GameData gameData, Permanent permanent) {
-        String name = gameQueryService.getEffectiveName(gameData, permanent);
-        return name == null || name.isEmpty() ? null : name;
+    private List<String> namesOf(CostContext context, Permanent permanent) {
+        return gameQueryService.namesOf(context.gameData(), permanent);
     }
 }

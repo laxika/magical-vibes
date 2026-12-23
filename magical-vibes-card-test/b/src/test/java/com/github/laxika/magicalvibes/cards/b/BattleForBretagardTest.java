@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -239,5 +240,25 @@ class BattleForBretagardTest extends BaseCardTest {
         assertThat(countOf("Bear")).isEqualTo(2);
         assertThat(countOf("Elf")).isEqualTo(2);
         assertThat(countOf("Soldier")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Chapter III can't copy a face-down token together with another, but can copy it alone")
+    void chapterIIIRefusesNamelessTokenBesideAnother() {
+        harness.addToBattlefield(player1, new BattleForBretagard());
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, token("Bear", CardType.CREATURE, 2, 2));
+        Permanent faceDown = harness.addToBattlefieldAndReturn(player1, token("Elf Warrior", CardType.CREATURE, 1, 1));
+        faceDown.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        saga().setCounterCount(CounterType.LORE, 2);
+        advanceToNextChapter();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
+                player1, List.of(bear.getId(), faceDown.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different names");
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(faceDown.getId()));
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())).hasSize(3);
     }
 }

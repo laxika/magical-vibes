@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
@@ -3570,18 +3571,17 @@ public class TargetLegalityService {
             return;
         }
         if (constraint == MultiTargetConstraint.DIFFERENT_NAMES) {
-            Set<String> names = new HashSet<>();
+            List<List<String>> names = new ArrayList<>();
             for (UUID targetId : targetIds) {
                 Card card = gameQueryService.findCardInGraveyardById(gameData, targetId);
-                String name = card != null
-                        ? card.getName()
-                        : java.util.Optional.ofNullable(gameQueryService.findPermanentById(gameData, targetId))
-                        .map(Permanent::getCard)
-                        .map(Card::getName)
-                        .orElse(null);
-                if (name != null && !names.add(name)) {
-                    throw new IllegalStateException("Chosen targets must have different names");
+                Permanent permanent = card != null ? null : gameQueryService.findPermanentById(gameData, targetId);
+                if (card != null || permanent != null) {
+                    names.add(card != null ? CardNames.of(card) : gameQueryService.namesOf(gameData, permanent));
                 }
+            }
+            // A single target has no other to differ from; of several, each needs a name (CR 201.2b).
+            if (names.size() > 1 && !CardNames.allDifferent(names)) {
+                throw new IllegalStateException("Chosen targets must have different names");
             }
             return;
         }
@@ -5073,8 +5073,8 @@ public class TargetLegalityService {
             if (filter.predicate() instanceof StackEntrySharesNameWithCardExiledWithSourcePredicate
                     && entry.getExiledCostCardSnapshot() != null) {
                 // Paying the cost removed this card from exile; use the card actually paid.
-                return entry.getExiledCostCardSnapshot().getName().equals(
-                        CastingPermissionService.spellAsEffectsSeeIt(target).getCard().getName());
+                return CardNames.share(entry.getExiledCostCardSnapshot(),
+                        CastingPermissionService.spellAsEffectsSeeIt(target).getCard());
             }
             return matchesStackEntryPredicate(gameData, target, filter.predicate(), entry.getControllerId(),
                     entry.getSourcePermanentSnapshot(), entry.getXValue(), null, entry.getGainLink());
@@ -6376,7 +6376,7 @@ public class TargetLegalityService {
         if (predicate instanceof StackEntrySharesNameWithCardExiledWithSourcePredicate) {
             return source != null
                     && gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
-                    .anyMatch(card -> card.getName().equals(stackEntry.getCard().getName()));
+                    .anyMatch(card -> CardNames.share(card, stackEntry.getCard()));
         }
         if (predicate instanceof StackEntryIsCardExiledWithSourcePredicate) {
             return source != null
@@ -6663,7 +6663,7 @@ public class TargetLegalityService {
                         && ability.getEntryType() != StackEntryType.TRIGGERED_ABILITY)
                         || ability.getCard() == null
                         || !ability.getCard().hasType(CardType.CREATURE)
-                        || !notTargeted.creatureName().equals(ability.getCard().getName())
+                        || !ability.getCard().hasName(notTargeted.creatureName())
                         || source.getId().equals(ability.getSourcePermanentId())) {
                     continue;
                 }

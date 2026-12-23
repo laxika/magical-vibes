@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 
@@ -41,7 +42,8 @@ public record DamageRecord(Source source, Recipient recipient, int amount, boole
      * @param permanentId  the permanent that dealt it, or {@code null} for a spell
      * @param card         the source's characteristics as it dealt the damage (its effective types, supertypes and
      *                     subtypes; every creature type for a changeling, CR 702.73a), or {@code null}
-     * @param name         its name as it dealt the damage, or {@code null} for one with no name (face down, CR 708.2)
+     * @param name         its name as it dealt the damage, compared through {@code CardNames}, or {@code null} for one with
+     *                     no name (face down, CR 708.2)
      * @param colors       its colors as a damage source
      * @param controllerId its controller as it dealt the damage
      * @param entryType    the kind of stack object whose resolution dealt it, or {@code null} for combat damage

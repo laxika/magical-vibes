@@ -133,7 +133,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `GameQueryService.getEffectiveSpellColors(gameData, entry)`, which adds the colours it gained on the stack (Wickerwing Effigy).
 - A face-down permanent's mana value is 0 and it has none of its card's abilities or perpetual changes (CR 708.2a): read the
   permanent, not its card. The reads: `GameQueryService.getPermanentManaValue` (a sacrificed permanent's snapshot too),
-  `getEffectiveName` (null while face down unless an effect sets a name, CR 612.8) / `permanentHasName`, `hasEffectiveCardType`, `activeStaticEffects` for a static ability;
+  `getEffectiveName` (null while face down unless an effect sets a name, CR 612.8) to show; to compare names, `namesOf` /
+  `permanentHasName` with `CardNames.share` / `allDifferent` (never `getName()` equality: split halves, no name, all card names); `hasEffectiveCardType`, `activeStaticEffects` for a static ability;
   a spell being cast face down has no subtypes or abilities (`CostModificationContext.castFaceDown`).
 - Turning a permanent on the battlefield face down goes through `TurnFaceDownEffectHandler.turnFaceDown` (the
   `TurnFaceDownEffect` verb over a `PermanentSubject`, and Ixidron's as-enters turn): a face-down, double-faced or meld

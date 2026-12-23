@@ -27,7 +27,7 @@ public final class ReturnStepSupport {
         return new LastKnownCardStats(permanent.getId(), gameQueryService.getEffectivePower(gameData, permanent),
                 gameQueryService.getEffectiveToughness(gameData, permanent),
                 gameQueryService.getPermanentManaValue(gameData, permanent),
-                gameQueryService.getEffectiveName(gameData, permanent),
+                gameQueryService.namesOf(gameData, permanent),
                 gameQueryService.findPermanentController(gameData, permanent.getId()));
     }
 

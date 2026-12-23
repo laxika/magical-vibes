@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -35,10 +35,10 @@ public class PerpetuallyBoostEquippedCreatureIfNameSharedEffectHandler implement
             return;
         }
 
-        String creatureName = gameQueryService.getEffectiveName(gameData, equippedCreature);
+        List<String> creatureNames = gameQueryService.namesOf(gameData, equippedCreature);
         UUID controllerId = entry.getControllerId();
-        if (creatureName == null || controllerId == null || !hasNameMatch(gameData, equippedCreature,
-                creatureName, controllerId)) {
+        if (controllerId == null || !hasNameMatch(gameData, equippedCreature,
+                creatureNames, controllerId)) {
             return;
         }
 
@@ -95,18 +95,17 @@ public class PerpetuallyBoostEquippedCreatureIfNameSharedEffectHandler implement
         return null;
     }
 
-    private boolean hasNameMatch(GameData gameData, Permanent equippedCreature, String creatureName,
+    private boolean hasNameMatch(GameData gameData, Permanent equippedCreature, List<String> creatureNames,
                                  UUID controllerId) {
         if (gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
                 .anyMatch(permanent -> !permanent.getId().equals(equippedCreature.getId())
                         && gameQueryService.isCreature(gameData, permanent)
-                        && creatureName.equals(gameQueryService.getEffectiveName(gameData, permanent)))) {
+                        && CardNames.share(creatureNames, gameQueryService.namesOf(gameData, permanent)))) {
             return true;
         }
 
         return gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
                 .filter(card -> card.hasType(CardType.CREATURE))
-                .map(Card::getName)
-                .anyMatch(creatureName::equals);
+                .anyMatch(card -> CardNames.share(creatureNames, CardNames.of(card)));
     }
 }

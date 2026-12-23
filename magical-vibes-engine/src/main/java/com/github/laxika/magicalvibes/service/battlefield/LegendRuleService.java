@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -56,7 +57,10 @@ public class LegendRuleService {
         var context = new PermanentChoiceContext.LegendRule(violation.getKey(), violation.getValue());
         gameData.interaction.setPermanentChoiceContext(context);
         playerInputService.beginRulePermanentChoice(gameData, controllerId, violation.getValue(), context,
-                "You control multiple legendary permanents named " + violation.getKey() + ". Choose one to keep.");
+                "You control multiple legendary permanents "
+                        + (CardNames.EVERY.equals(violation.getKey())
+                        ? "with every card name" : "named " + violation.getKey())
+                        + ". Choose one to keep.");
         return true;
     }
 
@@ -82,13 +86,18 @@ public class LegendRuleService {
         Map<String, List<Permanent>> legendaryByName = new LinkedHashMap<>();
         for (Permanent perm : battlefield) {
             if (isLegendary(gameData, perm)) {
-                String name = gameQueryService.getEffectiveName(gameData, perm);
                 // An object with no name doesn't have the same name as any other object (CR 201.2a).
-                if (name != null && !name.isEmpty()) {
+                List<String> names = gameQueryService.namesOf(gameData, perm);
+                for (String name : names) {
                     legendaryByName.computeIfAbsent(name, k -> new ArrayList<>()).add(perm);
                 }
             }
         }
+        // A permanent with every card name has the same name as each of the others.
+        List<Permanent> withEveryName = legendaryByName.getOrDefault(CardNames.EVERY, List.of());
+        legendaryByName.forEach((name, permanents) -> withEveryName.stream()
+                .filter(perm -> !permanents.contains(perm) && CardNames.share(List.of(name), List.of(CardNames.EVERY)))
+                .forEach(permanents::add));
         Exemptions exemptions = null;
         for (Map.Entry<String, List<Permanent>> entry : legendaryByName.entrySet()) {
             if (entry.getValue().size() < 2) {
@@ -120,14 +129,11 @@ public class LegendRuleService {
         Set<UUID> exactlyTwo = new HashSet<>();
         for (GameQueryService.ActiveStaticEffect<IgnoreLegendRuleWhenExactlyTwoSameNameEffect> active
                 : gameQueryService.activeStaticEffects(gameData, IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class)) {
-            String name = gameQueryService.getEffectiveName(gameData, active.source());
-            if (name == null) {
-                continue;
-            }
+            List<String> names = gameQueryService.namesOf(gameData, active.source());
             List<UUID> named = new ArrayList<>();
             for (UUID playerId : gameData.orderedPlayerIds) {
                 for (Permanent perm : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                    if (name.equals(gameQueryService.getEffectiveName(gameData, perm))
+                    if (CardNames.share(gameQueryService.namesOf(gameData, perm), names)
                             && gameQueryService.staticSubjectNames(gameData, active.source(), active.controllerId(),
                             playerId, perm, active.effect().counted())) {
                         named.add(perm.getId());

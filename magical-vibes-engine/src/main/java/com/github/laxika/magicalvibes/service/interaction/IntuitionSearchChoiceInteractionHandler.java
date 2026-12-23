@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -69,22 +70,12 @@ public class IntuitionSearchChoiceInteractionHandler
 
         List<UUID> validIds = interaction.validCardIds();
         Set<UUID> chosenIds = new HashSet<>();
-        Set<String> chosenNames = new HashSet<>();
         for (UUID id : cardIds) {
             if (!validIds.contains(id)) {
                 throw new IllegalStateException("Invalid card ID: " + id);
             }
             if (!chosenIds.add(id)) {
                 throw new IllegalStateException("Duplicate card ID: " + id);
-            }
-            if (interaction.requireDifferentNames()) {
-                Card card = interaction.pool().stream()
-                        .filter(candidate -> candidate.getId().equals(id))
-                        .findFirst()
-                        .orElseThrow();
-                if (!chosenNames.add(card.getName())) {
-                    throw new IllegalStateException("Must choose cards with different names");
-                }
             }
         }
 
@@ -93,6 +84,10 @@ public class IntuitionSearchChoiceInteractionHandler
             if (chosenIds.contains(card.getId())) {
                 chosen.add(card);
             }
+        }
+        if (interaction.requireDifferentNames() && !CardNames.differentInSearch(chosen,
+                card -> !interaction.graveyardCardIds().contains(card.getId()))) {
+            throw new IllegalStateException("Must choose cards with different names");
         }
 
         gameData.interaction.clearAwaitingInput();

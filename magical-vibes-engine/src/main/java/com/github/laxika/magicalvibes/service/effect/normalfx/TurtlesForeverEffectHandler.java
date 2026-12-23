@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -63,7 +64,7 @@ public class TurtlesForeverEffectHandler implements NormalEffectHandlerBean {
         List<Card> pool = new ArrayList<>(libraryCandidates);
         pool.addAll(outsideGameCandidates);
 
-        if (distinctNameCount(pool) < SEARCH_COUNT) {
+        if (CardNames.mostDifferentInSearch(pool, libraryCandidates::contains) < SEARCH_COUNT) {
             String message = gameData.playerIdToName.get(controllerId)
                     + " cannot find four legendary creature cards with different names.";
             if (begun != null) {
@@ -85,9 +86,5 @@ public class TurtlesForeverEffectHandler implements NormalEffectHandlerBean {
                 outsideGameCandidates.stream().map(Card::getId).toList()));
         log.info("Game {} - {} searches library and outside the game for Turtles Forever",
                 gameData.id, gameData.playerIdToName.get(controllerId));
-    }
-
-    private int distinctNameCount(List<Card> cards) {
-        return (int) cards.stream().map(Card::getName).distinct().count();
     }
 }

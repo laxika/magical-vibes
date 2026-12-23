@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -15,20 +16,22 @@ import java.util.UUID;
  * @param power     its power there; {@code null} for a card without one
  * @param toughness its toughness there; {@code null} for a card without one
  * @param manaValue its mana value there
- * @param name      an exiled permanent's name as it last existed on the battlefield, {@code null} for one with no name
- *                  (face down, CR 708.2) and for a card, which keeps its name
+ * @param names     an exiled permanent's names as it last existed on the battlefield ({@code
+ *                  GameQueryService.namesOf}), empty for one with no name (face down, CR 708.2) and for a card, which
+ *                  keeps its names
  * @param controllerId an exiled permanent's controller as it last existed on the battlefield ("creatures they
  *                  controlled that were exiled this way"); {@code null} for a card
  */
-public record LastKnownCardStats(UUID cardId, Integer power, Integer toughness, int manaValue, String name,
+public record LastKnownCardStats(UUID cardId, Integer power, Integer toughness, int manaValue, List<String> names,
                                  UUID controllerId) {
 
-    /** A card, whose name is read from the card. */
+    /** A card, whose names are read from the card. */
     public LastKnownCardStats(UUID cardId, Integer power, Integer toughness, int manaValue) {
-        this(cardId, power, toughness, manaValue, null, null);
+        this(cardId, power, toughness, manaValue, List.of(), null);
     }
 
     public LastKnownCardStats {
         Objects.requireNonNull(cardId, "cardId");
+        names = names == null ? List.of() : List.copyOf(names);
     }
 }

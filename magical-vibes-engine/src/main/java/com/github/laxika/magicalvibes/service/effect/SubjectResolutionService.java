@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -469,9 +470,7 @@ public class SubjectResolutionService {
             case CardSharesNameWithCardsPredicate shares -> {
                 Set<String> cardNames = new LinkedHashSet<>();
                 for (LocatedCard located : boundCards(gameData, entry, effect, shares.cards())) {
-                    if (located.card().getName() != null && !located.card().getName().isEmpty()) {
-                        cardNames.addAll(located.card().getNames());
-                    }
+                    cardNames.addAll(CardNames.of(located.card()));
                 }
                 yield new CardAnyOfPredicate(cardNames.stream().<CardPredicate>map(CardNamedPredicate::new).toList());
             }
@@ -684,19 +683,14 @@ public class SubjectResolutionService {
                     .map(StackEntry::getCard)
                     .findFirst()
                     .orElseGet(() -> entry.lastKnownPermanentCard(spellId));
-            if (spell != null && spell.getName() != null && !spell.getName().isEmpty()) {
-                names.addAll(spell.getNames());
-            }
+            names.addAll(CardNames.of(spell));
             return names;
         }
         StepOutcome exiled = entry.getResolutionResults().outcome(StepKind.EXILE);
         for (UUID id : permanentIds(gameData, entry, effect, subject)) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            String name = permanent != null ? gameQueryService.getEffectiveName(gameData, permanent)
-                    : exiled.lastKnownPermanent(id).map(LastKnownCardStats::name).orElse(null);
-            if (name != null && !name.isEmpty()) {
-                names.add(name);
-            }
+            names.addAll(permanent != null ? gameQueryService.namesOf(gameData, permanent)
+                    : exiled.lastKnownPermanent(id).map(LastKnownCardStats::names).orElse(List.of()));
         }
         return names;
     }
@@ -2932,10 +2926,8 @@ public class SubjectResolutionService {
                         .anyMatch(colors::contains);
             }
             case NAME -> {
-                String name = departed ? lastKnownName(shared) : gameQueryService.getEffectiveName(gameData, shared);
-                yield candidate -> name != null && (hasAllCardNames(shared) || hasAllCardNames(candidate)
-                        ? gameQueryService.getEffectiveName(gameData, candidate) != null
-                        : name.equals(gameQueryService.getEffectiveName(gameData, candidate)));
+                List<String> names = departed ? lastKnownNames(shared) : gameQueryService.namesOf(gameData, shared);
+                yield candidate -> CardNames.share(names, gameQueryService.namesOf(gameData, candidate));
             }
             case CREATURE_TYPE -> candidate -> gameQueryService.shareCreatureType(gameData, candidate, shared);
             case MANA_VALUE -> {
@@ -2956,20 +2948,15 @@ public class SubjectResolutionService {
     }
 
     /**
-     * The name of a permanent's last-known snapshot: the card it last existed as on the battlefield, else its card;
+     * The names of a permanent's last-known snapshot: the card it last existed as on the battlefield, else its card;
      * none when it was face down (CR 708.2).
      */
-    private static String lastKnownName(Permanent snapshot) {
+    private static List<String> lastKnownNames(Permanent snapshot) {
         if (snapshot.isFaceDown()) {
-            return null;
+            return List.of();
         }
         Card card = snapshot.getLastKnownCard() != null ? snapshot.getLastKnownCard() : snapshot.getCard();
-        return card.getName();
-    }
-
-    /** A face-down permanent has no name, so the all-names characteristic of its card doesn't apply (CR 708.2). */
-    private static boolean hasAllCardNames(Permanent permanent) {
-        return !permanent.isFaceDown() && permanent.getCard().hasAllCardNames();
+        return CardNames.of(card);
     }
 
     private List<UUID> targetIds(Context ctx, Integer group) {

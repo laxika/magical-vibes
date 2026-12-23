@@ -95,7 +95,7 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
                     gameQueryService.getEffectivePower(gameData, target),
                     gameQueryService.getEffectiveToughness(gameData, target),
                     gameQueryService.getPermanentManaValue(gameData, target),
-                    gameQueryService.getEffectiveName(gameData, target), targetControllerId);
+                    gameQueryService.namesOf(gameData, target), targetControllerId);
             if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
                 continue;
             }

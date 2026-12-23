@@ -2144,6 +2144,8 @@ class TargetLegalityServiceTest {
             Permanent otherBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Permanent wolf = addPermanent(player2Id, createCreature("Wolf", CardColor.GREEN));
             Permanent thirdBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+            when(gameQueryService.namesOf(eq(gd), any(Permanent.class))).thenAnswer(invocation ->
+                    List.of(invocation.<Permanent>getArgument(1).getCard().getName()));
 
             MultiSpellTargetLegality legality = legality(spell, 3);
 

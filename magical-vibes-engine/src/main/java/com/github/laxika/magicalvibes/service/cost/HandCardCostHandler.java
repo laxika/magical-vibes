@@ -1,15 +1,14 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Pays a {@link HandCardCost}: the payer chooses cards from their hand that match the cost, and they are discarded,
@@ -58,9 +57,9 @@ public abstract class HandCardCostHandler<C extends HandCardCost> implements Cos
         List<Card> cards = eligible(context, cost, xValue);
         int required = cost.requiredCount(xValue);
         if (cost.sameName() && required > 1) {
-            Map<String, Long> countsByName = cards.stream()
-                    .collect(Collectors.groupingBy(Card::getName, Collectors.counting()));
-            cards = cards.stream().filter(card -> countsByName.get(card.getName()) >= required).toList();
+            List<List<String>> names = cards.stream().map(CardNames::of).toList();
+            cards = cards.stream()
+                    .filter(card -> CardNames.oneNameGroup(required, List.of(CardNames.of(card)), names)).toList();
         }
         return CostObjects.handCards(cards);
     }
@@ -83,7 +82,8 @@ public abstract class HandCardCostHandler<C extends HandCardCost> implements Cos
         if (!candidates.containsAll(cards) || (discards(cost) && !cards.isEmpty() && !support.canDiscard(context))) {
             throw new IllegalStateException(mustPayMessage(context, cost, cost.exactCount() ? required : 1));
         }
-        if (cost.sameName() && cards.stream().map(Card::getName).distinct().count() > 1) {
+        if (cost.sameName() && cards.size() > 1
+                && !CardNames.oneNameGroup(cards.size(), List.of(), cards.stream().map(CardNames::of).toList())) {
             throw new IllegalStateException("The cards chosen to " + cost.payVerb() + " must share a name"
                     + suffix(context));
         }

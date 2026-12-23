@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,8 +15,8 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnChosenPerman
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -62,12 +63,13 @@ public class ParkedEntryMultiChoiceContinuation
             return;
         }
         if (context instanceof MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens) {
-            Set<String> chosenNames = new HashSet<>();
-            for (UUID permanentId : permanentIds) {
-                Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-                if (permanent == null || !chosenNames.add(permanent.getCard().getName())) {
-                    throw new IllegalStateException("Chosen tokens must have different names");
-                }
+            List<Permanent> chosen = permanentIds.stream()
+                    .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                    .filter(Objects::nonNull).toList();
+            // A single token has no other to differ from; of several, each needs a name (CR 201.2b).
+            if (chosen.size() < permanentIds.size() || chosen.size() > 1 && !CardNames.allDifferent(chosen.stream()
+                    .map(permanent -> gameQueryService.namesOf(gameData, permanent)).toList())) {
+                throw new IllegalStateException("Chosen tokens must have different names");
             }
         }
         if (gameData.pendingEffectResolutionEntry == null) {

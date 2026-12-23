@@ -69,7 +69,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
 
     /** Whether the card is one of that name that can be put onto the battlefield from {@code zone}. */
     private boolean findable(GameData gameData, Card card, String cardName, Zone zone) {
-        return cardName.equals(card.getName()) && canEnter(gameData, card, zone);
+        return card.hasName(cardName) && canEnter(gameData, card, zone);
     }
 
     private boolean canEnter(GameData gameData, Card card, Zone zone) {
@@ -326,7 +326,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         List<String> names = new java.util.ArrayList<>();
         names.add(effect.cardName());
         names.addAll(effect.additionalCardNames());
-        java.util.function.Predicate<Card> named = card -> names.contains(card.getName());
+        java.util.function.Predicate<Card> named = card -> names.stream().anyMatch(card::hasName);
         // "And/or": a library that can't be searched isn't offered, nor shuffled (CR 608.2d); one that can is begun when
         // the player chooses it.
         boolean librarySearchAllowed = librarySearchSupport.maySearch(gameData, controllerId, controllerId);

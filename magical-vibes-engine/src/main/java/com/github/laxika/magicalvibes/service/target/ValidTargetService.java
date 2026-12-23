@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -550,14 +551,9 @@ public class ValidTargetService {
             }
             if (card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_NAMES
                     && !excludeIds.isEmpty()) {
-                Set<String> selectedNames = excludeIds.stream()
-                        .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
-                        .filter(java.util.Objects::nonNull)
-                        .map(Card::getName)
-                        .collect(Collectors.toSet());
                 validGraveyardCardIds.removeIf(id -> {
                     Card candidate = gameQueryService.findCardInGraveyardById(gameData, id);
-                    return candidate != null && selectedNames.contains(candidate.getName());
+                    return candidate != null && !hasDifferentNameFromSelected(gameData, candidate, excludeIds);
                 });
             }
             if (card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES
@@ -2141,7 +2137,7 @@ public class ValidTargetService {
         return excludeIds.stream()
                 .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
                 .filter(java.util.Objects::nonNull)
-                .noneMatch(selected -> selected.getName().equals(candidate.getName()));
+                .noneMatch(selected -> CardNames.share(selected, candidate));
     }
 
     private boolean hasDifferentManaValueFromSelected(GameData gameData, Card candidate, Set<UUID> excludeIds) {

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.b.BlindingDrone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.OmnipresentImpostor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +20,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ReflectorMage.class, GrizzlyBears.class, BlindingDrone.class})
+@CardUsed({ReflectorMage.class, GrizzlyBears.class, BlindingDrone.class, OmnipresentImpostor.class})
 class ReflectorMageTest extends BaseCardTest {
 
     @Test
@@ -183,5 +184,38 @@ class ReflectorMageTest extends BaseCardTest {
         harness.castCreature(player1, 0, target.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Returning a creature with all card names stops its owner from casting any card")
+    void creatureWithAllCardNamesRestrictsEveryName() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new OmnipresentImpostor());
+        castAndResolveReflectorMage(target);
+
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("A creature with all card names can't be cast after any creature was returned")
+    void cardWithAllCardNamesHasTheReturnedName() {
+        castAndResolveReflectorMage(harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()));
+
+        harness.setHand(player2, List.of(new OmnipresentImpostor()));
+        harness.addMana(player2, ManaColor.GREEN, 10);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
     }
 }

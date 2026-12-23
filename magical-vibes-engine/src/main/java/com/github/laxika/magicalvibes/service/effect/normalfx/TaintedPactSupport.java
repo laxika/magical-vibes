@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -45,7 +46,7 @@ public class TaintedPactSupport {
         gameLogService.append(gameData, GameLog.textCardText(
                 playerName + " exiles ", topCard, " from the top of their library (" + sourceName + ")."));
 
-        if (exiledNames.contains(topCard.getName())) {
+        if (exiledNames.stream().anyMatch(topCard::hasName)) {
             gameLogService.append(gameData, GameLog.textCardText(
                     topCard.getName() + " has already been exiled this way, so the process stops (",
                     sourceCard, ")."));
@@ -54,7 +55,7 @@ public class TaintedPactSupport {
         }
 
         List<String> namesForNextChoice = new ArrayList<>(exiledNames);
-        namesForNextChoice.add(topCard.getName());
+        namesForNextChoice.addAll(CardNames.of(topCard));
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 sourceCard,
                 controllerId,

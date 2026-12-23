@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.AbilityResolutionHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
@@ -2322,21 +2323,18 @@ public class AmountEvaluationService {
                     .withSourceCardId(ctx.sourcePermanent().getCard().getId())
                     .withSourcePermanentSnapshot(ctx.sourcePermanent());
         }
-        Set<String> names = new HashSet<>();
+        List<List<String>> names = new ArrayList<>();
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, scope, ctx)) continue;
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
                 if (predicateEvaluationService.matchesPermanentPredicate(permanent, filter, filterContext)) {
-                    String name = predicateEvaluationService.effectiveName(permanent, filterContext);
-                    if (name != null && !name.isEmpty()) {
-                        names.add(name);
-                    }
+                    names.add(predicateEvaluationService.names(permanent, filterContext));
                 }
             }
         }
-        return names.size();
+        return CardNames.mostDifferent(names);
     }
 
     private int sumPermanentManaValues(GameData gameData, PermanentManaValueSum amount, AmountContext ctx) {
@@ -2866,44 +2864,52 @@ public class AmountEvaluationService {
      * permanent snapshot. A face-down permanent, or none, has no name, which no card has. A filter without the
      * predicate is returned as it is.
      */
-    public static CardPredicate bindTriggeringPermanentName(GameData gameData, CardPredicate filter, StackEntry entry) {
+    public static CardPredicate bindTriggeringPermanentName(GameData gameData, CardPredicate filter, StackEntry entry,
+                                                            GameQueryService gameQueryService) {
         return switch (filter) {
             case null -> null;
             case CardSharesNameWithTriggeringPermanentPredicate ignored -> {
-                String name = triggeringPermanentName(gameData, entry);
-                yield name == null ? new CardNotPredicate(new CardTruePredicate()) : new CardNamedPredicate(name);
+                yield namedAnyOf(triggeringPermanentNames(gameData, entry, gameQueryService));
             }
             case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
-                    .map(part -> bindTriggeringPermanentName(gameData, part, entry)).toList());
+                    .map(part -> bindTriggeringPermanentName(gameData, part, entry, gameQueryService)).toList());
             case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
-                    .map(part -> bindTriggeringPermanentName(gameData, part, entry)).toList());
+                    .map(part -> bindTriggeringPermanentName(gameData, part, entry, gameQueryService)).toList());
             case CardNotPredicate not -> new CardNotPredicate(bindTriggeringPermanentName(gameData, not.predicate(),
-                    entry));
+                    entry, gameQueryService));
             default -> filter;
         };
     }
 
-    /** The name of {@code entry}'s triggering permanent as it is or last existed, or {@code null} for none. */
-    private static String triggeringPermanentName(GameData gameData, StackEntry entry) {
+    /** A card with one of {@code names}; none with no names. */
+    private static CardPredicate namedAnyOf(List<String> names) {
+        return names.isEmpty() ? new CardNotPredicate(new CardTruePredicate())
+                : names.size() == 1 ? new CardNamedPredicate(names.getFirst())
+                : new CardAnyOfPredicate(names.stream().<CardPredicate>map(CardNamedPredicate::new).toList());
+    }
+
+    /** The names of {@code entry}'s triggering permanent as it is or last existed; none without one. */
+    private static List<String> triggeringPermanentNames(GameData gameData, StackEntry entry,
+                                                         GameQueryService gameQueryService) {
         if (entry == null || entry.getTriggeringPermanentId() == null) {
-            return null;
+            return List.of();
         }
         UUID triggeringId = entry.getTriggeringPermanentId();
         Permanent permanent = gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .filter(onBattlefield -> onBattlefield.getId().equals(triggeringId)).findFirst().orElse(null);
-        if (permanent == null) {
-            permanent = gameData.departedPermanentSnapshots.values().stream()
-                    .filter(departed -> departed.getId().equals(triggeringId)).findFirst().orElse(null);
+        if (permanent != null) {
+            return gameQueryService.namesOf(gameData, permanent);
         }
+        permanent = gameData.departedPermanentSnapshots.values().stream()
+                .filter(departed -> departed.getId().equals(triggeringId)).findFirst().orElse(null);
         if (permanent == null && entry.getTriggeringPermanentSnapshot() != null
                 && entry.getTriggeringPermanentSnapshot().getId().equals(triggeringId)) {
             permanent = entry.getTriggeringPermanentSnapshot();
         }
         if (permanent == null) {
-            Card lastKnown = entry.lastKnownPermanentCard(triggeringId);
-            return lastKnown == null ? null : lastKnown.getName();
+            return CardNames.of(entry.lastKnownPermanentCard(triggeringId));
         }
-        return permanent.isFaceDown() ? null : permanent.getCard().getName();
+        return GameQueryService.namesOf(permanent, permanent.isFaceDown() ? null : permanent.getCard().getName());
     }
 
     /**
@@ -2930,8 +2936,7 @@ public class AmountEvaluationService {
         return switch (filter) {
             case null -> null;
             case CardSharesNameWithTriggeringSpellPredicate ignored -> {
-                String name = triggeringSpellName(gameData, triggeringCardId, triggeringSpellSnapshot);
-                yield name == null ? new CardNotPredicate(new CardTruePredicate()) : new CardNamedPredicate(name);
+                yield namedAnyOf(triggeringSpellNames(gameData, triggeringCardId, triggeringSpellSnapshot));
             }
             case CardAllOfPredicate all -> {
                 List<CardPredicate> parts = bindTriggeringSpellNames(gameData, all.predicates(), triggeringCardId,
@@ -3010,22 +3015,21 @@ public class AmountEvaluationService {
     }
 
     /**
-     * The name of the card a "whenever you play a card" event was about, read as the ability resolves: the triggering
+     * The names of the card a "whenever you play a card" event was about, read as the ability resolves: the triggering
      * spell (live while it is on the stack, else as it last existed there, CR 608.2h; a face-down spell has none), else
-     * the land played ({@code StackEntry.triggeringSpellOrCard()}); {@code null} when there is neither.
+     * the land played ({@code StackEntry.triggeringSpellOrCard()}); none when there is neither.
      */
-    public static String triggeringCardName(GameData gameData, StackEntry entry) {
+    public static List<String> triggeringCardNames(GameData gameData, StackEntry entry) {
         if (entry.getTriggeringSpellSnapshot() != null) {
-            return triggeringSpellName(gameData, entry.getTriggeringCardId(), entry.getTriggeringSpellSnapshot());
+            return triggeringSpellNames(gameData, entry.getTriggeringCardId(), entry.getTriggeringSpellSnapshot());
         }
-        Card played = entry.triggeringSpellOrCard();
-        return played == null ? null : played.getName();
+        return CardNames.of(entry.triggeringSpellOrCard());
     }
 
-    private static String triggeringSpellName(GameData gameData, UUID triggeringCardId,
-                                              StackEntry triggeringSpellSnapshot) {
+    private static List<String> triggeringSpellNames(GameData gameData, UUID triggeringCardId,
+                                                     StackEntry triggeringSpellSnapshot) {
         StackEntry spell = triggeringSpell(gameData, triggeringCardId, triggeringSpellSnapshot);
-        return spell == null || spell.isCastFaceDown() ? null : spell.getCard().getName();
+        return spell == null || spell.isCastFaceDown() ? List.of() : CardNames.of(spell.getCard());
     }
 
     /**
@@ -3264,7 +3268,7 @@ public class AmountEvaluationService {
         // Only name checks within this spell's graveyard count see the extra name. Other
         // characteristics and ordinary predicate evaluation continue to use the original card.
         return switch (filter) {
-            case CardNamedPredicate named -> named.cardName().equals(card.getName())
+            case CardNamedPredicate named -> card.hasName(named.cardName())
                     || gameQueryService.getEffectiveGraveyardStaticEffects(gameData, card).stream()
                     .anyMatch(effect -> effect instanceof CountAsNamedCardForSpellEffect countAs
                             && countAs.spellName().equals(spellName)
@@ -3710,7 +3714,7 @@ public class AmountEvaluationService {
                 : FilterContext.of(gameData);
         for (String requiredName : amount.requiredNames()) {
             boolean found = battlefield.stream().anyMatch(permanent ->
-                    requiredName.equals(predicateEvaluationService.effectiveName(permanent, filterContext)));
+                    CardNames.share(predicateEvaluationService.names(permanent, filterContext), List.of(requiredName)));
             if (!found) return false;
         }
         return true;
@@ -4877,7 +4881,8 @@ public class AmountEvaluationService {
         // match any subtype.
         Set<UUID> damagedPlayers = DamageHistory.playersDealtDamage(gameData.turnHistory(), DamageHistory.combat()
                 .and(DamageHistory.byPermanent())
-                .and(damage -> amount.sourceName() != null && amount.sourceName().equals(damage.source().name())
+                .and(damage -> amount.sourceName() != null && damage.source().name() != null
+                        && CardNames.share(List.of(amount.sourceName()), List.of(damage.source().name()))
                         && damage.dealtBy(abilitySourceId)
                         || amount.sourceSubtype() != null
                         && DamageHistory.bySubtype(amount.sourceSubtype()).test(damage)));
@@ -5010,14 +5015,14 @@ public class AmountEvaluationService {
         if (ctx.sourcePermanent() == null) return 0;
         Card imprinted = gameData.getImprintedCard(ctx.sourcePermanent().getCard());
         if (imprinted == null || gameData.findExiledCard(imprinted.getId()) == null) return 0;
-        String imprintedName = imprinted.getName();
+        List<String> imprintedNames = CardNames.of(imprinted);
         FilterContext filterContext = GameQueryService.isStaticEvaluationActive()
                 ? FilterContext.empty()
                 : FilterContext.of(gameData);
         final int[] count = {0};
         gameData.forEachPermanent((playerId, permanent) -> {
             if (permanent.getCard().hasType(CardType.LAND)
-                    && imprintedName.equals(predicateEvaluationService.effectiveName(permanent, filterContext))) {
+                    && CardNames.share(imprintedNames, predicateEvaluationService.names(permanent, filterContext))) {
                 count[0]++;
             }
         });
@@ -5204,7 +5209,8 @@ public class AmountEvaluationService {
         Permanent source = ctx.sourcePermanent();
         if (source == null || sourceName == null) return 0;
         return DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPermanent(source.getId())
-                .and(damage -> !damage.dealtBy(source.getId()) && sourceName.equals(damage.source().name())));
+                .and(damage -> !damage.dealtBy(source.getId()) && damage.source().name() != null
+                        && CardNames.share(List.of(sourceName), List.of(damage.source().name()))));
     }
 
     private int damageDealtByTargetPlayerSorceryThisTurn(GameData gameData, AmountContext ctx) {

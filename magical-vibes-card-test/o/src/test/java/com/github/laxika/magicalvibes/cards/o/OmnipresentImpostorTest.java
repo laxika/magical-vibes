@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.cards.c.Cultivate;
 import com.github.laxika.magicalvibes.cards.e.EchoingTruth;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeElder;
+import com.github.laxika.magicalvibes.cards.w.WitnessProtection;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({OmnipresentImpostor.class, SakuraTribeElder.class, Forest.class,
-        EchoingTruth.class, Cultivate.class})
+        EchoingTruth.class, Cultivate.class, WitnessProtection.class})
 class OmnipresentImpostorTest extends BaseCardTest {
 
     @Test
@@ -95,5 +97,21 @@ class OmnipresentImpostorTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(first.getId()) && permanent.isTapped());
         assertThat(gd.playerHands.get(player1.getId())).contains(second);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Renamed by Witness Protection, it no longer shares a name with other permanents")
+    void renamedImpostorHasOnlyItsNewName() {
+        Permanent impostor = harness.addToBattlefieldAndReturn(player2, new OmnipresentImpostor());
+        harness.addToBattlefieldAndReturn(player2, new WitnessProtection()).setAttachedTo(impostor.getId());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new SakuraTribeElder());
+        harness.setHand(player1, List.of(new EchoingTruth()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        harness.assertInHand(player1, "Sakura-Tribe Elder");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(impostor);
     }
 }

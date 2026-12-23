@@ -60,7 +60,7 @@ public class CounterSpellAndDiscardSplicedNamesEffectHandler implements NormalEf
         }
         List<Card> toDiscard = new ArrayList<>();
         for (Card card : hand) {
-            if (splicedNames.contains(card.getName())) {
+            if (splicedNames.stream().anyMatch(card::hasName)) {
                 toDiscard.add(card);
             }
         }

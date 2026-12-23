@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Resolves Reflector Mage's bounce and temporary named-spell restriction. */
@@ -42,8 +43,8 @@ public class ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffe
             return;
         }
 
-        // A face-down creature has no name, so returning it prohibits no printed name.
-        String creatureName = target.isFaceDown() ? null : target.getCard().getName();
+        // A face-down creature has no name, so returning it prohibits none.
+        List<String> creatureNames = gameQueryService.namesOf(gameData, target);
         UUID ownerId = gameData.stolenCreatures.get(target.getId());
         if (ownerId == null) {
             ownerId = target.getOriginalCard().getOwnerId();
@@ -58,14 +59,17 @@ public class ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffe
         gameLogService.append(gameData,
                 GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
         log.info("Game {} - {} returned to owner's hand by {}",
-                gameData.id, creatureName, entry.getCard().getName());
+                gameData.id, creatureNames, entry.getCard().getName());
         permanentRemovalService.removeOrphanedAuras(gameData);
 
-        if (entry.getControllerId() == null || ownerId == null || creatureName == null) {
+        if (entry.getControllerId() == null || ownerId == null) {
             return;
         }
-        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
-                entry.getSourcePermanentId(), entry.getControllerId(), new ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffect(creatureName), ownerId,
-                Duration.UNTIL_YOUR_NEXT_TURN));
+        for (String creatureName : creatureNames) {
+            gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
+                    entry.getSourcePermanentId(), entry.getControllerId(),
+                    new ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffect(creatureName), ownerId,
+                    Duration.UNTIL_YOUR_NEXT_TURN));
+        }
     }
 }

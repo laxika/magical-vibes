@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -793,7 +794,7 @@ public class ConditionEvaluationService {
             case AnotherCreatureOnBattlefield another -> otherCreatureCount(gameData, ctx) >= another.count();
             case CreatureWithDifferentNameDiedThisTurn c ->
                     DepartureHistory.countCreatureDeaths(gameData.turnHistory(),
-                            card -> !card.getName().equals(c.excludedName())) > 0;
+                            card -> !card.hasName(c.excludedName())) > 0;
             case Morbid ignored ->
                     gameQueryService.isMorbidMet(gameData);
             case NonZombieCreatureDiedThisTurn ignored ->
@@ -1914,7 +1915,7 @@ public class ConditionEvaluationService {
                 if (c.filter() instanceof com.github.laxika.magicalvibes.model.filter.StackEntrySharesNameWithCardExiledWithSourcePredicate) {
                     // A card paid from exile is no longer linked to its source; the cost snapshot survives it.
                     yield ctx.triggeringCard() != null
-                            && ctx.triggeringCard().getName().equals(targetSpell.getCard().getName());
+                            && CardNames.share(ctx.triggeringCard(), targetSpell.getCard());
                 }
                 if (c.filter() instanceof StackEntryColorInPredicate colorIn) {
                     yield gameQueryService.getEffectiveCardColors(gameData, targetSpell.getCard()).stream()
@@ -4028,12 +4029,10 @@ public class ConditionEvaluationService {
         if (ctx.controllerId() == null) return 0;
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return 0;
-        return battlefield.stream()
+        return CardNames.mostDifferent(battlefield.stream()
                 .filter(p -> matchesPermanent(gameData, p, filter, ctx))
-                .map(p -> gameQueryService.getEffectiveName(gameData, p))
-                .filter(java.util.Objects::nonNull)
-                .distinct()
-                .count();
+                .map(p -> gameQueryService.namesOf(gameData, p))
+                .toList());
     }
 
     private long countDistinctUnlockedRoomNames(GameData gameData, java.util.UUID controllerId) {
@@ -4824,13 +4823,10 @@ public class ConditionEvaluationService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return false;
 
-        Map<String, Long> countsByName = new HashMap<>();
-        for (Permanent permanent : battlefield) {
-            if (matchesPermanent(gameData, permanent, filter, ctx)) {
-                countsByName.merge(permanent.getCard().getName(), 1L, Long::sum);
-            }
-        }
-        return countsByName.values().stream().anyMatch(count -> count >= minimum);
+        return CardNames.oneNameGroup(minimum, List.of(), battlefield.stream()
+                .filter(permanent -> matchesPermanent(gameData, permanent, filter, ctx))
+                .map(permanent -> gameQueryService.namesOf(gameData, permanent))
+                .toList());
     }
 
     private boolean canBeholdSubtype(GameData gameData, UUID controllerId, CardSubtype subtype) {
@@ -5456,18 +5452,16 @@ public class ConditionEvaluationService {
     private boolean imprintedCardNameMatches(GameData gameData, ConditionContext ctx) {
         // The entering permanent: the context's triggering card, else its triggering permanent's (as the trigger
         // pipeline judges an enter trigger's options).
-        Card entering = ctx.triggeringCard();
-        if (entering == null && ctx.triggeringPermanentId() != null) {
-            Permanent triggering = gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
-            entering = triggering == null ? null : triggering.getCard();
-        }
-        if (entering == null) return false;
+        Permanent triggering = ctx.triggeringPermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
+        List<String> enteringNames = triggering != null ? gameQueryService.namesOf(gameData, triggering)
+                : CardNames.of(ctx.triggeringCard());
         Permanent source = sourcePermanent(gameData, ctx);
         if (source == null) return false;
         Card imprintedCard = gameData.getImprintedCard(source.getCard());
         // The imprint refers to "the exiled card": once it has left exile there is none to match.
         return imprintedCard != null && gameData.findExiledCard(imprintedCard.getId()) != null
-                && imprintedCard.getName().equals(entering.getName());
+                && CardNames.share(CardNames.of(imprintedCard), enteringNames);
     }
 
     private boolean isFreerunningMet(GameData gameData, UUID controllerId) {

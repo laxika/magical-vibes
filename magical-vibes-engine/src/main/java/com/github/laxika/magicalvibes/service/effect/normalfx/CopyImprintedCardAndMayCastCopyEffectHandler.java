@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -84,7 +85,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             StackEntry spell = CopySupport.triggeringSpell(gameData, entry);
             List<Card> exiled = gameData.getCardsExiledWith(entry.getSourcePermanentId(), entry.getCard());
             Card matching = spell == null || spell.getCard() == null ? null : exiled.stream()
-                    .filter(card -> card.getName().equals(spell.getCard().getName()))
+                    .filter(card -> CardNames.share(card, spell.getCard()))
                     .findFirst().orElse(null);
             if (matching != null) {
                 exiled.stream().filter(card -> card != matching).forEach(imprintedCards::add);

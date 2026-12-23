@@ -132,7 +132,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
 
         // "A card with the same name" as the triggering permanent, read as the ability resolves (Verdant Succession).
         CardPredicate describedFilter = AmountEvaluationService.bindTriggeringPermanentName(gameData, effect.filter(),
-                entry);
+                entry, gameQueryService);
         // "A different name than each Aura you control", "an Aura card that could enchant that creature": bound to what
         // the subjects name now (CR 608.2h).
         CardPredicate filter = bindCouldEnchant(gameData, entry, effect, controllerId,

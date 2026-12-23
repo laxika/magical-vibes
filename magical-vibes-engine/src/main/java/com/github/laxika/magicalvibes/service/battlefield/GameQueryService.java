@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.BestowCast;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -4894,29 +4895,44 @@ public class GameQueryService {
     }
 
     /**
-     * Whether {@code permanent} has {@code chosenName} (CR 709.4a). A name set by a continuous
-     * effect replaces any other (CR 612.8); without one a face-down permanent has no name (CR 708.2a), a Room
-     * has only its unlocked doors' names (CR 709.5), and otherwise either half of a split card matches.
+     * The names {@code permanent} has, to compare with another object's through {@link CardNames}. A name set by a
+     * continuous effect replaces any other (CR 612.8); without one a face-down permanent has no name (CR 708.2a), a
+     * Room has only its unlocked doors' names (CR 709.5), and otherwise it has its card's.
      */
-    public boolean permanentHasName(GameData gameData, Permanent permanent, String chosenName) {
-        if (chosenName == null) {
-            return false;
+    public List<String> namesOf(GameData gameData, Permanent permanent) {
+        if (!isStaticEvaluationActive()) {
+            return namesOf(permanent, getEffectiveName(gameData, permanent));
+        }
+        // Asking for the finished name now would evaluate the static effects again: the layers applied so far say it.
+        CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
+        return namesOf(permanent, layered != null ? layered.getName()
+                : permanent.isFaceDown() ? null : permanent.getCard().getName());
+    }
+
+    /**
+     * {@link #namesOf(GameData, Permanent)} for a permanent whose name after continuous effects is {@code currentName},
+     * null for none.
+     */
+    public static List<String> namesOf(Permanent permanent, String currentName) {
+        if (currentName == null || currentName.isBlank()) {
+            return List.of();
         }
         Card card = permanent.getCard();
-        if (!permanent.isFaceDown() && card.hasAllCardNames()) {
-            return true;
+        if (permanent.isFaceDown() || !currentName.equals(card.getName())) {
+            return List.of(currentName);
         }
-        String layeredName = isStaticEvaluationActive() ? null : computeStaticBonus(gameData, permanent).name();
-        if (layeredName != null) {
-            return chosenName.equals(layeredName);
+        if (!card.hasAllCardNames() && card.getSubtypes().contains(CardSubtype.ROOM)) {
+            return List.copyOf(RoomNameSupport.unlockedDoorNames(permanent));
         }
-        if (permanent.isFaceDown()) {
-            return false;
-        }
-        if (card.getSubtypes().contains(CardSubtype.ROOM)) {
-            return RoomNameSupport.unlockedDoorNames(permanent).contains(chosenName);
-        }
-        return card.hasName(chosenName);
+        return CardNames.of(card);
+    }
+
+    /**
+     * Whether {@code permanent} has {@code chosenName}: one of its {@link #namesOf(GameData, Permanent)} names
+     * (CR 709.4a).
+     */
+    public boolean permanentHasName(GameData gameData, Permanent permanent, String chosenName) {
+        return chosenName != null && CardNames.share(namesOf(gameData, permanent), List.of(chosenName));
     }
 
     /**

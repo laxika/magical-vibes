@@ -45,7 +45,7 @@ public class IntensifyNamedCardsEffectHandler implements NormalEffectHandlerBean
                 Card card = permanent.getCard();
                 if (card == null || !visitedCardIds.add(card.getId())
                         || !isOwnedBy(card, controllerId, controller)
-                        || !intensify.cardName().equals(gameQueryService.getEffectiveName(gameData, permanent))) {
+                        || !gameQueryService.permanentHasName(gameData, permanent, intensify.cardName())) {
                     continue;
                 }
                 gameData.intensifyCard(card, intensify.amount());
@@ -91,7 +91,7 @@ public class IntensifyNamedCardsEffectHandler implements NormalEffectHandlerBean
                            Set<UUID> visitedCardIds) {
         if (card == null || !visitedCardIds.add(card.getId())
                 || !isOwnedBy(card, controllerId, zoneOwner)
-                || !effect.cardName().equals(card.getName())) {
+                || !card.hasName(effect.cardName())) {
             return;
         }
         gameData.intensifyCard(card, effect.amount());

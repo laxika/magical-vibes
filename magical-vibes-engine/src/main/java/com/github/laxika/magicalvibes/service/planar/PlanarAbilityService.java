@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.planar;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
@@ -243,7 +244,7 @@ public class PlanarAbilityService {
             if (cost.manaValueEqualsX() && game.manaValueOf(card) != xValue) {
                 continue;
             }
-            if (requiredName != null && !requiredName.equals(card.getName())) {
+            if (requiredName != null && !card.hasName(requiredName)) {
                 continue;
             }
             if (!cost.isEligible(game, playerId, card)) {
@@ -256,11 +257,9 @@ public class PlanarAbilityService {
         }
         int requiredCount = cost.requiredCount(xValue);
         if (cost.sameName() && requiredName == null && requiredCount > 1) {
-            Map<String, Long> countsByName = new HashMap<>();
-            for (Integer index : validIndices) {
-                countsByName.merge(hand.get(index).getName(), 1L, Long::sum);
-            }
-            validIndices.removeIf(index -> countsByName.get(hand.get(index).getName()) < requiredCount);
+            List<List<String>> names = validIndices.stream().map(index -> CardNames.of(hand.get(index))).toList();
+            validIndices.removeIf(index -> !CardNames.oneNameGroup(requiredCount,
+                    List.of(CardNames.of(hand.get(index))), names));
         }
         return validIndices;
     }

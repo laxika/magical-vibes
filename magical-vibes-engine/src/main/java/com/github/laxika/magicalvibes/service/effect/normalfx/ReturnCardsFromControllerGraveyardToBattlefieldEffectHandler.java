@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.PendingGraveyardReturnBatch;
@@ -82,7 +83,7 @@ public class ReturnCardsFromControllerGraveyardToBattlefieldEffectHandler implem
         }
 
         if (e.distinctNames()) {
-            int distinctNameCount = (int) matching.stream().map(Card::getName).distinct().count();
+            int distinctNameCount = CardNames.mostDifferent(matching.stream().map(CardNames::of).toList());
             gameData.pendingGraveyardReturnBatch = new PendingGraveyardReturnBatch(
                     controllerId, List.of(), Map.of());
             gameData.pendingGraveyardReturnQueue.add(

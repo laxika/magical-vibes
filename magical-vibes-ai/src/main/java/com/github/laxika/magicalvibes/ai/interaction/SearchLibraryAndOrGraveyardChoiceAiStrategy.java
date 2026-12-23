@@ -1,14 +1,17 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 /** Chooses the highest-value card from a combined library and graveyard search pool. */
 @Slf4j
@@ -34,12 +37,16 @@ class SearchLibraryAndOrGraveyardChoiceAiStrategy
             return;
         }
 
-        java.util.Set<String> names = new java.util.HashSet<>();
-        List<Card> chosen = pool.stream()
+        List<Card> chosen = new ArrayList<>();
+        pool.stream()
                 .sorted(Comparator.comparingInt((Card card) -> score(ctx.gameData(), card)).reversed())
-                .filter(card -> !interaction.differentNames() || names.add(card.getName()))
-                .limit(interaction.maxCount())
-                .toList();
+                .forEach(card -> {
+                    if (chosen.size() < interaction.maxCount() && (!interaction.differentNames()
+                            || CardNames.differentInSearch(Stream.concat(chosen.stream(), Stream.of(card)).toList(),
+                            found -> true))) {
+                        chosen.add(card);
+                    }
+                });
         log.info("AI: Choosing {} card(s) from library or graveyard in game {}", chosen.size(), ctx.gameId());
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(
                 chosen.stream().map(Card::getId).toList()));

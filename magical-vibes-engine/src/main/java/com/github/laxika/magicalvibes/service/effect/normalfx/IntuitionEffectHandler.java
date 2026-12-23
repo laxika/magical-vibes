@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -93,7 +94,8 @@ public class IntuitionEffectHandler implements NormalEffectHandlerBean {
         UUID searchControllerId = begun == null ? null
                 : librarySearchSupport.oppositionAgentControllerId(gameData, controllerId);
         if (candidates.isEmpty() || search.differentNames() && !search.upTo()
-                && candidates.stream().map(Card::getName).distinct().count() < search.count()) {
+                && CardNames.mostDifferentInSearch(candidates, card -> !graveyardCandidates.contains(card))
+                < search.count()) {
             String message = controllerName + " searches their " + where(search) + " and finds "
                     + (search.differentNames() && !search.upTo()
                     ? "no " + search.count() + " cards with different names." : "nothing.");

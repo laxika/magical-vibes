@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -101,6 +102,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * The costs of an activated ability other than its mana cost, as the {@link AbilityActivationPipeline} pays them: the
@@ -829,10 +831,15 @@ public class ActivationCosts {
                 throw new IllegalStateException("Invalid hand card index");
             }
         }
-        String requiredName = cost.sameName() && !chosen.isEmpty() ? hand.get(chosen.getFirst()).getName() : null;
-        List<Card> candidates = requiredName != null
-                ? hand.stream().filter(card -> requiredName.equals(card.getName())).toList()
-                : costHandlerRegistry.handlerFor(cost).candidates(context, cost, xValue).handCards();
+        List<Card> payable = costHandlerRegistry.handlerFor(cost).candidates(context, cost, xValue).handCards();
+        List<Card> candidates = payable;
+        if (cost.sameName() && !chosen.isEmpty()) {
+            // The rest have a name in common with every card chosen so far, one that enough cards have.
+            List<List<String>> payableNames = payable.stream().map(CardNames::of).toList();
+            candidates = payable.stream().filter(card -> CardNames.oneNameGroup(required,
+                    Stream.concat(chosen.stream().map(hand::get), Stream.of(card)).map(CardNames::of).toList(),
+                    payableNames)).toList();
+        }
         Integer spellManaValue = cost.trackManaValue() ? targetSpellManaValue(context, request) : null;
         List<Integer> valid = new ArrayList<>();
         for (int index = 0; index < hand.size(); index++) {

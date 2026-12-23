@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -54,7 +55,7 @@ public class CounterSpellsNamedLikeCardsExiledWithSourceEffectHandler implements
 
         Set<String> exiledNames = new HashSet<>();
         for (Card card : gameData.getCardsExiledWith(sourcePermanentId, entry.getCard())) {
-            exiledNames.add(card.getName());
+            exiledNames.addAll(CardNames.of(card));
         }
         if (exiledNames.isEmpty()) return;
 
@@ -63,7 +64,8 @@ public class CounterSpellsNamedLikeCardsExiledWithSourceEffectHandler implements
         for (StackEntry se : gameData.stack) {
             if (se == entry) continue;
             if (SPELL_TYPES.contains(se.getEntryType())
-                    && exiledNames.contains(CastingPermissionService.spellAsEffectsSeeIt(se).getCard().getName())) {
+                    && CardNames.share(exiledNames,
+                    CardNames.of(CastingPermissionService.spellAsEffectsSeeIt(se).getCard()))) {
                 toCounter.add(se);
             }
         }

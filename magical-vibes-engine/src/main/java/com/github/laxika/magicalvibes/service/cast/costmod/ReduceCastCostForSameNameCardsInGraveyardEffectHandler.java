@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cast.costmod;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForSameNameCardsInGraveyardEffect;
 import com.github.laxika.magicalvibes.service.cast.CostModificationContext;
@@ -33,7 +34,7 @@ public class ReduceCastCostForSameNameCardsInGraveyardEffectHandler implements C
         for (Card card : graveyard) {
             if (!card.isToken()
                     && !Objects.equals(card.getId(), context.spell().getId())
-                    && Objects.equals(card.getName(), context.spell().getName())) {
+                    && CardNames.share(card, context.spell())) {
                 matchingCards++;
             }
         }
