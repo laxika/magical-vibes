@@ -1815,34 +1815,6 @@ dies".
 
 ---
 
-## 152. A spell that makes a player reveal their hand crashes instead of resolving its other parts when that player has become an illegal target
-
-**Found:** 2026-12-22, card review of TDM 70 (Aggressive Negotiations).
-
-Aggressive Negotiations reads "Target opponent reveals their hand. You choose a nonland card from it and exile that
-card. Put a +1/+1 counter on up to one target creature you control." Under CR 608.2b a spell with at least one legal
-target still resolves, and illegal targets aren't affected by it. If the opponent gains hexproof in response (CR
-702.11c), for example with Blossoming Calm, nothing is revealed or exiled, but the creature still gets its counter.
-
-TargetLegalityService.isTargetIllegalOnResolution correctly marks the opponent's position illegal and lets the spell
-resolve for the creature. EffectResolutionService then still runs the ChooseCardsFromTargetHandEffect bound to the first
-target group, although that group has no legal target left: its check for an empty group only skips groups after the
-first, and only when the entry has no targets at all. ChooseCardsFromTargetHandEffectHandler passes the entry to
-PlayerInteractionSupport.resolveHandRevealAndChoose, where the entry's target id is null and the fallback search for a
-player among the remaining legal targets finds only the creature. The method then calls gameData.playerHands.get(null).
-That map is a ConcurrentHashMap, so the call throws a NullPointerException, the resolution is aborted and the counter
-step never runs. Any other spell that combines this hand choice with a second target takes the same path.
-
-The likely fix is to make the hand choice do nothing when it has no legal target player:
-ChooseCardsFromTargetHandEffectHandler.resolve should return, with its step recorded as having done nothing, before it
-reads the hand. That guard should cover every destination and the zero-count branch, which also read the target id.
-PlayerInteractionSupport.resolveHandRevealAndChoose should return early for a null player as well.
-
-The failing test is AggressiveNegotiationsTest, "Still puts the counter when the targeted opponent gains hexproof before
-resolution".
-
----
-
 ## 156. Assigning chosen graveyard cards to card types ignores types a card has only outside the battlefield, so Grist isn't accepted as the creature card
 
 **Found:** 2026-12-22, card review of WAR 76 (Aid the Fallen).

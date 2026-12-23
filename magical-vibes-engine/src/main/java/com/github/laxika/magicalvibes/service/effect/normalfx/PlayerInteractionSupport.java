@@ -667,6 +667,22 @@ public class PlayerInteractionSupport {
                 && hand.looksAtHandBeforeMayChoice();
     }
 
+    /**
+     * The player whose hand the resolving "target player reveals their hand" step looks at: the target of its own
+     * target group, or the entry's one targeted player where the step has no group. {@code null} when that player is no
+     * longer a legal target.
+     */
+    public UUID handChoiceTarget(GameData gameData, StackEntry entry) {
+        if (entry.getTargetId() != null || entry.getResolvingEffectTargetGroup() != null
+                || entry.getTargetIds() == null) {
+            return entry.getTargetId();
+        }
+        return entry.getTargetIds().stream()
+                .filter(gameData.playerIds::contains)
+                .findFirst()
+                .orElse(null);
+    }
+
     public void resolveHandRevealAndChooseWithChosenCardThen(GameData gameData, StackEntry entry,
                                                               int count, List<CardType> excludedTypes,
                                                               List<CardType> includedTypes, CardPredicate filter,
@@ -809,12 +825,9 @@ public class PlayerInteractionSupport {
                                              boolean keepInHand) {
 
         boolean effectiveOptional = optional || declineFallbackDiscardCount > 0 || declineEffect != null;
-        UUID targetPlayerId = entry.getTargetId();
-        if (targetPlayerId == null && entry.getTargetIds() != null) {
-            targetPlayerId = entry.getTargetIds().stream()
-                    .filter(gameData.playerIds::contains)
-                    .findFirst()
-                    .orElse(null);
+        UUID targetPlayerId = handChoiceTarget(gameData, entry);
+        if (targetPlayerId == null) {
+            return;
         }
         UUID casterId = entry.getControllerId();
         List<Card> hand = gameData.playerHands.get(targetPlayerId);

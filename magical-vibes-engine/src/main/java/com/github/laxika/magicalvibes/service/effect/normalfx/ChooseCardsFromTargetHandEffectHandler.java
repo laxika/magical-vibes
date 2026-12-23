@@ -75,6 +75,10 @@ public class ChooseCardsFromTargetHandEffectHandler implements NormalEffectHandl
         } else if (e.destination() == HandChoiceDestination.KEEP_IN_HAND) {
             entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
         }
+        // The targeted player became an illegal target: nothing of theirs is seen or chosen (CR 608.2b).
+        if (playerInteractionSupport.handChoiceTarget(gameData, entry) == null) {
+            return;
+        }
         // An X of 0 chooses no cards, but an instruction to look at the hand still happens.
         if (count <= 0) {
             if (e.revealHand()) {

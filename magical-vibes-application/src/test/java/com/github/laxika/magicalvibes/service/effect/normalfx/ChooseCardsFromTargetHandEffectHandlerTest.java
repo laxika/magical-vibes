@@ -1,4 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -43,6 +45,20 @@ class ChooseCardsFromTargetHandEffectHandlerTest extends AbstractPlayerInteracti
                             && rhc.choosingPlayerId().equals(player1Id)
                             && rhc.targetPlayerId().equals(player2Id)
                             && rhc.discardMode()));
+        }
+
+        @Test
+        @DisplayName("Reveals and chooses nothing when the targeted player is an illegal target")
+        void illegalTargetPlayer() {
+            Card card = createCard("Thoughtseize");
+            var effect = new ChooseCardsFromTargetHandEffect(1, List.of(CardType.LAND), HandChoiceDestination.DISCARD);
+            StackEntry entry = createEntryWithTarget(card, player1Id, List.of(effect), null);
+            gd.playerHands.get(player2Id).add(createCard("Lightning Bolt"));
+
+            resolveEffect(gd, entry, effect);
+
+            verify(cardRevealService, never()).revealHandToAllPlayers(any(), any());
+            verify(interactionHandlerRegistry, never()).begin(any(), any());
         }
 
         @Test
