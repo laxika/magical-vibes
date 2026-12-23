@@ -1653,7 +1653,8 @@ public class AmountEvaluationService {
      * the condition hierarchy. Only the values both contexts carry are transferred; cast-time flags
      * Most cast-time flags are not part of an amount context and read as false; madness is carried
      * because some divided amounts differ when a spell is cast using it, and the zone the stack
-     * entry was cast from is carried so "if this spell was cast from a graveyard" amounts work.
+     * entry was cast from is carried so "if this spell was cast from a graveyard" amounts work. The triggering card is
+     * read as the triggering permanent last existed on the battlefield once that permanent has left (CR 608.2h).
      */
     private ConditionContext conditionContext(GameData gameData, AmountContext ctx) {
         UUID triggeringPermanentId = ctx.stackEntry() == null
@@ -1664,6 +1665,10 @@ public class AmountEvaluationService {
             // As ConditionContext.forStackEntry: the card discarded or exiled to pay the ability's cost.
             triggeringCard = ctx.stackEntry().getDiscardedCardSnapshot() != null
                     ? ctx.stackEntry().getDiscardedCardSnapshot() : ctx.stackEntry().getExiledCostCardSnapshot();
+        }
+        if (triggeringPermanentId != null && ctx.stackEntry().getTriggeringPermanentLastKnownCard() != null
+                && gameQueryService.findPermanentById(gameData, triggeringPermanentId) == null) {
+            triggeringCard = ctx.stackEntry().getTriggeringPermanentLastKnownCard();
         }
         return new ConditionContext(ctx.controllerId(),
                 ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId(),

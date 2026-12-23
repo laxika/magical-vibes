@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.ScourFromExistence;
 import com.github.laxika.magicalvibes.cards.s.SmiteTheMonstrous;
+import com.github.laxika.magicalvibes.cards.s.SpreadingSeas;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AkoumHellkite.class, BloodMoon.class, CanopyVista.class, CinderGlade.class, Forest.class,
-        Mountain.class, ScourFromExistence.class, SmiteTheMonstrous.class})
+        Mountain.class, ScourFromExistence.class, SmiteTheMonstrous.class, SpreadingSeas.class})
 class AkoumHellkiteTest extends BaseCardTest {
 
     @Test
@@ -168,6 +169,21 @@ class AkoumHellkiteTest extends BaseCardTest {
         exileLastLandInResponse();
 
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("A Mountain that had become an Island when it was exiled deals 1 damage")
+    void exiledMountainThatWasAnIslandDealsOneDamage() {
+        harness.addToBattlefield(player1, new AkoumHellkite());
+        harness.setHand(player1, List.of(new Mountain(), new ScourFromExistence()));
+        harness.setLife(player2, 20);
+
+        harness.playLand(player1, 0);
+        Permanent land = findPermanent(player1, "Mountain");
+        harness.addToBattlefieldAndReturn(player2, new SpreadingSeas()).setAttachedTo(land.getId());
+        exileLastLandInResponse();
+
+        harness.assertLife(player2, 19);
     }
 
     private void exileLastLandInResponse() {
