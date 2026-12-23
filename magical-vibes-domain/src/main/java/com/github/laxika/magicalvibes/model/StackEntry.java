@@ -501,7 +501,7 @@ public class StackEntry {
     private Card bestowOriginalCard;
     private Card physicalCard;
     /** Whether this spell was cast for its prowl cost — carried to the entering permanent so its
-     *  "if its prowl cost was paid" ETB trigger can gate on it (CR 702.75). */
+     *  "if its prowl cost was paid" ETB trigger can gate on it (CR 702.76a). */
     @Setter private boolean prowl;
     /** Whether this spell was cast for its spectacle cost. */
     @Setter private boolean spectacle;

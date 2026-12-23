@@ -4978,10 +4978,10 @@ public class SpellCastingService {
             }
 
             // Prowl: the alternate cost may only be used if the caster dealt combat damage to a
-            // player this turn with a creature of the required subtype.
+            // player this turn with a source of one of the spell's creature types.
             if (!altCast.prowlDamageSubtypes().isEmpty()
-                    && !castingCostService.prowlConditionMet(gameData, playerId, altCast.prowlDamageSubtypes())) {
-                throw new IllegalStateException("Prowl cost is not available — no combat damage dealt with the required creature type this turn");
+                    && !castingCostService.prowlConditionMet(gameData, playerId, card)) {
+                throw new IllegalStateException("Prowl cost is not available — no combat damage dealt this turn by a source with one of the spell's creature types");
             }
 
             // General availability gate (e.g. Qasali Ambusher's "if a creature is attacking you and
@@ -7983,7 +7983,7 @@ public class SpellCastingService {
             entry.setCastFaceDown(true);
             entry.setCastWithDisguise(cast.physicalHandCard().hasKeyword(Keyword.DISGUISE));
         }
-        // Evoke (CR 702.75): a permanent cast for its alternate (evoke) cost is flagged so its
+        // Evoke (CR 702.74a): a permanent cast for its alternate (evoke) cost is flagged so its
         // "when it enters, sacrifice it" ETB trigger fires. Harmless for non-evoke alternate
         // casts (e.g. Demon of Death's Gate), which have no evoke sacrifice ETB effect.
         // Permanent spells only (refactors entry 100).
@@ -7992,7 +7992,7 @@ public class SpellCastingService {
                 && (!cast.payingUnprintedAlternativeCost() || cast.chosenAlternativeCost().evoke())
                 && !cast.usingCollectEvidenceAlternativeCost() && !cast.castingFaceDown()) {
             entry.setEvoked(true);
-            // Prowl (CR 702.75): flag the entry so a creature's "if its prowl cost was paid" ETB
+            // Prowl (CR 702.76a): flag the entry so a creature's "if its prowl cost was paid" ETB
             // trigger can gate on it. Only set for actual prowl alternate casts.
             if (alternateHandCast != null && !alternateHandCast.prowlDamageSubtypes().isEmpty()) {
                 entry.setProwl(true);

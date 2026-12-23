@@ -2823,8 +2823,8 @@ public class CastingCostService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
 
         // Prowl: the alternate cost is only available if the caster dealt combat damage to a
-        // player this turn with a creature of the required subtype.
-        if (!altCast.prowlDamageSubtypes().isEmpty() && !prowlConditionMet(gameData, playerId, altCast.prowlDamageSubtypes())) {
+        // player this turn with a source of one of the spell's creature types.
+        if (!altCast.prowlDamageSubtypes().isEmpty() && !prowlConditionMet(gameData, playerId, card)) {
             return false;
         }
 
@@ -3023,10 +3023,12 @@ public class CastingCostService {
     }
 
     /**
-     * Prowl (CR 702.75): true if {@code playerId} dealt combat damage to a player this turn with a
-     * creature of any of the given subtypes (a Changeling creature counts as every subtype).
+     * Prowl (CR 702.76a): whether a source {@code playerId} controlled dealt combat damage to a player this turn while
+     * it had any of the creature types {@code card} has now as a spell of that player, which a type-changing effect
+     * may have added to or replaced (Arcane Adaptation, Conspiracy).
      */
-    public boolean prowlConditionMet(GameData gameData, UUID playerId, Set<CardSubtype> subtypes) {
+    public boolean prowlConditionMet(GameData gameData, UUID playerId, Card card) {
+        Set<CardSubtype> subtypes = gameQueryService.getCardCreatureTypes(card, gameData, playerId);
         return playerId != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
                 .and(DamageHistory.toAnyPlayer()).and(DamageHistory.byController(playerId))
                 .and(damage -> subtypes.stream().anyMatch(subtype -> DamageHistory.bySubtype(subtype).test(damage))));

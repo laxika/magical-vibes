@@ -19,8 +19,9 @@ import java.util.Set;
  *
  * <p>When {@code prowlDamageSubtypes} is non-empty this option models the prowl keyword: the
  * alternate cost may only be used if the caster dealt combat damage to a player this turn with a
- * creature of any of those subtypes (CR 702.75, e.g. Knowledge Exploitation's "Prowl {3}{U}" with
- * Rogue, or Latchkey Faerie's "Prowl {2}{U}" with Faerie or Rogue).
+ * source that had any of the spell's creature types (CR 702.76a). The set is the types printed on the card
+ * (Rogue for Knowledge Exploitation, Faerie and Rogue for Latchkey Faerie); the engine reads the spell's current
+ * creature types, which type-changing effects can change ({@code CastingCostService.prowlConditionMet}).
  *
  * <p>{@code availabilityCondition}, when non-null, gates the alternate cost on an arbitrary
  * game-state condition (e.g. Qasali Ambusher's "if a creature is attacking you and you control a
