@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.NextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentLockEffect;
 import com.github.laxika.magicalvibes.model.effect.PhasedOutHeldEffect;
@@ -383,6 +384,7 @@ public class DurationClock {
                     effect -> asLongAs(effect) == Duration.AsLongAs.AFFECTED_FACE_DOWN
                             && change.permanent().getId().equals(effect.affectedPermanentId());
             case SpellEvent.Cast cast -> effect -> endsAtCast(gameData, cast, effect);
+            case SpellEvent.LandPlayed played -> effect -> endsAtLandPlay(gameData, played, effect);
             case ActionEvent.Planeswalked ignored -> effect -> ends(effect, Duration.End.PLANESWALK);
             default -> null;
         };
@@ -430,6 +432,16 @@ public class DurationClock {
             return waitsForSpell(gameData, effect, cast.spellCard(), cast.castingPlayerId(), cast.castFaceDown());
         }
         return ends(effect, Duration.End.CREATURE_SPELL_CAST) && cast.spellCard().hasType(CardType.CREATURE);
+    }
+
+    /**
+     * Whether playing {@code played}'s land ends {@code effect}: a flash grant for the next matching card its player
+     * plays, not only casts (Scout's Warning; a creature land, CR 305.9).
+     */
+    private boolean endsAtLandPlay(GameData gameData, SpellEvent.LandPlayed played, FloatingContinuousEffect effect) {
+        return ends(effect, Duration.End.MATCHING_SPELL_CAST)
+                && effect.effect() instanceof GrantFlashToNextMatchingSpellEffect grant && grant.playsLand()
+                && waitsForSpell(gameData, effect, played.landCard(), played.playingPlayerId(), false);
     }
 
     /**

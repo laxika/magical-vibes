@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.duration;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -548,6 +550,25 @@ class DurationClockTest extends BaseCardTest {
                 0, 0, 0, 0))).isEmpty();
         assertThat(advance(new SpellEvent.Cast(new GrizzlyBears(), player1.getId(), Zone.HAND, null, false, false,
                 0, 0, 0, 0))).containsExactly(grant);
+    }
+
+    @Test
+    @DisplayName("A flash grant for the next creature card played ends with a creature land play, one for spells doesn't")
+    void nextCardPlayedGrantEndsWithAMatchingLandPlay() {
+        FloatingContinuousEffect forCards = gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Scout's Warning",
+                null, player1.getId(),
+                GrantFlashToNextMatchingSpellEffect.nextCardPlayed(new CardTypePredicate(CardType.CREATURE)),
+                player1.getId(), Duration.UNTIL_MATCHING_SPELL_CAST));
+        FloatingContinuousEffect forSpells = gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Savage Summoning",
+                null, player1.getId(), new GrantFlashToNextMatchingSpellEffect(new CardTypePredicate(CardType.CREATURE)),
+                player1.getId(), Duration.UNTIL_MATCHING_SPELL_CAST));
+
+        assertThat(advance(new SpellEvent.LandPlayed(player1.getId(), new Forest(), Zone.HAND, null, null))).isEmpty();
+        assertThat(advance(new SpellEvent.LandPlayed(player2.getId(), new DryadArbor(), Zone.HAND, null, null)))
+                .isEmpty();
+        assertThat(advance(new SpellEvent.LandPlayed(player1.getId(), new DryadArbor(), Zone.HAND, null, null)))
+                .containsExactly(forCards);
+        assertThat(gd.floatingEffects).containsExactly(forSpells);
     }
 
     @Test

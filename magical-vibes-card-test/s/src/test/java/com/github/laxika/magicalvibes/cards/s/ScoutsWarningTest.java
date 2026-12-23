@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BladeOfTheSixthPride;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Foresee;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ScoutsWarning.class, BladeOfTheSixthPride.class, Foresee.class, SproutSwarm.class,
+@CardUsed({Forest.class, ScoutsWarning.class, BladeOfTheSixthPride.class, Foresee.class, SproutSwarm.class,
         DryadArbor.class, LumithreadField.class})
 class ScoutsWarningTest extends BaseCardTest {
 
@@ -281,5 +282,41 @@ class ScoutsWarningTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
         assertThat(countPermanents(player1, "Dryad Arbor")).isZero();
+    }
+
+    @Test
+    @DisplayName("Playing a creature land uses up the permission")
+    void creatureLandPlayConsumesGrant() {
+        resolveScoutsWarning();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new DryadArbor(), new BladeOfTheSixthPride()));
+        harness.playLand(player1, 0);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("Playing a noncreature land leaves the permission")
+    void noncreatureLandPlayDoesNotConsumeGrant() {
+        resolveScoutsWarning();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new Forest(), new BladeOfTheSixthPride()));
+        harness.playLand(player1, 0);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
     }
 }
