@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.k.Kindle;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -20,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BasandraBattleSeraph.class, AshcoatBear.class, GrizzlyBears.class, Kindle.class, Humility.class})
+@CardUsed({BasandraBattleSeraph.class, AshcoatBear.class, GrizzlyBears.class, Kindle.class, Humility.class,
+        Mountain.class})
 class BasandraBattleSeraphTest extends BaseCardTest {
 
     @Test
@@ -70,7 +72,20 @@ class BasandraBattleSeraphTest extends BaseCardTest {
         assertThat(gd.mustAttackDefender(target.getId())).isNull();
     }
 
+    @Test
+    @DisplayName("Red ability can't target a noncreature permanent")
+    void abilityCannotTargetNoncreaturePermanent() {
+        harness.addToBattlefield(player1, new BasandraBattleSeraph());
+        var mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, mountain.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
     @ParameterizedTest
+    @DisplayName("Neither player can cast an instant during any combat step")
     @EnumSource(value = TurnStep.class, names = {
             "BEGINNING_OF_COMBAT", "DECLARE_ATTACKERS", "DECLARE_BLOCKERS", "COMBAT_DAMAGE", "END_OF_COMBAT"
     })
@@ -91,6 +106,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spells can be cast in the postcombat main phase")
     void spellsCanBeCastAfterCombat() {
         harness.addToBattlefield(player1, new BasandraBattleSeraph());
         harness.setHand(player1, List.of(new Kindle()));
@@ -104,6 +120,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped, summoning-sick Basandra can activate its ability during combat and target itself")
     void tappedSummoningSickBasandraCanActivateDuringCombatAndTargetItself() {
         var basandra = harness.addToBattlefieldAndReturn(player1, new BasandraBattleSeraph());
         basandra.tap();
@@ -119,6 +136,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted creature able to attack can't be left out of the attack")
     void ownReadyCreatureMustAttackAfterAbilityResolves() {
         var basandra = addCreatureReady(player1, new BasandraBattleSeraph());
         harness.addMana(player1, ManaColor.RED, 1);
@@ -135,6 +153,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted creature that is tapped doesn't have to attack")
     void tappedCreatureIsNotRequiredToAttack() {
         var basandra = addCreatureReady(player1, new BasandraBattleSeraph());
         basandra.tap();
@@ -148,6 +167,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted creature with summoning sickness doesn't have to attack")
     void summoningSickCreatureIsNotRequiredToAttack() {
         var basandra = harness.addToBattlefieldAndReturn(player1, new BasandraBattleSeraph());
         harness.addMana(player1, ManaColor.RED, 1);
@@ -160,6 +180,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack requirement ends with the turn")
     void attackRequirementExpiresAtEndOfTurn() {
         var basandra = addCreatureReady(player1, new BasandraBattleSeraph());
         harness.addMana(player1, ManaColor.RED, 1);
@@ -175,6 +196,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still resolves after Basandra leaves the battlefield")
     void activatedAbilityResolvesAfterBasandraLeavesBattlefield() {
         var basandra = harness.addToBattlefieldAndReturn(player1, new BasandraBattleSeraph());
         var target = addCreatureReady(player2, new GrizzlyBears());
@@ -190,6 +212,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability does nothing if its target left the battlefield before it resolves")
     void abilityDoesNotAffectTargetThatLeavesBeforeResolution() {
         harness.addToBattlefield(player1, new BasandraBattleSeraph());
         var target = addCreatureReady(player2, new GrizzlyBears());
@@ -204,6 +227,7 @@ class BasandraBattleSeraphTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spells can be cast during combat while Humility removes Basandra's abilities")
     void humilityRemovesBasandrasCombatSpellRestriction() {
         harness.addToBattlefield(player1, new BasandraBattleSeraph());
         harness.addToBattlefield(player2, new Humility());
