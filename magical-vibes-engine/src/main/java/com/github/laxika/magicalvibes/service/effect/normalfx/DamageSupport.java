@@ -68,6 +68,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -868,7 +870,42 @@ public class DamageSupport {
         return !gameData.interaction.isAwaitingInput();
     }
 
+    /**
+     * The loss of life {@code damage} causes {@code playerId} (CR 120.3a), who gains {@code gainedInSameEvent} life from
+     * lifelink for the same damage event.
+     */
+    private void loseLifeToDamage(GameData gameData, UUID playerId, int damage, int gainedInSameEvent) {
+        int currentLife = gameData.getLife(playerId);
+        int newLife = DamageLifeLoss.lifeAfterDamage(gameQueryService, gameData, playerId, damage, gainedInSameEvent);
+        gameData.playerLifeTotals.put(playerId, newLife);
+        if (currentLife > newLife) {
+            lifeSupport.lifeLost(gameData, playerId, currentLife - newLife);
+        }
+    }
+
+    /**
+     * Takes the life of the open event's damage that waited for its lifelink gains, which a life floor counts: the event
+     * reduces the player's life total below the floor only if they lose more than they also gain (CR 120.4d).
+     */
+    private void flushFlooredDamage(GameData gameData) {
+        if (gameData.pendingFlooredDamage.isEmpty()) return;
+        Map<UUID, Integer> floored = new LinkedHashMap<>(gameData.pendingFlooredDamage);
+        gameData.pendingFlooredDamage.clear();
+        floored.forEach((playerId, damage) -> {
+            int gained = 0;
+            for (PendingLifelinkGain gain : gameData.pendingLifelinkGains) {
+                if (gain.playerId().equals(playerId)) {
+                    gained = SaturatingMath.add(gained,
+                            lifeSupport.expectedLifeGain(gameData, playerId, gain.amount()));
+                }
+            }
+            loseLifeToDamage(gameData, playerId, damage, gained);
+            finishLifeLossDeparture(gameData, playerId);
+        });
+    }
+
     private void flushLifelinkGains(GameData gameData) {
+        flushFlooredDamage(gameData);
         if (gameData.pendingLifelinkGains.isEmpty()) return;
         List<PendingLifelinkGain> gains = new ArrayList<>(gameData.pendingLifelinkGains);
         gameData.pendingLifelinkGains.clear();
@@ -1831,19 +1868,17 @@ public class DamageSupport {
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " takes " + effectiveDamage + " damage from ", source, "."));
         } else {
-            int currentLife = gameData.getLife(playerId);
-            // The full damage is still dealt (lifelink/damage triggers see the full amount); a life floor only caps the
-            // life total reduction.
-            int newLife = DamageLifeLoss.lifeAfterDamage(gameQueryService, gameData, playerId, effectiveDamage, 0);
-            gameData.playerLifeTotals.put(playerId, newLife);
-            int lifeLost = currentLife - newLife;
-
             if (effectiveDamage > 0) {
                 String playerName = gameData.playerIdToName.get(playerId);
                 gameLogService.append(gameData, GameLog.textCardText(
                         playerName + " takes " + effectiveDamage + " damage from ", source, "."));
-                if (lifeLost > 0) {
-                    lifeSupport.lifeLost(gameData, playerId, lifeLost);
+                // The full damage is still dealt (lifelink/damage triggers see the full amount); a life floor only caps
+                // the life total reduction, once the whole damage event is known.
+                if (gameData.pendingFlooredDamage.containsKey(playerId) || gameData.effectResolutionDepth > 0
+                        && DamageLifeLoss.isCappedByFloor(gameQueryService, gameData, playerId, effectiveDamage)) {
+                    gameData.pendingFlooredDamage.merge(playerId, effectiveDamage, SaturatingMath::add);
+                } else {
+                    loseLifeToDamage(gameData, playerId, effectiveDamage, 0);
                 }
             }
         }

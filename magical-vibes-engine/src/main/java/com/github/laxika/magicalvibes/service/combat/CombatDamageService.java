@@ -1831,6 +1831,7 @@ public class CombatDamageService {
         if (recipientIds.isEmpty()) {
             applyPlayerDamage(gameData, state, defaultDefenderId);
             state.infectDamageToPlayers.put(defaultDefenderId, state.poisonDamageToDefendingPlayer);
+            loseLifeToRedirectedDamageAlone(gameData, state);
             return;
         }
         Map<UUID, Boolean> damageAsInfect = new LinkedHashMap<>();
@@ -1846,6 +1847,10 @@ public class CombatDamageService {
                     state.unpreventableDamageToPlayers.getOrDefault(recipientId, 0);
             recipientState.defenderDamageAsInfect = damageAsInfect.get(recipientId);
             recipientState.lifelinkGains.putAll(state.lifelinkGains);
+            Integer redirectedDamage = state.redirectedLifeLossDamage.remove(recipientId);
+            if (redirectedDamage != null) {
+                recipientState.redirectedLifeLossDamage.put(recipientId, redirectedDamage);
+            }
             recipientState.combatDamageDealerControllers.putAll(state.combatDamageDealerControllers);
             state.combatDamageDealtToPlayer.forEach((source, amount) -> {
                 if (recipientId.equals(state.combatDamagePlayerRecipients.getOrDefault(source, defaultDefenderId))) {
@@ -1867,6 +1872,17 @@ public class CombatDamageService {
         }
         state.damageToDefendingPlayer = totalNormal;
         state.poisonDamageToDefendingPlayer = totalInfect;
+        loseLifeToRedirectedDamageAlone(gameData, state);
+    }
+
+    /** The loss of life of the players the step dealt only redirected damage. */
+    private void loseLifeToRedirectedDamageAlone(GameData gameData, CombatDamageState state) {
+        Map<UUID, Integer> redirected = new LinkedHashMap<>(state.redirectedLifeLossDamage);
+        state.redirectedLifeLossDamage.clear();
+        redirected.forEach((playerId, damage) -> {
+            loseLifeToCombatDamage(gameData, playerId, damage, state.lifelinkGains.getOrDefault(playerId, 0));
+            damageSupport.finishLifeLossDeparture(gameData, playerId);
+        });
     }
 
     /**
@@ -1880,8 +1896,11 @@ public class CombatDamageService {
             state.poisonDamageToDefendingPlayer += state.damageToDefendingPlayer;
             state.damageToDefendingPlayer = 0;
         }
-        if (state.damageToDefendingPlayer > 0) {
-            loseLifeToCombatDamage(gameData, defenderId, state.damageToDefendingPlayer,
+        Integer redirectedDamage = state.redirectedLifeLossDamage.remove(defenderId);
+        int lifeLosingDamage = SaturatingMath.add(state.damageToDefendingPlayer,
+                redirectedDamage == null ? 0 : redirectedDamage);
+        if (lifeLosingDamage > 0) {
+            loseLifeToCombatDamage(gameData, defenderId, lifeLosingDamage,
                     state.lifelinkGains.getOrDefault(defenderId, 0));
         }
         damageSupport.finishLifeLossDeparture(gameData, defenderId);
@@ -2094,9 +2113,10 @@ public class CombatDamageService {
     }
 
     /**
-     * Deals redirected combat damage once its new recipient's effects are applied: life loss or
-     * poison for a player, loyalty, defense, counters or marked damage for a permanent, and the
-     * records and triggers of that damage.
+     * Deals redirected combat damage once its new recipient's effects are applied: poison for a
+     * player, loyalty, defense, counters or marked damage for a permanent, and the records and
+     * triggers of that damage. The life a player loses to it is part of the step's one damage event
+     * (CR 510.2), so {@link #applyDamageToEachPlayer} takes it with the rest.
      */
     private void dealRedirectedCombatDamage(GameData gameData, CombatDamageState state, DamageEvent event) {
         int lifeLosingDamage = 0;
@@ -2123,10 +2143,7 @@ public class CombatDamageService {
             }
         }
         if (lifeLosingDamage > 0) {
-            loseLifeToCombatDamage(gameData, event.recipientPlayerId(), lifeLosingDamage, 0);
-        }
-        if (!event.toPermanent()) {
-            damageSupport.finishLifeLossDeparture(gameData, event.recipientPlayerId());
+            state.redirectedLifeLossDamage.merge(event.recipientPlayerId(), lifeLosingDamage, SaturatingMath::add);
         }
     }
 

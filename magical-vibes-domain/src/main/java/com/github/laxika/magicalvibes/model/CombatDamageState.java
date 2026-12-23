@@ -36,6 +36,8 @@ public class CombatDamageState {
 
     /** The life each player gains from lifelink for the damage of the step being dealt, not yet gained. */
     public final Map<UUID, Integer> lifelinkGains = new HashMap<>();
+    /** The combat damage redirected to each player that costs them life, lost with the rest of the step's damage. */
+    public final Map<UUID, Integer> redirectedLifeLossDamage = new LinkedHashMap<>();
 
     public int damageToDefendingPlayer;
     public int poisonDamageToDefendingPlayer;

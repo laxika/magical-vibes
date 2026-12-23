@@ -1425,6 +1425,12 @@ public class GameData {
     /** Lifelink gains summed per source and player during the open damage event of a resolution;
      *  applied as one life-gain event each when that damage event ends. */
     public final List<PendingLifelinkGain> pendingLifelinkGains = new ArrayList<>();
+    /**
+     * Noncombat damage of the open damage event that a life floor (Worship, Ali from Cairo) would cap for each player:
+     * its loss of life waits for the event to end, when the life lifelink gives them for the same event is known
+     * (CR 120.4d).
+     */
+    public final Map<UUID, Integer> pendingFlooredDamage = new LinkedHashMap<>();
     /** The noncombat damage each permanent dealt in the open damage event of a resolution, by the permanent's id;
      *  "whenever enchanted creature deals damage" triggers once with the total as that event ends. */
     public final Map<UUID, Integer> pendingDamageDealtByPermanents = new LinkedHashMap<>();
@@ -10745,6 +10751,7 @@ public class GameData {
         this.pendingSourceDamageForReflection.forEach((sourceId, pending) ->
                 copy.pendingSourceDamageForReflection.put(sourceId, pending.copy()));
         copy.pendingLifelinkGains.addAll(this.pendingLifelinkGains);
+        copy.pendingFlooredDamage.putAll(this.pendingFlooredDamage);
         copy.pendingDamageDealtByPermanents.putAll(this.pendingDamageDealtByPermanents);
         copy.pendingProliferateLinks.putAll(this.pendingProliferateLinks);
         copy.openDamageEvent = this.openDamageEvent;

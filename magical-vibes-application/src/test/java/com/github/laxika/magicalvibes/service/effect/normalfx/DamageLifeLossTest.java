@@ -60,4 +60,21 @@ class DamageLifeLossTest {
     void floorIsReachedAfterTheGain() {
         assertThat(lifeAfter(2, 5, 2, 1, 1)).isEqualTo(-1);
     }
+
+    @Test
+    @DisplayName("Damage is capped by a floor only when it would reduce the life total below it")
+    void cappedByFloor() {
+        lifeAfter(3, 0, 0, 1, 1);
+
+        assertThat(DamageLifeLoss.isCappedByFloor(gameQueryService, gameData, playerId, 2)).isFalse();
+        assertThat(DamageLifeLoss.isCappedByFloor(gameQueryService, gameData, playerId, 3)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Without a floor no damage is capped")
+    void notCappedWithoutFloor() {
+        lifeAfter(3, 0, 0, 1, 0);
+
+        assertThat(DamageLifeLoss.isCappedByFloor(gameQueryService, gameData, playerId, 30)).isFalse();
+    }
 }

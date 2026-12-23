@@ -12,6 +12,13 @@ public final class DamageLifeLoss {
     private DamageLifeLoss() {
     }
 
+    /** Whether a life floor leaves {@code playerId} more life than {@code damage} alone would. */
+    public static boolean isCappedByFloor(GameQueryService gameQueryService, GameData gameData, UUID playerId,
+                                          int damage) {
+        return lifeAfterDamage(gameQueryService, gameData, playerId, damage, 0)
+                > lifeAfterDamage(gameQueryService, gameData, playerId, damage, Integer.MAX_VALUE);
+    }
+
     /**
      * {@code playerId}'s life total after losing the life {@code damage} makes them lose. Effects that multiply the
      * loss apply first, since only then may the damage reduce the total below an active floor (Worship, Ali from
