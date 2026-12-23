@@ -60,20 +60,19 @@ public record BlockEvent(Kind kind, UUID attackingPlayerId, UUID defendingPlayer
      * A creature's characteristics as it blocked or was blocked, which "blocked or was blocked by a Zombie this turn"
      * and "blocked or was blocked by a green creature this turn" read after combat ends or the creature leaves.
      *
-     * @param subtypes   its subtypes then
-     * @param colors     its colors then
-     * @param changeling whether it had changeling then, so was every creature type (CR 702.73a)
+     * @param subtypes its subtypes then, every creature type for a changeling whose types nothing replaced
+     * @param colors   its colors then
      */
-    public record Combatant(Set<CardSubtype> subtypes, Set<CardColor> colors, boolean changeling) {
+    public record Combatant(Set<CardSubtype> subtypes, Set<CardColor> colors) {
 
         public Combatant {
             subtypes = subtypes == null ? Set.of() : Set.copyOf(subtypes);
             colors = colors == null ? Set.of() : Set.copyOf(colors);
         }
 
-        /** Whether it had {@code subtype}: one of its subtypes, or a creature type when it had changeling. */
+        /** Whether it had {@code subtype}. */
         public boolean hasSubtype(CardSubtype subtype) {
-            return subtypes.contains(subtype) || changeling && subtype != null && subtype.isCreatureType();
+            return subtypes.contains(subtype);
         }
     }
 

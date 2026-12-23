@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -50,7 +50,7 @@ class MutableExplorerTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, token)).isTrue();
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
-        assertThat(gqs.hasKeyword(gd, token, Keyword.CHANGELING)).isTrue();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, token)).containsAll(CardSubtype.creatureTypes());
         assertThat(token.getCard().getType()).isEqualTo(CardType.LAND);
     }
 
@@ -88,7 +88,7 @@ class MutableExplorerTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, token)).isFalse();
         assertThat(gqs.isLand(gd, token)).isTrue();
-        assertThat(gqs.hasKeyword(gd, token, Keyword.CHANGELING)).isFalse();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, token)).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(token);
 
         token.untap();

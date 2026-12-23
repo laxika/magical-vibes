@@ -2420,6 +2420,11 @@ public class BattlefieldPlacementService {
         bf.removeAll(simultaneouslyEntered);
         try {
             GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, entering);
+            if (bonus.subtypeOverriding()) {
+                // "Creatures you control are the chosen type" (Conspiracy) replaces its creature types.
+                subtypes.removeIf(gameQueryService::isCreatureSubtype);
+                changeling = false;
+            }
             subtypes.addAll(bonus.grantedSubtypes());
             // A static effect might grant Changeling
             changeling |= bonus.keywords().contains(Keyword.CHANGELING);

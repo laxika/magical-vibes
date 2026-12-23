@@ -3899,11 +3899,22 @@ class PredicateEvaluationServiceTest {
             Permanent typeless = addPermanent(player1Id, createCreature("Typeless", 1, 1, CardColor.RED));
             FilterContext context = FilterContext.of(gd)
                     .withTriggeringPermanentId(UUID.randomUUID())
-                    .withTriggeringPermanentLastKnownCard(lastKnownCard(List.of(), true));
+                    .withTriggeringPermanentLastKnownCard(lastKnownCard(List.copyOf(CardSubtype.creatureTypes()), true));
 
             assertThat(evaluator.matchesPermanentPredicate(goblin, predicate, context)).isTrue();
             assertThat(evaluator.matchesPermanentPredicate(elf, predicate, context)).isTrue();
             assertThat(evaluator.matchesPermanentPredicate(typeless, predicate, context)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A last-known Changeling that had only one creature type shares just that one")
+        void lastKnownChangelingWithReplacedTypes() {
+            FilterContext context = FilterContext.of(gd)
+                    .withTriggeringPermanentId(UUID.randomUUID())
+                    .withTriggeringPermanentLastKnownCard(lastKnownCard(List.of(CardSubtype.ELF), true));
+
+            assertThat(evaluator.matchesPermanentPredicate(elf, predicate, context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(goblin, predicate, context)).isFalse();
         }
 
         @Test

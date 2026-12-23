@@ -59,7 +59,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithPermanentsP
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithPermanentsPredicate;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -775,11 +774,7 @@ public class SubjectResolutionService {
                     // A face-down snapshot that recorded no subtypes would read its hidden card's (CR 708.2a).
                     continue;
                 }
-                if (!permanent.isFaceDown() && gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING)) {
-                    addEveryCreatureType(types);
-                } else {
-                    types.addAll(gameQueryService.effectiveCreatureSubtypes(gameData, permanent));
-                }
+                types.addAll(gameQueryService.effectiveCreatureSubtypes(gameData, permanent));
                 continue;
             }
             entry.getResolutionResults().departureOf(id)
@@ -788,14 +783,6 @@ public class SubjectResolutionService {
                             .forEach(types::add));
         }
         return types;
-    }
-
-    private void addEveryCreatureType(Set<CardSubtype> types) {
-        for (CardSubtype subtype : CardSubtype.values()) {
-            if (gameQueryService.isCreatureSubtype(subtype)) {
-                types.add(subtype);
-            }
-        }
     }
 
     /**

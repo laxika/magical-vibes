@@ -2644,8 +2644,7 @@ public class CombatBlockService {
 
     private BlockEvent.Combatant combatant(GameData gameData, Permanent creature) {
         return new BlockEvent.Combatant(gameQueryService.getEffectiveSubtypes(gameData, creature),
-                gameQueryService.getEffectiveColors(gameData, creature),
-                gameQueryService.hasKeyword(gameData, creature, Keyword.CHANGELING));
+                gameQueryService.getEffectiveColors(gameData, creature));
     }
 
 }

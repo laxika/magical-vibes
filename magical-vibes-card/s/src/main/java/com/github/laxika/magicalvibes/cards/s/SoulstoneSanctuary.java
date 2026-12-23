@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -24,7 +25,8 @@ public class SoulstoneSanctuary extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{4}",
-                List.of(new AnimatePermanentsEffect(3, 3, List.of(), Set.of(Keyword.VIGILANCE, Keyword.CHANGELING), null,
+                List.of(new AnimatePermanentsEffect(3, 3, CardSubtype.creatureTypes(),
+                        Set.of(Keyword.VIGILANCE), null,
                         Set.of(CardType.CREATURE), Subjects.source(), Duration.PERMANENT)),
                 "{4}: This land becomes a 3/3 creature with vigilance and all creature types. It's still a land."
         ));

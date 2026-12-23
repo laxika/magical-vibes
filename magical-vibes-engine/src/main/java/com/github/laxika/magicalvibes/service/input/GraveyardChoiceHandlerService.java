@@ -430,8 +430,7 @@ public class GraveyardChoiceHandlerService {
                     // Warren Pilferers: "If that card is a Goblin card, this creature gains haste
                     // until end of turn." The subtype is checked against the returned card (changeling-aware).
                     if (grantSourceHasteIfSubtype != null && grantSourceHasteSourcePermanentId != null
-                            && (gameQueryService.cardHasSubtype(card, grantSourceHasteIfSubtype, gameData, playerId)
-                                || card.hasKeyword(com.github.laxika.magicalvibes.model.Keyword.CHANGELING))) {
+                            && gameQueryService.cardHasSubtype(card, grantSourceHasteIfSubtype, gameData, playerId)) {
                         Permanent sourcePerm = gameQueryService.findPermanentById(gameData, grantSourceHasteSourcePermanentId);
                         if (sourcePerm != null) {
                             gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, sourcePerm).renderPublic(),

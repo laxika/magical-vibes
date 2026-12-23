@@ -4543,9 +4543,7 @@ public class ConditionEvaluationService {
         return battlefield.stream()
                 .filter(Permanent::isAttacking)
                 .filter(p -> gameQueryService.isCreature(gameData, p))
-                .filter(p -> gameQueryService.effectiveCreatureSubtypes(gameData, p).contains(subtype)
-                        || (gameQueryService.hasKeyword(gameData, p, com.github.laxika.magicalvibes.model.Keyword.CHANGELING)
-                        && gameQueryService.isCreatureSubtype(subtype)))
+                .filter(p -> gameQueryService.effectiveCreatureSubtypes(gameData, p).contains(subtype))
                 .count();
     }
 

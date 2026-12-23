@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -37,7 +37,7 @@ public class MutableExplorer extends Card {
                 List.of(new ActivatedAbility(
                         false,
                         "{1}",
-                        List.of(new AnimatePermanentsEffect(2, 2, List.of(), Set.of(Keyword.CHANGELING))),
+                        List.of(new AnimatePermanentsEffect(2, 2, CardSubtype.creatureTypes(), Set.of())),
                         "{1}: This token becomes a 2/2 creature with all creature types until end of turn. It's still a land."
                 ), ManaAbilities.tapFor(ManaColor.COLORLESS)),
                 false,

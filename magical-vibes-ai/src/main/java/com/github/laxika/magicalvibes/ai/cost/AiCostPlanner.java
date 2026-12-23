@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -109,8 +108,7 @@ public final class AiCostPlanner {
         long bestCount = -1;
         for (CardSubtype type : part.creatureTypes()) {
             long count = creatures.stream().filter(creature -> gameQueryService
-                    .effectiveCreatureSubtypes(gameData, creature).contains(type)
-                    || gameQueryService.hasKeyword(gameData, creature, Keyword.CHANGELING)).count();
+                    .effectiveCreatureSubtypes(gameData, creature).contains(type)).count();
             if (count > bestCount) {
                 best = type;
                 bestCount = count;

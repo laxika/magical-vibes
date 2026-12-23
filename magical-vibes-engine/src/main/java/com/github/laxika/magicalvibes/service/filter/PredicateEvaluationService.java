@@ -632,9 +632,6 @@ public class PredicateEvaluationService {
         return false;
     }
 
-    private static final PermanentHasKeywordPredicate CHANGELING_PREDICATE =
-            new PermanentHasKeywordPredicate(Keyword.CHANGELING);
-
     private static final Set<CardSubtype> BASIC_LAND_SUBTYPES = EnumSet.of(
             CardSubtype.PLAINS, CardSubtype.ISLAND, CardSubtype.SWAMP,
             CardSubtype.MOUNTAIN, CardSubtype.FOREST);
@@ -932,9 +929,7 @@ public class PredicateEvaluationService {
                 if (chosenSubtype == null || p.creatureOnly() && !card.hasType(CardType.CREATURE)) {
                     yield false;
                 }
-                yield gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId)
-                        || (gameQueryService.isCreatureSubtype(chosenSubtype)
-                        && card.hasKeyword(Keyword.CHANGELING));
+                yield gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
             }
             case CardSharesCreatureTypeWithSourcePredicate ignored -> {
                 if (gameData == null || !card.hasType(CardType.CREATURE) && !card.hasType(CardType.KINDRED)) {
@@ -1681,21 +1676,8 @@ public class PredicateEvaluationService {
 
     private boolean sharesCreatureType(GameData gameData, Card first, UUID firstOwnerId,
                                        Card second, UUID secondOwnerId) {
-        Set<CardSubtype> firstTypes = gameQueryService.getCardSubtypes(first, gameData, firstOwnerId).stream()
-                .filter(gameQueryService::isCreatureSubtype)
-                .collect(Collectors.toSet());
-        Set<CardSubtype> secondTypes = gameQueryService.getCardSubtypes(second, gameData, secondOwnerId).stream()
-                .filter(gameQueryService::isCreatureSubtype)
-                .collect(Collectors.toSet());
-        boolean firstChangeling = first.getKeywords().contains(Keyword.CHANGELING);
-        boolean secondChangeling = second.getKeywords().contains(Keyword.CHANGELING);
-        if (firstChangeling) {
-            return secondChangeling || !secondTypes.isEmpty();
-        }
-        if (secondChangeling) {
-            return !firstTypes.isEmpty();
-        }
-        return firstTypes.stream().anyMatch(secondTypes::contains);
+        return !java.util.Collections.disjoint(gameQueryService.getCardCreatureTypes(first, gameData, firstOwnerId),
+                gameQueryService.getCardCreatureTypes(second, gameData, secondOwnerId));
     }
 
     // --- Permanent predicate matching ---
@@ -1790,8 +1772,7 @@ public class PredicateEvaluationService {
                 }
                 if (gameData != null && creatureSubtype) {
                     yield gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
-                            .contains(hasSubtypePredicate.subtype())
-                            || gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING);
+                            .contains(hasSubtypePredicate.subtype());
                 }
                 if (gameData != null) {
                     yield gameQueryService.computeStaticBonus(gameData, permanent).grantedSubtypes()
@@ -1813,16 +1794,13 @@ public class PredicateEvaluationService {
                             .anyMatch(subtype -> gameQueryService.hasEffectiveSubtype(gameData, permanent, subtype));
                 }
                 Set<CardSubtype> wanted = hasAnySubtypePredicate.subtypes();
-                boolean hasSubtype = !permanent.isFaceDown()
-                        && permanent.getCard().getSubtypes().stream().anyMatch(wanted::contains);
-                if (!hasSubtype && gameData != null && !GameQueryService.isStaticEvaluationActive()) {
-                    hasSubtype = gameQueryService.effectiveCreatureSubtypes(gameData, permanent).stream()
-                            .anyMatch(wanted::contains);
+                if (gameData == null) {
+                    yield !permanent.isFaceDown() && wanted.stream()
+                            .anyMatch(subtype -> GameQueryService.permanentHasSubtype(permanent, subtype));
                 }
-                boolean canUseChangeling = wanted.stream().anyMatch(gameQueryService::isCreatureSubtype);
-                yield hasSubtype || (canUseChangeling && (gameData == null
-                        ? permanent.hasKeyword(Keyword.CHANGELING)
-                        : gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING)));
+                yield !java.util.Collections.disjoint(gameQueryService.effectiveCreatureSubtypes(gameData, permanent), wanted)
+                        || !permanent.isFaceDown() && permanent.getCard().getSubtypes().stream()
+                        .anyMatch(subtype -> !gameQueryService.isCreatureSubtype(subtype) && wanted.contains(subtype));
             }
             case PermanentHasAdventurePredicate ignored ->
                     permanent.getCard().getCastingOption(AdventureCast.class).isPresent();
@@ -3879,20 +3857,14 @@ public class PredicateEvaluationService {
     /**
      * Whether {@code permanent} shares a creature type with a permanent read as its last-known card (CR 608.2h): the
      * permanent's creature types as the layers give them now, the card's as they were when it left, which already
-     * include the layers' changes, so no effect is applied to them again. Changeling makes either side every creature
-     * type (CR 702.73a).
+     * include the layers' changes (every creature type for a changeling whose types nothing replaced), so no effect
+     * is applied to them again.
      */
     private boolean sharesCreatureTypeWithLastKnownCard(GameData gameData, Permanent permanent, Card lastKnown) {
         Set<CardSubtype> permanentTypes = gameQueryService.effectiveCreatureSubtypes(gameData, permanent);
         Set<CardSubtype> lastKnownTypes = lastKnown.getSubtypes().stream()
                 .filter(gameQueryService::isCreatureSubtype)
                 .collect(java.util.stream.Collectors.toSet());
-        if (gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING)) {
-            return lastKnown.hasKeyword(Keyword.CHANGELING) || !lastKnownTypes.isEmpty();
-        }
-        if (lastKnown.hasKeyword(Keyword.CHANGELING)) {
-            return !permanentTypes.isEmpty();
-        }
         return permanentTypes.stream().anyMatch(lastKnownTypes::contains);
     }
 
@@ -4826,27 +4798,16 @@ public class PredicateEvaluationService {
 
     /**
      * Returns whether two permanents share a creature type without re-entering static-bonus
-     * assembly while a layered characteristic pass is in progress. Changeling counts as every
-     * creature type, and a permanent with no creature types shares none.
+     * assembly while a layered characteristic pass is in progress. A permanent with no creature types
+     * shares none, whether or not it has changeling.
      */
     public boolean sharesCreatureType(Permanent a, Permanent b) {
-        boolean aChangeling = matchesStaticLeaf(a, CHANGELING_PREDICATE);
-        boolean bChangeling = matchesStaticLeaf(b, CHANGELING_PREDICATE);
-        Set<CardSubtype> aTypes = recursionSafeCreatureSubtypes(a);
-        Set<CardSubtype> bTypes = recursionSafeCreatureSubtypes(b);
-        if (aChangeling) {
-            return bChangeling || !bTypes.isEmpty();
-        }
-        if (bChangeling) {
-            return !aTypes.isEmpty();
-        }
-        return aTypes.stream().anyMatch(bTypes::contains);
+        return !java.util.Collections.disjoint(recursionSafeCreatureSubtypes(a), recursionSafeCreatureSubtypes(b));
     }
 
     /**
-     * Named creature subtypes of a permanent without consulting {@code computeStaticBonus}
-     * (Changeling is handled by the caller). Mirrors the {@code PermanentHasSubtypePredicate} leaf:
-     * the in-flight layer-4 state when a pass is running, the permanent's own stored types
+     * Creature subtypes of a permanent without consulting {@code computeStaticBonus}. Mirrors the
+     * {@code PermanentHasSubtypePredicate} leaf: the in-flight layer-4 state when a pass is running, the permanent's own stored types
      * otherwise.
      */
     private Set<CardSubtype> recursionSafeCreatureSubtypes(Permanent permanent) {
@@ -4856,10 +4817,9 @@ public class PredicateEvaluationService {
                     .filter(gameQueryService::isCreatureSubtype)
                     .collect(Collectors.toSet());
         }
-        Set<CardSubtype> result = new HashSet<>();
-        result.addAll(permanent.getCard().getSubtypes());
-        result.removeIf(subtype -> !gameQueryService.isCreatureSubtype(subtype));
-        return result;
+        return CardSubtype.creatureTypes().stream()
+                .filter(subtype -> GameQueryService.permanentHasSubtype(permanent, subtype))
+                .collect(Collectors.toSet());
     }
 
     /**

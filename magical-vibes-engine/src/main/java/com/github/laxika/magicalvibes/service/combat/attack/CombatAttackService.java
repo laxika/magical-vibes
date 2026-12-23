@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -2092,17 +2091,7 @@ public class CombatAttackService {
         card.setSupertypes(java.util.Arrays.stream(com.github.laxika.magicalvibes.model.CardSupertype.values())
                 .filter(type -> gameQueryService.hasEffectiveSupertype(gameData, attacker, type))
                 .collect(Collectors.toSet()));
-        Set<CardSubtype> subtypes = EnumSet.noneOf(CardSubtype.class);
-        subtypes.addAll(gameQueryService.getEffectiveSubtypes(gameData, attacker));
-        if (gameQueryService.hasKeyword(gameData, attacker, Keyword.CHANGELING)) {
-            // Changeling: every creature type (CR 702.73a).
-            for (CardSubtype subtype : CardSubtype.values()) {
-                if (gameQueryService.isCreatureSubtype(subtype)) {
-                    subtypes.add(subtype);
-                }
-            }
-        }
-        card.setSubtypes(List.copyOf(subtypes));
+        card.setSubtypes(List.copyOf(gameQueryService.getEffectiveSubtypes(gameData, attacker)));
         snapshot.setCard(card);
         snapshot.setLastKnownPower(gameQueryService.getEffectivePower(gameData, attacker));
         return snapshot;

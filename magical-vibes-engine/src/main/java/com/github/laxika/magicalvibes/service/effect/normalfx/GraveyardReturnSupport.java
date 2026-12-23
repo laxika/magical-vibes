@@ -497,8 +497,8 @@ public class GraveyardReturnSupport {
             applyLifeLossEqualToManaValue(gameData, entry, controllerId, targetCard);
         }
         if (effect.grantSourceHasteIfSubtype() != null && entry.getSourcePermanentId() != null
-                && (gameQueryService.cardHasSubtype(targetCard, effect.grantSourceHasteIfSubtype(), gameData,
-                controllerId) || targetCard.hasKeyword(Keyword.CHANGELING))) {
+                && gameQueryService.cardHasSubtype(targetCard, effect.grantSourceHasteIfSubtype(), gameData,
+                controllerId)) {
             Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (sourcePermanent != null) {
                 gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
@@ -575,8 +575,7 @@ public class GraveyardReturnSupport {
         if (effect.sourceChosenSubtype()) {
             CardSubtype chosenSubtype = findSourceChosenSubtype(gameData, entry, sourceCardId);
             return chosenSubtype != null
-                    && (card.hasKeyword(Keyword.CHANGELING)
-                    || gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId));
+                    && gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
         }
         if (effect.filter() instanceof com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate
                 && entry.getDiscardedCardSnapshot() != null) {

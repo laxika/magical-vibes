@@ -1412,7 +1412,7 @@ public class GameQueryService {
         if (graveyardAnimation != null && graveyardAnimation.grantedSubtypes().contains(subtype)) {
             return true;
         }
-        if (isCreatureSubtype(subtype) && card.hasKeyword(Keyword.CHANGELING)) return true;
+        if (isCreatureSubtype(subtype) && !printedCreatureTypeReplaced && card.hasKeyword(Keyword.CHANGELING)) return true;
         if (cardHasType(card, CardType.CREATURE, gameData, cardOwnerId) && isCreatureSubtype(subtype)
                 && (hasSelfAllCreatureTypesEffect(card)
                 || selfAllZoneGrantedSubtypes(card).contains(subtype)
@@ -1656,7 +1656,10 @@ public class GameQueryService {
         }
         addNoncreatureGrantedSubtypes(card, gameData, cardOwnerId, null, subtypes);
         boolean creature = cardHasType(card, CardType.CREATURE, gameData, cardOwnerId);
-        if (card.hasKeyword(Keyword.CHANGELING) || (creature && hasSelfAllCreatureTypesEffect(card))) {
+        boolean printedCreatureTypeReplaced = gameData != null
+                && gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId());
+        if (card.hasKeyword(Keyword.CHANGELING) && !printedCreatureTypeReplaced
+                || (creature && hasSelfAllCreatureTypesEffect(card))) {
             for (CardSubtype subtype : CardSubtype.values()) {
                 if (isCreatureSubtype(subtype)) subtypes.add(subtype);
             }
@@ -9369,8 +9372,8 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the target permanent has protection from any of the source
-     * permanent's subtypes. Checks the permanent's own card subtypes, transient subtypes,
-     * granted subtypes, and Changeling keyword (which counts as all creature subtypes).
+     * permanent's subtypes as the layers leave them, every creature type for a changeling whose types nothing
+     * replaced or removed.
      */
     public boolean hasProtectionFromSourceSubtypes(GameData gameData, Permanent target, Permanent source) {
         if (target == null) {
@@ -9397,10 +9400,6 @@ public class GameQueryService {
         // effects give it, which the layered subtypes are.
         for (CardSubtype subtype : getEffectiveSubtypes(gameData, source)) {
             if (protectedSubtypes.contains(subtype)) return true;
-        }
-        if (hasKeyword(gameData, source, Keyword.CHANGELING)
-                && protectedSubtypes.stream().anyMatch(this::isCreatureSubtype)) {
-            return true;
         }
         return false;
     }
@@ -9466,11 +9465,7 @@ public class GameQueryService {
             protectedSubtypes.addAll(creatureOnlySubtypes);
         }
         if (protectedSubtypes.isEmpty()) return false;
-        for (CardSubtype subtype : TextChangeTransformer.typeLineSubtypes(gameData, sourceCard)) {
-            if (protectedSubtypes.contains(subtype)) return true;
-        }
-        return sourceCard.hasKeyword(Keyword.CHANGELING)
-                && protectedSubtypes.stream().anyMatch(this::isCreatureSubtype);
+        return !Collections.disjoint(protectedSubtypes, getCardSubtypes(sourceCard, gameData, sourceCard.getOwnerId()));
     }
 
     /**
@@ -12483,29 +12478,16 @@ public class GameQueryService {
             return permanent.getLastKnownSubtypes().contains(subtype);
         }
         return permanent.getCard().getSubtypes().contains(subtype)
-                || permanent.hasKeyword(Keyword.CHANGELING);
+                || subtype.isCreatureType() && permanent.hasKeyword(Keyword.CHANGELING);
     }
 
     /**
-     * Returns {@code true} if the two creatures share at least one creature type, accounting for
-     * granted/transient/layer subtypes, "loses all creature types", and Changeling (which counts
-     * as having every creature type). Backs the "creatures that share no creature types" targeting
-     * restriction (Rivals' Duel).
+     * Whether the two permanents share a creature type, as the layers leave their types: a changeling has every
+     * creature type (CR 702.73a) until an effect replaces or removes them, which it does whether or not the permanent
+     * still has the ability.
      */
     public boolean shareCreatureType(GameData gameData, Permanent a, Permanent b) {
-        boolean aChangeling = hasKeyword(gameData, a, Keyword.CHANGELING);
-        boolean bChangeling = hasKeyword(gameData, b, Keyword.CHANGELING);
-        Set<CardSubtype> aTypes = effectiveCreatureSubtypes(gameData, a);
-        Set<CardSubtype> bTypes = effectiveCreatureSubtypes(gameData, b);
-        // A Changeling has every creature type, so it shares a type with any creature that has
-        // at least one creature type (or with another Changeling).
-        if (aChangeling) {
-            return bChangeling || !bTypes.isEmpty();
-        }
-        if (bChangeling) {
-            return !aTypes.isEmpty();
-        }
-        return aTypes.stream().anyMatch(bTypes::contains);
+        return !Collections.disjoint(effectiveCreatureSubtypes(gameData, a), effectiveCreatureSubtypes(gameData, b));
     }
 
     /**
@@ -12519,19 +12501,8 @@ public class GameQueryService {
 
     /** As above, reading the card's effective creature types for the given owner. */
     public boolean shareCreatureType(GameData gameData, Permanent permanent, Card card, UUID cardOwnerId) {
-        boolean permanentChangeling = hasKeyword(gameData, permanent, Keyword.CHANGELING);
-        boolean cardChangeling = card.hasKeyword(Keyword.CHANGELING);
-        Set<CardSubtype> permanentTypes = effectiveCreatureSubtypes(gameData, permanent);
-        Set<CardSubtype> cardTypes = getCardSubtypes(card, gameData, cardOwnerId).stream()
-                .filter(this::isCreatureSubtype)
-                .collect(java.util.stream.Collectors.toSet());
-        if (permanentChangeling) {
-            return cardChangeling || !cardTypes.isEmpty();
-        }
-        if (cardChangeling) {
-            return !permanentTypes.isEmpty();
-        }
-        return permanentTypes.stream().anyMatch(cardTypes::contains);
+        return !Collections.disjoint(effectiveCreatureSubtypes(gameData, permanent),
+                getCardCreatureTypes(card, gameData, cardOwnerId));
     }
 
     /**
@@ -12540,37 +12511,15 @@ public class GameQueryService {
      * cards outside the battlefield (such as Maskwood Nexus's) count.
      */
     public boolean shareCreatureType(GameData gameData, Card a, Card b) {
-        Set<CardSubtype> aTypes = getCardSubtypes(a, gameData, a.getOwnerId()).stream()
-                .filter(this::isCreatureSubtype)
-                .collect(java.util.stream.Collectors.toSet());
-        Set<CardSubtype> bTypes = getCardSubtypes(b, gameData, b.getOwnerId()).stream()
-                .filter(this::isCreatureSubtype)
-                .collect(java.util.stream.Collectors.toSet());
-        if (a.hasKeyword(Keyword.CHANGELING)) {
-            return b.hasKeyword(Keyword.CHANGELING) || !bTypes.isEmpty();
-        }
-        if (b.hasKeyword(Keyword.CHANGELING)) {
-            return !aTypes.isEmpty();
-        }
-        return aTypes.stream().anyMatch(bTypes::contains);
+        return !Collections.disjoint(getCardCreatureTypes(a, gameData, a.getOwnerId()),
+                getCardCreatureTypes(b, gameData, b.getOwnerId()));
     }
 
-    /**
-     * Returns {@code true} if two cards in non-battlefield zones share at least one creature type.
-     * Only printed subtypes and keywords are relevant for cards in a graveyard.
-     */
-    public boolean shareCreatureType(Card a, Card b) {
-        Set<CardSubtype> aTypes = Set.copyOf(a.getSubtypes());
-        Set<CardSubtype> bTypes = Set.copyOf(b.getSubtypes());
-        boolean aChangeling = a.hasKeyword(Keyword.CHANGELING);
-        boolean bChangeling = b.hasKeyword(Keyword.CHANGELING);
-        if (aChangeling) {
-            return bChangeling || !bTypes.isEmpty();
-        }
-        if (bChangeling) {
-            return !aTypes.isEmpty();
-        }
-        return aTypes.stream().anyMatch(bTypes::contains);
+    /** The creature types among {@link #getCardSubtypes}, every one for a changeling whose types nothing replaced. */
+    public Set<CardSubtype> getCardCreatureTypes(Card card, GameData gameData, UUID cardOwnerId) {
+        return getCardSubtypes(card, gameData, cardOwnerId).stream()
+                .filter(this::isCreatureSubtype)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     /**
@@ -12628,43 +12577,16 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the given card (in a library, hand, or other non-battlefield zone)
-     * shares at least one creature type with a creature the given player controls. Changeling on
-     * either side counts as every creature type, and the card side honours all-zone subtype grants
-     * (Arcane Adaptation) via {@link #cardHasSubtype}. Backs Descendants' Path.
+     * shares at least one creature type with a creature the given player controls. The card side honours
+     * all-zone subtype grants (Arcane Adaptation) via {@link #getCardSubtypes}. Backs Descendants' Path.
      */
     public boolean cardSharesCreatureTypeWithControlledCreature(GameData gameData, Card card, UUID controllerId) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         if (battlefield == null) {
             return false;
         }
-        boolean cardChangeling = card.hasKeyword(Keyword.CHANGELING);
-        boolean cardHasAnyCreatureType = card.getSubtypes().stream().anyMatch(this::isCreatureSubtype);
-
-        for (Permanent permanent : battlefield) {
-            if (!isCreature(gameData, permanent)) {
-                continue;
-            }
-            boolean permanentChangeling = hasKeyword(gameData, permanent, Keyword.CHANGELING);
-            Set<CardSubtype> permanentTypes = effectiveCreatureSubtypes(gameData, permanent);
-            if (cardChangeling) {
-                if (permanentChangeling || !permanentTypes.isEmpty()) {
-                    return true;
-                }
-                continue;
-            }
-            if (permanentChangeling) {
-                if (cardHasAnyCreatureType) {
-                    return true;
-                }
-                continue;
-            }
-            for (CardSubtype subtype : permanentTypes) {
-                if (cardHasSubtype(card, subtype, gameData, card.getOwnerId())) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return battlefield.stream().anyMatch(permanent -> isCreature(gameData, permanent)
+                && shareCreatureType(gameData, permanent, card));
     }
 
     /** Returns whether a player controls at least {@code minimum} creatures sharing a creature type. */
@@ -12674,21 +12596,10 @@ public class GameQueryService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         if (battlefield == null) return false;
 
-        Set<CardSubtype> allCreatureTypes = EnumSet.noneOf(CardSubtype.class);
-        for (CardSubtype subtype : CardSubtype.values()) {
-            if (isCreatureSubtype(subtype)) {
-                allCreatureTypes.add(subtype);
-            }
-        }
-
         Map<CardSubtype, Integer> countsByType = new HashMap<>();
         for (Permanent permanent : battlefield) {
             if (!isCreature(gameData, permanent)) continue;
-            Set<CardSubtype> creatureTypes = effectiveCreatureSubtypes(gameData, permanent);
-            if (hasKeyword(gameData, permanent, Keyword.CHANGELING)) {
-                creatureTypes = allCreatureTypes;
-            }
-            for (CardSubtype creatureType : creatureTypes) {
+            for (CardSubtype creatureType : effectiveCreatureSubtypes(gameData, permanent)) {
                 countsByType.merge(creatureType, 1, Integer::sum);
             }
         }
@@ -14698,8 +14609,7 @@ public class GameQueryService {
         }
         int count = 0;
         for (Permanent permanent : battlefield) {
-            if (hasEffectiveSubtype(gameData, permanent, subtype)
-                    || (isCreatureSubtype(subtype) && hasKeyword(gameData, permanent, Keyword.CHANGELING))) {
+            if (hasEffectiveSubtype(gameData, permanent, subtype)) {
                 count++;
             }
         }

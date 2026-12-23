@@ -3,10 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -30,9 +27,7 @@ public record ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect(int max
     public CardPredicate filter(CardSubtype chosenCreatureType) {
         return new CardAllOfPredicate(List.of(
                 filter(),
-                new CardAnyOfPredicate(List.of(
-                        new CardSubtypePredicate(chosenCreatureType),
-                        new CardKeywordPredicate(Keyword.CHANGELING)))));
+                new CardSubtypePredicate(chosenCreatureType)));
     }
 
     @Override

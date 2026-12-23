@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TargetGroup;
@@ -1241,8 +1240,7 @@ class AiTargetSelector {
             return true;
         }
         return gameQueryService.isCreature(gameData, target)
-                && (!gameQueryService.effectiveCreatureSubtypes(gameData, target).isEmpty()
-                || gameQueryService.hasKeyword(gameData, target, Keyword.CHANGELING));
+                && !gameQueryService.effectiveCreatureSubtypes(gameData, target).isEmpty();
     }
 
     /**
@@ -1462,7 +1460,7 @@ class AiTargetSelector {
         return candidates.stream()
                 .filter(candidate -> candidates.stream().anyMatch(other ->
                         !candidate.getId().equals(other.getId())
-                                && gameQueryService.shareCreatureType(candidate, other)))
+                                && gameQueryService.shareCreatureType(gameData, candidate, other)))
                 .toList();
     }
 

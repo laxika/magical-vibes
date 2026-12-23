@@ -568,9 +568,7 @@ public class CardChoiceHandlerService {
                 }
                 if (untapSourcePermanentId != null && untapSourceIfEnteredCardHasAnySubtype.stream()
                         .anyMatch(subtype -> gameQueryService.effectiveCreatureSubtypes(gameData, enteredPermanent)
-                                .contains(subtype)
-                                || (gameQueryService.isCreatureSubtype(subtype)
-                                && gameQueryService.hasKeyword(gameData, enteredPermanent, Keyword.CHANGELING)))) {
+                                .contains(subtype))) {
                     Permanent source = gameQueryService.findPermanentById(gameData, untapSourcePermanentId);
                     if (source != null && tapUntapSupport.untapPermanent(gameData, source)) {
                         gameLogService.append(gameData, GameLog.cardThen(source.getCard(), " untaps."));

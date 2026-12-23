@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -71,8 +70,8 @@ public class BuddyListGrowOrWriteEffectHandler implements NormalEffectHandlerBea
     }
 
     /**
-     * The creature types of the entry's triggering permanent: as it is on the battlefield (every creature type for
-     * changeling), else as it last existed there.
+     * The creature types of the entry's triggering permanent: as it is on the battlefield, else as it last
+     * existed there.
      */
     private List<CardSubtype> triggeringCreatureTypes(GameData gameData, StackEntry entry) {
         UUID permanentId = entry.getTriggeringPermanentId();
@@ -82,15 +81,7 @@ public class BuddyListGrowOrWriteEffectHandler implements NormalEffectHandlerBea
         Permanent live = gameQueryService.findPermanentById(gameData, permanentId);
         Set<CardSubtype> types = new LinkedHashSet<>();
         if (live != null) {
-            types.addAll(gameQueryService.effectiveCreatureSubtypes(gameData, live));
-            if (gameQueryService.hasKeyword(gameData, live, Keyword.CHANGELING)) {
-                for (CardSubtype subtype : CardSubtype.values()) {
-                    if (gameQueryService.isCreatureSubtype(subtype)) {
-                        types.add(subtype);
-                    }
-                }
-            }
-            return List.copyOf(types);
+            return List.copyOf(gameQueryService.effectiveCreatureSubtypes(gameData, live));
         }
         Card lastKnown = entry.getTriggeringPermanentLastKnownCard();
         if (lastKnown == null && entry.getAttachedPermanentSnapshot() != null

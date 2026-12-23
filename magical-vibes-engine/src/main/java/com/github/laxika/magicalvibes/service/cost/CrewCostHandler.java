@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantCrewEffect;
@@ -73,16 +72,7 @@ public class CrewCostHandler extends PowerBasedTapCostHandler<CrewCost> {
 
     private Set<CardSubtype> creatureTypes(GameData gameData, Permanent creature) {
         Set<CardSubtype> types = EnumSet.noneOf(CardSubtype.class);
-        gameQueryService.effectiveCreatureSubtypes(gameData, creature).stream()
-                .filter(gameQueryService::isCreatureSubtype)
-                .forEach(types::add);
-        if (gameQueryService.hasKeyword(gameData, creature, Keyword.CHANGELING)) {
-            for (CardSubtype subtype : CardSubtype.values()) {
-                if (gameQueryService.isCreatureSubtype(subtype)) {
-                    types.add(subtype);
-                }
-            }
-        }
+        types.addAll(gameQueryService.effectiveCreatureSubtypes(gameData, creature));
         return types;
     }
 }

@@ -56,7 +56,7 @@ class FacelessHavenTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, haven)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, haven)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, haven, Keyword.VIGILANCE)).isTrue();
-        assertThat(gqs.hasKeyword(gd, haven, Keyword.CHANGELING)).isTrue();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, haven)).containsAll(CardSubtype.creatureTypes());
         assertThat(gqs.isLand(gd, haven)).isTrue();
     }
 
@@ -74,7 +74,7 @@ class FacelessHavenTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, haven)).isFalse();
         assertThat(gqs.hasKeyword(gd, haven, Keyword.VIGILANCE)).isFalse();
-        assertThat(gqs.hasKeyword(gd, haven, Keyword.CHANGELING)).isFalse();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, haven)).isEmpty();
         assertThat(gqs.isLand(gd, haven)).isTrue();
     }
 

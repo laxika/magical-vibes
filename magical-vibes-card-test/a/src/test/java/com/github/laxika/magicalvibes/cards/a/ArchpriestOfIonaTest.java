@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.e.ExpeditionSkulker;
 import com.github.laxika.magicalvibes.cards.e.ExpeditionDiviner;
@@ -221,4 +222,19 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
+
+    @Test
+    @DisplayName("A changeling that lost all creature types fills no role in the party")
+    void changelingWithoutCreatureTypesIsNotInTheParty() {
+        Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
+        addCreatureReady(player1, new AmoeboidChangeling());
+        Permanent changeling = harness.addToBattlefieldAndReturn(player1, new WoodlandChangeling());
+        assertThat(gqs.getEffectivePower(gd, archpriest)).isEqualTo(3);
+
+        harness.activateAbility(player1, 1, 1, null, changeling.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, changeling, Keyword.CHANGELING)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, archpriest)).isEqualTo(2);
+    }
 }

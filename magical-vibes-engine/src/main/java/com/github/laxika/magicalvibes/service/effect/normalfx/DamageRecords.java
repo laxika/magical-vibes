@@ -3,11 +3,9 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardNames;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -154,7 +152,7 @@ public final class DamageRecords {
 
     /**
      * {@code permanent}'s characteristics as the layers leave them: its effective card types, supertypes and
-     * subtypes, every creature type for a changeling (CR 702.73a).
+     * subtypes.
      */
     public static Card snapshotCard(GameQueryService gameQueryService, GameData gameData, Permanent permanent) {
         Card card = permanent.getCard().createRuntimeCopy();
@@ -167,16 +165,7 @@ public final class DamageRecords {
         card.setSupertypes(Arrays.stream(CardSupertype.values())
                 .filter(supertype -> gameQueryService.hasEffectiveSupertype(gameData, permanent, supertype))
                 .collect(Collectors.toSet()));
-        Set<CardSubtype> subtypes = EnumSet.noneOf(CardSubtype.class);
-        subtypes.addAll(gameQueryService.getEffectiveSubtypes(gameData, permanent));
-        if (gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING)) {
-            for (CardSubtype subtype : CardSubtype.values()) {
-                if (gameQueryService.isCreatureSubtype(subtype)) {
-                    subtypes.add(subtype);
-                }
-            }
-        }
-        card.setSubtypes(List.copyOf(subtypes));
+        card.setSubtypes(List.copyOf(gameQueryService.getEffectiveSubtypes(gameData, permanent)));
         return card;
     }
 }

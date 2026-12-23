@@ -3,14 +3,12 @@ import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.AskedLifeLossDeparture;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.service.CreatureDamageStep;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -1760,7 +1758,7 @@ public class DamageSupport {
 
     /**
      * Stands in for a resolving spell that deals damage, so "whenever one or more Pirates you control deal
-     * damage" can match a Kindred spell. Its subtypes include text changes made to the spell. Returns
+     * damage" can match a Kindred spell. Its subtypes are the spell's current ones. Returns
      * {@code null} when the source is not a spell.
      */
     private Permanent spellDamageDealerSnapshot(GameData gameData, StackEntry entry, Card source) {
@@ -1770,9 +1768,8 @@ public class DamageSupport {
             return null;
         }
         Permanent snapshot = new Permanent(source);
-        if (!source.getKeywords().contains(Keyword.CHANGELING)) {
-            snapshot.setLastKnownSubtypes(Set.copyOf(TextChangeTransformer.typeLineSubtypes(gameData, source)));
-        }
+        snapshot.setLastKnownSubtypes(Set.copyOf(
+                gameQueryService.getCardSubtypes(source, gameData, entry.getControllerId())));
         return snapshot;
     }
 

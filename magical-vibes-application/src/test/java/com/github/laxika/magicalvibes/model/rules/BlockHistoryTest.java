@@ -74,9 +74,8 @@ class BlockHistoryTest {
     @Test
     @DisplayName("A creature blocked or was blocked by a creature as that creature was when the block happened")
     void blockedOrWasBlockedByCharacteristics() {
-        BlockEvent.Combatant zombie = new BlockEvent.Combatant(Set.of(CardSubtype.ZOMBIE), Set.of(CardColor.BLACK),
-                false);
-        BlockEvent.Combatant elf = new BlockEvent.Combatant(Set.of(CardSubtype.ELF), Set.of(CardColor.GREEN), false);
+        BlockEvent.Combatant zombie = new BlockEvent.Combatant(Set.of(CardSubtype.ZOMBIE), Set.of(CardColor.BLACK));
+        BlockEvent.Combatant elf = new BlockEvent.Combatant(Set.of(CardSubtype.ELF), Set.of(CardColor.GREEN));
         TurnHistory history = TurnHistory.EMPTY.append(new BlockEvent(BlockEvent.Kind.DECLARED, attackingPlayer,
                 defendingPlayer, List.of(new BlockEvent.Block(blocker, attacker, elf, zombie)), List.of(attacker),
                 List.of(), true, false), attackingPlayer);
@@ -95,7 +94,7 @@ class BlockHistoryTest {
     @Test
     @DisplayName("A changeling combat opponent was every creature type, but not another kind of subtype")
     void changelingOpponent() {
-        BlockEvent.Combatant changeling = new BlockEvent.Combatant(Set.of(), Set.of(), true);
+        BlockEvent.Combatant changeling = new BlockEvent.Combatant(Set.copyOf(CardSubtype.creatureTypes()), Set.of());
         TurnHistory history = TurnHistory.EMPTY.append(new BlockEvent(BlockEvent.Kind.DECLARED, attackingPlayer,
                 defendingPlayer, List.of(new BlockEvent.Block(blocker, attacker, changeling, null)),
                 List.of(attacker), List.of(), true, false), attackingPlayer);

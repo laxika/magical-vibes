@@ -3741,8 +3741,7 @@ public abstract class AiDecisionEngine {
                 Permanent target = gameQueryService.findPermanentById(gameData, announcedTarget);
                 return target != null
                         && gameQueryService.isCreature(gameData, target)
-                        && (gameQueryService.effectiveCreatureSubtypes(gameData, target).contains(subtype)
-                        || gameQueryService.hasKeyword(gameData, target, Keyword.CHANGELING));
+                        && gameQueryService.effectiveCreatureSubtypes(gameData, target).contains(subtype);
             });
             if (matchesAllTargets) {
                 return subtype;

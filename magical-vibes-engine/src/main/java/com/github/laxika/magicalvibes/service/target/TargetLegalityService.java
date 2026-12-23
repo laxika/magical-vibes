@@ -944,8 +944,7 @@ public class TargetLegalityService {
                     ? card.getOwnerId()
                     : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
             return chosenSubtype != null
-                    && (card.hasKeyword(Keyword.CHANGELING)
-                    || gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId));
+                    && gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
         }
         return effect.filter() == null
                 || predicateEvaluationService.matchesCardPredicateForAbility(card, effect.filter(), sourceCardId,

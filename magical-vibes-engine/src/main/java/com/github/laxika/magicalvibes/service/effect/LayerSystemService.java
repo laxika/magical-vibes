@@ -1297,6 +1297,12 @@ public class LayerSystemService {
         for (PermanentSlot slot : slots) {
             Permanent permanent = slot.permanent();
             CharacteristicState state = new CharacteristicState(permanent.getCard(), permanent);
+            // Changeling is a characteristic-defining ability: its types come before everything that replaces them
+            // (CR 613.3), a perpetual creature type or an awakened land's included.
+            boolean printedChangeling = state.hasKeyword(Keyword.CHANGELING);
+            if (printedChangeling) {
+                CardSubtype.creatureTypes().forEach(state::addSubtype);
+            }
             seedPerpetualCardTypes(gameData, permanent, state);
             if (permanent.isFaceDown() && (permanent.isCloaked() || permanent.isFaceDownWard())) {
                 state.addKeyword(Keyword.WARD);
@@ -1319,10 +1325,8 @@ public class LayerSystemService {
             // removal of changeling takes it away again (CR 613.7).
             boolean grantedChangeling = !gameData.losesAllAbilitiesByEffect(permanent.getId())
                     && hasFloatingKeywordGrant(gameData, permanent.getId(), Keyword.CHANGELING);
-            if (state.hasKeyword(Keyword.CHANGELING) || grantedChangeling) {
-                for (CardSubtype subtype : CardSubtype.values()) {
-                    if (StaticEffectSupport.isCreatureSubtype(subtype)) state.addSubtype(subtype);
-                }
+            if (!printedChangeling && state.hasKeyword(Keyword.CHANGELING) || grantedChangeling) {
+                CardSubtype.creatureTypes().forEach(state::addSubtype);
             }
             // Layer 3 on the object's own type line: a text change replacing a basic land
             // type word (Mind Bend targeting a Forest) rewrites the printed subtype itself,
@@ -2664,6 +2668,9 @@ public class LayerSystemService {
                     }
                     for (CardSubtype subtype : animate.grantedSubtypes()) {
                         state.addSubtype(subtype);
+                    }
+                    if (animate.grantedKeywords().contains(Keyword.CHANGELING)) {
+                        CardSubtype.creatureTypes().forEach(state::addSubtype);
                     }
                     if (isSelfAnimation(animate)) {
                         record(board, instance, target, new L4Contribution(List.of(), false, false));

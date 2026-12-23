@@ -3982,16 +3982,8 @@ public class AmountEvaluationService {
                 continue;
             }
 
-            if (gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING)) {
-                for (CardSubtype subtype : CardSubtype.values()) {
-                    if (gameQueryService.isCreatureSubtype(subtype)) {
-                        greatest = Math.max(greatest, counts.merge(subtype, 1, Integer::sum));
-                    }
-                }
-            } else {
-                for (CardSubtype subtype : gameQueryService.effectiveCreatureSubtypes(gameData, permanent)) {
-                    greatest = Math.max(greatest, counts.merge(subtype, 1, Integer::sum));
-                }
+            for (CardSubtype subtype : gameQueryService.effectiveCreatureSubtypes(gameData, permanent)) {
+                greatest = Math.max(greatest, counts.merge(subtype, 1, Integer::sum));
             }
         }
         return greatest;
@@ -4015,13 +4007,8 @@ public class AmountEvaluationService {
                     : gameQueryService.isCreature(gameData, permanent))) {
                 continue;
             }
-            Set<CardSubtype> types = new HashSet<>(state != null ? state.getSubtypes()
-                    : gameQueryService.effectiveCreatureSubtypes(gameData, permanent));
-            if (state != null ? state.getKeywords().contains(Keyword.CHANGELING)
-                    : gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING)) {
-                types.addAll(PARTY_ROLES);
-            }
-            creatureTypes.add(types);
+            creatureTypes.add(new HashSet<>(state != null ? state.getSubtypes()
+                    : gameQueryService.effectiveCreatureSubtypes(gameData, permanent)));
         }
         if (partyIsAlwaysFull(gameData, controllerId, gameQueryService)) {
             return creatureTypes.size();
@@ -4941,10 +4928,7 @@ public class AmountEvaluationService {
     }
 
     private int creatureTypeCount(GameData gameData, Permanent permanent, CharacteristicState layered) {
-        boolean changeling = layered != null ? layered.hasKeyword(Keyword.CHANGELING)
-                : gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING);
-        Set<CardSubtype> subtypes = changeling ? EnumSet.allOf(CardSubtype.class)
-                : layered != null ? Set.copyOf(layered.getSubtypes()) : gameQueryService.getEffectiveSubtypes(gameData, permanent);
+        Set<CardSubtype> subtypes = layered != null ? Set.copyOf(layered.getSubtypes()) : gameQueryService.getEffectiveSubtypes(gameData, permanent);
         return (int) subtypes.stream().filter(gameQueryService::isCreatureSubtype).count();
     }
 
@@ -4999,15 +4983,13 @@ public class AmountEvaluationService {
     }
 
     /**
-     * Number of creatures the source devoured (CR 702.82) that had the given subtype. A devoured
-     * Changeling counts as every creature type, so it matches any subtype. Reads the intrinsic card
-     * subtypes/keywords snapshotted at devour time (see {@code Permanent.recordDevouredCreature}).
+     * Number of creatures the source devoured (CR 702.82) that had the given subtype. Reads the effective
+     * creature types snapshotted at devour time (see {@code Permanent.recordDevouredCreature}).
      */
     private int countDevouredCreaturesOfSubtype(AmountContext ctx, CardSubtype subtype) {
         if (ctx.sourcePermanent() == null) return 0;
         return (int) ctx.sourcePermanent().getDevouredCreatures().stream()
-                .filter(card -> card.getSubtypes().contains(subtype)
-                        || card.hasKeyword(Keyword.CHANGELING))
+                .filter(card -> card.getSubtypes().contains(subtype))
                 .count();
     }
 

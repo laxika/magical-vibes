@@ -2483,8 +2483,7 @@ public class ValidTargetService {
         if (effect.sourceChosenSubtype()) {
             CardSubtype chosenSubtype = findSourceChosenSubtype(gameData, sourceCardId, gainLink);
             return chosenSubtype != null
-                    && (card.hasKeyword(Keyword.CHANGELING)
-                    || gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId));
+                    && gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
         }
         return effect.filter() == null
                 || predicateEvaluationService.matchesCardPredicateForAbility(

@@ -841,36 +841,6 @@ the chosen color. The defect was confirmed by reading the code.
 
 ---
 
-## 231. A changeling whose creature types were replaced or removed still shares a creature type with every creature
-
-**Found:** 2026-12-22, card review of SCG 110 (Alpha Status).
-
-Alpha Status gives the enchanted creature +2/+2 for each other creature on the battlefield that shares a creature type
-with it. Changeling is a characteristic-defining ability that makes the object every creature type (CR 702.73a), and it
-applies before the other effects in the type-changing layer (CR 613.3, 613.1d). An effect that then sets the creature's
-type replaces all of those types (CR 205.1a), although the creature keeps the changeling ability. If Imagecrafter makes
-Woodland Changeling a Goblin, it is only a Goblin and shares no creature type with Aven Farseer, a Bird Soldier.
-
-The layer system gets the types right: LayerSystemService adds every creature type to a changeling's state before layer
-4, and a type-setting effect then clears them, so GameQueryService.effectiveCreatureSubtypes returns only Goblin.
-PredicateEvaluationService.sharesCreatureType(Permanent, Permanent), which Alpha Status uses during static evaluation,
-ignores that result. It asks whether either permanent has the changeling keyword and, if so, returns true whenever the
-other has any creature type. The keyword is still there, so Aven Farseer keeps the +2/+2 for the Goblin. The same
-applies when a changeling has lost all creature types, for example to Amoeboid Changeling's second ability.
-
-GameQueryService.shareCreatureType(GameData, Permanent, Permanent) and the permanent side of its Permanent and Card
-overload make the same keyword check, so other shared-type effects, costs and targeting checks are affected too. Coat of
-Arms style boosts go through StaticEffectSupport.sharesCreatureType, which calls the PredicateEvaluationService method.
-
-The likely fix is to compare only the layered creature types when a permanent has a layered state, since that state
-already contains every creature type for a changeling, and to use the keyword only for permanents or cards without a
-layered state.
-
-The failing test is AlphaStatusTest, "A changeling that became only a Goblin no longer shares a type with a Bird
-Soldier". It was written from reading the code and had not been run when this was reported.
-
----
-
 ## 240. Aluren's flash permission lets a creature spell be cast at instant speed while its mana cost or another alternative cost is paid
 
 **Found:** 2026-12-22, card review of TMP 213 (Aluren).
@@ -950,41 +920,6 @@ before the optional card type choice, so that both ways of completing the return
 
 The failing test is in AltarOfTheWretchedTest: "Don't Blink shuffles the crafted Bonemass into its owner's library as it
 would enter from exile". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 262. A changeling that lost or replaced its creature types still counts as every creature type for protection, party and other type checks outside the shared-type comparison
-
-**Found:** 2026-12-22, card review of LRW 51 (Amoeboid Changeling).
-
-Amoeboid Changeling (LRW 51) says "{T}: Target creature loses all creature types until end of turn." Changeling is a
-characteristic-defining ability that makes the object every creature type (CR 702.73a), and it applies before the other
-effects in the type-changing layer (CR 613.3, 613.1d). A changeling that then loses all creature types has none,
-although it keeps the changeling ability. Protection from a subtype applies to sources that are permanents with that
-subtype (CR 702.16a), and only creatures with the stated quality are stopped from blocking (CR 702.16f). So a Woodland
-Changeling without creature types can block Warren-Scourge Elf, which has protection from Goblins.
-
-The engine refuses the block. LayerSystemService removes the types correctly, and GameQueryService.getEffectiveSubtypes
-returns no Goblin. The Permanent overload of GameQueryService.hasProtectionFromSourceSubtypes then also checks
-hasKeyword(gameData, source, Keyword.CHANGELING) and returns true for any protected creature type. BlockLegalityService
-reaches it through hasProtectionFromSource and denies the block. The same method also serves the other protection checks
-against a source permanent, such as damage. The result is equally wrong when an effect such as Imagecrafter's replaces
-the changeling's types with a single other type.
-
-The same extra keyword check follows the layered types in other methods, found by reading the code:
-AmountEvaluationService.partySize, greatestCreatureTypeCountAmongControlled and creatureTypeCount,
-GameQueryService.countControlledSubtypePermanents and controlsCreaturesSharingCreatureType,
-ConditionEvaluationService.countAttackingCreaturesOfSubtype, CombatAttackService.snapshotDeclaredAttacker,
-DamageRecords.snapshotCard and CrewCostHandler.creatureTypes. CombatBlockService.combatant also records the keyword
-beside the effective subtypes. Entry 231 describes the related mistake in the methods that compare two objects for a
-shared creature type. Its fix is limited to those methods and would not correct these.
-
-The likely fix is to drop the keyword check wherever the permanent's layered types are available, since the layered
-state already holds every creature type for a changeling, and to keep it only for cards and permanents without a layered
-state. It would be sensible to fix this together with entry 231.
-
-The failing test is AmoeboidChangelingTest, "A changeling that lost all creature types can block a creature with
-protection from Goblins". It was written from reading the code and had not been run when this was reported.
 
 ---
 

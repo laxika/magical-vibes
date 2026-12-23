@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -170,5 +171,27 @@ class ConspiracyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Opalescence());
 
         assertThat(gqs.hasEffectiveSubtype(gd, source, CardSubtype.GOBLIN)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A changeling you control or own is only the chosen type")
+    void replacesTheTypesOfChangelings() {
+        WoodlandChangeling handChangeling = new WoodlandChangeling();
+        CateranBrute graveyardCreature = new CateranBrute();
+        harness.setHand(player1, List.of(handChangeling));
+        harness.setGraveyard(player2, List.of(graveyardCreature));
+        Permanent changeling = harness.addToBattlefieldAndReturn(player1, new WoodlandChangeling());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new CateranBrute());
+        assertThat(gqs.shareCreatureType(gd, changeling, opponentCreature)).isTrue();
+        assertThat(gqs.shareCreatureType(gd, opponentCreature, handChangeling, player1.getId())).isTrue();
+
+        Permanent conspiracyPermanent = harness.addToBattlefieldAndReturn(player1, new Conspiracy());
+        conspiracyPermanent.setChosenSubtype(CardSubtype.GOBLIN);
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, changeling)).containsExactly(CardSubtype.GOBLIN);
+        assertThat(gqs.getCardCreatureTypes(handChangeling, gd, player1.getId())).containsExactly(CardSubtype.GOBLIN);
+        assertThat(gqs.shareCreatureType(gd, changeling, opponentCreature)).isFalse();
+        assertThat(gqs.shareCreatureType(gd, opponentCreature, handChangeling, player1.getId())).isFalse();
+        assertThat(gqs.shareCreatureType(gd, changeling, handChangeling, player1.getId())).isTrue();
     }
 }
