@@ -3386,8 +3386,7 @@ public class CastingPermissionService {
      * it has morph or disguise.
      */
     private static List<Card> playableFaces(Card card) {
-        List<Card> faces = new ArrayList<>(SplitCards.isSplitCard(card) ? SplitCards.castableHalves(card)
-                : List.of(card));
+        List<Card> faces = new ArrayList<>(SplitCards.castableHalvesOrWhole(card));
         Card otherSpell = otherFaceSpellCharacteristics(card);
         Card backLand = modalBackLandCharacteristics(card);
         if (otherSpell != null) {

@@ -42,7 +42,8 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
     /**
      * The answer naming the {0} a permanent, an emblem or an effect lets a spell be cast for rather than its mana cost
      * (As Foretold, Rooftop Storm), when a cast an effect makes while it resolves is asked which cost it pays
-     * (CR 118.9a, 601.2b): the free cast then applies as it does by itself. A cast request never names it.
+     * (CR 118.9a, 601.2b): the free cast then applies as it does by itself. A cast request never names it, but may
+     * name the free cast of one permanent ({@link #freeCastId}).
      */
     public static final String FREE_CAST_ID = "free-cast";
 
@@ -287,6 +288,19 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /**
+     * The id naming the {0} the permanent {@code sourcePermanentId} lets a spell be cast for once each turn, when
+     * several permanents do and the caster chooses which one's permission the cast uses up (two As Foretolds).
+     */
+    public static String freeCastId(UUID sourcePermanentId) {
+        return FREE_CAST_ID + "-" + sourcePermanentId;
+    }
+
+    /** Whether {@code id} names a free cast: {@link #FREE_CAST_ID} or one permanent's ({@link #freeCastId}). */
+    public static boolean isFreeCastId(String id) {
+        return id != null && (id.equals(FREE_CAST_ID) || id.startsWith(FREE_CAST_ID + "-"));
     }
 
     /** The energy it pays, or 0. */

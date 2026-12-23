@@ -1770,10 +1770,14 @@ public class SpellCastingService {
 
     /**
      * Returns the selected split half's characteristics for casting checks: only the chosen half is
-     * evaluated to see if it can be cast (CR 709.3a). Without oracle halves, falls back to the
-     * half's name and the mode's own cost.
+     * evaluated to see if it can be cast (CR 709.3a). An aftermath card, cast this way only as its first
+     * half (CR 702.127a), has that half's. Without oracle halves, falls back to the half's name and the
+     * mode's own cost.
      */
     private static Card selectedSplitModeCharacteristics(Card card, int modeEncoding) {
+        if (card != null && card.isAftermathSplitCard()) {
+            return SplitCards.castableHalves(card).getFirst();
+        }
         if (card == null || card.getName() == null || !card.getName().contains(" // ")
                 || card.getSubtypes().contains(CardSubtype.ROOM)) return card;
         ChooseOneEffect modal = card.getSpellEffects().stream()
@@ -2768,8 +2772,9 @@ public class SpellCastingService {
     /**
      * Makes again the cast an effect made while it resolves that stopped to ask which cost it pays
      * ({@link #asksResolutionCastCost}), as naming {@code costId}: the mana cost ({@link HandAlternativeCost#MANA_COST_ID},
-     * which declines a free cast), the {0} a permanent applies by itself ({@link HandAlternativeCost#FREE_CAST_ID}), or
-     * an alternative cost a permanent offers. With either of the last two its X is 0, as neither has {X}
+     * which declines a free cast), the {0} a permanent applies by itself ({@link HandAlternativeCost#FREE_CAST_ID}) or a
+     * chosen one offers ({@link HandAlternativeCost#freeCastId}), or an alternative cost a permanent offers. With any
+     * of them but the mana cost its X is 0, as none has {X}
      * (CR 107.3b). The paused resolution then goes on ({@code ExileResolutionCastSupport.completeStoppedCast}). The
      * prompt is already cleared and the answer checked to come from the player making the cast.
      */
@@ -3047,7 +3052,8 @@ public class SpellCastingService {
      *                               it can't, rather than refusing the payment as one of a cost it doesn't have
      */
     private HandAlternativeCost paidAlternativeCost(GameData gameData, UUID playerId, CastRequest request, Card face) {
-        if (face == null || gameData.castAnnouncesManaCost()) {
+        if (face == null || gameData.castAnnouncesManaCost()
+                || HandAlternativeCost.isFreeCastId(gameData.announcedAlternativeCostId)) {
             return null;
         }
         String announced = gameData.announcedAlternativeCostId;
@@ -3420,8 +3426,10 @@ public class SpellCastingService {
         List<Card> handEarly = origin.handEarly();
         // The alternative cost of the card's own this cast pays (CR 601.2b, 118.9a): the one its caster named, else
         // the one a forced cast that names none falls back to. Another one rules out the printed one's payments and
-        // every other alternative route. Naming the mana cost names none.
-        String announcedAlternativeCostId = gameData.castAnnouncesManaCost() ? null
+        // every other alternative route. Naming the mana cost names none, and a permanent's free cast is applied by the
+        // spell's mana payment.
+        String announcedAlternativeCostId = gameData.castAnnouncesManaCost()
+                || HandAlternativeCost.isFreeCastId(gameData.announcedAlternativeCostId) ? null
                 : gameData.announcedAlternativeCostId;
         if (announcedAlternativeCostId != null) {
             forceAlternateCost = true;
@@ -3586,6 +3594,8 @@ public class SpellCastingService {
                 : selectingModalBackFace || castingTransformedAlternateCost
                 ? physicalHandCard.getBackFaceCard()
                 : castingAftermathHalf ? physicalHandCard.graveyardCastHalf()
+                // Cast any other way it is its first half alone, as either half of another split card is.
+                : physicalHandCard.isAftermathSplitCard() ? SplitCards.castableHalves(physicalHandCard).getFirst()
                 : physicalHandCard;
         if (usingBestowCost) {
             handCardForTiming = bestowRuntimeCopyForHandCast(new ArrayList<>(List.of(physicalHandCard)), 0);
@@ -3766,6 +3776,7 @@ public class SpellCastingService {
                 && castingTransformedAlternateCost
                 ? preparedCard.createRuntimeCopyWithFace(preparedCard.getBackFaceCard())
                 : castingAftermathHalf ? preparedCard.createRuntimeCopyWithFace(preparedCard.graveyardCastHalf())
+                : preparedCard.isAftermathSplitCard() ? SplitCards.castableHalves(preparedCard).getFirst()
                 : preparedCard;
         final String printedManaCost = card == null ? null : printedManaCostOf(card);
         if (card == null) {
@@ -13555,6 +13566,9 @@ public class SpellCastingService {
             payWithContributions(gameData, additionalCosts, pool, spendContext, additionalCostFor.applyAsInt(""),
                     convokeContributions);
             return new SpellManaPayment(before - pool.getTotalAllMana(), 0);
+        }
+        if (HandAlternativeCost.isFreeCastId(gameData.announcedAlternativeCostId)) {
+            throw new IllegalStateException("The named permanent doesn't let this spell be cast for {0}");
         }
         castingCostService.discardNextSpellFreeCastPermission(gameData, playerId, card);
 

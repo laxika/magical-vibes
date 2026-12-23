@@ -41,6 +41,14 @@ public final class SplitCards {
     }
 
     /**
+     * The characteristics {@code card} may be cast with outside a graveyard as a split card or an ordinary one: its
+     * {@link #castableHalves}, or {@code card} itself when it isn't a split card.
+     */
+    public static List<Card> castableHalvesOrWhole(Card card) {
+        return isSplitCard(card) || card.isAftermathSplitCard() ? castableHalves(card) : List.of(card);
+    }
+
+    /**
      * Whether {@code modeIndex} of a split card's modal spell casts both halves together, which only a card with fuse
      * cast from its owner's hand may do (CR 702.102a).
      */

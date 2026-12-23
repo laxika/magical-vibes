@@ -2728,7 +2728,8 @@ public class CastAnnouncer {
     /**
      * The question naming the cost {@code playerId}'s cast of {@code card} from {@code zone} pays, answered through
      * {@code context}: the {0} a permanent, an emblem or an effect would apply by itself
-     * ({@link HandAlternativeCost#FREE_CAST_ID}), its mana cost ({@link HandAlternativeCost#MANA_COST_ID}, which declines
+     * ({@link HandAlternativeCost#FREE_CAST_ID}; when several permanents offer one once each turn, each under
+     * {@link HandAlternativeCost#freeCastId}), its mana cost ({@link HandAlternativeCost#MANA_COST_ID}, which declines
      * that free cast, greyed out when the mana the caster has and could make doesn't pay it) or each alternative cost
      * they could pay through its mana payment ({@link CastingCostService#payableManaPaymentAlternativeCosts});
      * null when there is neither a free cast nor such an alternative cost.
@@ -2744,9 +2745,14 @@ public class CastAnnouncer {
         }
         String manaCost = gameData.baseManaCostOf(card);
         List<ChoiceOption> options = new ArrayList<>();
-        if (free) {
-            options.add(new ChoiceOption(HandAlternativeCost.FREE_CAST_ID, freeCastLabel(gameData, playerId, card,
-                    zone)));
+        List<Permanent> freeCastSources = castingCostService.freeCastSourceChoices(gameData, playerId, card, zone);
+        for (Permanent source : freeCastSources) {
+            options.add(new ChoiceOption(HandAlternativeCost.freeCastId(source.getId()),
+                    freeCastLabel(gameData, source)));
+        }
+        if (free && freeCastSources.isEmpty()) {
+            options.add(new ChoiceOption(HandAlternativeCost.FREE_CAST_ID, freeCastLabel(gameData,
+                    castingCostService.freeCastSourcePermanent(gameData, playerId, card, zone))));
         }
         options.add(new ChoiceOption(HandAlternativeCost.MANA_COST_ID,
                 GameText.plain("Mana cost " + (manaCost == null || manaCost.isEmpty() ? "{0}" : manaCost))));
@@ -2777,9 +2783,8 @@ public class CastAnnouncer {
         return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(": " + payment).build();
     }
 
-    /** What a player reads for the free cast {@code card} would get: the permanent that offers it, and {0}. */
-    private GameText freeCastLabel(GameData gameData, UUID playerId, Card card, Zone zone) {
-        Permanent source = castingCostService.freeCastSourcePermanent(gameData, playerId, card, zone);
+    /** What a player reads for a free cast: the permanent {@code source} that offers it, if one does, and {0}. */
+    private GameText freeCastLabel(GameData gameData, Permanent source) {
         if (source == null) {
             return GameText.plain("Without paying its mana cost {0}");
         }

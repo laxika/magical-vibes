@@ -70,6 +70,7 @@ import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -1248,6 +1249,14 @@ public class GameViewProjectionFactory {
         return view.toBuilder()
                 .freeCastOffered(offeredFaces.contains(0))
                 .freeCastOfferedFaces(offeredFaces)
+                .freeCastSources(offeredFaces.stream()
+                        .flatMap(face -> SplitCards.castableHalvesOrWhole(faces.get(face)).stream())
+                        .flatMap(face -> castingCostService.freeCastSourceChoices(gameData, playerId, face, zone)
+                                .stream())
+                        .distinct()
+                        .map(source -> new CastPermissionView(HandAlternativeCost.freeCastId(source.getId()),
+                                source.getCard().getName(), "{0}", List.of()))
+                        .toList())
                 .build();
     }
 
@@ -1255,7 +1264,8 @@ public class GameViewProjectionFactory {
     private boolean offersFreeCast(GameData gameData, UUID playerId, Card face, Zone zone) {
         ManaCost manaCost = gameData.manaCostOf(face);
         return manaCost != null && (manaCost.getManaValue() != 0 || manaCost.hasX())
-                && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, zone)
+                && SplitCards.castableHalvesOrWhole(face).stream().anyMatch(half -> castingCostService
+                .hasAlternativeZeroCostFromBattlefield(gameData, playerId, half, zone))
                 && (zone != Zone.EXILE || castingPermissionService.exileCastPaysItsCosts(gameData, playerId,
                 face.getId(), face, false));
     }

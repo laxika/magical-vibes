@@ -108,6 +108,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -2137,12 +2138,21 @@ public class CastingCostService {
      * announced its mana cost ({@link GameData#castAnnouncesManaCost}) or a permanent's other alternative cost
      * ({@link #announcesManaPaymentAlternativeCost}) or a cost a cast from exile or a graveyard pays rather than the mana
      * cost ({@link HandAlternativeCost#isZoneManaCostId}): a free cast is an alternative cost its caster may decline, and
-     * only one applies (CR 118.9a, 601.2b).
+     * only one applies (CR 118.9a, 601.2b). A cast that names one permanent's free cast
+     * ({@link HandAlternativeCost#freeCastId}) gets that one's or none. When only once-each-turn sources apply and the
+     * cast names none of them, the one with the lowest mana value cap is used, which leaves the others for costlier
+     * spells.
      */
     private FreeCastSource findFreeCastSource(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
         if (gameData.castAnnouncesManaCost() || announcesManaPaymentAlternativeCost(gameData)
                 || HandAlternativeCost.isZoneManaCostId(gameData.announcedAlternativeCostId)) {
             return null;
+        }
+        String announced = gameData.announcedAlternativeCostId;
+        if (HandAlternativeCost.isFreeCastId(announced) && !HandAlternativeCost.FREE_CAST_ID.equals(announced)) {
+            return permanentFreeCastSources(gameData, playerId, card, sourceZone).stream()
+                    .filter(source -> HandAlternativeCost.freeCastId(source.permanent().getId()).equals(announced))
+                    .findFirst().orElse(null);
         }
         FreeCastSource cardSelfSource = findCardSelfFreeCastSource(gameData, card, sourceZone);
         if (cardSelfSource != null) {
@@ -2171,25 +2181,44 @@ public class CastingCostService {
         FreeCastSource emblemSource = findEmblemFreeCastSource(gameData, playerId, card, sourceZone);
         if (emblemSource != null) return emblemSource;
 
-        FreeCastSource oncePerTurnFallback = null;
+        return permanentFreeCastSources(gameData, playerId, card, sourceZone).stream()
+                .min(Comparator.comparing((FreeCastSource source) -> source.effect().oncePerTurn())
+                        .thenComparingInt(source -> manaValueCap(gameData, playerId, source.permanent(),
+                                source.effect())))
+                .orElse(null);
+    }
+
+    /** Every permanent whose {0} alternative cost {@code card} can be cast for now, in battlefield order. */
+    private List<FreeCastSource> permanentFreeCastSources(GameData gameData, UUID playerId, Card card,
+                                                          Zone sourceZone) {
+        List<FreeCastSource> sources = new ArrayList<>();
         for (GameQueryService.ActiveStaticEffect<AlternativeCostForSpellsEffect> active
                 : gameQueryService.activeStaticEffects(gameData, AlternativeCostForSpellsEffect.class)) {
             Permanent perm = active.source();
-            UUID ownerId = active.controllerId();
             AlternativeCostForSpellsEffect altCost = active.effect();
             if (!altCost.appliesToSpellItself()
-                    && (altCost.appliesToAllPlayers() || ownerId.equals(playerId))
+                    && (altCost.appliesToAllPlayers() || active.controllerId().equals(playerId))
                     && isApplicableZeroAlternative(gameData, playerId, card, sourceZone, altCost, perm)
                     && !(altCost.oncePerTurn() && gameData.freeCastPermanentUsedThisTurn.contains(perm.getId()))) {
-                if (!altCost.oncePerTurn()) {
-                    return new FreeCastSource(perm, altCost, null);
-                }
-                if (oncePerTurnFallback == null) {
-                    oncePerTurnFallback = new FreeCastSource(perm, altCost, null);
-                }
+                sources.add(new FreeCastSource(perm, altCost, null));
             }
         }
-        return oncePerTurnFallback;
+        return sources;
+    }
+
+    /**
+     * The permanents whose once-each-turn free cast {@code card} could use, when several do and nothing gives it an
+     * unlimited one: the caster chooses which permission the cast uses up (CR 601.2b, 118.9a). Empty when there is
+     * nothing to choose.
+     */
+    public List<Permanent> freeCastSourceChoices(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
+        FreeCastSource applied = findFreeCastSource(gameData, playerId, card, sourceZone);
+        if (applied == null || applied.permanent() == null || !applied.effect().oncePerTurn()) {
+            return List.of();
+        }
+        List<Permanent> sources = permanentFreeCastSources(gameData, playerId, card, sourceZone).stream()
+                .map(FreeCastSource::permanent).distinct().toList();
+        return sources.size() > 1 ? sources : List.of();
     }
 
     private FreeCastSource findCardSelfFreeCastSource(GameData gameData, Card card, Zone sourceZone) {
@@ -2266,13 +2295,18 @@ public class CastingCostService {
 
     private boolean manaValueCapSatisfied(GameData gameData, UUID playerId, Permanent perm, Card card,
                                           AlternativeCostForSpellsEffect altCost) {
+        return gameData.manaValueOf(card) <= manaValueCap(gameData, playerId, perm, altCost);
+    }
+
+    /** The greatest mana value {@code altCost} of {@code perm} admits, {@link Integer#MAX_VALUE} when it has no limit. */
+    private int manaValueCap(GameData gameData, UUID playerId, Permanent perm,
+                             AlternativeCostForSpellsEffect altCost) {
         if (altCost.manaValueCapAmount() != null) {
-            int cap = amountEvaluationService.evaluate(gameData, altCost.manaValueCapAmount(),
+            return amountEvaluationService.evaluate(gameData, altCost.manaValueCapAmount(),
                     new AmountContext(playerId, perm, null, 0, 0));
-            return gameData.manaValueOf(card) <= cap;
         }
-        if (altCost.manaValueCapCounter() == null) return true;
-        return gameData.manaValueOf(card) <= perm.getCounterCount(altCost.manaValueCapCounter());
+        return altCost.manaValueCapCounter() == null ? Integer.MAX_VALUE
+                : perm.getCounterCount(altCost.manaValueCapCounter());
     }
 
     /**
@@ -2441,11 +2475,11 @@ public class CastingCostService {
     /**
      * The mana the alternative cost with id {@code alternativeCostId} pays rather than {@code card}'s mana cost, cast
      * from {@code sourceZone} ({@link GameQueryService#manaPaymentAlternativeCosts}): a permanent's mana, or "" for life
-     * or energy or for the free cast {@link HandAlternativeCost#FREE_CAST_ID} names; null when no such cost applies.
+     * or energy or for a free cast ({@link HandAlternativeCost#isFreeCastId}); null when no such cost applies.
      */
     public String manaPaymentAlternativeManaCost(GameData gameData, UUID playerId, Card card, Zone sourceZone,
                                                  String alternativeCostId) {
-        if (HandAlternativeCost.FREE_CAST_ID.equals(alternativeCostId)) {
+        if (HandAlternativeCost.isFreeCastId(alternativeCostId)) {
             return "";
         }
         return gameQueryService.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream()

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -2743,6 +2744,48 @@ class CastingCostServiceTest {
             assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.GRAVEYARD)).isSameAs(storm);
             gd.announcedAlternativeCostId = HandAlternativeCost.MANA_COST_ID;
             assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.GRAVEYARD)).isNull();
+        }
+
+        private Permanent onceEachTurnFreeCast(int manaValueCap) {
+            Card source = new Card();
+            source.addStaticEffect(new AlternativeCostForSpellsEffect("{0}", null, CounterType.TIME, true));
+            Permanent permanent = new Permanent(source);
+            permanent.setCounterCount(CounterType.TIME, manaValueCap);
+            gd.playerBattlefields.get(player1Id).add(permanent);
+            return permanent;
+        }
+
+        @Test
+        @DisplayName("Of several once-each-turn free casts the cast uses the one it names, else the one with the lowest limit")
+        void choosesAmongOnceEachTurnFreeCasts() {
+            Permanent larger = onceEachTurnFreeCast(9);
+            Permanent smaller = onceEachTurnFreeCast(6);
+            onceEachTurnFreeCast(5);
+
+            assertThat(svc.freeCastSourceChoices(gd, player1Id, spell, Zone.HAND)).containsExactly(larger, smaller);
+            assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.HAND)).isSameAs(smaller);
+
+            gd.announcedAlternativeCostId = HandAlternativeCost.freeCastId(larger.getId());
+            assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.HAND)).isSameAs(larger);
+
+            gd.announcedAlternativeCostId = HandAlternativeCost.freeCastId(jodah.getId());
+            assertThat(svc.hasAlternativeZeroCostFromBattlefield(gd, player1Id, spell)).isFalse();
+        }
+
+        @Test
+        @DisplayName("There is no free cast to choose while one source applies, or an unlimited one does")
+        void nothingToChooseBesideAnUnlimitedFreeCast() {
+            onceEachTurnFreeCast(6);
+            assertThat(svc.freeCastSourceChoices(gd, player1Id, spell, Zone.HAND)).isEmpty();
+
+            onceEachTurnFreeCast(6);
+            Card rooftopStorm = new Card();
+            rooftopStorm.addStaticEffect(new AlternativeCostForSpellsEffect("{0}", null));
+            Permanent storm = new Permanent(rooftopStorm);
+            gd.playerBattlefields.get(player1Id).add(storm);
+
+            assertThat(svc.freeCastSourceChoices(gd, player1Id, spell, Zone.HAND)).isEmpty();
+            assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.HAND)).isSameAs(storm);
         }
 
         @Test

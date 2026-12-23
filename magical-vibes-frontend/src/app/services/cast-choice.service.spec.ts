@@ -64,6 +64,20 @@ describe('CastChoiceService beginning a cast from hand', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1 }]);
   });
 
+  it('asks which of several permanents a free cast uses and names it', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(1, card({
+      freeCastOffered: true,
+      freeCastSources: [
+        { id: 'free-cast-a', label: 'As Foretold', manaCost: '{0}' },
+        { id: 'free-cast-b', label: 'As Foretold', manaCost: '{0}' }
+      ]
+    }));
+    expect(service.wayChoice()!.ways).toHaveLength(3);
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1, alternativeCostId: 'free-cast-b' }]);
+  });
+
   it('plots a plot card with a play request rather than beginning a cast', () => {
     const { service, sent } = makeService();
     service.castFromHand(0, card({ keywords: ['PLOT'], alternativeCosts: [alternativeCost('printed', 'Plot', '{1}{R}')] }));

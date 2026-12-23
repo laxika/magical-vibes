@@ -790,7 +790,9 @@ public class CastLegality {
         }
 
         // A free cast (Rooftop Storm for Zombie creature spells) or a collect evidence cost pays the cost increases.
-        if ((castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
+        // Of a split card each half is judged for the free cast by itself (CR 709.3a).
+        if ((SplitCards.castableHalvesOrWhole(card).stream().anyMatch(half ->
+                castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, half))
                 || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card))
                 && affordableWithoutOwnMana(gameData, playerId, card, Zone.HAND, pool, changeOutsideModifiers)) {
             return true;
@@ -1571,11 +1573,10 @@ public class CastLegality {
      */
     private static List<Map.Entry<CastOption.Face, Card>> playableFaces(Card card) {
         List<Map.Entry<CastOption.Face, Card>> faces = new ArrayList<>();
-        if (SplitCards.isSplitCard(card)) {
-            SplitCards.castableHalves(card).forEach(half -> faces.add(Map.entry(CastOption.Face.FRONT, half)));
+        SplitCards.castableHalvesOrWhole(card).forEach(half -> faces.add(Map.entry(CastOption.Face.FRONT, half)));
+        if (faces.getFirst().getValue() != card) {
             return faces;
         }
-        faces.add(Map.entry(CastOption.Face.FRONT, card));
         Card backLand = CastingPermissionService.modalBackLandCharacteristics(card);
         Card backFace = card.getBackFaceCard();
         if (backLand != null) {

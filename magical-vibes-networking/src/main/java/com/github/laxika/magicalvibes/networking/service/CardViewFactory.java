@@ -388,8 +388,8 @@ public class CardViewFactory {
                         .filter(RepeatableAdditionalManaCost.class::isInstance)
                         .map(RepeatableAdditionalManaCost.class::cast)
                         .toList()),
-                kickerObjects(kickerEffect), false, card.isModalDoubleFaced(), List.of(), backFaceView, null, null, false,
-                List.of());
+                kickerObjects(kickerEffect), false, card.isModalDoubleFaced(), List.of(),
+                List.of(), backFaceView, null, null, false, List.of());
     }
 
     /**

@@ -202,7 +202,15 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: bo
   const ways: CastWay[] = [];
   const cost = card.manaCost ? ` ${card.manaCost}` : '';
   if (card.freeCastOffered || (card.freeCastOfferedFaces?.length ?? 0) > 0) {
-    ways.push({ label: 'Without paying its mana cost', begin: { ...fields } });
+    const sources = card.freeCastSources ?? [];
+    for (const source of sources) {
+      ways.push({
+        label: `Without paying its mana cost (${source.label})`, begin: { ...fields, alternativeCostId: source.id }
+      });
+    }
+    if (sources.length === 0) {
+      ways.push({ label: 'Without paying its mana cost', begin: { ...fields } });
+    }
     ways.push({ label: `Pay its mana cost${cost}`, begin: { ...fields, alternativeCostId: MANA_COST_ALTERNATIVE_ID } });
   } else {
     ways.push({ label: `Pay mana${cost}`, begin: { ...fields } });

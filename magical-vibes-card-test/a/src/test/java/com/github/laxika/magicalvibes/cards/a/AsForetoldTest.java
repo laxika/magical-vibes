@@ -223,6 +223,72 @@ class AsForetoldTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The player can name the As Foretold a spell uses, but not one that does not admit the spell")
+    void playerNamesTheCopyUsed() {
+        Permanent larger = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        Permanent smaller = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        larger.setCounterCount(CounterType.TIME, 2);
+        smaller.setCounterCount(CounterType.TIME, 1);
+        harness.setHand(player1, List.of(new Opt(), new HazeOfPollen()));
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.freeCastId(larger.getId()),
+                () -> harness.castInstant(player1, 0));
+
+        assertThat(gd.freeCastPermanentUsedThisTurn).containsExactly(larger.getId());
+        // The smaller copy doesn't admit Haze of Pollen, so naming it is refused.
+        assertThatThrownBy(() -> gs.castForAlternativeCost(gd, HandAlternativeCost.freeCastId(smaller.getId()),
+                () -> harness.castInstant(player1, 0))).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.freeCastPermanentUsedThisTurn).containsExactly(larger.getId());
+    }
+
+    @Test
+    @DisplayName("The hand view lists the As Foretolds to choose among only when several admit the spell")
+    void handViewListsTheCopiesToChooseAmong() {
+        Permanent larger = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        Permanent smaller = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        larger.setCounterCount(CounterType.TIME, 2);
+        smaller.setCounterCount(CounterType.TIME, 1);
+        harness.setHand(player1, List.of(new Opt(), new HazeOfPollen()));
+
+        assertThat(harness.publishedHand(player1).get(0).freeCastSources())
+                .extracting(source -> source.id())
+                .containsExactly(HandAlternativeCost.freeCastId(larger.getId()),
+                        HandAlternativeCost.freeCastId(smaller.getId()));
+        assertThat(harness.publishedHand(player1).get(1).freeCastOffered()).isTrue();
+        assertThat(harness.publishedHand(player1).get(1).freeCastSources()).isEmpty();
+    }
+
+    @Test
+    @CardUsed({CutRibbons.class, FireIce.class})
+    @DisplayName("The hand view offers the free cast of a split card one of whose castable halves qualifies")
+    void handViewOffersTheFreeCastOfASplitCardsHalf() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        harness.setHand(player1, List.of(new CutRibbons(), new FireIce()));
+
+        assertThat(harness.publishedHand(player1)).allMatch(card -> card.freeCastOffered());
+
+        asForetold.setCounterCount(CounterType.TIME, 1);
+        assertThat(harness.publishedHand(player1)).noneMatch(card -> card.freeCastOffered());
+    }
+
+    @Test
+    @DisplayName("Naming an As Foretold that doesn't admit the spell is refused even when its mana cost could be paid")
+    void namedCopyThatDoesNotQualifyIsRefusedWithManaAvailable() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 1);
+        harness.setHand(player1, List.of(new HazeOfPollen()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> gs.castForAlternativeCost(gd, HandAlternativeCost.freeCastId(asForetold.getId()),
+                () -> harness.castInstant(player1, 0))).isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+    }
+
+    @Test
     @CardUsed({CutRibbons.class, DuneBeetle.class})
     @DisplayName("The first half of an aftermath card is cast for {0} by that half's mana value alone")
     void aftermathCardsFirstHalfIsJudgedByItsOwnManaValue() {
