@@ -57,7 +57,8 @@ public class PreventDividedDamageEffectHandler implements NormalEffectHandlerBea
 
         for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
             UUID targetId = assignment.getKey();
-            if (!prevention.etbAssignments() && !entry.isAssignmentTargetLegal(targetId)) continue;
+            // No shield is created for an illegal target; the others keep their announced share (CR 608.2b).
+            if (!entry.isAssignmentTargetLegal(targetId)) continue;
 
             int amount = assignment.getValue();
             if (amount <= 0) continue;
