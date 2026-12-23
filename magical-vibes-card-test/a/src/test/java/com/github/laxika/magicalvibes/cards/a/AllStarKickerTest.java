@@ -1,24 +1,29 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AllStarKicker.class, GrizzlyBears.class, Mountain.class})
+@CardUsed({FutureSight.class, AllStarKicker.class, GrizzlyBears.class, Mountain.class})
 class AllStarKickerTest extends BaseCardTest {
 
     @Test
@@ -211,4 +216,97 @@ class AllStarKickerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
     }
 
+    /** The caster asks for help and the opponent pays the whole kicker cost: the kicked spell is then cast. */
+    private void assertTheOtherPlayerPaysTheKicker() {
+        harness.handleListChoice(player1, "Bob");
+        harness.handleListChoice(player2, "Pay {3}");
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    private void prepareAssistedMainPhase() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addBaseMana();
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.ensurePriority(player1);
+    }
+
+    @Test
+    @DisplayName("Another player can help pay the assist kicker cost of a cast from exile")
+    void anotherPlayerCanHelpPayACastFromExile() {
+        AllStarKicker card = exileWithPlayPermission(player1, new AllStarKicker());
+        prepareAssistedMainPhase();
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(card.getId()).kicked(true).build());
+
+        assertTheOtherPlayerPaysTheKicker();
+    }
+
+    @Test
+    @DisplayName("Another player can help pay the assist kicker cost of a cast from a graveyard")
+    void anotherPlayerCanHelpPayACastFromTheGraveyard() {
+        AllStarKicker card = new AllStarKicker();
+        harness.setGraveyard(player1, List.of(card));
+        grantGraveyardPlay(card.getId(), player1.getId());
+        prepareAssistedMainPhase();
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).kicked(true).build());
+
+        assertTheOtherPlayerPaysTheKicker();
+    }
+
+    @Test
+    @DisplayName("Another player can help pay the assist kicker cost of a cast from the top of the library")
+    void anotherPlayerCanHelpPayACastFromTheLibraryTop() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new AllStarKicker(), new Mountain()));
+        prepareAssistedMainPhase();
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().kicked(true).build());
+
+        assertTheOtherPlayerPaysTheKicker();
+    }
+
+    @Test
+    @DisplayName("Mana abilities can be activated while paying for casts from exile, a graveyard and the library's top")
+    void paymentStepIsHeldForCastsFromEveryZone() {
+        harness.addToBattlefield(player1, new FutureSight());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(player1, new Mountain());
+        }
+        AllStarKicker exiled = exileWithPlayPermission(player1, new AllStarKicker());
+        AllStarKicker buried = new AllStarKicker();
+        harness.setGraveyard(player1, List.of(buried));
+        grantGraveyardPlay(buried.getId(), player1.getId());
+        harness.setLibrary(player1, List.of(new AllStarKicker(), new Mountain()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(exiled.getId())
+                .openSteps(EnumSet.of(CastStep.PAYMENT)).build());
+        payWithTwoMountains(1);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).openSteps(EnumSet.of(CastStep.PAYMENT)).build());
+        payWithTwoMountains(3);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().openSteps(EnumSet.of(CastStep.PAYMENT)).build());
+        payWithTwoMountains(5);
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "All-Star Kicker")).hasSize(3);
+    }
+
+    private void payWithTwoMountains(int firstIndex) {
+        harness.activateAbility(player1, firstIndex, null, null);
+        harness.activateAbility(player1, firstIndex + 1, null, null);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+        assertThat(gd.stack).hasSize(1);
+    }
 }
