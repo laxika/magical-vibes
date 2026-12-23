@@ -50,6 +50,7 @@ class BatteringKrasisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Evolve triggers when only the entering creature's power is greater")
     void evolvesWhenOnlyPowerIsGreater() {
         Permanent krasis = harness.addToBattlefieldAndReturn(player1, new BatteringKrasis());
         PermanentGrants.setToughnessBoost(gd, krasis, 2);
@@ -67,6 +68,7 @@ class BatteringKrasisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Evolve does not trigger when an opponent's tougher creature enters")
     void doesNotEvolveForOpponentsCreature() {
         Permanent krasis = harness.addToBattlefieldAndReturn(player1, new BatteringKrasis());
 
@@ -77,6 +79,7 @@ class BatteringKrasisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Evolve does nothing if neither stat is greater when the trigger resolves")
     void rechecksStatsWhenTriggerResolves() {
         Permanent krasis = harness.addToBattlefieldAndReturn(player1, new BatteringKrasis());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -90,6 +93,52 @@ class BatteringKrasisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Evolve still resolves if the greater stat changes from toughness to power")
+    void evolvesWhenGreaterStatChangesBeforeResolution() {
+        Permanent krasis = harness.addToBattlefieldAndReturn(player1, new BatteringKrasis());
+        Permanent entering = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+        assertThat(gd.stack).hasSize(1);
+
+        PermanentGrants.setPowerBoost(gd, entering, 1);
+        PermanentGrants.setToughnessBoost(gd, entering, -1);
+        harness.passBothPriorities();
+
+        assertThat(krasis.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Two evolve triggers add only one counter when the first makes Battering Krasis big enough")
+    void secondTriggerRechecksStatsAfterFirstResolves() {
+        Permanent krasis = harness.addToBattlefieldAndReturn(player1, new BatteringKrasis());
+        harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+        assertThat(gd.stack).hasSize(2);
+
+        resolveAllTriggers();
+
+        assertThat(krasis.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Evolve adds a counter if the entering creature died with greater last known power")
+    void evolvesForGreaterLastKnownPowerAfterEnteringCreatureDies() {
+        Permanent krasis = harness.addToBattlefieldAndReturn(player1, new BatteringKrasis());
+        Permanent entering = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+        assertThat(gd.stack).hasSize(1);
+
+        krasis.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        PermanentGrants.setPowerBoost(gd, entering, 2);
+        entering.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(entering);
+        harness.passBothPriorities();
+
+        assertThat(krasis.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Evolve adds no counter if the entering creature died with no greater last known stat")
     void usesEnteringCreaturesLastKnownPowerAfterItDies() {
         Permanent krasis = harness.addToBattlefieldAndReturn(player1, new BatteringKrasis());
         PermanentGrants.setPowerBoost(gd, krasis, -1);
@@ -107,6 +156,7 @@ class BatteringKrasisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Trample lets Battering Krasis assign excess combat damage to the defending player")
     void trampleDealsExcessDamageToDefendingPlayer() {
         harness.setLife(player2, 20);
         Permanent attacker = addCreatureReady(player1, new BatteringKrasis());
