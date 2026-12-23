@@ -301,13 +301,16 @@ public class CombatCostPaymentService {
             return;
         }
         String playerName = gameData.playerIdToName.get(playerId);
-        for (Permanent toReturn : candidates.subList(0, Math.min(count, candidates.size()))) {
-            permanentRemovalService.removePermanentToHand(gameData, toReturn);
-            gameLogService.append(gameData,
-                    GameLog.textCardText(playerName + " returns ", toReturn.getCard(), " to hand."));
-            log.info("Game {} - {} returns {} to hand to attack", gameData.id, playerName,
-                    toReturn.getCard().getName());
-        }
+        List<Permanent> returning = candidates.subList(0, Math.min(count, candidates.size()));
+        permanentRemovalService.removeTogether(gameData, returning, () -> {
+            for (Permanent toReturn : returning) {
+                permanentRemovalService.removePermanentToHand(gameData, toReturn);
+                gameLogService.append(gameData,
+                        GameLog.textCardText(playerName + " returns ", toReturn.getCard(), " to hand."));
+                log.info("Game {} - {} returns {} to hand to attack", gameData.id, playerName,
+                        toReturn.getCard().getName());
+            }
+        });
     }
 
     private List<Permanent> sacrificeCandidates(GameData gameData, UUID playerId, PermanentPredicate filter) {

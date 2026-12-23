@@ -59,8 +59,7 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
         opponents.forEach(opponentId -> exiledManaValue.put(opponentId, 0));
 
         String sourceName = entry.getCard().getName();
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
+        permanentRemovalService.removeTogether(gameData, chosen, () -> {
             for (Permanent permanent : chosen) {
                 UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 if (controllerId != null && exiledManaValue.containsKey(controllerId)) {
@@ -69,9 +68,7 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
                     exileSupport.exilePermanentAndLog(gameData, permanent, sourceName);
                 }
             }
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+        });
 
         for (UUID opponentId : opponents) {
             Card randomNonland = exileRandomNonlandCard(gameData, opponentId);

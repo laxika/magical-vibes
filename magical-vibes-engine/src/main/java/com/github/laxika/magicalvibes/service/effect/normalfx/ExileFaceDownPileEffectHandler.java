@@ -141,8 +141,7 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
         if (permanents.isEmpty()) {
             return cards;
         }
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
+        permanentRemovalService.removeTogether(gameData, permanents, () -> {
             for (Permanent permanent : permanents) {
                 List<Card> leaving = List.copyOf(permanent.cardsLeavingBattlefield());
                 if (!permanentRemovalService.removePermanentToExileFaceDown(gameData, permanent)) {
@@ -155,9 +154,7 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
                     }
                 }
             }
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
         return cards;
     }

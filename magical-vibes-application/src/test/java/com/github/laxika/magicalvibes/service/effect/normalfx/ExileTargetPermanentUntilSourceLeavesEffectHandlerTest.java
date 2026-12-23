@@ -71,6 +71,11 @@ class ExileTargetPermanentUntilSourceLeavesEffectHandlerTest {
                 .thenReturn(true);
 
         player1Id = UUID.randomUUID();
+        // Permanents that leave together leave inside the removal service's simultaneous scope: run the removals.
+        org.mockito.Mockito.lenient().doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return null;
+        }).when(permanentRemovalService).removeTogether(any(), any(), any());
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
         gd.orderedPlayerIds.add(player1Id);

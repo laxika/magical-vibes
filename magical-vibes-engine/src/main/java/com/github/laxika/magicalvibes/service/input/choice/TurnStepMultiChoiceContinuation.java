@@ -204,17 +204,19 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         String sourceName = source != null ? source.getCard().getName() : "Tetravus";
         Set<UUID> created = gameData.sourceCreatedTokens.get(sourceId);
 
-        int exiled = 0;
-        for (UUID permId : permanentIds) {
-            Permanent token = gameQueryService.findPermanentById(gameData, permId);
-            if (token != null) {
+        List<Permanent> tokens = permanentIds.stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(Objects::nonNull)
+                .toList();
+        permanentRemovalService.removeTogether(gameData, tokens, () -> {
+            for (Permanent token : tokens) {
                 permanentRemovalService.removePermanentToExile(gameData, token);
                 if (created != null) {
-                    created.remove(permId);
+                    created.remove(token.getId());
                 }
-                exiled++;
             }
-        }
+        });
+        int exiled = tokens.size();
         if (exiled == 0) {
             return;
         }

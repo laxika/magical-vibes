@@ -25,6 +25,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -168,24 +169,29 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         }
     }
 
-    /** Exiles the materials, the permanents first, linked to the crafting permanent (CR 702.167c). */
+    /**
+     * Exiles the materials, in the one event the activation pays the cost in, linked to the crafting permanent
+     * (CR 702.167c).
+     */
     @Override
     public PaidCost pay(CostContext context, CraftMaterialCost cost, int xValue, CostObjects objects) {
         GameData gameData = context.gameData();
         UUID playerId = context.payerId();
         String name = context.payer().getUsername();
         List<Card> exiled = new ArrayList<>();
-        for (UUID permanentId : objects.permanentIds()) {
-            Permanent material = gameQueryService.findPermanentById(gameData, permanentId);
-            if (material == null) {
-                continue;
+        List<Permanent> permanents = objects.permanentIds().stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(Objects::nonNull)
+                .toList();
+        permanentRemovalService.removeTogether(gameData, permanents, () -> {
+            for (Permanent material : permanents) {
+                exiled.addAll(material.cardsLeavingBattlefield());
+                permanentRemovalService.removePermanentToExileAsCraftMaterial(gameData, material,
+                        context.sourcePermanentId());
+                gameLogService.append(gameData, GameLog.textCardText(
+                        name + " exiles ", material.getCard(), " as a craft material."));
             }
-            exiled.addAll(material.cardsLeavingBattlefield());
-            permanentRemovalService.removePermanentToExileAsCraftMaterial(gameData, material,
-                    context.sourcePermanentId());
-            gameLogService.append(gameData, GameLog.textCardText(
-                    name + " exiles ", material.getCard(), " as a craft material."));
-        }
+        });
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, new ArrayList<>());
         for (Card material : objects.graveyardCards()) {
             graveyard.remove(material);

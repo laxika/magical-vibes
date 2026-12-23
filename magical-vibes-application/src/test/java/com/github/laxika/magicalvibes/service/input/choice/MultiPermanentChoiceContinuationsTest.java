@@ -55,6 +55,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -241,6 +242,10 @@ class MultiPermanentChoiceContinuationsTest {
         @BeforeEach
         void setUp() {
             permanentRemovalService = mock(PermanentRemovalService.class);
+            doAnswer(invocation -> {
+                invocation.<Runnable>getArgument(2).run();
+                return null;
+            }).when(permanentRemovalService).removeTogether(any(), any(), any());
             continuation = new BounceChosenContinuation(gameQueryService, gameLogService, permanentRemovalService);
         }
 
@@ -252,6 +257,18 @@ class MultiPermanentChoiceContinuationsTest {
 
             verifyNoInteractions(permanentRemovalService);
             assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        }
+
+        @Test
+        @DisplayName("The chosen permanents are returned together")
+        void chosenPermanentsReturnTogether() {
+            Permanent island = permanent("Island");
+            Permanent forest = permanent("Forest");
+
+            continuation.apply(gameData, alice, new MultiPermanentChoiceContext.ReturnTargetPermanentsToHand(),
+                    List.of(island.getId(), forest.getId()));
+
+            verify(permanentRemovalService).removeTogether(eq(gameData), eq(List.of(island, forest)), any());
         }
 
         @Test

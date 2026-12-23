@@ -556,13 +556,18 @@ public class PreEntryChoiceSupport {
         Permanent entering = request.permanent();
         entering.answerEntryChoice(UnlessPaysEffect.class);
         if (!permanentIds.isEmpty()) {
-            for (UUID permanentId : permanentIds) {
-                Permanent returned = gameQueryService.findPermanentById(gameData, permanentId);
-                if (returned != null && permanentRemovalService.removePermanentToHand(gameData, returned)) {
-                    gameLogService.append(gameData,
-                            GameLog.cardThen(returned.getCard(), " is returned to its owner's hand."));
+            List<Permanent> returning = permanentIds.stream()
+                    .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                    .filter(Objects::nonNull)
+                    .toList();
+            permanentRemovalService.removeTogether(gameData, returning, () -> {
+                for (Permanent returned : returning) {
+                    if (permanentRemovalService.removePermanentToHand(gameData, returned)) {
+                        gameLogService.append(gameData,
+                                GameLog.cardThen(returned.getCard(), " is returned to its owner's hand."));
+                    }
                 }
-            }
+            });
             permanentRemovalService.removeOrphanedAuras(gameData);
             EnterWithCountersEffect counters = (EnterWithCountersEffect) context.effect().ifPaid();
             entering.enterWithCounters(counters.type(), amountEvaluationService.evaluate(gameData, counters.count(),

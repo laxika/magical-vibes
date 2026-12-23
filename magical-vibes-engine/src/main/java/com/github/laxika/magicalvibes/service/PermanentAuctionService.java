@@ -84,15 +84,17 @@ public class PermanentAuctionService {
         });
 
         List<Card> pool = new ArrayList<>();
-        for (Permanent perm : toExile) {
-            List<Card> cards = perm.cardsLeavingBattlefield();
-            if (permanentRemovalService.removePermanentToExile(gameData, perm)) {
-                for (Card card : cards) {
-                    pool.add(card);
-                    gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
+        permanentRemovalService.removeTogether(gameData, toExile, () -> {
+            for (Permanent perm : toExile) {
+                List<Card> cards = perm.cardsLeavingBattlefield();
+                if (permanentRemovalService.removePermanentToExile(gameData, perm)) {
+                    for (Card card : cards) {
+                        pool.add(card);
+                        gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
+                    }
                 }
             }
-        }
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
 
         if (pool.isEmpty()) {

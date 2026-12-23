@@ -72,8 +72,7 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
             }
         });
 
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
+        permanentRemovalService.removeTogether(gameData, toExile, () -> {
             for (Permanent perm : toExile) {
                 Card card = perm.getOriginalCard();
                 UUID controllerId = gameQueryService.findPermanentController(gameData, perm.getId());
@@ -97,9 +96,7 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
                     }
                 }
             }
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+        });
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

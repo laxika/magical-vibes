@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.t.Thragtusk;
+import com.github.laxika.magicalvibes.cards.d.DarksteelMutation;
 import com.github.laxika.magicalvibes.cards.a.AnimateDead;
 import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
@@ -25,9 +27,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ThievesAuction.class, RagingGoblin.class, Plains.class, RodOfRuin.class,
-        GloriousAnthem.class, JeweledTorque.class, GrafRats.class, MidnightScavengers.class,
-        ChitteringHost.class, Pacifism.class, IntruderAlarm.class})
+@CardUsed({ThievesAuction.class, RagingGoblin.class, Plains.class, RodOfRuin.class, GloriousAnthem.class,
+        JeweledTorque.class, GrafRats.class, MidnightScavengers.class, ChitteringHost.class, Pacifism.class,
+        IntruderAlarm.class, DarksteelMutation.class, Thragtusk.class})
 class ThievesAuctionTest extends BaseCardTest {
 
     private void cast(com.github.laxika.magicalvibes.model.Player caster) {
@@ -45,6 +47,27 @@ class ThievesAuctionTest extends BaseCardTest {
 
     private PendingInteraction.PermanentAuctionChoice activeAuction() {
         return gd.interaction.activeInteraction(PendingInteraction.PermanentAuctionChoice.class);
+    }
+
+    @Test
+    @DisplayName("A creature exiled together with the Aura that removed its abilities leaves without them (CR 603.10a)")
+    void exiledTogetherWithAbilityRemovingAura() {
+        Permanent mutation = harness.addToBattlefieldAndReturn(player1, new DarksteelMutation());
+        Permanent thragtusk = harness.addToBattlefieldAndReturn(player2, new Thragtusk());
+        mutation.setAttachedTo(thragtusk.getId());
+
+        cast(player1);
+
+        harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Thragtusk")));
+        harness.handleMultipleCardsChosen(player2, List.of(poolCardId("Darksteel Mutation")));
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player2, harness.getPermanentId(player1, "Thragtusk"));
+        }
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Thragtusk");
+        harness.assertNotOnBattlefield(player1, "Beast");
+        harness.assertNotOnBattlefield(player2, "Beast");
     }
 
     @Test

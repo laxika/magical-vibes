@@ -71,11 +71,13 @@ public class ExileTokensCreatedWithSourceEffectHandler implements NormalEffectHa
                 .filter(permanent -> trackedTokenIds.contains(permanent.getId()))
                 .forEach(tokens::add));
 
-        for (Permanent token : tokens) {
-            if (permanentRemovalService.removePermanentToExile(gameData, token)) {
-                gameLogService.append(gameData, GameLog.cardThen(token.getCard(), " is exiled."));
+        permanentRemovalService.removeTogether(gameData, tokens, () -> {
+            for (Permanent token : tokens) {
+                if (permanentRemovalService.removePermanentToExile(gameData, token)) {
+                    gameLogService.append(gameData, GameLog.cardThen(token.getCard(), " is exiled."));
+                }
             }
-        }
+        });
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

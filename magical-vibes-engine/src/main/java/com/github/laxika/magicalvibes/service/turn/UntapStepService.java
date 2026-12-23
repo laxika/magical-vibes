@@ -834,10 +834,12 @@ public class UntapStepService {
         if (returning.isEmpty()) {
             return;
         }
-        for (Permanent permanent : returning) {
-            permanent.setReturnToHandAtNextUntapPlayerId(null);
-            permanentRemovalService.removePermanentToHand(gameData, permanent);
-        }
+        permanentRemovalService.removeTogether(gameData, returning, () -> {
+            for (Permanent permanent : returning) {
+                permanent.setReturnToHandAtNextUntapPlayerId(null);
+                permanentRemovalService.removePermanentToHand(gameData, permanent);
+            }
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 }

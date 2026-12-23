@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -45,28 +46,29 @@ public class ExileTargetPermanentUntilOpponentBecomesMonarchEffectHandler
             targetIds = List.of(entry.getTargetId());
         }
 
-        for (UUID targetId : targetIds) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target == null) {
-                continue;
-            }
+        List<Permanent> targets = targetIds.stream()
+                .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
+                .filter(Objects::nonNull)
+                .toList();
+        permanentRemovalService.removeTogether(gameData, targets, () -> {
+            for (Permanent target : targets) {
+                Card card = target.getOriginalCard();
+                UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
+                UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), targetControllerId);
+                List<Card> leavingCards = target.cardsLeavingBattlefield();
+                if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
+                    continue;
+                }
 
-            Card card = target.getOriginalCard();
-            UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-            UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), targetControllerId);
-            List<Card> leavingCards = target.cardsLeavingBattlefield();
-            if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
-                continue;
+                for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+                    gameData.addExileReturnOnOpponentBecomesMonarch(controllerId, exileReturn);
+                }
+                gameLogService.append(gameData, GameLog.cardTextCard(
+                        card, " is exiled by ", entry.getCard(), " until an opponent becomes the monarch."));
+                log.info("Game {} - {} exiles {} until an opponent becomes the monarch",
+                        gameData.id, entry.getCard().getName(), card.getName());
             }
-
-            for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
-                gameData.addExileReturnOnOpponentBecomesMonarch(controllerId, exileReturn);
-            }
-            gameLogService.append(gameData, GameLog.cardTextCard(
-                    card, " is exiled by ", entry.getCard(), " until an opponent becomes the monarch."));
-            log.info("Game {} - {} exiles {} until an opponent becomes the monarch",
-                    gameData.id, entry.getCard().getName(), card.getName());
-        }
+        });
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

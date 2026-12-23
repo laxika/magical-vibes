@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,12 +64,17 @@ public class BounceChosenContinuation implements MultiPermanentChoiceContinuatio
 
     private void bounce(GameData gameData, List<UUID> permanentIds, UUID returningPlayerId) {
         List<Card> bouncedCards = new ArrayList<>();
-        for (UUID permId : permanentIds) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-            if (perm != null && permanentRemovalService.removePermanentToHand(gameData, perm)) {
-                bouncedCards.add(perm.getCard());
+        List<Permanent> chosen = permanentIds.stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(Objects::nonNull)
+                .toList();
+        permanentRemovalService.removeTogether(gameData, chosen, () -> {
+            for (Permanent perm : chosen) {
+                if (permanentRemovalService.removePermanentToHand(gameData, perm)) {
+                    bouncedCards.add(perm.getCard());
+                }
             }
-        }
+        });
         if (!bouncedCards.isEmpty()) {
             permanentRemovalService.removeOrphanedAuras(gameData);
             gameLogService.append(gameData, GameLog.builder().cards(bouncedCards)

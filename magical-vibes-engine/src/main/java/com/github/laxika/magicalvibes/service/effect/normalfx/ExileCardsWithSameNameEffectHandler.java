@@ -244,8 +244,7 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
         if (permanents.isEmpty()) {
             return;
         }
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
+        permanentRemovalService.removeTogether(gameData, permanents, () -> {
             for (Permanent permanent : permanents) {
                 UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 List<Card> cards = List.copyOf(permanent.cardsLeavingBattlefield());
@@ -263,9 +262,7 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
                         controllerId == null ? List.of() : List.of(controllerId), moved));
                 gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
             }
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 

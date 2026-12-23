@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -72,28 +73,30 @@ public class ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler implements
     }
 
     public void completeChoice(GameData gameData, List<UUID> permanentIds, UUID sourcePermanentId) {
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent == null) {
-                continue;
-            }
+        List<Permanent> chosen = permanentIds.stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(Objects::nonNull)
+                .toList();
+        permanentRemovalService.removeTogether(gameData, chosen, () -> {
+            for (Permanent permanent : chosen) {
+                UUID permanentId = permanent.getId();
+                Card card = permanent.getOriginalCard();
+                UUID controllerId = gameQueryService.findPermanentController(gameData, permanentId);
+                UUID ownerId = card.getOwnerId() != null
+                        ? card.getOwnerId() : gameData.stolenCreatures.getOrDefault(permanentId, controllerId);
+                List<Card> leavingCards = permanent.cardsLeavingBattlefield();
 
-            Card card = permanent.getOriginalCard();
-            UUID controllerId = gameQueryService.findPermanentController(gameData, permanentId);
-            UUID ownerId = card.getOwnerId() != null
-                    ? card.getOwnerId() : gameData.stolenCreatures.getOrDefault(permanentId, controllerId);
-            List<Card> leavingCards = permanent.cardsLeavingBattlefield();
-
-            if (!permanentRemovalService.removePermanentToExile(gameData, permanent, sourcePermanentId)) {
-                continue;
-            }
-            gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
-            if (sourcePermanentId != null) {
-                for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
-                    gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn);
+                if (!permanentRemovalService.removePermanentToExile(gameData, permanent, sourcePermanentId)) {
+                    continue;
+                }
+                gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
+                if (sourcePermanentId != null) {
+                    for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+                        gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn);
+                    }
                 }
             }
-        }
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 }

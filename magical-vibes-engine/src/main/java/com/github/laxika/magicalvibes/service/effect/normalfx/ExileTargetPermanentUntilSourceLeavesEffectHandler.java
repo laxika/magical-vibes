@@ -78,6 +78,17 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
             return;
         }
 
+        Permanent source = sourcePermanent;
+        UUID sourceId = sourcePermanentId;
+        permanentRemovalService.removeTogether(gameData, named,
+                () -> exileUntilSourceLeaves(gameData, entry, e, named, source, sourceId));
+
+        permanentRemovalService.removeOrphanedAuras(gameData);
+    }
+
+    private void exileUntilSourceLeaves(GameData gameData, StackEntry entry,
+                                        ExileTargetPermanentUntilSourceLeavesEffect e, List<Permanent> named,
+                                        Permanent sourcePermanent, UUID sourcePermanentId) {
         for (Permanent target : named) {
             if (gameQueryService.findPermanentById(gameData, target.getId()) == null) {
                 continue;
@@ -138,7 +149,5 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
                     targetControllerId == null ? List.of() : List.of(targetControllerId), moved)
                     .withLastKnownPermanents(List.of(lastKnown)));
         }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
     }
 }

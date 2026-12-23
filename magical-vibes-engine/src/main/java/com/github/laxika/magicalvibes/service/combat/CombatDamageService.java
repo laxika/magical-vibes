@@ -1671,10 +1671,13 @@ public class CombatDamageService {
         applyStepDamageToPermanents(gameData, defBf, state.defDamageTaken,
                 state.unpreventableDefDamageTaken, state.deathtouchDamagedDefenderIndices,
                 state.defDamageTakenBySource, state);
-        for (Permanent permanent : state.permanentsToShuffleAfterDamage.values()) {
-            reconcileCombatDamageToCreature(state, permanent.getId(), Map.of());
-            permanentRemovalService.removePermanentToLibraryShuffled(gameData, permanent);
-        }
+        List<Permanent> shuffledIn = List.copyOf(state.permanentsToShuffleAfterDamage.values());
+        permanentRemovalService.removeTogether(gameData, shuffledIn, () -> {
+            for (Permanent permanent : shuffledIn) {
+                reconcileCombatDamageToCreature(state, permanent.getId(), Map.of());
+                permanentRemovalService.removePermanentToLibraryShuffled(gameData, permanent);
+            }
+        });
         state.permanentsToShuffleAfterDamage.clear();
     }
 

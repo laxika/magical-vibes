@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -61,15 +62,20 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
         }
 
         Set<UUID> ownersToShuffle = new LinkedHashSet<>();
+        List<UUID> tuckedIds = new ArrayList<>();
         if (e.scope() != PutOnTopOfLibraryScope.SELF) {
-            UUID targetId = entry.targetsForEffect(e).stream().findFirst().orElse(entry.getTargetId());
-            tuckRecordingOwner(gameData, gameQueryService.findPermanentById(gameData, targetId),
-                    bothAndShuffle, ownersToShuffle);
+            tuckedIds.add(entry.targetsForEffect(e).stream().findFirst().orElse(entry.getTargetId()));
         }
         if (e.scope() != PutOnTopOfLibraryScope.TARGET) {
-            tuckRecordingOwner(gameData, gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()),
-                    bothAndShuffle, ownersToShuffle);
+            tuckedIds.add(entry.getSourcePermanentId());
         }
+        List<Permanent> tucked = tuckedIds.stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        permanentRemovalService.removeTogether(gameData, tucked, () -> tucked.forEach(
+                permanent -> tuckRecordingOwner(gameData, permanent, bothAndShuffle, ownersToShuffle)));
         for (UUID ownerId : ownersToShuffle) {
             LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
         }
@@ -156,9 +162,12 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
         Map<UUID, Integer> deckSizesBefore = new HashMap<>();
         gameData.playerDecks.forEach((ownerId, deck) -> deckSizesBefore.put(ownerId, deck.size()));
 
-        for (UUID targetId : targetIds) {
-            tuck(gameData, gameQueryService.findPermanentById(gameData, targetId), false);
-        }
+        List<Permanent> targets = targetIds.stream()
+                .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
+                .filter(Objects::nonNull)
+                .toList();
+        permanentRemovalService.removeTogether(gameData, targets,
+                () -> targets.forEach(target -> tuck(gameData, target, false)));
         permanentRemovalService.removeOrphanedAuras(gameData);
 
         gameData.playerDecks.forEach((ownerId, deck) -> {

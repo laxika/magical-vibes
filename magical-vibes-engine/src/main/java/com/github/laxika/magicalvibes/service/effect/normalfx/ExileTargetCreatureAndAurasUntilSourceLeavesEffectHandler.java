@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -76,23 +77,28 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
         List<Card> additionalCards = new ArrayList<>(targetCards.subList(1, targetCards.size()));
         Set<UUID> cardsToAttach = new LinkedHashSet<>();
         List<Permanent> attachedAuras = attachedAuras(gameData, target.getId());
-        for (Permanent aura : attachedAuras) {
-            List<Card> auraCards = aura.cardsLeavingBattlefield();
-            if (auraCards.isEmpty()) {
-                continue;
+        List<Permanent> leaving = new ArrayList<>(attachedAuras);
+        leaving.add(target);
+        AtomicBoolean targetExiled = new AtomicBoolean();
+        permanentRemovalService.removeTogether(gameData, leaving, () -> {
+            for (Permanent aura : attachedAuras) {
+                List<Card> auraCards = aura.cardsLeavingBattlefield();
+                if (auraCards.isEmpty()) {
+                    continue;
+                }
+                UUID trackingSourceId = targetIsToken ? null : sourcePermanentId;
+                if (!permanentRemovalService.removePermanentToExile(gameData, aura, trackingSourceId)) {
+                    continue;
+                }
+                additionalCards.addAll(auraCards);
+                if (!targetIsToken) {
+                    auraCards.stream().map(Card::getId).forEach(cardsToAttach::add);
+                }
             }
-            UUID trackingSourceId = targetIsToken ? null : sourcePermanentId;
-            if (!permanentRemovalService.removePermanentToExile(gameData, aura, trackingSourceId)) {
-                continue;
-            }
-            additionalCards.addAll(auraCards);
-            if (!targetIsToken) {
-                auraCards.stream().map(Card::getId).forEach(cardsToAttach::add);
-            }
-        }
-
-        if (!permanentRemovalService.removePermanentToExile(
-                gameData, target, targetIsToken ? null : sourcePermanentId)) {
+            targetExiled.set(permanentRemovalService.removePermanentToExile(
+                    gameData, target, targetIsToken ? null : sourcePermanentId));
+        });
+        if (!targetExiled.get()) {
             return;
         }
 

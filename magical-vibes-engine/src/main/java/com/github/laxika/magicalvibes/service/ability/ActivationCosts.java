@@ -1434,11 +1434,11 @@ public class ActivationCosts {
         GameData gameData = context.gameData();
         int stackBefore = gameData.stack.size();
         PaidCost payment;
-        gameData.rulesEvents.beginBatch();
+        gameData.beginSimultaneousEventBatch();
         try {
             payment = payWithHandler(context, cost, xValue, objects);
         } finally {
-            gameData.rulesEvents.endBatch();
+            gameData.endSimultaneousEventBatch();
         }
         AbilityActivationService.deferActivatedAbilityCostTriggers(gameData, stackBefore);
         paid.set(part, payment);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.k.KetramoseTheNewDawn;
 import com.github.laxika.magicalvibes.cards.c.CoffinPurge;
 import com.github.laxika.magicalvibes.cards.d.DontBlink;
 import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
@@ -26,10 +27,31 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AltarOfTheWretched.class, WretchedBonemass.class, GrizzlyBears.class,
-        HillGiant.class, AirElemental.class, WhiteKnight.class, Mortivore.class, PullFromEternity.class,
-        CoffinPurge.class, DontBlink.class, GristTheHungerTide.class})
+@CardUsed({AltarOfTheWretched.class, WretchedBonemass.class, GrizzlyBears.class, HillGiant.class, AirElemental.class,
+        WhiteKnight.class, Mortivore.class, PullFromEternity.class, CoffinPurge.class, DontBlink.class,
+        GristTheHungerTide.class, KetramoseTheNewDawn.class})
 class AltarOfTheWretchedTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Craft materials from the battlefield and from the graveyard are exiled as one event (CR 603.2c)")
+    void craftMaterialsAreExiledTogether() {
+        harness.addToBattlefield(player1, new AltarOfTheWretched());
+        harness.addToBattlefield(player1, new KetramoseTheNewDawn());
+        Permanent permanentMaterial = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent secondPermanentMaterial = harness.addToBattlefieldAndReturn(player1, new AirElemental());
+        HillGiant graveyardMaterial = new HillGiant();
+        harness.setGraveyard(player1, List.of(graveyardMaterial));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleMultipleCardsChosen(player1,
+                List.of(permanentMaterial.getCard().getId(), secondPermanentMaterial.getCard().getId(),
+                        graveyardMaterial.getId()));
+
+        // One trigger for the Altar, which is exiled as a cost of its own, and one for the three materials.
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard() instanceof KetramoseTheNewDawn).hasSize(2);
+    }
 
     @Test
     @DisplayName("ETB may sacrifice a nontoken creature to draw and mill its power")

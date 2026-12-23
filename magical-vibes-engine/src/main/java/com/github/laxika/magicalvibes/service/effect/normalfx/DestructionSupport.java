@@ -431,11 +431,13 @@ public class DestructionSupport {
                 .toList();
         if (matching.size() <= count) {
             List<Card> bouncedCards = new ArrayList<>();
-            for (Permanent perm : matching) {
-                if (permanentRemovalService.removePermanentToHand(gameData, perm)) {
-                    bouncedCards.add(perm.getCard());
+            permanentRemovalService.removeTogether(gameData, matching, () -> {
+                for (Permanent perm : matching) {
+                    if (permanentRemovalService.removePermanentToHand(gameData, perm)) {
+                        bouncedCards.add(perm.getCard());
+                    }
                 }
-            }
+            });
             if (!bouncedCards.isEmpty()) {
                 permanentRemovalService.removeOrphanedAuras(gameData);
                 gameLogService.append(gameData,
