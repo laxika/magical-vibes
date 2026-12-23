@@ -11852,35 +11852,6 @@ day". It was not run during the review; the defect was confirmed by reading the 
 
 ---
 
-## 549. Avacyn's Judgment cast for its mana cost deals extra damage equal to any X announced with the cast, for free
-
-**Found:** 2026-12-22, card review of SOI 145 (Avacyn's Judgment).
-
-Avacyn's Judgment (SOI 145) deals 2 damage divided as its controller chooses among any number of targets, and deals X
-damage instead only if its madness cost {X}{R} was paid. A player announces a value for X only when a cost of the spell
-has an X in it (CR 107.3a, 601.2b). Its mana cost {1}{R} has none, so a cast for that cost must always divide exactly 2
-damage.
-
-The AvacynsJudgment constructor gives the effect the total Sum(FixedIfCondition(CastForMadnessCost, 0, 2), XValue), so X
-is added to the 2 damage of a normal cast as well. The engine never checks that the announced X belongs to a cost being
-paid. PlayCardRequestDispatchService.handCastRequest passes the request's xValue on, and
-SpellCastingService.playCardInternalImpl takes it as the effective X without looking for an {X} in the mana cost. The
-mana payment ignores X when the cost has no {X}, so nothing extra is paid.
-SpellCastingService.validateDividedDamageAmountsAndTypes and the dynamic-total branch of the divided damage check then
-evaluate the total with that X. A full play-card request announcing X = 3 is therefore accepted with 5 damage divided
-for {1}{R}, and a correct division of 2 is refused for that request. A cast made step by step doesn't show the problem,
-because CastAnnouncer asks for X only when a cost has it and leaves it at 0 otherwise.
-
-The likely fix is to make the card's total read X only when the madness cost was paid, and 2 otherwise, with an amount
-that chooses between two amounts by a condition. It would also be safer for SpellCastingService to refuse or ignore a
-nonzero X when no cost being paid includes X, while keeping the cases where xValue carries a mode or face selection or
-the X of an additional or kicker cost.
-
-The failing test is AvacynsJudgmentTest, "Cast for its mana cost, it can't divide more than 2 damage by announcing an
-X". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 550. Avalanche of Sector 7 triggers when an opponent activates an ability of an artifact they don't control
 
 **Found:** 2026-12-22, card review of FIC 53 (Avalanche of Sector 7).

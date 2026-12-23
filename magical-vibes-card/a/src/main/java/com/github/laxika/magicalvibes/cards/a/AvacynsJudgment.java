@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MadnessCast;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
+import com.github.laxika.magicalvibes.model.amount.Min;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.CastForMadnessCost;
@@ -16,8 +17,10 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 public class AvacynsJudgment extends Card {
 
     public AvacynsJudgment() {
-        addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(
-                new Sum(new FixedIfCondition(new CastForMadnessCost(), 0, 2), new XValue())));
+        // X if the madness cost was paid, whatever X the cast announced otherwise.
+        addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(new Sum(
+                new FixedIfCondition(new CastForMadnessCost(), 0, 2),
+                new Min(new XValue(), new FixedIfCondition(new CastForMadnessCost(), Integer.MAX_VALUE, 0)))));
 
         addCastingOption(new MadnessCast("{X}{R}"));
     }
