@@ -1482,36 +1482,6 @@ Fallen". It was not run during the review; the defect was confirmed by reading t
 
 ---
 
-## 497. "Its owner" names the last controller instead of the owner after a stolen token or copy has been returned to hand
-
-**Found:** 2026-12-22, card review of THB 208 (Ashiok, Nightmare Muse).
-
-Ashiok, Nightmare Muse (THB 208) says "Return target nonland permanent to its owner's hand, then that player exiles a
-card from their hand." The player who creates a token is its owner (CR 111.2), so when another player has gained control
-of the token, its creator must still be the one to exile a card. The official rulings confirm that returning a token
-still makes its owner exile a card if possible.
-
-The engine asks the wrong player. The later steps read Subjects.ownerOf(Subjects.target()) after the permanent has left.
-SubjectResolutionService.ownerOf then takes the card recorded by StackEntry.rememberLastKnownPermanentCard and asks
-GameData.ownerOf for its owner. TokenCardFactory.create never sets an owner on a token's card, so that is null, and the
-method falls back to controllerOf, which returns the last known controller recorded by
-ReturnToHandEffectHandler.bounceTarget. While the token is on the battlefield the same service uses
-GameData.defaultControllerOf, which knows the real owner through stolenCreatures, but that record is removed as the
-permanent leaves.
-
-A nontoken permanent that is a copy, such as a stolen Clone, has the same problem. bounceTarget records
-target.getCard(), and the card built by PermanentCopierService.applyCloneCopy has no owner, while
-target.getOriginalCard() has one. Other cards that name the owner after the permanent has left, such as Recoil and
-Dinrova Horror, use the same lookup.
-
-The likely fix is to record the permanent's owner as it leaves, for example next to rememberRemovedPermanentController,
-and to have SubjectResolutionService.ownerOf read that record before it falls back to the last known controller.
-
-The failing test is AshiokNightmareMuseTest, "-3 on a stolen token makes the token's owner, not its controller, exile a
-card (CR 111.2)". It has not been run yet; the defect was confirmed by reading the code.
-
----
-
 ## 502. Ashling, the Limitless grants evoke to Elemental spells cast from outside the hand, such as from the top of the library
 
 **Found:** 2026-12-22, card review of ECC 1 (Ashling, the Limitless).

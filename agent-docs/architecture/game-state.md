@@ -68,6 +68,11 @@ A permanent records who cast the spell it resolved from, apart from who controls
 Owner: `Permanent.castControllerId`; `ConditionEvaluationService` (`WasCast`).
 Why: a permanent that entered under another player's control, or changed controllers, must not count as cast by its new controller.
 
+### The owner of a permanent that left is remembered
+A permanent's owner is recorded under its permanent id as it leaves and kept for the turn, like its last controller; "its owner" of a departed permanent never comes from its card, which a token lacks and a copy may not name.
+Owner: `GameData.departedPermanentOwnerIds`; `PermanentRemovalService`, `SubjectResolutionService.ownerOf`.
+Why: the owner of a stolen token that had left was read as its last controller.
+
 ### +1/+1 counter placements are remembered per placing player
 Each placement is recorded under the player who put the counters and stays recorded if the counters are removed; it is part of the turn history, so the layer fingerprint and simulation copies see it.
 Owner: `CounterHistory` (over `CounterChangeEvent.Kind.PUT`, emitted by `PermanentCounterSupport` and every cost or replacement that puts counters).

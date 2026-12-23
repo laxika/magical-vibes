@@ -3660,6 +3660,10 @@ public class SubjectResolutionService {
         if (live != null) {
             return ownerOfLive(gameData, live);
         }
+        UUID ownerAsItLeft = gameData.departedPermanentOwnerIds.get(permanentId);
+        if (ownerAsItLeft != null) {
+            return ownerAsItLeft;
+        }
         Card lastKnownCard = lastKnownCard(ctx, permanentId);
         UUID owner = lastKnownCard == null ? null : gameData.ownerOf(lastKnownCard);
         if (owner == null) {

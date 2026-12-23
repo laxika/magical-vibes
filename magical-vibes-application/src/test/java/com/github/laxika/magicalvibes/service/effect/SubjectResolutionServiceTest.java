@@ -853,6 +853,19 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("ownerOf(source()) names the owner of a stolen token that left, not its last controller")
+        void ownerOfATokenThatLeft() {
+            GrizzlyBears card = new GrizzlyBears();
+            card.setToken(true);
+            Permanent token = addCreatureReady(player2, card);
+            gd.keepUnderNonOwnersControl(token.getId(), player2.getId(), player1.getId());
+            StackEntry entry = entry(player2, null, token.getId());
+            leaveBattlefield(token);
+
+            assertThat(players(entry, Subjects.ownerOf(source()))).containsExactly(player1.getId());
+        }
+
+        @Test
         @DisplayName("controllerOf(source()) names the ability's controller")
         void sourceController() {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());

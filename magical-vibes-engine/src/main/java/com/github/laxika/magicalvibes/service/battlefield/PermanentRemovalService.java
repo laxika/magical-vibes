@@ -2549,6 +2549,7 @@ public class PermanentRemovalService {
                         effect, null, null, new PermanentIsArtifactPredicate(),
                         Duration.UNTIL_END_OF_TURN, target.getTimestamp())));
         UUID ownerId = resolvePermanentOwner(gameData, target, controllerId);
+        gameData.departedPermanentOwnerIds.put(target.getId(), ownerId);
         gameData.stolenCreatures.remove(target.getId());
         // Its "for as long as" effects end as it leaves (CR 611.2b); a departing Aura's copy reverts with them.
         List<FloatingContinuousEffect> endedBySourceLeaving = durationClock.sourceLeft(gameData, target.getId());

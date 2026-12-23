@@ -2966,6 +2966,8 @@ public class GameData {
     public final Map<UUID, Permanent> departedPermanentSnapshots = new ConcurrentHashMap<>();
     /** Controller each departed permanent had immediately before it left the battlefield, keyed by card identity. */
     public final Map<UUID, UUID> departedPermanentControllerIds = new ConcurrentHashMap<>();
+    /** Owner of each permanent that left the battlefield this turn, a token's included (CR 111.2), by permanent id. */
+    public final Map<UUID, UUID> departedPermanentOwnerIds = new ConcurrentHashMap<>();
     public final Map<UUID, UUID> simultaneousDyingPermanentControllers = new ConcurrentHashMap<>();
     /** Last-known effective powers of creatures in the current simultaneous death event. */
     public final Map<UUID, Integer> simultaneousDyingPowers = new ConcurrentHashMap<>();
@@ -7960,6 +7962,7 @@ public class GameData {
         oncePerTurnLibraryPlayPermissionsUsedThisTurn.clear();
         departedPermanentSnapshots.clear();
         departedPermanentControllerIds.clear();
+        departedPermanentOwnerIds.clear();
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         playersWhoseSpeedAbilityTriggeredThisTurn.clear();
         keyedOncePerTurnTriggersFiredThisTurn.clear();
@@ -10905,6 +10908,7 @@ public class GameData {
         this.departedPermanentSnapshots.forEach((cardId, permanent) ->
                 copy.departedPermanentSnapshots.put(cardId, new Permanent(permanent)));
         copy.departedPermanentControllerIds.putAll(this.departedPermanentControllerIds);
+        copy.departedPermanentOwnerIds.putAll(this.departedPermanentOwnerIds);
         copy.simultaneousDyingPermanentControllers.putAll(this.simultaneousDyingPermanentControllers);
         copy.simultaneousDyingPowers.putAll(this.simultaneousDyingPowers);
         copy.simultaneousDyingTriggerKeywordInstances.putAll(this.simultaneousDyingTriggerKeywordInstances);

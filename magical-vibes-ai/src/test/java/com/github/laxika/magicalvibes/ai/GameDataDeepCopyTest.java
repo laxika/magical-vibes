@@ -2726,4 +2726,17 @@ class GameDataDeepCopyTest {
         assertThat(gd.orderedPlayerIds).isNotEqualTo(seats);
         assertThat(gd.seatingOrder()).isEqualTo(seats);
     }
+
+    @Test
+    @DisplayName("The owners of permanents that left the battlefield are copied")
+    void deepCopyCopiesDepartedPermanentOwners() {
+        UUID departedId = UUID.randomUUID();
+        gd.departedPermanentOwnerIds.put(departedId, player1.getId());
+
+        GameData copy = gd.simulationCopy();
+        copy.departedPermanentOwnerIds.clear();
+
+        assertThat(gd.departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
+        assertThat(gd.simulationCopy().departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
+    }
 }
