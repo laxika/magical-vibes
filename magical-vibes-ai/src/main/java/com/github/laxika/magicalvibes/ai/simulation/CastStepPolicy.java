@@ -70,12 +70,22 @@ final class CastStepPolicy {
      * (CR 603.3).
      */
     static AiManaManager.ManaTapAction tapsIn(GameService gameService, GameData gameData, Player player) {
-        return (index, abilityIndex) -> {
-            if (abilityIndex == null) {
-                gameService.tapPermanent(gameData, senderFor(gameData, player), index, ManaPaymentIntent.unspecified());
-            } else {
-                gameService.activateAbility(gameData, senderFor(gameData, player), index, abilityIndex, null, null, null, null, null,
-                        ManaPaymentIntent.unspecified());
+        return new AiManaManager.ManaTapAction() {
+            @Override
+            public void tap(int index, Integer abilityIndex) {
+                if (abilityIndex == null) {
+                    gameService.tapPermanent(gameData, senderFor(gameData, player), index,
+                            ManaPaymentIntent.unspecified());
+                } else {
+                    gameService.activateAbility(gameData, senderFor(gameData, player), index, abilityIndex, null, null,
+                            null, null, null, ManaPaymentIntent.unspecified());
+                }
+            }
+
+            @Override
+            public void chooseManaColor(String key) {
+                gameService.handleInteractionAnswer(gameData, senderFor(gameData, player),
+                        new InteractionAnswer.ListOptionChosen(key));
             }
         };
     }

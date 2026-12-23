@@ -5607,13 +5607,21 @@ public abstract class AiDecisionEngine {
 
     /** Taps mana sources to pay for the AI's next action, so their triggers wait for it (CR 603.3). */
     protected AiManaManager.ManaTapAction manaTapAction() {
-        return (idx, abilityIndex) -> {
-            if (abilityIndex != null) {
-                send(() -> gameActions.handleActivateAbility(new ActivateAbilityRequest(
-                        idx, abilityIndex, null, null, null, null, null, ManaPaymentIntent.unspecified())));
-            } else {
-                send(() -> gameActions.handleTapPermanent(
-                        new TapPermanentRequest(idx, ManaPaymentIntent.unspecified())));
+        return new AiManaManager.ManaTapAction() {
+            @Override
+            public void tap(int idx, Integer abilityIndex) {
+                if (abilityIndex != null) {
+                    send(() -> gameActions.handleActivateAbility(new ActivateAbilityRequest(
+                            idx, abilityIndex, null, null, null, null, null, ManaPaymentIntent.unspecified())));
+                } else {
+                    send(() -> gameActions.handleTapPermanent(
+                            new TapPermanentRequest(idx, ManaPaymentIntent.unspecified())));
+                }
+            }
+
+            @Override
+            public void chooseManaColor(String key) {
+                send(() -> gameActions.answerInteraction(new InteractionAnswer.ListOptionChosen(key)));
             }
         };
     }

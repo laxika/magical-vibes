@@ -1206,7 +1206,7 @@ a code change. Branching on one of these interfaces is fine anywhere — it is t
 - `RevealXCardsFromHandCost(CardPredicate)` — activated-ability cost that announces X and reveals exactly X matching cards from the controller's hand; the cards stay in hand (Martyr of Sands, Martyr of Frost)
   override only if the AI should model the mana): `estimatedManaColor()`, `estimatedManaAmount()`,
   `estimatedCountsAllColors()`, `estimatedWildcardMana()`, `estimatedMutuallyExclusiveManaColors()`,
-  `modeledByManaEstimator()`
+  `estimatedColorChosenPerMana()` ("in any combination of colors"), `modeledByManaEstimator()`
 - `ConditionalManaEffect(Condition, ifMetColor, ifNotMetColor[, DynamicAmount])` — adds one of two
   fixed colors based on the condition at resolution while remaining a single mana ability; use for
   replacement-style mana text such as River of Tears

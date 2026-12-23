@@ -37,4 +37,19 @@ public record AwardManaOfColorsEffect(List<ManaColor> colors, DynamicAmount amou
     public AwardManaOfColorsEffect(List<ManaColor> colors, boolean grantsRiot) {
         this(colors, new Fixed(1), grantsRiot);
     }
+
+    @Override
+    public DynamicAmount estimatedManaAmount() {
+        return amount;
+    }
+
+    @Override
+    public List<ManaColor> estimatedMutuallyExclusiveManaColors() {
+        return colors;
+    }
+
+    @Override
+    public boolean estimatedColorChosenPerMana() {
+        return true;
+    }
 }

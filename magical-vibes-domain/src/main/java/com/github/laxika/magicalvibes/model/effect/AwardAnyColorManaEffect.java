@@ -371,19 +371,29 @@ public record AwardAnyColorManaEffect(DynamicAmount amount,
     }
 
     /**
-     * Only the unrestricted form counts as full colour coverage; every restriction pays into a
-     * bucket an ordinary cost cannot draw from. An X-scaled or counted amount is excluded too — the
-     * estimator has no static quantity to model, which is what the pre-merge X variant reported. A
-     * {@link FixedIfCondition} amount ("add three mana of any one color instead" if a condition holds,
-     * Brood Astronomer, Ilysian Caryatid) is modelled by the quantity it always yields, the smaller of its two numbers,
-     * so the estimator never plans with mana the condition may not give.
+     * Only the unrestricted form counts as full colour coverage; every restriction pays into a bucket an ordinary cost
+     * cannot draw from. How much mana it is comes from {@link #estimatedManaAmount()}, evaluated on the board.
      */
     @Override
     public boolean estimatedCountsAllColors() {
-        return restriction == ManaSpendRestriction.NONE && estimatedFlatAmount() >= 0;
+        return restriction == ManaSpendRestriction.NONE;
     }
 
-    /** The quantity the estimator models for a flat amount, or {@code -1} for an amount it doesn't model. */
+    @Override
+    public DynamicAmount estimatedManaAmount() {
+        return restriction == ManaSpendRestriction.NONE ? amount : null;
+    }
+
+    @Override
+    public boolean estimatedColorChosenPerMana() {
+        return anyColorCombination || differentColors;
+    }
+
+    /**
+     * The quantity the estimator models for a flat amount, or {@code -1} for an amount it doesn't model. A flat amount
+     * that depends on a condition (Brood Astronomer, Ilysian Caryatid) is the quantity it always yields, the smaller of
+     * its two numbers.
+     */
     private int estimatedFlatAmount() {
         return switch (amount) {
             case Fixed fixed -> fixed.value();

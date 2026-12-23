@@ -8,12 +8,14 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -87,6 +89,13 @@ public class AiManaManager {
     @FunctionalInterface
     public interface ManaTapAction {
         void tap(int permanentIndex, Integer abilityIndex);
+
+        /**
+         * Answers the choice of a mana's color a tap opened with {@code key}, the color the payment was planned with.
+         * An action that leaves the choice to be answered later does nothing.
+         */
+        default void chooseManaColor(String key) {
+        }
     }
 
     private record TappedPermanentRequirement(int count, List<UUID> candidateIds) {
@@ -106,9 +115,12 @@ public class AiManaManager {
         }
     }
 
-    private record ManaPaymentPlan(List<ManaActivation> activations) {
+    private record PlannedTap(ManaActivation activation, Map<ManaColor, Integer> output) {
+    }
+
+    private record ManaPaymentPlan(List<PlannedTap> taps) {
         private ManaPaymentPlan {
-            activations = List.copyOf(activations);
+            taps = List.copyOf(taps);
         }
     }
 
@@ -444,7 +456,8 @@ public class AiManaManager {
                                     ManaCost cost, ManaSpendContext context, int additionalGenericCost,
                                     ManaTapAction action, ManaPaymentPlan plan) {
         UUID initialDecision = activeDecision(gameData);
-        for (ManaActivation activation : plan.activations()) {
+        for (PlannedTap tap : plan.taps()) {
+            ManaActivation activation = tap.activation();
             ManaPool pool = gameData.playerManaPools.get(playerId);
             if (cost.canPay(pool, context, additionalGenericCost)) {
                 return;
@@ -454,9 +467,40 @@ public class AiManaManager {
                 continue;
             }
             action.tap(index, activation.abilityIndex());
+            choosePlannedColors(gameData, playerId, initialDecision, action, tap.output());
             if (!Objects.equals(activeDecision(gameData), initialDecision)) {
                 return;
             }
+        }
+    }
+
+    /**
+     * Answers the mana color choices a planned tap opened with the colors the plan counts on, one by one for mana in a
+     * combination of colors, until {@code initialDecision} is asked again. Any other question is left open.
+     */
+    private static void choosePlannedColors(GameData gameData, UUID playerId, UUID initialDecision,
+                                            ManaTapAction action, Map<ManaColor, Integer> output) {
+        Map<ManaColor, Integer> wanted = new HashMap<>(output);
+        UUID decision = activeDecision(gameData);
+        while (!Objects.equals(decision, initialDecision)) {
+            PendingInteraction.ColorChoice choice =
+                    gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            if (choice == null || !playerId.equals(choice.playerId()) || choice.keys().isEmpty()
+                    || !(choice.context() instanceof ChoiceContext.ManaColorChoice
+                    || choice.context() instanceof ChoiceContext.TreasureManaColorChoice)) {
+                return;
+            }
+            String key = wanted.entrySet().stream()
+                    .filter(mana -> mana.getValue() > 0 && choice.keys().contains(mana.getKey().name()))
+                    .map(mana -> mana.getKey().name())
+                    .findFirst().orElse(choice.keys().getFirst());
+            wanted.computeIfPresent(ManaColor.valueOf(key), (color, amount) -> amount - 1);
+            action.chooseManaColor(key);
+            UUID next = activeDecision(gameData);
+            if (Objects.equals(next, decision)) {
+                return;
+            }
+            decision = next;
         }
     }
 
@@ -631,12 +675,14 @@ public class AiManaManager {
 
     private ManaPaymentPlan orderPaymentPlan(GameData gameData, UUID playerId, ManaCost cost,
                                              ManaPool currentPool, ManaPaymentPlan plan) {
-        if (plan == null || plan.activations().size() < 2) {
+        if (plan == null || plan.taps().size() < 2) {
             return plan;
         }
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        List<ManaActivation> ordered = new ArrayList<>(plan.activations());
-        ordered.sort((left, right) -> {
+        List<PlannedTap> ordered = new ArrayList<>(plan.taps());
+        ordered.sort((leftTap, rightTap) -> {
+            ManaActivation left = leftTap.activation();
+            ManaActivation right = rightTap.activation();
             boolean leftConsumesAnotherPermanent = consumesAnotherPermanent(gameData, battlefield, left);
             boolean rightConsumesAnotherPermanent = consumesAnotherPermanent(gameData, battlefield, right);
             if (leftConsumesAnotherPermanent != rightConsumesAnotherPermanent) {
@@ -689,16 +735,16 @@ public class AiManaManager {
 
     private void searchPaymentPlans(List<ManaSourceOptions> sources, int sourceIndex,
                                     ManaPaymentRequirement requirement, ManaPool pool,
-                                    List<ManaActivation> activations,
+                                    List<PlannedTap> taps,
                                     Set<UUID> activatedPermanentIds, int planCost,
                                     PaymentSearch search) {
         if (++search.visitedNodes > MAX_PAYMENT_SEARCH_NODES || planCost >= search.bestCost) {
             return;
         }
         if (requirement.isSatisfied(pool, activatedPermanentIds)
-                && canSatisfyTappedPermanentRequirements(activations)) {
+                && canSatisfyTappedPermanentRequirements(taps.stream().map(PlannedTap::activation).toList())) {
             search.bestCost = planCost;
-            search.bestPlan = new ManaPaymentPlan(activations);
+            search.bestPlan = new ManaPaymentPlan(taps);
             return;
         }
         if (sourceIndex >= sources.size()) {
@@ -711,15 +757,15 @@ public class AiManaManager {
             ManaProvenance provenance = source.creature()
                     ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE;
             option.output().forEach((color, amount) -> nextPool.add(color, amount, provenance));
-            activations.add(option.activation());
+            taps.add(new PlannedTap(option.activation(), option.output()));
             activatedPermanentIds.add(option.activation().permanentId());
-            searchPaymentPlans(sources, sourceIndex + 1, requirement, nextPool, activations,
+            searchPaymentPlans(sources, sourceIndex + 1, requirement, nextPool, taps,
                     activatedPermanentIds, planCost + option.cost(), search);
             activatedPermanentIds.remove(option.activation().permanentId());
-            activations.removeLast();
+            taps.removeLast();
         }
 
-        searchPaymentPlans(sources, sourceIndex + 1, requirement, pool, activations,
+        searchPaymentPlans(sources, sourceIndex + 1, requirement, pool, taps,
                 activatedPermanentIds, planCost, search);
     }
 
@@ -875,8 +921,8 @@ public class AiManaManager {
             boolean painful = ability.getEffects().stream()
                     .anyMatch(e -> e instanceof DealDamageEffect dmg
                             && dmg.players() instanceof PlayerSubject.You);
-            List<ManaOption> abilityOptions = manaOptionsForEffects(permanent.getId(), i,
-                    ability.getEffects(), triggerCost, versatilityCost, painful,
+            List<ManaOption> abilityOptions = manaOptionsForAbility(permanent.getId(), i,
+                    ability, triggerCost, versatilityCost, painful,
                     permanent, gameData, playerId);
             options.addAll(applyLandManaAbilityReplacement(gameData, playerId, permanent, ability, abilityOptions));
         }
@@ -967,48 +1013,24 @@ public class AiManaManager {
      * restricted units the engine actually adds. Counting it built plans that tapped every
      * source and still left the cost unpaid, and the AI then sent a cast the engine had to refuse.
      */
-    private List<ManaOption> manaOptionsForEffects(UUID permanentId, Integer abilityIndex,
-                                                    List<CardEffect> effects, int triggerCost,
+    private List<ManaOption> manaOptionsForAbility(UUID permanentId, Integer abilityIndex,
+                                                    ActivatedAbility ability, int triggerCost,
                                                     int versatilityCost, boolean painful,
                                                     Permanent permanent, GameData gameData,
                                                     UUID playerId) {
-        Map<ManaColor, Integer> fixedOutput = new EnumMap<>(ManaColor.class);
-        int anyColorAmount = 0;
-        for (CardEffect effect : effects) {
-            if (!(effect instanceof ManaProducingEffect mana)) {
-                continue;
-            }
-            if (mana.estimatedManaColor() != null) {
-                int amount = potentialManaService.estimateManaAmount(
-                        mana.estimatedManaAmount(), permanent, gameData);
-                if (amount > 0) {
-                    fixedOutput.merge(mana.estimatedManaColor(), amount, Integer::sum);
-                }
-            } else if (mana.estimatedCountsAllColors()) {
-                anyColorAmount += Math.max(1, mana.estimatedWildcardMana());
-            }
-        }
-        if (fixedOutput.isEmpty() && anyColorAmount <= 0) {
+        List<CardEffect> effects = ability.getEffects();
+        List<EnumMap<ManaColor, Integer>> outputs = potentialManaService.manaOutputs(effects,
+                permanent.choicesFor(ability.getGainLink()), permanent, gameData, playerId);
+        if (outputs.isEmpty()) {
             return List.of();
         }
-
         int optionCost = ACTIVATION_COST + versatilityCost + triggerCost
                 + (painful ? PAIN_MANA_COST : 0);
         ManaActivation activation = new ManaActivation(permanentId, abilityIndex,
                 tappedPermanentRequirements(effects, permanent, gameData, playerId));
-        if (anyColorAmount <= 0) {
-            return List.of(new ManaOption(activation, Map.copyOf(fixedOutput), optionCost));
-        }
-
-        List<ManaOption> options = new ArrayList<>(5);
-        for (ManaColor color : EnumSet.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK,
-                ManaColor.RED, ManaColor.GREEN)) {
-            Map<ManaColor, Integer> output = new EnumMap<>(ManaColor.class);
-            output.putAll(fixedOutput);
-            output.merge(color, anyColorAmount, Integer::sum);
-            options.add(new ManaOption(activation, Map.copyOf(output), optionCost));
-        }
-        return options;
+        return outputs.stream()
+                .map(output -> new ManaOption(activation, Map.copyOf(output), optionCost))
+                .toList();
     }
 
     private List<TappedPermanentRequirement> tappedPermanentRequirements(
@@ -1290,7 +1312,8 @@ public class AiManaManager {
 
     /**
      * Adds the colors an effect contributes to a card's producible-color set per the lightweight
-     * mana estimator: a fixed single color, or all five colors for a plain any-color producer.
+     * mana estimator: a fixed single color, the listed ones of a choice of colors, or all five colors for a plain
+     * any-color producer.
      * Special-routing producers contribute nothing (the estimator ignores them).
      */
     private static void addEstimatedColors(CardEffect effect, Set<ManaColor> colors) {
@@ -1299,6 +1322,8 @@ public class AiManaManager {
                 colors.add(mp.estimatedManaColor());
             } else if (mp.estimatedCountsAllColors()) {
                 colors.addAll(ManaColor.COLORS);
+            } else {
+                colors.addAll(mp.estimatedMutuallyExclusiveManaColors());
             }
         }
     }
@@ -1363,7 +1388,11 @@ public class AiManaManager {
                     // Can contribute to generic costs
                     return hasSideEffects ? 1 : 5;
                 }
-                if (mp.estimatedCountsAllColors()) {
+                if (mp.estimatedMutuallyExclusiveManaColors().stream().anyMatch(listed ->
+                        coloredCosts.getOrDefault(listed, 0) > currentPool.get(listed))) {
+                    return hasSideEffects ? 15 : 20;
+                }
+                if (mp.estimatedCountsAllColors() || !mp.estimatedMutuallyExclusiveManaColors().isEmpty()) {
                     return hasSideEffects ? 1 : 5;
                 }
             }

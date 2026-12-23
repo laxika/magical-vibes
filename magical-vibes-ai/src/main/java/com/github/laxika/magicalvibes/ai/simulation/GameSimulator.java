@@ -1052,7 +1052,9 @@ public class GameSimulator {
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                             new InteractionAnswer.ListOptionChosen(ccCtx.keys().getFirst()));
                 } else {
-                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen("RED"));
+                    List<String> keys = ccCtx.keys();
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen(
+                            keys.isEmpty() || keys.contains("RED") ? "RED" : keys.getFirst()));
                 }
             }
             case PendingInteraction.CombatDamageAssignment cda -> {

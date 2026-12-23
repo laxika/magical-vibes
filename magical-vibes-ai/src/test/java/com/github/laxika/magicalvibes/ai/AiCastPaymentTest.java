@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.AxebaneGuardian;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.cards.b.BorosGuildgate;
 import com.github.laxika.magicalvibes.cards.d.Dismember;
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.g.GatecreeperVine;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -13,7 +16,10 @@ import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -132,5 +138,40 @@ class AiCastPaymentTest {
 
         // {1}{B/P}{B/P} with a Swamp and a Mountain: one {B/P} paid with the Swamp, the other with 2 life.
         assertThat(castPayment.phyrexianLifeSymbols(gd, player.getId(), phyrexian)).isOne();
+    }
+
+    @Test
+    @DisplayName("The colors of mana chosen as sources are tapped are those the payment was planned with")
+    void choosesThePlannedManaColors() {
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player, new BorosGuildgate());
+        harness.addToBattlefieldAndReturn(player, new AxebaneGuardian()).setSummoningSick(false);
+        harness.addToBattlefield(player, new GatecreeperVine());
+        gd.status = GameStatus.RUNNING;
+        AiManaManager manaManager = new AiManaManager(harness.getGameQueryService(),
+                harness.getGameActionAvailabilityService().potentialManaService(),
+                harness.getGameActionAvailabilityService().manaSpendRules());
+        AiManaManager.ManaTapAction tapping = tap();
+
+        // The Gate's {R} beside the Guardian's two mana in any combination of colors.
+        manaManager.tapSourcesForCost(gd, player.getId(), "{R}{U}{B}", 0, new AiManaManager.ManaTapAction() {
+            @Override
+            public void tap(int permanentIndex, Integer abilityIndex) {
+                tapping.tap(permanentIndex, abilityIndex);
+            }
+
+            @Override
+            public void chooseManaColor(String key) {
+                harness.getGameService().handleInteractionAnswer(gd, player,
+                        new InteractionAnswer.ListOptionChosen(key));
+            }
+        }, new ManaPaidFor.Spell(new Divination()));
+
+        ManaPool pool = gd.playerManaPools.get(player.getId());
+        assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

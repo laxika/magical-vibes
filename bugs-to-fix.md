@@ -1839,39 +1839,6 @@ creature"".
 
 ---
 
-## 375. Mana abilities whose amount is counted from the board, such as Arbor Adherent's, add nothing to the mana a player could still make, so X payments are capped too low
-
-**Found:** 2026-12-22, card review of TDC 42 (Arbor Adherent).
-
-Arbor Adherent says "{T}: Add X mana of any one color, where X is the greatest toughness among other creatures you
-control." A player may activate a mana ability whenever a rule or effect asks for a mana payment, even in the middle of
-resolving an ability (CR 605.3a). When Flameblast Dragon attacks and its ability asks its controller to pay {X}{R}, an
-untapped Arbor Adherent beside the 5/5 Dragon can add five red mana, so its controller must be able to choose X = 4.
-
-The engine offers at most X = 1. ResolutionCostPaymentService.mostXPayable bounds the question with
-PotentialManaService.buildManaWindowPoolForSpecialAction, which reads each mana ability through manaOptionsFor. For an
-AwardAnyColorManaEffect with a dynamic amount and no restriction, estimatedMutuallyExclusiveManaColors,
-estimatedCountsAllColors and estimateManaAmount decide what is counted. AwardAnyColorManaEffect.estimatedFlatAmount only
-knows Fixed and FixedIfCondition, and PotentialManaService.estimateManaAmount only knows Fixed, CountersOnSource,
-SourcePower and FixedIfCondition and returns 0 for every other amount. GreatestToughnessAmongControlled is therefore
-counted as no mana, and only the Adherent's first ability, one mana of any color, is left.
-XValueChoiceInteractionHandler.handleAnswer then rejects any X above that bound, even after the player has added the
-mana.
-
-The same pool bounds the X, kicker and alternative cost questions of spells cast step by step and decides which cards
-and abilities are shown as payable, so those are too restrictive in the same way. Other mana abilities with an amount
-outside that short list go through the same estimateManaAmount fallback.
-
-The likely fix is to have PotentialManaService.estimateManaAmount evaluate the remaining amounts with
-AmountEvaluationService and AmountContext.forManaAbility for the permanent and its controller, as
-ActivatedAbilityExecutionService does when the ability resolves, and to have manaOptionsFor offer that amount in each of
-the five colors for an unrestricted AwardAnyColorManaEffect whose amount isn't flat.
-
-The failing test is in ArborAdherentTest: "A payment of {X}{R} counts the mana the second ability could still add". It
-has not been run yet; the defect was found by reading the code.
-
----
-
 ## 376. Arboria credits a permanent put onto the battlefield to the player it enters under instead of the player who put it there
 
 **Found:** 2026-12-22, card review of LEG 174 (Arboria).
@@ -1987,37 +1954,6 @@ the two fields can't disagree.
 
 The failing test is ArchfiendsVesselTest, "Returning it from your graveyard with undying exiles it and creates a Demon".
 It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 424. Mana abilities that cost mana, such as Arcum's Astrolabe's, are left out of the mana a player could still make, so a payment that needs their color isn't offered
-
-**Found:** 2026-12-22, card review of MH1 220 (Arcum's Astrolabe).
-
-Arcum's Astrolabe says "{1}, {T}: Add one mana of any color." A player may activate a mana ability whenever a rule or
-effect asks for a mana payment, even in the middle of resolving an ability (CR 605.3a). When Flameblast Dragon attacks
-and its ability lets its controller pay {X}{R}, a controller with an untapped Arcum's Astrolabe and three untapped
-Plains can spend one white mana on Astrolabe to make {R} and pay X = 2 with the other two Plains.
-
-The engine counts no red mana and judges the cost unpayable, so the payment is never offered. UnlessPaysEffectHandler
-offers a payment only when ResolutionCostPaymentService.couldPossiblyPay accepts it, and the bound on X comes from
-ResolutionCostPaymentService.mostXPayable. The mana still available comes from PotentialManaService.buildManaWindowPool
-or buildManaWindowPoolForSpecialAction. The tap abilities in that pool pass through canTapForManaNow, which requires
-isFreeTapManaAbility and so rejects every ability with a mana cost. The second loop in buildManaWindowPool, for
-abilities that don't tap, also skips any ability whose getManaCost() isn't null. The method's Javadoc promises that a
-question bounded by this pool never leaves out mana the player could make, which isn't true for these abilities.
-
-The same pool is used by CastPayability and CastAnnouncer for the kicker, X and other cost questions of a spell being
-cast, so those are too restrictive in the same way when the color or snow mana has to come from such an ability. Every
-mana ability with a mana cost is affected, including other permanents that turn one mana into another color. Adding the
-mana to the pool before the question is asked avoids the problem.
-
-The likely fix is to have the mana window pool model mana abilities that cost mana as conversions: when the rest of the
-pool can pay the ability's cost, offer its output with the source's traits (snow for Astrolabe) and record the mana
-spent on it as an overcount, so the total doesn't rise. The payment itself is still checked against the real pool.
-
-The failing test is in ArcumsAstrolabeTest: "A payment of {X}{R} counts the red mana an untapped Astrolabe could make
-from a Plains". It has not been run yet; the defect was found by reading the code.
 
 ---
 
@@ -2996,36 +2932,6 @@ game data and the graveyard's owner, keeping the existing token check.
 
 The failing test is AvatarOfWoeTest, "Grist in a graveyard is a creature card and counts toward the ten creature cards".
 It was added without being run; the defect was confirmed by reading the code.
-
----
-
-## 580. Mana abilities that add a choice or combination of listed colors, such as Axebane Guardian's, count as no mana when the engine works out what a player could still pay
-
-**Found:** 2026-12-23, card review of RTR 115 (Axebane Guardian).
-
-Axebane Guardian (RTR 115) says "{T}: Add X mana in any combination of colors, where X is the number of creatures you
-control with defender." A player may activate a mana ability whenever a rule or effect asks for a mana payment, even in
-the middle of resolving an ability (CR 605.3a). When Flameblast Dragon attacks and its ability asks its controller to
-pay {X}{R}, an untapped Guardian beside two Gatecreeper Vines can add three red mana, so X = 2 must be possible.
-
-The engine counts nothing for the Guardian. ResolutionCostPaymentService.mostXPayable reads the mana still available
-from PotentialManaService.buildManaWindowPoolForSpecialAction, which describes each mana ability through manaOptionsFor.
-That method has no case for AwardManaOfColorsEffect, and the effect keeps the neutral defaults of ManaProducingEffect
-(no estimated color, no mutually exclusive colors, not all colors), so it matches no branch and yields an empty option.
-
-This is a different cause from the uncounted dynamic amounts described for Arbor Adherent in entry 375.
-AwardManaOfColorsEffect is skipped whatever its amount is, so evaluating dynamic amounts in estimateManaAmount would not
-fix it. Abilities with a fixed amount are affected too, for example the "Add {B} or {G}" of Haunted Mire, whenever no
-land-mana replacement changes the land's mana. The same pools are used for other payment questions and for deciding what
-is shown as payable.
-
-The likely fix is to give manaOptionsFor a branch for AwardManaOfColorsEffect that evaluates its amount with
-AmountEvaluationService and AmountContext.forManaAbility, and offers the listed colors. For an amount above one, each
-mana's color is chosen separately, so the pool must allow mixed colors as well as all of one color, while the total
-still counts as a single activation.
-
-The failing test is in AxebaneGuardianTest: "A payment of {X}{R} counts the mana the Guardian could still add". It has
-not been run yet; the defect was found by reading the code.
 
 ---
 

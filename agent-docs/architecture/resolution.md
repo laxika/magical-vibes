@@ -85,7 +85,7 @@ Owner: `ActivatedAbilityExecutionService.resolveThroughSteps`, `InputCompletionS
 Why: its later steps read its step records (`AmountThisWay(REVEAL)`), and its mana must be there before the payment is asked again (CR 605.3a).
 
 ### A payment question is bounded by every mana ability the payer could activate (CR 605.3a)
-Whether to ask for a mid-resolution or mid-cast mana payment, and its most X or count, is judged against `PotentialManaService.buildManaWindowPool` (or `…ForSpecialAction`), which adds sacrifice-for-mana abilities to the tap sources; the prompt is listed in `GameService.isMayCostManaPayment`.
+Whether to ask for a mid-resolution or mid-cast mana payment, and its most X or count, is judged against `PotentialManaService.buildManaWindowPool` (or `…ForSpecialAction`), which adds sacrifice-for-mana abilities and mana abilities paid with mana (a Signet, a filter land) to the tap sources; the prompt is listed in `GameService.isMayCostManaPayment`.
 Why: the plain virtual pool counts only `{T}` mana abilities, so a payer whose mana is Blood Pet or Ashnod's Altar was never asked.
 
 ### "An opponent" named mid-flow is chosen when its instruction is applied (CR 608.2d)

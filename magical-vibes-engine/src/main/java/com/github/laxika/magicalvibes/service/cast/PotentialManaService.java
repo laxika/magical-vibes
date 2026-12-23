@@ -12,14 +12,15 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
@@ -30,8 +31,10 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
@@ -95,6 +98,9 @@ public class PotentialManaService {
      * rollout path.
      */
     private static final ManaPool NO_MANA_AVAILABLE = new ManaPool();
+
+    /** Most mixes of colors {@link #manaOutputs} lists of one ability: three mana in any combination of five colors. */
+    private static final int MAX_MIXED_OUTPUTS = 35;
 
     private final GameQueryService gameQueryService;
     /**
@@ -161,11 +167,13 @@ public class PotentialManaService {
      * The mana {@code playerId} could have while a mana window is open to them: an effect asks them for a mana payment
      * as it resolves, or they cast a spell or take a special action whose cost they pay now. Any mana ability may be
      * activated then (CR 605.3a), so this is the {@link #buildVirtualManaPool} pool plus the mana of their mana
-     * abilities that neither tap nor cost mana and can be activated now, such as a sacrifice-for-mana ability (Blood
-     * Pet, Ashnod's Altar). A question bounded by this pool never leaves out mana the player could make. An ability
-     * whose cost sacrifices other permanents counts once for each set of permanents the cost could take. The pool may
-     * overcount (a creature fed to two such abilities, or sacrificed after its own mana was counted); the payment
-     * itself is checked against the real pool.
+     * abilities that don't tap and can be activated now, such as a sacrifice-for-mana ability (Blood Pet, Ashnod's
+     * Altar), and of those that cost mana the rest of the pool can pay ({@link #addConversionToVirtualPool}). A
+     * question bounded by this pool never leaves out mana the player could make, except of an ability that adds X mana
+     * for an X its cost chooses. An ability whose cost sacrifices other permanents counts once for each set of
+     * permanents the cost could take. The pool may overcount (a creature fed to two such abilities, or sacrificed after
+     * its own mana was counted; the mana of the color a conversion was paid with); the payment itself is checked
+     * against the real pool.
      */
     public VirtualManaPool buildManaWindowPool(GameData gameData, UUID playerId) {
         return buildManaWindowPool(gameData, playerId, false);
@@ -185,40 +193,175 @@ public class PotentialManaService {
             return buildLandManaPool(gameData, playerId);
         }
         return gameQueryService.withQueryScope(gameData, () -> {
-            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, null, specialAction, null);
+            SourceChecks checks = new SourceChecks();
+            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, null, specialAction, checks);
+            List<ManaConversion> conversions = new ArrayList<>();
             for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
                 if (!gameQueryService.canActivateManaAbility(gameData, permanent)) {
                     continue;
                 }
                 boolean isCreature = gameQueryService.isCreature(gameData, permanent);
                 List<ActivatedAbility> abilities = activatedAbilitiesFor(gameData, permanent, permanent.getCard());
+                List<Integer> paidTapAbilities = new ArrayList<>();
                 for (int abilityIndex = 0; abilityIndex < abilities.size(); abilityIndex++) {
                     ActivatedAbility ability = abilities.get(abilityIndex);
-                    if (ability.isRequiresTap() || ability.getManaCost() != null
-                            || !AbilityActivationService.isManaAbility(ability)
-                            || !abilityActivationService.canActivateAbility(
+                    if (!AbilityActivationService.isManaAbility(ability)) {
+                        continue;
+                    }
+                    if (ability.getManaCost() != null) {
+                        if (ability.isRequiresTap()) {
+                            paidTapAbilities.add(abilityIndex);
+                        } else {
+                            conversions.add(new ManaConversion(permanent, isCreature, abilities, List.of(abilityIndex)));
+                        }
+                        continue;
+                    }
+                    if (ability.isRequiresTap() || !abilityActivationService.canActivateAbility(
                             gameData, playerId, permanent, abilityIndex, NO_MANA_AVAILABLE)) {
                         continue;
                     }
                     List<EnumMap<ManaColor, Integer>> options = manaOptionsFor(ability, permanent, gameData, playerId,
                             specialAction);
-                    for (int activation = activationsPayable(gameData, playerId, permanent, ability);
+                    for (int activation = activationsPayable(gameData, playerId, permanent, ability, 1);
                          activation > 0; activation--) {
                         addOneActivationToVirtualPool(virtual, gameData, permanent, isCreature, options);
                     }
                 }
+                if (!paidTapAbilities.isEmpty()) {
+                    conversions.add(new ManaConversion(permanent, isCreature, abilities, paidTapAbilities));
+                }
+            }
+            // One conversion may pay for another (a Signet's mana for a filter land), so they are tried until none is
+            // payable any more.
+            boolean converted = !conversions.isEmpty();
+            while (converted) {
+                converted = conversions.removeIf(conversion ->
+                        addConversionToVirtualPool(virtual, gameData, playerId, conversion, specialAction, checks));
             }
             return virtual;
         });
     }
 
     /**
-     * How many times in a row {@code ability}, legal to activate now, could be activated for its costs: once when it
-     * sacrifices its source or pays any other cost, else once for each set of permanents its exact-count
-     * {@link SacrificePermanentCost} could take.
+     * The mana abilities of {@code source} at {@code abilityIndexes} of its {@code abilities} that cost mana, of which
+     * one can be used: all that also tap it, or a single one that doesn't.
      */
-    private int activationsPayable(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability) {
-        int activations = Integer.MAX_VALUE;
+    private record ManaConversion(Permanent source, boolean isCreature, List<ActivatedAbility> abilities,
+                                  List<Integer> abilityIndexes) {
+    }
+
+    /**
+     * Adds the mana {@code conversion} could make of the pool's other mana ("{1}, {T}: Add one mana of any color"),
+     * with its source's traits, and returns whether any of its abilities can be paid for. The mana spent on it and, for
+     * a source it taps, the mana the source's own free ability would add are recorded as an over-count, so the total
+     * rises only by what the conversion gains and never falls: it need not be used.
+     */
+    private boolean addConversionToVirtualPool(VirtualManaPool virtual, GameData gameData, UUID playerId,
+                                               ManaConversion conversion, boolean specialAction, SourceChecks checks) {
+        Permanent source = conversion.source();
+        VirtualManaPool ownFreeMana = new VirtualManaPool();
+        EnumMap<ManaColor, Integer> totalByColor = new EnumMap<>(ManaColor.class);
+        EnumMap<ManaColor, Integer> maxByColor = new EnumMap<>(ManaColor.class);
+        int added = 0;
+        int most = 0;
+        int gain = 0;
+        List<EnumMap<ManaColor, Integer>> outputs = new ArrayList<>();
+        for (int abilityIndex : conversion.abilityIndexes()) {
+            ActivatedAbility ability = conversion.abilities().get(abilityIndex);
+            if (!abilityActivationService.canActivateAbility(gameData, playerId, source, abilityIndex, virtual)) {
+                continue;
+            }
+            int price = Math.max(0, new ManaCost(ability.getManaCost()).getManaValue()
+                    + abilityActivationService.getActivatedAbilityAdditionalGenericCost(gameData, playerId, source,
+                    abilityIndex, null, null));
+            int activations = 1;
+            if (ability.isRequiresTap()) {
+                if (ownFreeMana.getTotal() == 0) {
+                    addSourceToVirtualPool(ownFreeMana, gameData, playerId, source, specialAction, checks);
+                }
+                if (ownFreeMana.getTotal() > 0 && virtual.getTotal() - ownFreeMana.getTotal() < price) {
+                    continue;
+                }
+            } else {
+                activations = activationsPayable(gameData, playerId, source, ability,
+                        price == 0 ? 1 : virtual.getTotal() / price);
+            }
+            for (EnumMap<ManaColor, Integer> option : landReplacedOptions(gameData, playerId, source, ability,
+                    manaOptionsFor(ability, source, gameData, playerId, specialAction))) {
+                int optionTotal = 0;
+                EnumMap<ManaColor, Integer> output = new EnumMap<>(ManaColor.class);
+                for (Map.Entry<ManaColor, Integer> mana : option.entrySet()) {
+                    int amount = mana.getValue() * activations;
+                    output.put(mana.getKey(), amount);
+                    totalByColor.merge(mana.getKey(), amount, Integer::sum);
+                    maxByColor.merge(mana.getKey(), amount, Integer::max);
+                    optionTotal += amount;
+                }
+                outputs.add(output);
+                added += optionTotal;
+                most = Math.max(most, optionTotal);
+                gain = Math.max(gain, optionTotal - price * activations - ownFreeMana.getTotal());
+            }
+        }
+        if (added == 0) {
+            return false;
+        }
+        for (EnumMap<ManaColor, Integer> output : outputs) {
+            output.forEach((color, amount) ->
+                    addManaToVirtualPool(virtual, gameData, source, color, amount, conversion.isCreature()));
+        }
+        virtual.addFlexibleOvercount(added - gain);
+        totalByColor.forEach((color, amount) -> {
+            int own = ownFreeMana.get(color);
+            virtual.addPerColorOvercount(color, own + amount - Math.max(own, maxByColor.get(color)));
+        });
+        if (conversion.isCreature()) {
+            virtual.addCreatureManaOvercount(added - most);
+        }
+        return true;
+    }
+
+    /** {@code options} of {@code ability} as the land-mana replacements make them when it taps a land for mana. */
+    private List<EnumMap<ManaColor, Integer>> landReplacedOptions(GameData gameData, UUID playerId, Permanent source,
+                                                                  ActivatedAbility ability,
+                                                                  List<EnumMap<ManaColor, Integer>> options) {
+        int amount = options.isEmpty() ? 0
+                : options.getFirst().values().stream().mapToInt(Integer::intValue).sum();
+        LandManaReplacementService.Preview preview = ability.isRequiresTap()
+                ? landManaAbilityPreview(gameData, playerId, source, ability.getEffects(), amount) : null;
+        if (preview == null) {
+            return options;
+        }
+        List<EnumMap<ManaColor, Integer>> replaced = new ArrayList<>();
+        for (ManaColor color : preview.colors()) {
+            EnumMap<ManaColor, Integer> option = new EnumMap<>(ManaColor.class);
+            if (preview.amount() > 0) {
+                option.put(color, preview.amount());
+            }
+            replaced.add(option);
+        }
+        return replaced;
+    }
+
+    /**
+     * How many times in a row {@code ability}, legal to activate now, could be activated for its costs, at most
+     * {@code payableByMana} times: once when it sacrifices its source or pays any other cost but life, else once for
+     * each set of permanents its exact-count {@link SacrificePermanentCost} could take.
+     */
+    private int activationsPayable(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
+                                   int payableByMana) {
+        int activations = payableByMana;
+        if (ability.getManaCost() != null) {
+            if (ability.getMaxActivationsPerTurn() != null) {
+                activations = Math.min(activations, ability.getMaxActivationsPerTurn());
+            }
+            if (ability.getEffects().stream().anyMatch(effect -> effect instanceof CostEffect
+                    && !(effect instanceof PayLifeCost) && !(effect instanceof SacrificePermanentCost))) {
+                activations = 1;
+            }
+        } else {
+            activations = Integer.MAX_VALUE;
+        }
         for (CardEffect effect : ability.getEffects()) {
             if (effect instanceof SacrificePermanentCost cost && cost.exactCount()
                     && predicateEvaluationService != null) {
@@ -294,38 +437,44 @@ public class PotentialManaService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield != null) {
             for (Permanent perm : battlefield) {
-                if (perm.isTapped() || perm.getId().equals(excludedPermanentId)) {
-                    continue;
-                }
-                boolean isCreature = gameQueryService.isCreature(gameData, perm);
-                if (gameQueryService.isSummoningSickForTapCost(gameData, perm, playerId)) {
-                    continue;
-                }
-                if (!canActivateManaAbility(gameData, perm, checks)) {
-                    continue;
-                }
-                // Check for land type overrides (e.g. Evil Presence / Lush Growth)
-                List<ManaColor> overriddenColors = gameQueryService.getOverriddenLandManaColors(gameData, perm);
-                ManaColor overriddenColor = overriddenColors.size() == 1 ? overriddenColors.getFirst() : null;
-                LandManaReplacementService.Preview landPreview = landManaPreview(gameData, playerId, perm);
-                if (landPreview != null) {
-                    addLandPreviewToVirtualPool(virtual, gameData, perm, landPreview, isCreature);
-                } else if (overriddenColors.size() > 1) {
-                    addTwistedManaToVirtualPool(virtual, new LinkedHashSet<>(overriddenColors), 1, isCreature,
-                            isBasicLandSource(gameData, perm));
-                } else if (overriddenColor != null) {
-                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, isCreature);
-                } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
-                    addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, isCreature);
-                } else {
-                    // Check activated mana abilities (dual lands, pain lands, utility lands)
-                    addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, isCreature, perm, gameData, playerId,
-                            specialAction, checks, false);
+                if (!perm.getId().equals(excludedPermanentId)) {
+                    addSourceToVirtualPool(virtual, gameData, playerId, perm, specialAction, checks);
                 }
             }
         }
 
         return virtual;
+    }
+
+    /** Adds the mana tapping {@code perm} for free could produce now, none when it can't be tapped for mana. */
+    private void addSourceToVirtualPool(VirtualManaPool virtual, GameData gameData, UUID playerId, Permanent perm,
+                                        boolean specialAction, SourceChecks checks) {
+        if (perm.isTapped()) {
+            return;
+        }
+        boolean isCreature = gameQueryService.isCreature(gameData, perm);
+        if (gameQueryService.isSummoningSickForTapCost(gameData, perm, playerId)
+                || !canActivateManaAbility(gameData, perm, checks)) {
+            return;
+        }
+        // Check for land type overrides (e.g. Evil Presence / Lush Growth)
+        List<ManaColor> overriddenColors = gameQueryService.getOverriddenLandManaColors(gameData, perm);
+        ManaColor overriddenColor = overriddenColors.size() == 1 ? overriddenColors.getFirst() : null;
+        LandManaReplacementService.Preview landPreview = landManaPreview(gameData, playerId, perm);
+        if (landPreview != null) {
+            addLandPreviewToVirtualPool(virtual, gameData, perm, landPreview, isCreature);
+        } else if (overriddenColors.size() > 1) {
+            addTwistedManaToVirtualPool(virtual, new LinkedHashSet<>(overriddenColors), 1, isCreature,
+                    isBasicLandSource(gameData, perm));
+        } else if (overriddenColor != null) {
+            addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, isCreature);
+        } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
+            addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, isCreature);
+        } else {
+            // Check activated mana abilities (dual lands, pain lands, utility lands)
+            addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, isCreature, perm, gameData, playerId,
+                    specialAction, checks, false);
+        }
     }
 
     /**
@@ -686,25 +835,88 @@ public class PotentialManaService {
     }
 
     /**
-     * The mutually exclusive mana outputs one activation of {@code ability} could yield, as one
+     * The mutually exclusive mana outputs one activation of a mana ability with {@code effects} could yield that an
+     * ordinary cost can spend, each a color→amount map, for a planner that needs every one: unlike the pools, which cap
+     * what the single-color outputs overlap to, it also gets the mixes of an ability whose mana is chosen one by one
+     * (Axebane Guardian's "in any combination of colors"), up to {@link #MAX_MIXED_OUTPUTS} of them. The same outputs
+     * the pools count, so a payment the pools promise can be planned.
+     */
+    public List<EnumMap<ManaColor, Integer>> manaOutputs(List<CardEffect> effects, ScopedChoices choices,
+                                                         Permanent permanent, GameData gameData, UUID playerId) {
+        List<EnumMap<ManaColor, Integer>> outputs = new ArrayList<>(
+                manaOptionsFor(effects, choices, permanent, gameData, playerId, false));
+        outputs.removeIf(Map::isEmpty);
+        List<ManaProducingEffect> producers = effects.stream()
+                .filter(ManaProducingEffect.class::isInstance).map(ManaProducingEffect.class::cast).toList();
+        if (outputs.isEmpty() || producers.size() != 1 || !producers.getFirst().estimatedColorChosenPerMana()) {
+            return outputs;
+        }
+        int amount = outputs.getFirst().values().stream().mapToInt(Integer::intValue).sum();
+        List<ManaColor> colors = outputs.stream().flatMap(output -> output.keySet().stream()).distinct().toList();
+        List<EnumMap<ManaColor, Integer>> mixes = new ArrayList<>();
+        if (amount > 1 && addMixes(colors, 0, amount, new EnumMap<>(ManaColor.class), mixes)) {
+            if (producers.getFirst() instanceof AwardAnyColorManaEffect anyColor && anyColor.differentColors()) {
+                mixes.removeIf(mix -> mix.values().stream().anyMatch(count -> count > 1));
+            }
+            return mixes;
+        }
+        return outputs;
+    }
+
+    /**
+     * Adds to {@code mixes} every way to divide {@code left} mana among {@code colors} from {@code index} on, besides
+     * what {@code chosen} holds; false when there are more than {@link #MAX_MIXED_OUTPUTS}.
+     */
+    private static boolean addMixes(List<ManaColor> colors, int index, int left, EnumMap<ManaColor, Integer> chosen,
+                                    List<EnumMap<ManaColor, Integer>> mixes) {
+        if (left == 0 || index == colors.size() - 1) {
+            EnumMap<ManaColor, Integer> mix = new EnumMap<>(chosen);
+            if (left > 0) {
+                mix.put(colors.get(index), left);
+            }
+            mixes.add(mix);
+            return mixes.size() <= MAX_MIXED_OUTPUTS;
+        }
+        for (int count = left; count >= 0; count--) {
+            EnumMap<ManaColor, Integer> next = new EnumMap<>(chosen);
+            if (count > 0) {
+                next.put(colors.get(index), count);
+            }
+            if (!addMixes(colors, index + 1, left - count, next, mixes)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private List<EnumMap<ManaColor, Integer>> manaOptionsFor(ActivatedAbility ability, Permanent permanent,
+                                                             GameData gameData, UUID playerId, boolean specialAction) {
+        return manaOptionsFor(ability.getEffects(),
+                permanent == null ? null : permanent.choicesFor(ability.getGainLink()),
+                permanent, gameData, playerId, specialAction);
+    }
+
+    /**
+     * The mutually exclusive mana outputs one activation of a mana ability with {@code effects} could yield, as one
      * color→amount map per outcome. Fixed producers have a single outcome; "add one mana of any
      * color" ({@link ManaProducingEffect#estimatedCountsAllColors()}) has five, one per color,
      * which is what lets it pay a colored pip of any color. Booking it as colorless instead would
      * cover generic costs but no colored pip at all, so a Birds of Paradise would never mark a
-     * {@code {G}} spell castable. Since the source still taps only once, the caller's over-count
+     * {@code {G}} spell castable. "Add X mana in any combination of" some colors has one per color too, the full amount
+     * of it: together they cover every mix, since the total is capped to a single one's. Since the source still taps only once, the caller's over-count
      * bookkeeping collapses the five outcomes back to the single mana it really produces.
      */
-    private List<EnumMap<ManaColor, Integer>> manaOptionsFor(ActivatedAbility ability, Permanent permanent,
-                                                             GameData gameData, UUID playerId, boolean specialAction) {
+    private List<EnumMap<ManaColor, Integer>> manaOptionsFor(List<CardEffect> effects, ScopedChoices choices,
+                                                             Permanent permanent, GameData gameData, UUID playerId,
+                                                             boolean specialAction) {
         EnumMap<ManaColor, Integer> fixed = new EnumMap<>(ManaColor.class);
         int anyColorAmount = 0;
         List<EnumMap<ManaColor, Integer>> conditionalOptions = new ArrayList<>();
-        for (CardEffect effect : ability.getEffects()) {
+        for (CardEffect effect : effects) {
             if (effect instanceof AwardManaEffect manaEffect) {
                 int amount = estimateManaAmount(manaEffect.amount(), permanent, gameData);
                 if (amount > 0) {
-                    fixed.merge(ManaProductionSupport.effectiveColor(gameData, null, permanent,
-                            manaEffect.color()), amount, Integer::sum);
+                    fixed.merge(manaEffect.color(), amount, Integer::sum);
                 }
             } else if (effect instanceof AwardAnyColorManaEffect anyColor
                     && anyColor.restriction() == ManaSpendRestriction.CHOSEN_COLORS) {
@@ -773,12 +985,12 @@ public class PotentialManaService {
                     }
                 }
             } else if (effect instanceof ManaProducingEffect mana && mana.estimatedCountsAllColors()) {
-                anyColorAmount += Math.max(1, mana.estimatedWildcardMana());
+                anyColorAmount += permanent == null || gameData == null
+                        ? mana.estimatedWildcardMana()
+                        : estimateManaAmount(mana.estimatedManaAmount(), permanent, gameData);
             } else if (effect instanceof AwardChosenColorManaEffect chosen
-                    && chosen.restriction() == null
-                    && permanent != null && permanent.choicesFor(ability.getGainLink()).color() != null) {
-                fixed.merge(ManaColor.valueOf(permanent.choicesFor(ability.getGainLink()).color().name()), 1,
-                        Integer::sum);
+                    && chosen.restriction() == null && choices != null && choices.color() != null) {
+                fixed.merge(ManaColor.valueOf(choices.color().name()), 1, Integer::sum);
             }
         }
         List<EnumMap<ManaColor, Integer>> baseOptions;
@@ -792,7 +1004,7 @@ public class PotentialManaService {
             }).toList();
         }
         if (anyColorAmount == 0) {
-            return baseOptions;
+            return withEffectiveColors(gameData, playerId, permanent, baseOptions);
         }
         List<EnumMap<ManaColor, Integer>> options = new ArrayList<>();
         for (EnumMap<ManaColor, Integer> baseOption : baseOptions) {
@@ -802,7 +1014,25 @@ public class PotentialManaService {
                 options.add(option);
             }
         }
-        return options;
+        return withEffectiveColors(gameData, playerId, permanent, options);
+    }
+
+    /** {@code options} in the colors an effect changing the mana the player's sources add (False Dawn) makes them. */
+    private static List<EnumMap<ManaColor, Integer>> withEffectiveColors(GameData gameData, UUID playerId,
+                                                                         Permanent permanent,
+                                                                         List<EnumMap<ManaColor, Integer>> options) {
+        if (gameData == null || options.stream().allMatch(option -> option.keySet().stream().allMatch(color ->
+                ManaProductionSupport.effectiveColor(gameData, playerId, permanent, color) == color))) {
+            return options;
+        }
+        Set<EnumMap<ManaColor, Integer>> effective = new LinkedHashSet<>();
+        for (EnumMap<ManaColor, Integer> option : options) {
+            EnumMap<ManaColor, Integer> changed = new EnumMap<>(ManaColor.class);
+            option.forEach((color, amount) -> changed.merge(
+                    ManaProductionSupport.effectiveColor(gameData, playerId, permanent, color), amount, Integer::sum));
+            effective.add(changed);
+        }
+        return List.copyOf(effective);
     }
 
     /**
@@ -987,10 +1217,6 @@ public class PotentialManaService {
     }
 
     /**
-     * Returns true if an activated ability is a free tap-based mana ability:
-     * requires tap, has no mana cost, and produces mana.
-     */
-    /**
      * Whether the card has a "{T}: Add …" ability that costs no mana: a land's (printed or from its basic land types,
      * CR 305.6), a mana creature's or a mana rock's.
      */
@@ -998,6 +1224,10 @@ public class PotentialManaService {
         return ManaAbilities.withIntrinsic(card).stream().anyMatch(PotentialManaService::isFreeTapManaAbility);
     }
 
+    /**
+     * Returns true if an activated ability is a free tap-based mana ability:
+     * requires tap, has no mana cost, and produces mana.
+     */
     public static boolean isFreeTapManaAbility(ActivatedAbility ability) {
         return ability.isRequiresTap()
                 && ability.getManaCost() == null
@@ -1063,13 +1293,11 @@ public class PotentialManaService {
     }
 
     /**
-     * Estimates the integer mana quantity an {@link AwardManaEffect} would produce for a
-     * virtual mana pool. A flat {@link Fixed} amount is exact; source-relative amounts that can
-     * be resolved from the permanent alone — charge counters ({@link CountersOnSource}) and source power
-     * ({@link SourcePower}) — are computed directly. Conditional fixed amounts use the shared
-     * amount evaluator against the live board. Other dynamic amounts (e.g. per-permanent
-     * counts) aren't estimated here (they contribute 0); {@code null} permanent/game data
-     * (hypothetical card evaluation) yields the fixed value or 0.
+     * The mana quantity a mana ability of {@code permanent} adding {@code amount} would produce now, evaluated as the
+     * ability's resolution evaluates it. A flat {@link Fixed} amount and those read from the permanent alone —
+     * counters ({@link CountersOnSource}) and power ({@link SourcePower}) — are answered without the evaluator, since
+     * mana is estimated often. An X the cost chooses counts 0, and {@code null} permanent/game data (hypothetical card
+     * evaluation) yields the fixed value or 0.
      */
     public int estimateManaAmount(DynamicAmount amount, Permanent permanent, GameData gameData) {
         if (amount instanceof Fixed fixed) {
@@ -1084,12 +1312,12 @@ public class PotentialManaService {
         if (amount instanceof SourcePower) {
             return Math.max(0, gameQueryService.getEffectivePower(gameData, permanent));
         }
-        if (amount instanceof FixedIfCondition) {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-            return amountEvaluationService.evaluate(gameData, amount,
-                    AmountContext.forStaticEffect(permanent, controllerId));
+        if (amountEvaluationService == null) {
+            return 0;
         }
-        return 0;
+        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        return Math.max(0, amountEvaluationService.evaluate(gameData, amount,
+                AmountContext.forManaAbility(permanent, controllerId)));
     }
 
     /** What mana a creature (when {@code isCreature}) or a basic land (when {@code basicLandSource}) adds records. */

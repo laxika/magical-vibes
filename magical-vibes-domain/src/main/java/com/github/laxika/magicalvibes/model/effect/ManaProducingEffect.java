@@ -12,9 +12,10 @@ import java.util.List;
  * <p>The facets below additionally let the AI's <em>lightweight mana estimator</em>
  * (virtual-pool building, land-play color coverage, mana-ability scoring) describe a
  * producer's output without naming the concrete effect type. They are DESCRIPTIVE and
- * deliberately PARTIAL: only the three producers the estimator directly models —
- * {@link AwardManaEffect} (a fixed single color) and {@link AwardAnyColorManaEffect}, which reports
- * full colour coverage only for its unrestricted flat-amount shape and a bare quantity for the
+ * deliberately PARTIAL: only the producers the estimator directly models —
+ * {@link AwardManaEffect} (a fixed single color), {@link AwardManaOfColorsEffect} (a choice or
+ * combination of listed colors), {@link ConditionalManaEffect} and {@link AwardAnyColorManaEffect},
+ * which reports full colour coverage only for its unrestricted shape and a bare quantity for the
  * creature-spell and chosen-subtype restrictions — override them. The other, special-routing producers (chosen-player,
  * restricted, among-controlled, lands-could-produce, double-pool, flashback/instant-
  * sorcery/subtype-restricted, X, one-of-each) keep the neutral defaults and are resolved
@@ -34,8 +35,8 @@ public interface ManaProducingEffect extends CardEffect {
     }
 
     /**
-     * The amount paired with {@link #estimatedManaColor()}, as a {@link DynamicAmount}, or
-     * {@code null} when {@link #estimatedManaColor()} is {@code null}.
+     * The amount paired with {@link #estimatedManaColor()}, {@link #estimatedMutuallyExclusiveManaColors()} or
+     * {@link #estimatedCountsAllColors()}, as a {@link DynamicAmount}, or {@code null} when none of them says a color.
      */
     default DynamicAmount estimatedManaAmount() {
         return null;
@@ -70,16 +71,24 @@ public interface ManaProducingEffect extends CardEffect {
     }
 
     /**
-     * Mutually exclusive colors this producer can add, when the color is determined by a game
-     * condition rather than chosen by a player. The amount is the same for every listed color.
+     * Mutually exclusive colors this producer can add, whether a game condition determines the color or the
+     * player chooses it from a list. The amount is the same for every listed color.
      */
     default List<ManaColor> estimatedMutuallyExclusiveManaColors() {
         return List.of();
     }
 
     /**
+     * True when each mana's color is chosen on its own among the colors this effect can add ("in any combination of"),
+     * so its output may mix them.
+     */
+    default boolean estimatedColorChosenPerMana() {
+        return false;
+    }
+
+    /**
      * True when the estimator directly models this effect's output (a fixed color, full color
-     * coverage, or a colorless wildcard) — i.e. exactly the three simple producers. Special-routing
+     * coverage, one of several listed colors, or a colorless wildcard). Special-routing
      * producers return {@code false}.
      */
     default boolean modeledByManaEstimator() {
