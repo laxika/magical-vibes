@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoldenglowMoth;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BarkshellBlessing.class, GrizzlyBears.class, FountainOfYouth.class, Ornithopter.class,
-        GoldenglowMoth.class})
+        GoldenglowMoth.class, Counterspell.class})
 class BarkshellBlessingTest extends BaseCardTest {
 
     @Test
@@ -200,6 +201,63 @@ class BarkshellBlessingTest extends BaseCardTest {
         assertThat(moth.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, moth)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, moth)).isEqualTo(5);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({BarkshellBlessing.class, GrizzlyBears.class, Counterspell.class})
+    @DisplayName("Conspire still copies the spell when the original is countered in response")
+    void conspireCopiesCounteredSpell() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        BarkshellBlessing blessing = new BarkshellBlessing();
+        harness.setHand(player1, List.of(blessing));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castWithConspire(player1, 0, first.getId(), List.of(first.getId(), second.getId()));
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, blessing.getId());
+        harness.assertInGraveyard(player1, "Barkshell Blessing");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, first)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Conspire cannot tap a creature an opponent controls")
+    void conspireRejectsOpponentsCreature() {
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BarkshellBlessing()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        assertThatThrownBy(() -> harness.castWithConspire(player1, 0, own.getId(),
+                List.of(own.getId(), opponent.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(own.isTapped()).isFalse();
+        assertThat(opponent.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Conspire doesn't replace the mana cost, and a cast that can't be paid leaves the creatures untapped")
+    void conspireStillRequiresManaCost() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BarkshellBlessing()));
+
+        assertThatThrownBy(() -> harness.castWithConspire(player1, 0, first.getId(),
+                List.of(first.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(first.isTapped()).isFalse();
+        assertThat(second.isTapped()).isFalse();
+        harness.assertInHand(player1, "Barkshell Blessing");
         assertThat(gd.stack).isEmpty();
     }
 }
