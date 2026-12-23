@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BardTheBowman.class, GrizzlyBears.class})
+@CardUsed({BardTheBowman.class, BardsCompany.class, GrizzlyBears.class})
 class BardTheBowmanTest extends BaseCardTest {
 
     @Test
@@ -127,6 +127,44 @@ class BardTheBowmanTest extends BaseCardTest {
 
         assertThat(bard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, bard, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Bard does not trigger on the third draw when it entered after the second draw")
+    void doesNotTriggerWhenBardEnteredAfterSecondDraw() {
+        harness.setLibrary(player1, List.of(new BardTheBowman(), new BardTheBowman(), new BardTheBowman()));
+        draw(player1.getId());
+        draw(player1.getId());
+        Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardTheBowman());
+
+        draw(player1.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.pendingInteractions).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(bard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({BardTheBowman.class, BardsCompany.class, GrizzlyBears.class})
+    @DisplayName("A second draw while recruiting can target the Human Soldier that recruit created")
+    void secondDrawWhileRecruitingCanTargetCreatedToken() {
+        Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardTheBowman());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        draw(player1.getId());
+        harness.enterBattlefieldAndReturn(player1, new BardsCompany());
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        Permanent token = findPermanent(player1, "Human Soldier");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, token.getId());
+        harness.passBothPriorities();
+
+        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, token, Keyword.LIFELINK)).isTrue();
+        assertThat(bard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void draw(java.util.UUID playerId) {
