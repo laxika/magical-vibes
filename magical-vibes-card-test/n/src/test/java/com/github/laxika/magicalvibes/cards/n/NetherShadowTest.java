@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.cards.j.Jokulhaups;
+import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({NetherShadow.class, GrizzlyBears.class, DarkRitual.class})
+@CardUsed({NetherShadow.class, GrizzlyBears.class, DarkRitual.class, BalduvianBears.class, Jokulhaups.class})
 class NetherShadowTest extends BaseCardTest {
 
     @Test
@@ -244,5 +248,26 @@ class NetherShadowTest extends BaseCardTest {
                 .extracting(permanent -> permanent.getCard().getId())
                 .containsExactlyInAnyOrder(bottom.getId(), upper.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Its owner orders it and a creature destroyed at the same time")
+    void ownerOrdersItWithACreatureDestroyedTogether() {
+        NetherShadow card = new NetherShadow();
+        harness.addToBattlefield(player1, new BalduvianBears());
+        harness.addToBattlefield(player1, card);
+        harness.setHand(player1, List.of(new Jokulhaups()));
+        harness.addMana(player1, ManaColor.RED, 6);
+        harness.castSorcery(player1, 0);
+        harness.passBothPriorities();
+
+        PendingInteraction.ColorChoice prompt =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(prompt).isNotNull();
+        assertThat(prompt.context()).isInstanceOf(ChoiceContext.GraveyardArrangement.class);
+        harness.handleListChoice(player1, prompt.options().stream()
+                .filter(option -> option.endsWith("Nether Shadow")).findFirst().orElseThrow());
+
+        assertThat(gd.playerGraveyards.get(player1.getId()).getFirst().getId()).isEqualTo(card.getId());
     }
 }
