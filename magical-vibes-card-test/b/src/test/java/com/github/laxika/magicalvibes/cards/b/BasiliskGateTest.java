@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.m.MysticGate;
+import com.github.laxika.magicalvibes.cards.p.PlanarNexus;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
+import com.github.laxika.magicalvibes.cards.t.TalonGatesOfMadara;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -13,10 +16,11 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BasiliskGate.class, SolemnSimulacrum.class})
+@CardUsed({BasiliskGate.class, MysticGate.class, PlanarNexus.class, SolemnSimulacrum.class, TalonGatesOfMadara.class})
 class BasiliskGateTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The boost ability costs two mana and tapping the Gate, and counts the Gate itself")
     void boostsTargetCreatureByTheNumberOfGatesControlled() {
         Permanent gate = addReadyBasiliskGate(player1);
         harness.addToBattlefield(player1, new BasiliskGate());
@@ -33,6 +37,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost wears off at end of turn")
     void boostWearsOffAtCleanup() {
         addReadyBasiliskGate(player1);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SolemnSimulacrum());
@@ -50,6 +55,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost ability can't target a noncreature land")
     void abilityCannotTargetALand() {
         addReadyBasiliskGate(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -124,6 +130,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gates are counted once, as the boost ability resolves")
     void usesGateCountAtResolutionAndDoesNotRecalculateAfterward() {
         addReadyBasiliskGate(player1);
         Permanent otherGate = harness.addToBattlefieldAndReturn(player1, new BasiliskGate());
@@ -144,6 +151,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost is +0/+0 when your only Gate leaves before the ability resolves")
     void resolvesWithZeroBoostWhenTheOnlyGateLeavesBeforeResolution() {
         Permanent gate = addReadyBasiliskGate(player1);
         Permanent target = addCreatureReady(player2);
@@ -159,6 +167,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost counts your remaining Gates when the source Gate leaves before resolution")
     void stillBoostsUsingRemainingGatesWhenTheSourceLeaves() {
         Permanent source = addReadyBasiliskGate(player1);
         harness.addToBattlefield(player1, new BasiliskGate());
@@ -174,6 +183,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost ability can't be activated during combat on your turn, and no cost is paid")
     void cannotActivateBoostOutsideMainPhase() {
         Permanent gate = addReadyBasiliskGate(player1);
         Permanent target = addCreatureReady(player1);
@@ -188,6 +198,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The boost ability can't be activated while the stack isn't empty, and no cost is paid")
     void cannotActivateBoostWhileAnotherAbilityIsOnTheStack() {
         addReadyBasiliskGate(player1);
         Permanent secondGate = harness.addToBattlefieldAndReturn(player1, new BasiliskGate());
@@ -200,6 +211,23 @@ class BasiliskGateTest extends BaseCardTest {
                 .hasMessageContaining("stack is empty");
         assertThat(secondGate.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The boost counts lands with the Gate type, printed or granted, but not a land merely named Gate")
+    void countsLandsByGateTypeNotByName() {
+        addReadyBasiliskGate(player1);
+        harness.addToBattlefield(player1, new TalonGatesOfMadara());
+        harness.addToBattlefield(player1, new PlanarNexus());
+        harness.addToBattlefield(player1, new MysticGate());
+        Permanent target = addCreatureReady(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(5);
     }
 
     private Permanent addCreatureReady(Player player) {
