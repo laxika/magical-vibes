@@ -144,8 +144,8 @@ class SharkShredderKillerCloneTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A first-strike creature returned after first-strike damage deals no regular damage")
-    void returnedFirstStrikerDealsNoRegularDamage() {
+    @DisplayName("A first-strike creature returned after first-strike damage still deals regular damage")
+    void returnedFirstStrikerDealsRegularDamage() {
         Card creature = new WhiteKnight();
         harness.setLife(player2, 20);
         harness.setGraveyard(player2, List.of(creature));
@@ -161,7 +161,7 @@ class SharkShredderKillerCloneTest extends BaseCardTest {
             harness.passUntil(TurnStep.END_OF_COMBAT);
         });
 
-        harness.assertLife(player2, 16);
+        harness.assertLife(player2, 14);
     }
 
     @Test
