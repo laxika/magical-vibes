@@ -288,6 +288,52 @@ class BarrelingAttackTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isFalse();
     }
 
+    @Test
+    @DisplayName("Becoming blocked again in another combat of the same turn triggers the bonus again")
+    void triggersAgainInAnotherCombatOfTheSameTurn() {
+        Permanent target = addCreatureReady(player1, new ViashinoWarrior());
+        Permanent blocker = addCreatureReady(player2, new ViashinoWarrior());
+        castBarrelingAttack(target);
+
+        blockTarget(target);
+        resolveAllTriggers();
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(1);
+
+        target.clearCombatState();
+        blocker.clearCombatState();
+        blockTarget(target);
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Cast after blockers are declared, it still gives the bonus in a later combat of the same turn")
+    void castAfterBlocksTriggersInALaterCombat() {
+        Permanent target = addCreatureReady(player1, new ViashinoWarrior());
+        Permanent blocker = addCreatureReady(player2, new ViashinoWarrior());
+
+        blockTarget(target);
+        castBarrelingAttack(target);
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();
+
+        target.clearCombatState();
+        blocker.clearCombatState();
+        blockTarget(target);
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(1);
+    }
+
+    /** Player 1's first creature attacks and player 2's first creature blocks it. */
+    private void blockTarget(Permanent target) {
+        target.setAttacking(true);
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+    }
+
     private void castBarrelingAttack(Permanent target) {
         harness.setHand(player1, List.of(new BarrelingAttack()));
         harness.addMana(player1, ManaColor.RED, 4);
