@@ -122,6 +122,27 @@ class BarrenGloryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still wins if a card in hand and another permanent are gone again before resolution")
+    void winsWhenConditionsAreOnlyBrokenBetweenTriggerAndResolution() {
+        harness.addToBattlefield(player1, new BarrenGlory());
+        harness.setHand(player1, List.of());
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new BarrenGlory()));
+        harness.addToBattlefield(player1, new BarrenGlory());
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of());
+        gd.playerBattlefields.get(player1.getId()).removeLast();
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
     @DisplayName("Wins if Barren Glory leaves before its trigger resolves")
     void winsWhenSourceLeavesBeforeResolution() {
         harness.addToBattlefield(player1, new BarrenGlory());
