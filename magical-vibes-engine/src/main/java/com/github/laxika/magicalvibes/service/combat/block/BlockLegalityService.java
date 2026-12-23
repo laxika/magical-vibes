@@ -195,8 +195,6 @@ public class BlockLegalityService {
         for (Permanent defender : defenders) {
             if (gameQueryService.isLand(gameData, defender)) {
                 defenderCardSubtypes.addAll(gameQueryService.effectiveLandTypes(gameData, defender));
-            } else {
-                defenderCardSubtypes.addAll(defender.getCard().getSubtypes());
             }
         }
         return new BlockLegalityContext(gameData, defenders, defenderPlayerId, globalBlockRestrictions,

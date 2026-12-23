@@ -7210,33 +7210,6 @@ tapped (CR 603.2c)". It has not been run; the defect was confirmed by reading th
 
 ---
 
-## 275. Landwalk makes a creature unblockable because of a defending player's Swamp card that is face down or is no longer a land
-
-**Found:** 2026-12-22, card review of 9ED 229 (Anaconda).
-
-Anaconda has swampwalk. CR 702.14c says a creature with landwalk can't be blocked as long as the defending player
-controls at least one land with the specified land type. A permanent that isn't a land doesn't count. CR 205.1a says
-that when an object's card type is removed, the subtypes correlated with that card type are removed too unless they also
-belong to a card type it still has, so a Swamp animated by Natural Affinity and then enchanted by Frogify is a Frog
-creature without the Swamp type. CR 708.2a says a permanent turned face down with no listed characteristics is a 2/2
-creature with no subtypes, so a face-down Swamp card isn't a Swamp either.
-
-The engine still counts both. BlockLegalityService builds the set defenderCardSubtypes from the defending player's
-battlefield. For a land it adds GameQueryService.effectiveLandTypes, which is right, but for any other permanent it adds
-defender.getCard().getSubtypes(), the printed subtypes of the real card, ignoring type-changing effects and the
-face-down state. BlockLegalityService.buildAttackerFacts then finds Swamp in that set and denies every block with the
-landwalk reason. With a face-down land the refusal also tells the players what the hidden card is. Every landwalk
-keyword in Keyword.LANDWALK_MAP is affected, not only swampwalk.
-
-The likely fix is to drop the else branch, so only permanents that are currently lands contribute their effective land
-types. The set is read only by the landwalk check, so nothing else depends on the nonland subtypes.
-
-The failing tests are in AnacondaTest: "Anaconda can be blocked when the defending player's only Swamp has lost the land
-card type" and "Anaconda can be blocked when the defending player's only Swamp card is a face-down creature". They were
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 276. A copy of a spell forgets that the original's collect evidence, behold, teamwork or put-a-counter additional cost was paid
 
 **Found:** 2026-12-22, card review of MKM 150 (Analyze the Pollen).
