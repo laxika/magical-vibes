@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.d.DivineOffering;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Batterskull.class, GrizzlyBears.class})
+@CardUsed({Batterskull.class, GrizzlyBears.class, DivineOffering.class, ParallelLives.class, WordOfSeizing.class})
 class BatterskullTest extends BaseCardTest {
 
     @Test
@@ -243,6 +246,63 @@ class BatterskullTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
         harness.passBothPriorities();
         harness.assertInHand(player1, "Batterskull");
+    }
+
+    @Test
+    @CardUsed({Batterskull.class, ParallelLives.class})
+    @DisplayName("With two Germs created, Batterskull attaches to the chosen one and the other dies")
+    void doubledGermsLeaveOnlyTheEquippedOne() {
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.castFromHand(player1, new Batterskull(), "{5}");
+        resolveAllTriggers();
+
+        List<Permanent> germs = findPermanents(player1, "Phyrexian Germ");
+        assertThat(germs).hasSize(2);
+        Permanent chosen = germs.get(1);
+        harness.handlePermanentChosen(player1, chosen.getId());
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Batterskull").getAttachedTo()).isEqualTo(chosen.getId());
+        assertThat(findPermanents(player1, "Phyrexian Germ")).containsExactly(chosen);
+        assertThat(gqs.getEffectiveToughness(gd, chosen)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({Batterskull.class, WordOfSeizing.class})
+    @DisplayName("A player who gained control of Batterskull returns it to its owner's hand")
+    void stolenBatterskullReturnsToItsOwnersHand() {
+        Permanent batterskull = harness.addToBattlefieldAndReturn(player1, new Batterskull());
+        harness.setHand(player2, List.of(new WordOfSeizing()));
+        harness.addMana(player2, ManaColor.RED, 5);
+        harness.castAndResolveInstant(player2, 0, batterskull.getId());
+        harness.assertOnBattlefield(player2, "Batterskull");
+
+        harness.ensurePriority(player2);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player2, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Batterskull");
+        harness.assertInHand(player1, "Batterskull");
+        harness.assertNotInHand(player2, "Batterskull");
+    }
+
+    @Test
+    @CardUsed({Batterskull.class, DivineOffering.class})
+    @DisplayName("Batterskull stays in the graveyard if it is destroyed before its return ability resolves")
+    void returnAbilityDoesNotFollowBatterskullToTheGraveyard() {
+        Permanent batterskull = harness.addToBattlefieldAndReturn(player1, new Batterskull());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, null, null);
+        harness.setHand(player2, List.of(new DivineOffering()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player2, 0, batterskull.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Batterskull");
+        harness.assertNotInHand(player1, "Batterskull");
     }
 
     @Test
