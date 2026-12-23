@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CharredFoyerWarpedSpace;
 import com.github.laxika.magicalvibes.cards.g.GetOut;
@@ -189,5 +190,18 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         Permanent spirit = findPermanent(player1, "Spirit");
         assertThat(spirit.getCard().getPower()).isEqualTo(1);
         assertThat(spirit.getCard().getToughness()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A Room is only the colors of its unlocked halves, and colorless with both doors locked")
+    void colorsFollowTheUnlockedDoors() {
+        Permanent room = harness.addToBattlefieldAndReturn(player1, new SmokyLoungeMistySalon());
+        assertThat(gqs.getEffectiveColors(gd, room)).isEmpty();
+
+        room.unlockRoomDoor(0);
+        assertThat(gqs.getEffectiveColors(gd, room)).containsExactly(CardColor.RED);
+
+        room.unlockRoomDoor(1);
+        assertThat(gqs.getEffectiveColors(gd, room)).containsExactlyInAnyOrder(CardColor.RED, CardColor.BLUE);
     }
 }

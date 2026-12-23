@@ -11504,14 +11504,39 @@ public class GameData {
 
     /**
      * The colours {@code permanent} has of its own, before effects: {@link Permanent#getEffectiveColors()} (none face
-     * down, green while awakened) with the perpetual changes of its physical card, as the layered pass seeds them.
+     * down, green while awakened) with the perpetual changes of its physical card, as the layered pass seeds them. A
+     * Room has only the colours of its unlocked halves (CR 709.5).
      */
     public Set<CardColor> colorsOf(Permanent permanent) {
         if (permanent.isFaceDown() || permanent.getCounterCount(CounterType.AWAKENING) > 0
                 || permanent.getOriginalCard() == null) {
             return Set.copyOf(permanent.getEffectiveColors());
         }
-        return colorsOf(permanent.getCard(), permanent.getOriginalCard().getId());
+        Set<CardColor> colors = colorsOf(permanent.getCard(), permanent.getOriginalCard().getId());
+        return perpetualCardColors.containsKey(permanent.getOriginalCard().getId())
+                || permanent.getCard().getRoomDoorManaCosts().size() != 2 ? colors : withoutLockedHalves(permanent, colors);
+    }
+
+    /**
+     * {@code colors} of a Room permanent without the ones only the mana cost of a locked half gives: it doesn't have
+     * that half's mana cost (CR 709.5), which its colors come from (CR 202.2).
+     */
+    private Set<CardColor> withoutLockedHalves(Permanent room, Set<CardColor> colors) {
+        List<String> doorCosts = room.getCard().getRoomDoorManaCosts();
+        ManaCost current = manaCostOf(room);
+        Set<CardColor> kept = EnumSet.noneOf(CardColor.class);
+        for (CardColor color : colors) {
+            ManaColor mana = ManaColor.fromCode(color.getCode());
+            boolean fromLockedHalf = false;
+            for (int door = 0; door < doorCosts.size(); door++) {
+                fromLockedHalf |= !room.isRoomDoorUnlocked(door)
+                        && new ManaCost(doorCosts.get(door)).countColorSymbols(mana) > 0;
+            }
+            if (!fromLockedHalf || current != null && current.countColorSymbols(mana) > 0) {
+                kept.add(color);
+            }
+        }
+        return Set.copyOf(kept);
     }
 
     /** {@link #colorsOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}. */
