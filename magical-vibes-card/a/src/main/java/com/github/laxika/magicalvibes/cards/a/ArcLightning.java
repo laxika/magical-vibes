@@ -11,6 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 public class ArcLightning extends Card {
 
     public ArcLightning() {
-        addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(3));
+        addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(3).requiringTarget());
     }
 }

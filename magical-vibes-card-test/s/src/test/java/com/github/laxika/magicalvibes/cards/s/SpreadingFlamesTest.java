@@ -92,12 +92,17 @@ class SpreadingFlamesTest extends BaseCardTest {
     }
 
     @Test
-    void cannotCastWithoutTargets() {
+    @DisplayName("Can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void canCastWithoutTargets() {
         harness.setHand(player1, List.of(new SpreadingFlames()));
         harness.addMana(player1, ManaColor.RED, 7);
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0, Map.of()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castInstant(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Spreading Flames");
     }
 
     @Test

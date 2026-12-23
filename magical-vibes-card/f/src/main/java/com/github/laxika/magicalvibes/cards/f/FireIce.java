@@ -25,7 +25,7 @@ public class FireIce extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Fire — Fire deals 2 damage divided as you choose among one or two targets",
-                        List.<CardEffect>of(DealDividedDamageEffect.chosenAmongAnyTargets(2)),
+                        List.<CardEffect>of(DealDividedDamageEffect.chosenAmongAnyTargets(2).requiringTarget()),
                         null, null, 1, 2, false, null
                 ).withManaCost("{1}{R}"),
                 new ChooseOneEffect.ChooseOneOption(

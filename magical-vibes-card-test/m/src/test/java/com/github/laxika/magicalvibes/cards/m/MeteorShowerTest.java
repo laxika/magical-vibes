@@ -45,14 +45,16 @@ class MeteorShowerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Requires at least one target")
-    void requiresAtLeastOneTarget() {
+    @DisplayName("Can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void canChooseNoTargets() {
         harness.setHand(player1, List.of(new MeteorShower()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() ->
-                harness.castSorceryForX(player1, 0, 0, Map.of())
-        ).isInstanceOf(IllegalStateException.class);
+        harness.castSorceryForX(player1, 0, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Meteor Shower");
     }
 
     @Test

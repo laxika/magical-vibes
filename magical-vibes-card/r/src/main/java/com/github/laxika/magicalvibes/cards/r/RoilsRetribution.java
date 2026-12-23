@@ -27,6 +27,6 @@ public class RoilsRetribution extends Card {
                 false,
                 false,
                 false
-        ));
+        ).allowingNoTargets());
     }
 }

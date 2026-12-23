@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -165,14 +166,18 @@ class PyrotechnicsTest extends BaseCardTest {
     }
 
     @Test
-    void requiresAtLeastOneTarget() {
+    @DisplayName("Can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void canChooseNoTargets() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new Pyrotechnics()));
         harness.addMana(player1, ManaColor.RED, 5);
 
-        assertThatThrownBy(() ->
-                harness.castSorcery(player1, 0, Map.of())
-        ).isInstanceOf(IllegalStateException.class);
+        harness.castSorcery(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Pyrotechnics");
     }
 
     @Test

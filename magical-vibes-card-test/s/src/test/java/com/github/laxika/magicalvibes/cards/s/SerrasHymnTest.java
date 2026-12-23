@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -97,6 +98,19 @@ class SerrasHymnTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(harness.getGameData().playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Can be sacrificed with verse counters choosing no targets, preventing nothing (CR 107.1c, 115.6)")
+    void sacrificeWithVerseCountersCanChooseNoTargets() {
+        Permanent hymn = addReadyHymn(player1);
+        hymn.setCounterCount(CounterType.VERSE, 3);
+
+        harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(hymn);
+        assertThat(gd.playerDamagePreventionShields()).isEmpty();
     }
 
     @Test

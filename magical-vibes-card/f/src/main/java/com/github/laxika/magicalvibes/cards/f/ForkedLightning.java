@@ -16,6 +16,6 @@ public class ForkedLightning extends Card {
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),
                 "Target must be a creature."
-        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(4));
+        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(4).requiringTarget());
     }
 }

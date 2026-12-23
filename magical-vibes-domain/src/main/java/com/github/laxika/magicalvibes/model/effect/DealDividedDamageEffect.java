@@ -50,11 +50,11 @@ import java.util.List;
  *                          can't cast noncreature spells for the rest of the turn.
  * @param xValueDivisionPrompt if {@code true}, the resolution-time division is prompted target by
  *                          target with an X-value choice (Polukranos) instead of the list choice.
- * @param allowsZeroTargetsWithPositiveTotal if {@code true}, the caster may choose zero targets even
- *                          when the computed total is positive (Impact Resonance, Shatterskull
- *                          Smashing; a triggered ability's {@code etbAssignments} division, Kuldotha
- *                          Flamefiend, Orca, Siege Demon; CR 115.6); otherwise a positive total needs at least one target
- *                          (CR 601.2d; Rolling Thunder, Fire Covenant).
+ * @param allowsZeroTargetsWithPositiveTotal if {@code true}, zero targets may be chosen even when the
+ *                          total is positive: "any number of targets" and "up to N targets" (CR 107.1c,
+ *                          115.6; Rolling Thunder, Shatterskull Smashing, a triggered ability's
+ *                          {@code etbAssignments} division, Kuldotha Flamefiend). {@code false} for
+ *                          "one, two, or three targets" ({@link #requiringTarget}, Arc Lightning).
  */
 public record DealDividedDamageEffect(
         DynamicAmount totalDamage,
@@ -140,6 +140,25 @@ public record DealDividedDamageEffect(
                 damagedPlayersCantCastNoncreatureSpells, false);
     }
 
+    /** This division among "any number of targets", which may be none (CR 107.1c, 115.6). */
+    public DealDividedDamageEffect allowingNoTargets() {
+        return withNoTargetsAllowed(true);
+    }
+
+    /**
+     * This division among "one, two, or three targets" or another number that isn't zero (Arc Lightning, Meteor
+     * Swarm): a positive total needs a target.
+     */
+    public DealDividedDamageEffect requiringTarget() {
+        return withNoTargetsAllowed(false);
+    }
+
+    private DealDividedDamageEffect withNoTargetsAllowed(boolean allowed) {
+        return new DealDividedDamageEffect(totalDamage, orderedAmounts, mode, targetRestriction, maxTargets,
+                canTargetPlayers, damagedCreaturesCantBlock, etbAssignments, tapDamagedCreatures,
+                damagedPlayersCantCastNoncreatureSpells, canTargetPlaneswalkers, xValueDivisionPrompt, allowed);
+    }
+
     /**
      * X damage divided as you choose among any number of targets; each creature dealt damage this
      * way is tapped and each player dealt damage this way can't cast noncreature spells this turn
@@ -147,13 +166,15 @@ public record DealDividedDamageEffect(
      */
     public static DealDividedDamageEffect xAmongAnyTargetsTapAndLockNoncreature() {
         return new DealDividedDamageEffect(
-                new XValue(), null, DivisionMode.CHOSEN, null, 0, true, false, false, true, true);
+                new XValue(), null, DivisionMode.CHOSEN, null, 0, true, false, false, true, true)
+                .allowingNoTargets();
     }
 
     /** Fixed total divided as you choose among any number of targets (creatures and/or players). */
     public static DealDividedDamageEffect chosenAmongAnyTargets(int totalDamage) {
         return new DealDividedDamageEffect(
-                new Fixed(totalDamage), null, DivisionMode.CHOSEN, null, 0, true, false, false);
+                new Fixed(totalDamage), null, DivisionMode.CHOSEN, null, 0, true, false, false)
+                .allowingNoTargets();
     }
 
     /**
@@ -163,7 +184,7 @@ public record DealDividedDamageEffect(
      */
     public static DealDividedDamageEffect chosenAmongAnyTargets(DynamicAmount totalDamage) {
         return new DealDividedDamageEffect(
-                totalDamage, null, DivisionMode.CHOSEN, null, 0, true, false, false);
+                totalDamage, null, DivisionMode.CHOSEN, null, 0, true, false, false).allowingNoTargets();
     }
 
     /** Dynamic total divided as chosen among any number of targets at resolution. */
@@ -172,35 +193,25 @@ public record DealDividedDamageEffect(
                 totalDamage, null, DivisionMode.CHOSEN, new PermanentTruePredicate(), 0, true, false, true);
     }
 
-    /** Fixed total divided as you choose among up to {@code maxTargets} target creatures. */
+    /** Fixed total divided as you choose among any number of target creatures. */
     public static DealDividedDamageEffect chosenAmongTargetCreatures(int totalDamage) {
         return new DealDividedDamageEffect(
                 new Fixed(totalDamage), null, DivisionMode.CHOSEN,
-                new PermanentIsCreaturePredicate(), 0, false, false, false);
+                new PermanentIsCreaturePredicate(), 0, false, false, false).allowingNoTargets();
     }
 
     /** Dynamic total divided as you choose among any number of target creatures. */
     public static DealDividedDamageEffect chosenAmongTargetCreatures(DynamicAmount totalDamage) {
         return new DealDividedDamageEffect(
                 totalDamage, null, DivisionMode.CHOSEN,
-                new PermanentIsCreaturePredicate(), 0, false, false, false);
-    }
-
-    /**
-     * Dynamic total divided among any number of target creatures where the caster may choose zero
-     * targets even if the total is positive (Impact Resonance).
-     */
-    public static DealDividedDamageEffect chosenAmongTargetCreaturesAllowingNoTargets(DynamicAmount totalDamage) {
-        return new DealDividedDamageEffect(
-                totalDamage, null, DivisionMode.CHOSEN, new PermanentIsCreaturePredicate(), 0,
-                false, false, false, false, false, false, false, true);
+                new PermanentIsCreaturePredicate(), 0, false, false, false).allowingNoTargets();
     }
 
     /** Fixed total divided as you choose among any number of target creatures and planeswalkers. */
     public static DealDividedDamageEffect chosenAmongTargetCreaturesAndPlaneswalkers(int totalDamage) {
         return new DealDividedDamageEffect(
                 new Fixed(totalDamage), null, DivisionMode.CHOSEN, null, 0,
-                false, false, false, false, false, true);
+                false, false, false, false, false, true).allowingNoTargets();
     }
 
     /**
@@ -236,14 +247,14 @@ public record DealDividedDamageEffect(
     public static DealDividedDamageEffect xAmongAttackingCreatures() {
         return new DealDividedDamageEffect(
                 new XValue(), null, DivisionMode.CHOSEN,
-                new PermanentIsAttackingPredicate(), 0, false, false, false);
+                new PermanentIsAttackingPredicate(), 0, false, false, false).allowingNoTargets();
     }
 
     /** X damage divided as you choose among any number of target creatures (Fire Covenant). */
     public static DealDividedDamageEffect xAmongTargetCreatures() {
         return new DealDividedDamageEffect(
                 new XValue(), null, DivisionMode.CHOSEN,
-                new PermanentIsCreaturePredicate(), 0, false, false, false);
+                new PermanentIsCreaturePredicate(), 0, false, false, false).allowingNoTargets();
     }
 
     /** X damage divided as chosen at resolution among any number of target creatures. */
@@ -260,7 +271,7 @@ public record DealDividedDamageEffect(
     public static DealDividedDamageEffect xAmongTargetCreaturesCantBlock() {
         return new DealDividedDamageEffect(
                 new XValue(), null, DivisionMode.CHOSEN,
-                new PermanentIsCreaturePredicate(), 0, false, true, false);
+                new PermanentIsCreaturePredicate(), 0, false, true, false).allowingNoTargets();
     }
 
     /** X damage divided evenly (rounded down) among any number of targets (Fireball). */

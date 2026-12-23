@@ -161,12 +161,17 @@ class JawsOfStoneTest extends BaseCardTest {
     }
 
     @Test
-    void cannotChooseNoTargetsWithMountains() {
+    @DisplayName("Can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void canChooseNoTargetsWithMountains() {
         harness.addToBattlefield(player1, new Mountain());
         harness.setHand(player1, List.of(new JawsOfStone()));
         harness.addMana(player1, ManaColor.RED, 6);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, Map.of()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castSorcery(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Jaws of Stone");
     }
 }

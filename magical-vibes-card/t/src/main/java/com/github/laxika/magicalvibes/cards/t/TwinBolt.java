@@ -9,6 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 public class TwinBolt extends Card {
 
     public TwinBolt() {
-        target(1, 2).addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(2));
+        target(1, 2).addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(2).requiringTarget());
     }
 }

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 public class ImpactResonance extends Card {
 
     public ImpactResonance() {
-        addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAllowingNoTargets(
+        addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(
                 new GreatestDamageDealtBySourceThisTurn()));
     }
 }

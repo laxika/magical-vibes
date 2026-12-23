@@ -21,6 +21,6 @@ public class Flameshot extends Card {
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),
                 "Target must be a creature."
-        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3));
+        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3).requiringTarget());
     }
 }

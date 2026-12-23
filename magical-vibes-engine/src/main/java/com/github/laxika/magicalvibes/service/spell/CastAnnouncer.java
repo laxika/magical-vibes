@@ -1656,7 +1656,8 @@ public class CastAnnouncer {
 
     /** Whether {@code division} may be cast with no target (CR 115.6), dividing nothing. */
     private static boolean divisionAllowsNoTargets(CardEffect division) {
-        return division instanceof DealDividedDamageEffect damage && damage.allowsZeroTargetsWithPositiveTotal()
+        return division instanceof PreventDividedDamageEffect
+                || division instanceof DealDividedDamageEffect damage && damage.allowsZeroTargetsWithPositiveTotal()
                 || division instanceof DistributeCountersAmongTargetsEffect counters && counters.allowsNoTargets();
     }
 

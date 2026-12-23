@@ -10,6 +10,6 @@ public class ForkedBolt extends Card {
 
     public ForkedBolt() {
         // Forked Bolt deals 2 damage divided as you choose among one or two targets.
-        target(1, 2).addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(2));
+        target(1, 2).addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(2).requiringTarget());
     }
 }

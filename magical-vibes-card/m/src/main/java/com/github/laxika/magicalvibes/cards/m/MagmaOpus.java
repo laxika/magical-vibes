@@ -24,7 +24,7 @@ public class MagmaOpus extends Card {
     public MagmaOpus() {
         setAllowSharedTargets(true);
 
-        target(1, 4).addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(4));
+        target(0, 4).addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(4));
         target(TargetFilters.permanent(), 2, 2)
                 .addSpellEffect(new TapPermanentsEffect(Subjects.target()));
         addSpellEffect(new CreateTokenEffect(

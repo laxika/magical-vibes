@@ -418,7 +418,8 @@ public class ActivationTargets {
         int expectedAmount = amountEvaluationService.evaluate(gameData, prevention.amount(),
                 new AmountContext(playerId, sourcePermanent, null, xValue, 0));
         int assignedAmount = division.values().stream().mapToInt(Integer::intValue).sum();
-        if (assignedAmount != expectedAmount) {
+        // "Any number of targets" may be none (CR 107.1c, 115.6), which divides nothing.
+        if (!division.isEmpty() && assignedAmount != expectedAmount) {
             throw new IllegalStateException("Prevention assignments must sum to " + expectedAmount);
         }
         if (division.size() > expectedAmount) {

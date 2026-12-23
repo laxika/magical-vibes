@@ -4116,7 +4116,8 @@ public class SpellCastingService {
         filteredSpellEffects = EffectResolution.resolveAlternateCostEffects(filteredSpellEffects,
                 paysCardsOwnAlternativeCost);
         DealDividedDamageEffect castTimeDividedDamage = findChosenDividedDamageEffect(filteredSpellEffects);
-        if (castTimeDividedDamage != null && damageAssignments != null && !damageAssignments.isEmpty()
+        if (castTimeDividedDamage != null && damageAssignments != null
+                && (!damageAssignments.isEmpty() || castTimeDividedDamage.allowsZeroTargetsWithPositiveTotal())
                 && card.getTargetGroups().size() > 1) {
             List<UUID> damageTargetIds = List.copyOf(damageAssignments.keySet());
             int otherTargetCount = targetIds.size();
@@ -4194,15 +4195,6 @@ public class SpellCastingService {
         if ((additionalCosts.returnAnyNumberCost() != null || card.hasXScaledTargets()
                 || castTimeDividedDamage != null && !(castTimeDividedDamage.totalDamage() instanceof Fixed))
                 && castTimeDividedDamage != null) {
-            // Ruling 2004-10-04 (Infernal Harvest): with X greater than 0 the damage must be divided
-            // among at least one target, so choosing zero targets is not allowed.
-            // Same ruling for X-totalled divided damage with no X-scaled target count (Rolling Thunder).
-            boolean xTotalledDivision = castTimeDividedDamage.totalDamage() instanceof XValue
-                    && !castTimeDividedDamage.allowsZeroTargetsWithPositiveTotal();
-            if ((additionalCosts.returnAnyNumberCost() != null || xTotalledDivision) && effectiveXValue > 0
-                    && (damageAssignments == null || damageAssignments.isEmpty())) {
-                throw new IllegalStateException("Incorrect number of targets for X");
-            }
             // A sacrifice cost that tracks mana value sets X to the chosen permanent's mana value when paid,
             // so the division total is checked against that value rather than the unpaid X.
             int dividedTotalX = effectiveXValue;
@@ -6283,9 +6275,8 @@ public class SpellCastingService {
                     targetIds
             );
         } else if (EffectResolution.needsDamageDistribution(targetingSpellEffects)) {
-            // Validate damage assignments for damage distribution spells. Empty assignments are
-            // legal only when the total damage/prevention is 0 (X=0) — sum checks below reject
-            // empty when the total is positive.
+            // Validate damage assignments for damage distribution spells. No assignments are legal for
+            // "any number of targets", and otherwise only when the total is 0 (X = 0).
             if (damageAssignments == null) {
                 damageAssignments = Map.of();
             }
@@ -6314,11 +6305,12 @@ public class SpellCastingService {
 
                 if (dividedEffect != null && dividedEffect.totalDamage() instanceof Fixed fixedTotal) {
                     // Fixed-damage divided damage spell (e.g. Ignite Disorder, Pyrotechnics).
-                    // A fixed amount must be divided among at least one target (Pyrotechnics ruling
-                    // 2014-11-24); only an X-scaled target count with X = 0 allows choosing none.
-                    boolean zeroTargetsChosen = damageAssignments.isEmpty() && dividedEffect.maxTargets() == 0
-                            && resolvedXValue == 0
-                            && card.getTargetGroups().stream().anyMatch(st -> st.isXScaled());
+                    // "Any number of targets" may be none (CR 107.1c, 115.6), as may an X-scaled target count with
+                    // X = 0; "one, two, or three targets" needs one.
+                    boolean zeroTargetsChosen = damageAssignments.isEmpty()
+                            && (dividedEffect.allowsZeroTargetsWithPositiveTotal()
+                            || dividedEffect.maxTargets() == 0 && resolvedXValue == 0
+                            && card.getTargetGroups().stream().anyMatch(st -> st.isXScaled()));
                     if (totalDamage != fixedTotal.value() && !zeroTargetsChosen) {
                         throw new IllegalStateException("Damage assignments must sum to " + fixedTotal.value());
                     }
@@ -6368,9 +6360,7 @@ public class SpellCastingService {
                             dividedEffect.totalDamage(),
                             com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId,
                                     resolvedXValue, castForMadnessCost(gameData, playerId)));
-                    // CR 601.2d: the division must go among one or more targets, so with a positive total
-                    // (X > 0, Fire Covenant) choosing zero targets is illegal. Zero targets only fit a
-                    // total of zero, which the sum check below already accepts.
+                    // "Any number of targets" may be none, whatever the total (CR 107.1c, 115.6).
                     boolean zeroTargetsChosen = damageAssignments.isEmpty()
                             && dividedEffect.allowsZeroTargetsWithPositiveTotal();
                     if (totalDamage != expectedTotal && !zeroTargetsChosen) {
@@ -14025,6 +14015,7 @@ public class SpellCastingService {
                                                       Map<UUID, Integer> assignments,
                                                       DealDividedDamageEffect dividedEffect) {
         if (assignments.isEmpty() && (card.hasXScaledTargets()
+                || dividedEffect.allowsZeroTargetsWithPositiveTotal()
                 || !card.getTargetGroups().isEmpty() && card.getMinTargets() == 0)) {
             return;
         }
@@ -14074,11 +14065,7 @@ public class SpellCastingService {
             int expectedTotal = amountEvaluationService.evaluate(gameData, dividedEffect.totalDamage(),
                     com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId, resolvedXValue,
                             castForMadnessCost(gameData, playerId)));
-            // "Any number of targets" (unbounded) may choose zero targets, which deals nothing; the
-            // division of CR 601.2d only applies to targets that were actually chosen.
-            boolean zeroTargetsChosen = assignments.isEmpty() && dividedEffect.maxTargets() == 0
-                    && card.getMinTargets() == 0;
-            if (totalDamage != expectedTotal && !zeroTargetsChosen) {
+            if (totalDamage != expectedTotal) {
                 throw new IllegalStateException("Damage assignments must sum to " + expectedTotal);
             }
             if (dividedEffect.maxTargets() > 0 && assignments.size() > dividedEffect.maxTargets()) {

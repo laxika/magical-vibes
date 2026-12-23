@@ -11,6 +11,6 @@ public class FlamesOfTheFirebrand extends Card {
     public FlamesOfTheFirebrand() {
         // Flames of the Firebrand deals 3 damage divided as you choose among one, two, or three targets.
         // Each target must be assigned at least 1 damage, so a total of 3 caps the target count at three.
-        addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(3));
+        addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(3).requiringTarget());
     }
 }

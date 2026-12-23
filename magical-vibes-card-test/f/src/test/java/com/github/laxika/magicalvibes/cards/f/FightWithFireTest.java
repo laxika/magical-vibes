@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -272,18 +273,19 @@ class FightWithFireTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore);
     }
 
-    /**
-     * The kicked damage is divided among one or more targets (CR 601.2d: each announced target must
-     * receive at least one of the divided damage), so casting it with zero targets is rejected.
-     */
     @Test
-    void kickedCannotChooseZeroTargets() {
+    @DisplayName("Can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void kickedCanChooseZeroTargets() {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new FightWithFire()));
         harness.addMana(player1, ManaColor.RED, 9);
 
-        assertThatThrownBy(() -> harness.castKickedSorcery(player1, 0, Map.of()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castKickedSorcery(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Fight with Fire");
     }
 
     @Test

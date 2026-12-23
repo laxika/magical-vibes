@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AetherBurst;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.SpringingTiger;
 import com.github.laxika.magicalvibes.cards.w.WildMongrel;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -75,23 +76,30 @@ class VolleyOfBouldersTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast without choosing a target")
-    void cannotCastWithoutTargets() {
+    @DisplayName("Can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void canCastWithoutTargets() {
         harness.setHand(player1, List.of(new VolleyOfBoulders()));
         harness.addMana(player1, ManaColor.RED, 9);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, Map.of()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castSorcery(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Volley of Boulders");
     }
 
     @Test
-    @DisplayName("Cannot flash back without choosing a target")
-    void cannotFlashbackWithoutTargets() {
+    @DisplayName("Can be flashed back with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void canFlashbackWithoutTargets() {
         harness.setGraveyard(player1, List.of(new VolleyOfBoulders()));
         harness.addMana(player1, ManaColor.RED, 6);
 
-        assertThatThrownBy(() -> harness.castFlashback(player1, 0, Map.of()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castFlashback(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 20);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getName)
+                .containsExactly("Volley of Boulders");
     }
 
     @Test

@@ -164,13 +164,14 @@ class HailOfArrowsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Positive X requires at least one target to receive the damage")
-    void positiveDamageCannotHaveNoTargets() {
+    @DisplayName("Positive X can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void positiveXCanHaveNoTargets() {
         prepareHail(1);
 
-        assertThatThrownBy(() ->
-                harness.castInstantForX(player1, 0, 1, Map.of())
-        ).isInstanceOf(IllegalStateException.class);
+        harness.castInstantForX(player1, 0, 1, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Hail of Arrows");
     }
 
     private Permanent addAttacker(Card card) {

@@ -143,14 +143,15 @@ class FireCovenantTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Positive X cannot be cast without allocating damage to targets")
-    void positiveXRequiresTargets() {
+    @DisplayName("Positive X can be paid with no targets chosen, dealing no damage (CR 107.1c, 115.6)")
+    void positiveXWithoutTargets() {
         prepare();
 
-        assertThatThrownBy(() ->
-                harness.castInstantForX(player1, 0, 2, Map.of())
-        ).isInstanceOf(IllegalStateException.class);
-        harness.assertLife(player1, 20);
+        harness.castInstantForX(player1, 0, 2, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 18);
+        harness.assertInGraveyard(player1, "Fire Covenant");
     }
 
     @Test

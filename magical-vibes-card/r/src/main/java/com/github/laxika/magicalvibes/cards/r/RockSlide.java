@@ -36,6 +36,6 @@ public class RockSlide extends Card {
                 false,
                 false,
                 false
-        ));
+        ).allowingNoTargets());
     }
 }

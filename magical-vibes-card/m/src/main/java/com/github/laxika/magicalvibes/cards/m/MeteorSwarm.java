@@ -20,6 +20,6 @@ public class MeteorSwarm extends Card {
                         new PermanentIsPlaneswalkerPredicate()
                 )),
                 "Targets must be creatures or planeswalkers"
-        ), 100).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAndPlaneswalkers(8));
+        ), 100).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAndPlaneswalkers(8).requiringTarget());
     }
 }

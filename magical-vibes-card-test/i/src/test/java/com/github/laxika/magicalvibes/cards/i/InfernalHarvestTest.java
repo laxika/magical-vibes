@@ -81,15 +81,19 @@ class InfernalHarvestTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot choose no targets when returning a Swamp for positive X")
-    void cannotChooseNoTargetsForPositiveX() {
+    @DisplayName("Can choose no targets though a Swamp is returned, dealing no damage (CR 107.1c, 115.6)")
+    void canChooseNoTargetsForPositiveX() {
         Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         prepare();
 
-        assertThatThrownBy(() -> harness.castSorceryReturningPermanents(player1, 0,
-                Map.of(), List.of(swamp.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(swamp);
+        harness.castSorceryReturningPermanents(player1, 0, Map.of(), List.of(swamp.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).contains(swamp.getCard());
+        assertThat(bears.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Infernal Harvest");
     }
 
     @Test

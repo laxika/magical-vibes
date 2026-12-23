@@ -30,6 +30,6 @@ public class ArrowVolleyTrap extends Card {
                 false,
                 false,
                 false
-        ));
+        ).allowingNoTargets());
     }
 }

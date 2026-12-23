@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Min;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -26,7 +25,7 @@ public class PolukranosWorldEater extends Card {
                 List.of(new MonstrosityEffect(new XValue())),
                 "{X}{X}{G}: Monstrosity X."));
 
-        targetWithDynamicRange(new Min(List.of(new Fixed(1), new XValue())), new XValue(),
+        targetWithDynamicRange(new Fixed(0), new XValue(),
                 TargetFilters.creatureAnOpponentControls(), 99)
                 .addTrigger(Triggers.becomesMonstrous(),
                         DealDividedDamageEffect.xAmongTargetCreaturesAtResolution(),

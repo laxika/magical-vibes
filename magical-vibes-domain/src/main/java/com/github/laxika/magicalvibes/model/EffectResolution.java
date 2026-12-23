@@ -786,7 +786,7 @@ public final class EffectResolution {
             case ReturnTargetCardsFromGraveyardToHandEffect returned when returned.targetGroups().isEmpty() ->
                     returned.xScaled() || !returned.exactTargets() && returned.minTargets() == 0;
             case ReturnCardFromGraveyardEffect returned -> returned.upTo();
-            case DealDividedDamageEffect divided -> divided.maxTargets() == 0;
+            case DealDividedDamageEffect divided -> divided.allowsZeroTargetsWithPositiveTotal();
             case TargetedGraveyardCardsEffect cards when !cards.targetPlayer() -> true;
             case IndependentlyTargetedGraveyardCardsEffect cards -> cards.hasOptionalTarget();
             case ExileCardsEffect exiled -> exiled.hasOptionalTarget();

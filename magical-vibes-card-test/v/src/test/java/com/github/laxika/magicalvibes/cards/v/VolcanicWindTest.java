@@ -104,13 +104,16 @@ class VolcanicWindTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
     @Test
-    @DisplayName("Cannot choose zero targets while creatures are on the battlefield")
-    void requiresTargetWhenCreaturesExist() {
-        harness.addToBattlefield(player1, new FreshVolunteers());
+    @DisplayName("Can choose no targets while creatures are on the battlefield (CR 107.1c, 115.6)")
+    void canChooseNoTargetsWhenCreaturesExist() {
+        Permanent volunteers = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
         prepare();
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, Map.of()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castSorcery(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        assertThat(volunteers.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Volcanic Wind");
     }
 
     @Test

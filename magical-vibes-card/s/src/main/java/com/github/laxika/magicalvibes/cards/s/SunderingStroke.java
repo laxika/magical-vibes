@@ -19,7 +19,7 @@ public class SunderingStroke extends Card {
 
         target(1, 3)
                 .addSpellEffect(new ConditionalEffect(
-                        new NotCondition(threshold), DealDividedDamageEffect.chosenAmongAnyTargets(7)))
+                        new NotCondition(threshold), DealDividedDamageEffect.chosenAmongAnyTargets(7).requiringTarget()))
                 .addSpellEffect(new ConditionalEffect(
                         threshold, DealDamageEffect.toEachTarget(new Fixed(7))));
     }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -63,6 +64,27 @@ class MagmaOpusTest extends BaseCardTest {
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.targetsForGroup(0)).containsExactly(sharedTarget.getId());
         assertThat(entry.targetsForGroup(1)).containsExactly(sharedTarget.getId(), otherTapTarget.getId());
+    }
+
+    @Test
+    @DisplayName("Can deal its damage to no target and still tap two target permanents (CR 107.1c, 115.6)")
+    void noDamageTargets() {
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new MagmaOpus()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(first.getId(), second.getId()))
+                .damageAssignments(Map.of()).build());
+        harness.passBothPriorities();
+
+        assertThat(List.of(first, second)).allSatisfy(permanent -> {
+            assertThat(permanent.isTapped()).isTrue();
+            assertThat(permanent.getMarkedDamage()).isZero();
+        });
+        assertThat(findPermanents(player1, "Elemental")).hasSize(1);
     }
 
     @Test

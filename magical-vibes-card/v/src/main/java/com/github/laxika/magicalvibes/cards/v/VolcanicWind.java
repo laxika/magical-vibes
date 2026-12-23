@@ -23,6 +23,6 @@ public class VolcanicWind extends Card {
                 false,
                 false,
                 false
-        ));
+        ).allowingNoTargets());
     }
 }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -89,19 +90,24 @@ class PolukranosWorldEaterTest extends BaseCardTest {
     }
 
     @Test
-    void positiveXRequiresAtLeastOneTargetWhenAnOpponentHasACreature() {
-        addReadyPolukranos(player1);
-        addReadyCreature(player2);
+    @DisplayName("With positive X, its controller may choose no target creatures (CR 107.1c, 115.6)")
+    void positiveXMayChooseNoTargets() {
+        Permanent polukranos = addReadyPolukranos(player1);
+        Permanent creature = addReadyCreature(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 1, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).doesNotContain(player1.getId());
+        // Choosing oneself finishes the choice of targets.
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(polukranos.isMonstrous()).isTrue();
+        assertThat(polukranos.getMarkedDamage()).isZero();
+        assertThat(creature.getMarkedDamage()).isZero();
     }
 
     private Permanent addReadyPolukranos(Player player) {

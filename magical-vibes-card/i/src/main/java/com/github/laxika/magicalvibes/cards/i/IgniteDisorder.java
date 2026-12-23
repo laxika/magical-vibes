@@ -25,6 +25,6 @@ public class IgniteDisorder extends Card {
                         new PermanentColorInPredicate(Set.of(CardColor.WHITE, CardColor.BLUE))
                 )),
                 "Target must be a white or blue creature."
-        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3));
+        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3).requiringTarget());
     }
 }

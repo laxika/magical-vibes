@@ -27,6 +27,6 @@ public class FireAtWill extends Card {
                         ))
                 )),
                 "Target must be an attacking or blocking creature."
-        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3));
+        ), 1, 3).addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3).requiringTarget());
     }
 }

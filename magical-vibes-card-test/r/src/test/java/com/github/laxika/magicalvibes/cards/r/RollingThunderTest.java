@@ -58,14 +58,17 @@ class RollingThunderTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("With positive X, must choose at least one target")
-    void positiveXRequiresAtLeastOneTarget() {
+    @DisplayName("With positive X, can still choose no targets, dealing no damage (CR 107.1c, 115.6)")
+    void positiveXCanChooseNoTargets() {
         harness.setHand(player1, List.of(new RollingThunder()));
         harness.addMana(player1, ManaColor.RED, 3);
 
-        assertThatThrownBy(() ->
-                harness.castSorceryForX(player1, 0, 1, Map.of())
-        ).isInstanceOf(IllegalStateException.class);
+        harness.castSorceryForX(player1, 0, 1, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Rolling Thunder");
     }
 
     @Test

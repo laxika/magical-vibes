@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -64,12 +65,17 @@ class BoulderfallTest extends BaseCardTest {
     }
 
     @Test
-    void cannotCastWithoutTargets() {
+    @DisplayName("Can be cast with no targets, dealing no damage (CR 107.1c, 115.6)")
+    void canCastWithoutTargets() {
         harness.setHand(player1, List.of(new Boulderfall()));
         harness.addMana(player1, ManaColor.RED, 8);
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0, Map.of()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castInstant(player1, 0, Map.of());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        harness.assertInGraveyard(player1, "Boulderfall");
     }
 
     @Test

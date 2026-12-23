@@ -39,6 +39,17 @@ class ArcLightningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Must have a target: it names one, two, or three targets")
+    void requiresATarget() {
+        harness.setHand(player1, List.of(new ArcLightning()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, Map.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Arc Lightning");
+    }
+
+    @Test
     void dividesDamageAmongTwoTargets() {
         Permanent grizzly = harness.addToBattlefieldAndReturn(player2, new AlpineGrizzly());
         harness.setHand(player1, List.of(new ArcLightning()));
