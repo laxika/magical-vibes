@@ -1093,10 +1093,11 @@ public class ActivatedAbilityExecutionService {
                 }
             } else if (effect instanceof AwardAnyColorManaEffect anyColor) {
                 int picks = amountEvaluationService.evaluate(gameData, anyColor.amount(),
-                        AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
-                boolean prompted = AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData,
-                        playerId, anyColor, picks, sourceProvenance, permanent.choicesFor(gainLink), permanent.getCard(),
-                        permanent.getId(), null, gameQueryService.getEffectiveColors(gameData, permanent));
+                        AmountContext.forManaAbility(permanent, playerId, xValue));
+                boolean prompted = AnyColorManaChoiceSupport.beginManaAbilityColorChoice(interactionHandlerRegistry,
+                        gameQueryService, gameData, playerId, anyColor, picks, manaMultiplier, sourceProvenance,
+                        permanent.choicesFor(gainLink), permanent,
+                        gameQueryService.getEffectiveColors(gameData, permanent));
                 if (prompted) {
                     log.info("Game {} - Awaiting {} to choose a mana color ({}, amount={})",
                             gameData.id, player.getUsername(), anyColor.restriction(), picks);
@@ -1160,7 +1161,7 @@ public class ActivatedAbilityExecutionService {
                     ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
                             .playerId(playerId).amount(picks).fixedColorOptions(ofColors.colors())
                             .provenance(sourceProvenance).sourcePermanentId(permanent.getId())
-                            .grantsRiot(ofColors.grantsRiot()).build();
+                            .manaPerPick(manaMultiplier).grantsRiot(ofColors.grantsRiot()).build();
                     List<String> colors = ofColors.colors().stream().map(Enum::name).toList();
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             playerId, null, null, choiceContext, colors, "Choose a color of mana to add."));

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.e.EdgarMarkov;
 import com.github.laxika.magicalvibes.cards.e.ExoticOrchard;
 import com.github.laxika.magicalvibes.cards.u.UlamogTheCeaselessHunger;
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CommandTower.class, EdgarMarkov.class, ExoticOrchard.class, UlamogTheCeaselessHunger.class})
+@CardUsed({CommandTower.class, EdgarMarkov.class, ExoticOrchard.class, UlamogTheCeaselessHunger.class,
+        ManaReflection.class})
 class CommandTowerTest extends BaseCardTest {
 
     @Test
@@ -101,5 +103,20 @@ class CommandTowerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Mana Reflection doubles the one mana of a chosen color, chosen once")
+    void manaReflectionDoublesTheChosenMana() {
+        gd.playerCommanders.put(player1.getId(), java.util.List.of(new EdgarMarkov()));
+        harness.addToBattlefield(player1, new CommandTower());
+        harness.addToBattlefield(player1, new ManaReflection());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, ManaColor.RED.name());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
     }
 }

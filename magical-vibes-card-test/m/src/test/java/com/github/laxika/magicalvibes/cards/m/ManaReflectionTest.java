@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.g.GuildGlobe;
+import com.github.laxika.magicalvibes.cards.t.Terrarion;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FireLitThicket;
 import com.github.laxika.magicalvibes.cards.d.DevotedDruid;
@@ -16,8 +19,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ManaReflection.class, Forest.class, DevotedDruid.class, SapseepForest.class,
-        SkirkProspector.class, FireLitThicket.class, DampingSphere.class, GeneratorServant.class})
+@CardUsed({ManaReflection.class, Forest.class, DevotedDruid.class, SapseepForest.class, SkirkProspector.class,
+        FireLitThicket.class, DampingSphere.class, GeneratorServant.class, Terrarion.class, GuildGlobe.class})
 class ManaReflectionTest extends BaseCardTest {
 
     @Test
@@ -156,5 +159,41 @@ class ManaReflectionTest extends BaseCardTest {
                 .isEqualTo(4);
         harness.assertInGraveyard(player1, "Generator Servant");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Mana Reflection doubles each color picked from an artifact sacrificed for its mana")
+    void doublesACombinationOfAPermanentSacrificedForIt() {
+        harness.addToBattlefield(player1, new ManaReflection());
+        harness.addToBattlefield(player1, new Terrarion());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.handleListChoice(player1, "BLUE");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.get(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(pool.getTotalAllMana()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Mana Reflection doubles both of two mana of different colors, chosen once each")
+    void doublesTwoManaOfDifferentColors() {
+        harness.addToBattlefield(player1, new ManaReflection());
+        harness.addToBattlefield(player1, new GuildGlobe());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.handleListChoice(player1, "BLUE");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.get(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(pool.getTotalAllMana()).isEqualTo(4);
     }
 }

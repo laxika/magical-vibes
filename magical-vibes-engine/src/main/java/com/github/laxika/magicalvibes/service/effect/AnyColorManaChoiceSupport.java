@@ -51,7 +51,7 @@ public final class AnyColorManaChoiceSupport {
                                            Card sourceCard) {
         ManaProvenance provenance = ManaProvenance.NONE
                 .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT);
-        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
+        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount, 1,
                 provenance, ScopedChoices.NONE.withSubtype(chosenSubtype), sourceCard, null, null, null, false);
     }
 
@@ -70,7 +70,7 @@ public final class AnyColorManaChoiceSupport {
                                                         int amount,
                                                         UUID recipientPlayerId,
                                                         ManaProvenance provenance) {
-        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
+        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount, 1,
                 provenance, ScopedChoices.NONE, null, null, recipientPlayerId, null, true);
     }
 
@@ -96,8 +96,23 @@ public final class AnyColorManaChoiceSupport {
                                            ManaProvenance provenance, ScopedChoices sourceChoices,
                                            Card sourceCard, UUID sourcePermanentId,
                                            UUID recipientPlayerId, Set<CardColor> sourceColors) {
-        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
+        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount, 1,
                 provenance, sourceChoices, sourceCard, sourcePermanentId, recipientPlayerId, sourceColors, false);
+    }
+
+    /**
+     * As {@code beginColorChoice} for the mana ability of {@code source}, whose mana a "tap a permanent for mana"
+     * replacement makes {@code manaMultiplier} times as much (Mana Reflection): colors chosen one at a time are chosen
+     * for the {@code amount} mana the ability adds, each then added that many times.
+     */
+    public static boolean beginManaAbilityColorChoice(InteractionHandlerRegistry interactionHandlerRegistry,
+                                                      GameQueryService gameQueryService,
+                                                      GameData gameData, UUID playerId,
+                                                      AwardAnyColorManaEffect effect, int amount, int manaMultiplier,
+                                                      ManaProvenance provenance, ScopedChoices sourceChoices,
+                                                      Permanent source, Set<CardColor> sourceColors) {
+        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
+                manaMultiplier, provenance, sourceChoices, source.getCard(), source.getId(), null, sourceColors, false);
     }
 
     /**
@@ -107,11 +122,13 @@ public final class AnyColorManaChoiceSupport {
     private static boolean beginColorChoice(InteractionHandlerRegistry interactionHandlerRegistry,
                                             GameQueryService gameQueryService,
                                             GameData gameData, UUID playerId,
-                                            AwardAnyColorManaEffect effect, int amount,
+                                            AwardAnyColorManaEffect effect, int unmultipliedAmount,
+                                            int manaMultiplier,
                                             ManaProvenance sourceProvenance, ScopedChoices sourceChoices,
                                             Card sourceCard, UUID sourcePermanentId,
                                             UUID recipientPlayerId, Set<CardColor> sourceColors,
                                             boolean triggeredManaAbility) {
+        int amount = unmultipliedAmount * manaMultiplier;
         if (amount <= 0) {
             return false;
         }
@@ -122,10 +139,14 @@ public final class AnyColorManaChoiceSupport {
             return false;
         }
         if (choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
+            boolean chosenOneAtATime = manaColorChoice.fixedColorOptions() != null || manaColorChoice.flashbackOnly()
+                    || manaColorChoice.creatureSpellOrAbilityOnly();
             choiceContext = manaColorChoice.toBuilder()
                     .provenance(sourceProvenance)
                     .sourcePermanentId(sourcePermanentId)
                     .recipientPlayerId(recipientPlayerId)
+                    .amount(chosenOneAtATime ? unmultipliedAmount : amount)
+                    .manaPerPick(chosenOneAtATime ? manaMultiplier : 1)
                     .tracksSourceForSpellCastTriggers(effect.tracksProducingSourceForSpellCastTriggers())
                     .build();
         }

@@ -812,7 +812,7 @@ public class AbilityActivationService {
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             pending.playerId(), pending.permanentId(), pending.etbTargetId(),
                             new ChoiceContext.SpellOnlyManaColorChoice(colorChoice.playerId(),
-                                    colorChoice.provenance(), colorChoice.amount(), false)
+                                    colorChoice.provenance(), colorChoice.amount() * colorChoice.manaPerPick(), false)
                                     .withRiders(colorChoice.riders()),
                             pending.keys(), "Choose a color of mana to add (spells only)."));
                 }

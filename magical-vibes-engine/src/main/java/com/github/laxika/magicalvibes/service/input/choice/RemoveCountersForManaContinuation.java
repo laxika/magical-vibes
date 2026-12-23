@@ -96,10 +96,9 @@ public class RemoveCountersForManaContinuation
                 log.info("Game {} - {} removes {} {} counters and adds {} {} mana", gameData.id,
                         player.getUsername(), removed, ctx.counterType(), mana, color);
             } else {
-                // No source id: the storage land is tapped, and the fixed-color picks would apply its mana
-                // multiplier a second time; the amount already includes it.
                 ChoiceContext.ManaColorChoice colorChoice = ChoiceContext.ManaColorChoice.builder()
-                        .playerId(ctx.playerId()).amount(mana).fixedColorOptions(ctx.colors())
+                        .playerId(ctx.playerId()).amount(removed).manaPerPick(ctx.manaMultiplier())
+                        .fixedColorOptions(ctx.colors())
                         .provenance(manaAbilityManaSupport.provenanceOf(gameData, perm)).build();
                 List<String> colors = ctx.colors().stream().map(Enum::name).toList();
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(

@@ -76,22 +76,6 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
     }
 
     /**
-     * The multiplier a "tap a permanent for mana" replacement (Mana Reflection) applies to each mana
-     * of a fixed-color combination: the combination is chosen once and every chosen mana is
-     * produced that many times.
-     */
-    private int fixedColorPickMultiplier(GameData gameData, ChoiceContext.ManaColorChoice ctx) {
-        if (ctx.sourcePermanentId() == null) {
-            return 1;
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        if (source == null || !source.isTapped()) {
-            return 1;
-        }
-        return gameQueryService.manaProductionMultiplier(gameData, ctx.playerId(), source);
-    }
-
-    /**
      * Refuses {@code colorName} for {@code ctx} when it isn't a mana type or isn't one of a fixed combination's colours,
      * from which a "different colors" pick already took is left out. The colours chosen differ, whatever a
      * colour-changing replacement then makes of the mana. Changes nothing.
@@ -118,8 +102,10 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
         int amount = ctx.amount();
+        int pick = ctx.manaPerPick();
         if (ctx.abilityOnly() && ctx.fixedColorOptions() != null) {
-            new ManaRestriction.CreatureAbilities().applyTo(manaPool, manaColor, 1, manaColorChoiceProvenance(gameData, ctx));
+            new ManaRestriction.CreatureAbilities().applyTo(manaPool, manaColor, pick,
+                    manaColorChoiceProvenance(gameData, ctx));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (creature abilities only).";
@@ -138,7 +124,7 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
             }
         } else if (ctx.creatureSpellOrAbilityOnly()) {
             // "Any combination of colors" means each mana gets its own color choice.
-            new ManaRestriction.CreatureSpellsOrAbilities(true).applyTo(manaPool, manaColor, 1,
+            new ManaRestriction.CreatureSpellsOrAbilities(true).applyTo(manaPool, manaColor, pick,
                     manaColorChoiceProvenance(gameData, ctx));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
@@ -158,7 +144,7 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
             }
         } else if (ctx.flashbackOnly()) {
             // "Any combination of colors" — add 1 mana of the chosen color per choice
-            new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(manaPool, manaColor, 1,
+            new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(manaPool, manaColor, pick,
                     manaColorChoiceProvenance(gameData, ctx));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase() + " mana (flashback only).";
@@ -176,7 +162,7 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
             }
         } else if (ctx.grantsRiot()) {
             manaPool.add(ManaUnit.of(manaColor, manaColorChoiceProvenance(gameData, ctx))
-                    .withRider(new ManaRider.Riot()), 1);
+                    .withRider(new ManaRider.Riot()), pick);
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (grants riot if spent on a creature spell).";
@@ -191,7 +177,8 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
                 return Epilogue.PUBLISH_STATE;
             }
         } else if (ctx.creatureSpellOnly() && ctx.fixedColorOptions() != null) {
-            new ManaRestriction.CreatureSpells().applyTo(manaPool, manaColor, 1, manaColorChoiceProvenance(gameData, ctx));
+            new ManaRestriction.CreatureSpells().applyTo(manaPool, manaColor, pick,
+                    manaColorChoiceProvenance(gameData, ctx));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (creature spells only).";
@@ -211,9 +198,8 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
         } else if (ctx.fixedColorOptions() != null) {
             // Filter lands ("Add {R}{R}, {R}{G}, or {G}{G}") — each mana is chosen individually from
             // the fixed color list; add one and re-prompt until all picks have been made.
-            int pick = fixedColorPickMultiplier(gameData, ctx);
             if (ctx.planeswalkerSpellOnly()) {
-                new ManaRestriction.SubtypeOrPlaneswalkerSpells().applyTo(manaPool, manaColor, 1,
+                new ManaRestriction.SubtypeOrPlaneswalkerSpells().applyTo(manaPool, manaColor, pick,
                         manaColorChoiceProvenance(gameData, ctx));
             } else {
                 manaPool.add(manaColor, pick, producedManaProvenance(gameData, ctx));

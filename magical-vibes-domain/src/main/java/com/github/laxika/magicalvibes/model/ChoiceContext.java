@@ -1171,6 +1171,10 @@ public sealed interface ChoiceContext {
      *                                                 carries, added with it (CR 106.6): a mana ability's copy rider
      *                                                 (Primal Wellspring) or the riders a land-mana replacement keeps
      *                                                 on the mana it makes (CR 106.6a). Never {@code null}
+     * @param manaPerPick                              how much mana each color chosen one at a time adds: more than 1
+     *                                                 when a replacement multiplies what the tapped source produces
+     *                                                 (Mana Reflection), read before the source is gone (Terrarion).
+     *                                                 Mana of one chosen color has it in {@code amount} already
      */
     @Builder(toBuilder = true)
     record ManaColorChoice(UUID playerId, int amount, ManaProvenance provenance, UUID sourcePermanentId,
@@ -1182,8 +1186,10 @@ public sealed interface ChoiceContext {
                            boolean creatureSpellManaValueAtLeastFourOrXOnly,
                            boolean grantsAdditionalPlusOneCounter, boolean grantsRiot,
                            boolean tracksSourceForSpellCastTriggers,
-                           boolean replacementsApplied, Set<ManaRider> riders) implements ChoiceContext {
+                           boolean replacementsApplied, Set<ManaRider> riders,
+                           int manaPerPick) implements ChoiceContext {
         public ManaColorChoice {
+            manaPerPick = Math.max(1, manaPerPick);
             provenance = provenance == null ? ManaProvenance.NONE : provenance;
             fixedColorOptions = fixedColorOptions == null ? null : List.copyOf(fixedColorOptions);
             riders = riders == null ? Set.of() : Set.copyOf(riders);
