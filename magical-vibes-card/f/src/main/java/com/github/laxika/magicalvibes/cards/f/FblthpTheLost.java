@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.EnteredFromZone;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -18,9 +18,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class FblthpTheLost extends Card {
 
     public FblthpTheLost() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect(),
-                new ConditionalEffect(
-                new EnteredFromZone(Zone.LIBRARY, true), new DrawCardEffect()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalReplacementEffect(
+                new EnteredFromZone(Zone.LIBRARY, true), new DrawCardEffect(1), new DrawCardEffect(2)));
         addTrigger(Triggers.becomesTargetOfSpell(), ShuffleTargetPermanentIntoLibraryEffect.of(Subjects.source()));
     }
 }

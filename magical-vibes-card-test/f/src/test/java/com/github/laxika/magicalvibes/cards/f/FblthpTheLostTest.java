@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.a.AlmsCollector;
 import com.github.laxika.magicalvibes.cards.b.BolassCitadel;
 import com.github.laxika.magicalvibes.cards.b.Bribery;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({FblthpTheLost.class, GrizzlyBears.class, Shock.class, Wargate.class,
-        BolassCitadel.class, Bribery.class, KioraBehemothBeckoner.class})
+        BolassCitadel.class, Bribery.class, KioraBehemothBeckoner.class, AlmsCollector.class})
 class FblthpTheLostTest extends BaseCardTest {
 
     @Test
@@ -160,5 +161,23 @@ class FblthpTheLostTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Entering from the library is one two-card draw, which an opponent's Alms Collector replaces")
+    void libraryDrawIsOneInstruction() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        harness.addToBattlefield(player2, new AlmsCollector());
+        harness.setLibrary(player1, List.of(new FblthpTheLost(), new KioraBehemothBeckoner(),
+                new KioraBehemothBeckoner(), new BolassCitadel()));
+        harness.setLibrary(player2, List.of(new KioraBehemothBeckoner()));
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+
+        harness.castAndResolveFromLibraryTop(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 }
