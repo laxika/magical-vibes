@@ -4,17 +4,22 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -34,23 +39,12 @@ public class MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffec
         UUID controllerId = entry.getControllerId();
         List<Card> eligible = new ArrayList<>();
 
-        List<Card> hand = gameData.playerHands.get(controllerId);
-        if (hand != null) {
-            eligible.addAll(hand.stream()
-                    .filter(card -> !card.isCastOnlyFromGraveyard())
-                    .filter(card -> isEligibleArtifact(gameData, controllerId, card))
-                    .filter(card -> canPayLife(gameData, controllerId, card))
-                    .toList());
-        }
-
-        List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-        if (graveyard != null) {
-            eligible.addAll(graveyard.stream()
-                    .filter(card -> gameQueryService.canCastSpellFromZone(gameData, card, com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, controllerId))
-                    .filter(card -> isEligibleArtifact(gameData, controllerId, card))
-                    .filter(card -> canPayLife(gameData, controllerId, card))
-                    .toList());
-        }
+        gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
+                .filter(card -> !artifactFaces(gameData, gameQueryService, controllerId, card, Zone.HAND).isEmpty())
+                .forEach(eligible::add);
+        gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
+                .filter(card -> !artifactFaces(gameData, gameQueryService, controllerId, card, Zone.GRAVEYARD).isEmpty())
+                .forEach(eligible::add);
 
         for (int i = eligible.size() - 1; i >= 0; i--) {
             Card card = eligible.get(i);
@@ -68,12 +62,27 @@ public class MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffec
         }
     }
 
-    private boolean isEligibleArtifact(GameData gameData, UUID controllerId, Card card) {
-        return gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, controllerId)
-                && !gameQueryService.cardHasType(card, CardType.LAND, gameData, controllerId);
+    /**
+     * The faces of {@code card} that {@code playerId} may cast from {@code zone} as an artifact spell by paying life
+     * equal to that face's mana value, each judged by its own characteristics alone (CR 712.8c, 719.3a).
+     */
+    public static Set<SpellFace> artifactFaces(GameData gameData, GameQueryService gameQueryService, UUID playerId,
+                                               Card card, Zone zone) {
+        Set<SpellFace> faces = EnumSet.of(SpellFace.CARD, SpellFace.BACK_FACE, SpellFace.PROTOTYPED);
+        faces.removeIf(face -> {
+            Card characteristics = CastAnnouncer.characteristics(card, face);
+            return characteristics == null
+                    || !gameQueryService.cardHasType(characteristics, CardType.ARTIFACT, gameData, playerId)
+                    || gameQueryService.cardHasType(characteristics, CardType.LAND, gameData, playerId)
+                    || !canPayLife(gameData, gameQueryService, playerId, characteristics)
+                    || (zone == Zone.GRAVEYARD
+                    ? !gameQueryService.canCastSpellFromZone(gameData, characteristics, zone, playerId)
+                    : characteristics.isCastOnlyFromGraveyard());
+        });
+        return faces;
     }
 
-    private boolean canPayLife(GameData gameData, UUID playerId, Card card) {
+    private static boolean canPayLife(GameData gameData, GameQueryService gameQueryService, UUID playerId, Card card) {
         return gameQueryService.canPayLifeForCosts(gameData, playerId, gameData.manaValueOf(card));
     }
 }

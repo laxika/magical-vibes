@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -1491,14 +1492,14 @@ public class MayCastHandlerService {
     /**
      * Casts {@code card}, in {@code player}'s hand ({@code fromHand}) or graveyard, through the cast session by paying
      * life equal to its mana value rather than its mana cost (CR 118.9, 107.3b: its X is 0), as the effect that allows
-     * it resolves (CR 608.2g), as each of its faces that is an artifact spell (a modal double-faced card's either face,
-     * CR 712.8c); not cast, it stays where it is. A card with no such face whose additional costs can be paid isn't
-     * cast and stays where it is (CR 601.2h).
+     * it resolves (CR 608.2g), as one of {@code artifactFaces}, the faces that are an artifact spell the player has the
+     * life for (CR 712.8c); not cast, it stays where it is. A card with no such face whose additional costs can be paid
+     * isn't cast and stays where it is (CR 601.2h).
      */
-    private void castForLifeThroughSession(GameData gameData, Player player, Card card, boolean fromHand) {
-        java.util.Set<SpellFace> faces = facesWhoseAdditionalCostsArePaid(card, face ->
-                (face == card || face.hasType(CardType.ARTIFACT))
-                        && additionalSpellCostService.satisfiable(gameData, player.getId(), face));
+    private void castForLifeThroughSession(GameData gameData, Player player, Card card, boolean fromHand,
+                                           java.util.Set<SpellFace> artifactFaces) {
+        java.util.Set<SpellFace> faces = facesWhoseAdditionalCostsArePaid(artifactFaces, card, face ->
+                additionalSpellCostService.satisfiable(gameData, player.getId(), face));
         if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast because its additional costs can't be paid."));
@@ -1525,48 +1526,28 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (resolutionCastProhibited(gameData, player.getId(), cardToCast)) {
-            gameLogService.append(gameData, GameLog.cardThen(cardToCast, " can't be cast right now."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        int handIndex = hand == null ? -1 : indexOfCard(hand, cardToCast.getId());
-        if (handIndex >= 0) {
-            if (!isEligibleArtifact(gameData, player.getId(), cardToCast) || !canPayManaValueLife(gameData, player, cardToCast)) {
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                        " can't be cast by paying life equal to its mana value."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
-            castForLifeThroughSession(gameData, player, cardToCast, true);
-            return;
-        }
-
-        Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, cardToCast.getId());
-        UUID graveyardOwnerId = graveyardCard == null
-                ? null : gameQueryService.findGraveyardOwnerById(gameData, cardToCast.getId());
-        if (graveyardCard == null || !player.getId().equals(graveyardOwnerId)
-                || !isEligibleArtifact(gameData, player.getId(), graveyardCard)
-                || !canPayManaValueLife(gameData, player, graveyardCard)
-                || !gameQueryService.canCastSpellFromZone(gameData, graveyardCard, Zone.GRAVEYARD, player.getId())) {
+        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
+        boolean fromHand = indexOfCard(hand, cardToCast.getId()) >= 0;
+        boolean inOwnGraveyard = !fromHand && player.getId().equals(
+                gameQueryService.findGraveyardOwnerById(gameData, cardToCast.getId()));
+        java.util.Set<SpellFace> faces = fromHand || inOwnGraveyard
+                ? MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffectHandler.artifactFaces(gameData,
+                        gameQueryService, player.getId(), cardToCast, fromHand ? Zone.HAND : Zone.GRAVEYARD)
+                : java.util.Set.of();
+        if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast by paying life equal to its mana value."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-
-        castForLifeThroughSession(gameData, player, graveyardCard, false);
-    }
-
-    private boolean isEligibleArtifact(GameData gameData, UUID playerId, Card card) {
-        return gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId)
-                && !gameQueryService.cardHasType(card, CardType.LAND, gameData, playerId);
-    }
-
-    private boolean canPayManaValueLife(GameData gameData, Player player, Card card) {
-        return gameQueryService.canPayLifeForCosts(gameData, player.getId(), gameData.manaValueOf(card));
+        faces.removeIf(face -> resolutionCastProhibited(gameData, player.getId(),
+                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.characteristics(cardToCast, face)));
+        if (faces.isEmpty()) {
+            gameLogService.append(gameData, GameLog.cardThen(cardToCast, " can't be cast right now."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        castForLifeThroughSession(gameData, player, cardToCast, fromHand, faces);
     }
 
     private void handleMayCastFromHandWithoutPaying(GameData gameData, Player player, boolean accepted,

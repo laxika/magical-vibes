@@ -257,7 +257,6 @@ class MayCastHandlerServiceTest {
 
         private Card inGraveyard(Card artifact) {
             gd.playerGraveyards.get(PLAYER1_ID).add(artifact);
-            when(gameQueryService.findCardInGraveyardById(gd, artifact.getId())).thenReturn(artifact);
             when(gameQueryService.findGraveyardOwnerById(gd, artifact.getId())).thenReturn(PLAYER1_ID);
             when(gameQueryService.canCastSpellFromZone(gd, artifact, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
             return artifact;

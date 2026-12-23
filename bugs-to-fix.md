@@ -2603,33 +2603,6 @@ during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 330. Anrakyr the Traveller never offers a modal double-faced card whose back face is an artifact
-
-**Found:** 2026-12-22, card review of 40K 28 (Anrakyr the Traveller).
-
-Anrakyr the Traveller says "you may cast an artifact spell from your hand or graveyard by paying life equal to its mana
-value rather than paying its mana cost." A player casting a modal double-faced card chooses which face they are casting
-(CR 712.8b), and only that face is evaluated to determine if it can be cast (CR 712.8c). Halvar, God of Battle // Sword
-of the Realms may therefore be cast as Sword of the Realms, a legendary artifact with mana value 2, by paying 2 life.
-Halvar himself may not be cast this way, as he isn't an artifact.
-
-MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffectHandler.resolve filters the hand and graveyard with
-isEligibleArtifact and canPayLife, which read only the card's front face. A card with a nonartifact front face is never
-offered. MayCastHandlerService.handleMayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValue repeats the same
-front-face checks when the offer is accepted. The later castForLifeThroughSession does add a back face that is an
-artifact, but such a card never gets there. For the same reason, a card whose two faces are both castable artifacts is
-judged by the front face's mana value, even when only the back face is affordable.
-
-The likely fix is to judge each spell face (MayCastHandlerService.spellFaces) by its own card types, including types
-granted to it, and by its own mana value, both when the offer is made and when it is accepted. castForLifeThroughSession
-must then stop admitting the front face unconditionally through its "face == card" test, or Halvar himself would become
-castable. Tergrid, God of Fright and Cosima, God of the Voyage are affected in the same way.
-
-The failing test, added from reading the code and not run, is AnrakyrTheTravellerTest, "A modal double-faced card's
-artifact back face can be cast for life equal to that face's mana value".
-
----
-
 ## 336. Antique Collector's death ability shuffles away and investigates for a creature in an opponent's graveyard, though it must be in your graveyard
 
 **Found:** 2026-12-22, card review of YMID 46 (Antique Collector).
