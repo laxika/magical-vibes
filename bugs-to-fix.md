@@ -18257,3 +18257,39 @@ constructor. resolveSet already accepts any set of permanents, so no engine chan
 
 The failing test is in BasriTomorrowsChampionTest: "Cycling protects a noncreature Cat, which keeps the protection when
 it becomes a creature". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 668. An enters ability that counts the kind of mana spent to cast its permanent reads it by card id, so an additional trigger counts none and a flickered permanent counts mana spent on its earlier self
+
+**Found:** 2026-12-23, card review of LCI 5 (Bat Colony).
+
+Bat Colony (LCI 5) says "When this enchantment enters, create a 1/1 black Bat creature token with flying for each mana
+from a Cave spent to cast it." An ability of a permanent can reference what mana was spent to cast the spell that became
+that permanent (CR 400.7d), and a permanent that leaves and returns is a new object with no memory of its previous
+existence (CR 400.7). If an effect makes the ability trigger an additional time (CR 603.2d), as Elesh Norn, Mother of
+Machines (ONE 10) does, each instance must count the same mana: with two mana from Caves spent, the two instances create
+four Bats in total. If Bat Colony is flickered with Flicker of Fate (THB 16) in response to its enters ability, the
+ability of the returned Bat Colony must create no Bats, and the original ability must still create two.
+
+The engine creates two Bats in total with Elesh Norn. SpellCastingService.recordSpentManaSources stores the number in
+GameData.spellCastCaveManaSpent under the card's id, and AmountEvaluationService reads it by that id when the ability
+resolves. EffectResolutionService.resolveEffects then clears the record at the end of the first triggered ability whose
+source is that card, because isAbilityOfSpellStillOnStack only looks for the spell itself. The second instance therefore
+reads 0. In the flicker case the returned permanent has the same card id, so its ability, which resolves first, reads
+the old payment and creates two Bats, and the original ability then reads 0.
+
+The snow, Treasure, artifact and Desert mana counts are stored, read and cleared in the same way, so other permanents
+whose enters abilities use those counts are exposed to the same defect. Mana spent by color is already handled correctly
+when the permanent has it: StackResolutionService.createEnteringPermanent copies it to the permanent, and
+AmountEvaluationService.colorManaPairsSpentToCast reads it from there. Entry 395 describes a related stale record, for a
+spell that was countered, but its proposed fix would not correct either case here.
+
+The likely fix is to record the Cave, snow, Treasure, artifact and Desert mana on the permanent in
+createEnteringPermanent, as is done for the mana spent by color, and to have the amounts and conditions read it from the
+source permanent or its last-known snapshot. The record by card id would then be used only while the spell is on the
+stack.
+
+The failing tests are in BatColonyTest: "When its enters ability triggers an additional time, each instance creates a
+Bat for each Cave mana" and "Flickered in response to its enters ability, only the original ability counts the Cave
+mana". They were not run during the review; the defect was confirmed by reading the code.
