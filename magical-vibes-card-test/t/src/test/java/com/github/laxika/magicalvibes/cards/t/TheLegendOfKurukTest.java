@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -143,6 +144,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Avatar Kuruk's waterbend ability taps the chosen creatures, gives an extra turn and works only once")
     void waterbendTakesAnExtraTurnAndExhaustsOnlyOnce() {
         Permanent avatar = addTransformedAvatar(player1);
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
@@ -150,8 +152,9 @@ class TheLegendOfKurukTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 18);
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(avatar), null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
 
-        assertThat(List.of(avatar, first, second)).filteredOn(Permanent::isTapped).hasSize(2);
+        assertThat(List.of(avatar, first, second)).filteredOn(Permanent::isTapped).containsExactly(first, second);
         assertThatThrownBy(() -> harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(avatar), null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -267,12 +270,14 @@ class TheLegendOfKurukTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Avatar Kuruk's waterbend ability can be paid with mana alone, without tapping Avatar Kuruk")
     void waterbendCanBePaidEntirelyWithManaWithoutTappingAvatar() {
         Permanent avatar = addTransformedAvatar(player1);
         avatar.setSummoningSick(true);
         harness.addMana(player1, ManaColor.COLORLESS, 20);
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(avatar), null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(avatar.isTapped()).isFalse();
