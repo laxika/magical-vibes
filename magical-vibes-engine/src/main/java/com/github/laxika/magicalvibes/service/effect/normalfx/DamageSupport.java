@@ -2123,7 +2123,7 @@ public class DamageSupport {
      * that many cards.
      */
     public int applyAngelOfSufferingReplacement(GameData gameData, UUID playerId, int damage,
-                                                int preventableDamage) {
+                                                int preventableDamage, boolean combat) {
         if (damage <= 0) return 0;
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -2134,7 +2134,7 @@ public class DamageSupport {
                         PreventAllDamageToControllerAndMillEffect.class)).count();
         if (sources == 0) return 0;
 
-        int prevented = gameQueryService.isDamagePreventable(gameData)
+        int prevented = gameQueryService.isDamagePreventable(gameData, combat)
                 ? Math.min(damage, Math.max(0, preventableDamage)) : 0;
         graveyardService.resolveMillPlayer(gameData, playerId, damage * 2);
         int remainingDamage = damage - prevented;

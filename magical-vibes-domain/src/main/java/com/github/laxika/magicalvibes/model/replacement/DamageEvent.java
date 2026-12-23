@@ -36,11 +36,14 @@ import java.util.function.Predicate;
  * @param portions                the per-source parts of combat damage; empty otherwise
  * @param redirected              combat damage a redirection effect sent here from another
  *                                recipient (CR 614.9); still combat damage of the same step
+ * @param unpreventablePart       how much of the amount can't be prevented when the event presents several sources'
+ *                                damage as one without portions; 0 otherwise
  */
 public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipientPermanentId,
                           Permanent explicitSource, int amount, boolean unpreventable, boolean cantBeRedirected,
                           int journalSlot, Set<String> appliedKeys,
-                          boolean combat, List<DamagePortion> portions, boolean redirected)
+                          boolean combat, List<DamagePortion> portions, boolean redirected,
+                          int unpreventablePart)
         implements ReplacementEvent {
 
     public DamageEvent {
@@ -54,7 +57,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
     /** Damage to a player. */
     public static DamageEvent toPlayer(StackEntry entry, UUID playerId, int amount, boolean unpreventable) {
         return new DamageEvent(entry, playerId, null, null, amount, unpreventable, false,
-                -1, Set.of(), false, List.of(), false);
+                -1, Set.of(), false, List.of(), false, 0);
     }
 
     /** Damage to a permanent controlled by {@code controllerId}. */
@@ -62,14 +65,14 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
                                           Permanent explicitSource, int amount, boolean unpreventable,
                                           boolean cantBeRedirected) {
         return new DamageEvent(entry, controllerId, permanentId, explicitSource, amount, unpreventable,
-                cantBeRedirected, -1, Set.of(), false, List.of(), false);
+                cantBeRedirected, -1, Set.of(), false, List.of(), false, 0);
     }
 
     /** The combat damage one recipient is dealt in a damage step. */
     public static DamageEvent combat(StackEntry entry, UUID chooserId, UUID recipientPermanentId,
                                      boolean unpreventable, boolean cantBeRedirected, List<DamagePortion> portions) {
         return new DamageEvent(entry, chooserId, recipientPermanentId, null, 0, unpreventable, cantBeRedirected,
-                -1, Set.of(), true, portions, false);
+                -1, Set.of(), true, portions, false, 0);
     }
 
     public boolean toPermanent() {
@@ -101,7 +104,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
     /** The damage that can still be prevented: everything unless a portion's source can't be. */
     public int preventableAmount() {
         if (!hasPortions()) {
-            return unpreventable ? 0 : amount;
+            return unpreventable ? 0 : Math.max(0, amount - unpreventablePart);
         }
         return portions.stream().filter(portion -> !portion.unpreventable()).mapToInt(DamagePortion::amount).sum();
     }
@@ -145,7 +148,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
             }
         }
         return new DamageEvent(entry, controllerId, permanentId, explicitSource, Math.max(0, redirectedAmount),
-                unpreventable, cantBeRedirected, -1, keys, false, List.of(), false);
+                unpreventable, cantBeRedirected, -1, keys, false, List.of(), false, 0);
     }
 
     /**
@@ -155,7 +158,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
      */
     public DamageEvent dealtThrough(StackEntry dealerEntry) {
         return new DamageEvent(dealerEntry, recipientPlayerId, recipientPermanentId, null, amount, unpreventable,
-                cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected);
+                cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected, unpreventablePart);
     }
 
     /**
@@ -164,12 +167,12 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
      */
     public DamageEvent asRedirectedCombat(Set<String> spentKeys) {
         return new DamageEvent(entry, recipientPlayerId, recipientPermanentId, explicitSource, amount, unpreventable,
-                cantBeRedirected, journalSlot, spentKeys, combat, portions, true);
+                cantBeRedirected, journalSlot, spentKeys, combat, portions, true, unpreventablePart);
     }
 
     public DamageEvent withJournalSlot(int slot) {
         return new DamageEvent(entry, recipientPlayerId, recipientPermanentId, explicitSource, amount, unpreventable,
-                cantBeRedirected, slot, appliedKeys, combat, portions, redirected);
+                cantBeRedirected, slot, appliedKeys, combat, portions, redirected, unpreventablePart);
     }
 
     @Override
@@ -189,13 +192,13 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
         return new DamageEvent(new StackEntry(entry), recipientPlayerId, recipientPermanentId,
                 explicitSource == null ? null : new Permanent(explicitSource), amount, unpreventable,
                 cantBeRedirected, journalSlot, appliedKeys, combat,
-                portions.stream().map(DamagePortion::copyForSimulation).toList(), redirected);
+                portions.stream().map(DamagePortion::copyForSimulation).toList(), redirected, unpreventablePart);
     }
 
     private DamageEvent with(int newAmount, List<DamagePortion> newPortions, UUID playerId, UUID permanentId,
                              Set<String> keys) {
         return new DamageEvent(entry, playerId, permanentId, explicitSource, newAmount, unpreventable,
-                cantBeRedirected, journalSlot, keys, combat, newPortions, redirected);
+                cantBeRedirected, journalSlot, keys, combat, newPortions, redirected, unpreventablePart);
     }
 
     /**

@@ -438,25 +438,35 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     }
 
     /**
-     * The whole combat event as damage from its first source alone; a prevention sees only the
-     * damage that can be prevented.
+     * The whole combat event as damage from one source alone. A prevention sees only the damage that can be prevented,
+     * and one that also acts on the rest (CR 615.12) sees all of it, with {@link DamageEvent#preventableAmount()} the
+     * part it can prevent; either is asked about the first source whose damage can be prevented, so that another
+     * source's unpreventable damage doesn't stop it.
      */
     private DamageEvent wholeView(GameData gameData, DamageEvent event, Rule<C> rule) {
         if (rule.scope() == Scope.WHOLE_INCLUDING_UNPREVENTABLE) {
-            return singleSource(gameData, event, event.portions().getFirst(), event.amount(),
-                    event.preventableAmount() == 0);
+            int preventable = event.preventableAmount();
+            return singleSource(gameData, event, firstPreventable(event), event.amount(), preventable == 0,
+                    event.amount() - preventable);
         }
-        int amount = rule.kind() == ReplacementOption.Kind.PREVENTION ? event.preventableAmount() : event.amount();
-        return singleSource(gameData, event, event.portions().getFirst(), amount, false);
+        if (rule.kind() == ReplacementOption.Kind.PREVENTION) {
+            return singleSource(gameData, event, firstPreventable(event), event.preventableAmount(), false, 0);
+        }
+        return singleSource(gameData, event, event.portions().getFirst(), event.amount(), false, 0);
+    }
+
+    private static DamagePortion firstPreventable(DamageEvent event) {
+        return event.portions().stream().filter(portion -> portion.amount() > 0 && !portion.unpreventable())
+                .findFirst().orElse(event.portions().getFirst());
     }
 
     /** One portion of a combat event as damage from that source alone. */
     private DamageEvent portionView(GameData gameData, DamageEvent event, DamagePortion portion) {
-        return singleSource(gameData, event, portion, portion.amount(), portion.unpreventable());
+        return singleSource(gameData, event, portion, portion.amount(), portion.unpreventable(), 0);
     }
 
     private DamageEvent singleSource(GameData gameData, DamageEvent event, DamagePortion portion, int amount,
-                                     boolean unpreventable) {
+                                     boolean unpreventable, int unpreventablePart) {
         Permanent live = findPermanent(gameData, portion.sourceId());
         Permanent source = live != null ? live : portion.sourceSnapshot();
         UUID controllerId = live != null ? controllerOf(gameData, live.getId()) : null;
@@ -467,7 +477,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         return new DamageEvent(entry, event.recipientPlayerId(), event.recipientPermanentId(),
                 event.toPermanent() ? source : null, amount, unpreventable || event.unpreventable(),
                 event.cantBeRedirected(), event.journalSlot(), event.appliedKeys(), true, List.of(),
-                event.redirected());
+                event.redirected(), unpreventablePart);
     }
 
     /**

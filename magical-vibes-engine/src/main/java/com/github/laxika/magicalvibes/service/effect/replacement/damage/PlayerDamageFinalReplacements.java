@@ -147,7 +147,8 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         ctx -> GameText.plain("Angel of Suffering: mill twice that many cards instead"),
                         ctx -> {
                             int prevented = damageSupport.getObject().applyAngelOfSufferingReplacement(
-                                    ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.amount());
+                                    ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.event().preventableAmount(),
+                                    ctx.combat());
                             if (prevented > 0) {
                                 gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
                                         "'s " + prevented + " damage to " + ctx.playerName()
@@ -155,7 +156,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                                 prevention.notifyControllerDamagePrevented(ctx.gameData(), ctx.playerId(), prevented);
                             }
                             return ctx.event().withAmount(ctx.amount() - prevented);
-                        }).whole(),
+                        }).wholeIncludingUnpreventable(),
                 wholeEventReplacement("NefariousLich", "Nefarious Lich: exile that many cards from your graveyard instead",
                         ctx -> activeOnBattlefield(ctx, ctx.gameData().playerBattlefields.getOrDefault(ctx.playerId(), List.of()),
                                 NefariousLichDamageReplacementEffect.class),
