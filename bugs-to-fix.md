@@ -12669,28 +12669,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 601. A creature with disguise is treated as having a morph ability, so Backslide can target it and turn it face down
-
-**Found:** 2026-12-23, card review of ONS 70 (Backslide).
-
-Backslide (ONS 70) says "Turn target creature with a morph ability face down." Disguise is a keyword ability of its own
-(CR 702.168a), and unlike megamorph, which CR 702.37b calls a variant of the morph ability, nothing in the rules makes
-it a morph ability. A face-up Dog Walker, which has disguise and no morph, is therefore not a legal target.
-
-The engine accepts it. Cards with disguise store their disguise cost through Card.addMorph, and the
-PermanentHasMorphAbilityPredicate case in PredicateEvaluationService.matchesPermanentPredicate only asks whether the
-permanent is face up, has a non-null getMorphCost() and still has its printed abilities. The sibling case for cards,
-CardHasMorphAbilityPredicate, already excludes cards with the DISGUISE keyword. Weaver of Lies and Master of the Veil
-use the same permanent predicate and are affected too.
-
-The likely fix is to add the same exclusion to the permanent predicate, by checking that the permanent's current card
-doesn't have the printed DISGUISE keyword.
-
-The failing test is BackslideTest, "Can't target a creature with disguise, which isn't a morph ability". It has not been
-run; the failure is expected from reading the code.
-
----
-
 ## 602. Illusionary Mask's effect still turns a creature face up after it has already been turned face up once and then turned face down again
 
 **Found:** 2026-12-23, card review of ONS 70 (Backslide).

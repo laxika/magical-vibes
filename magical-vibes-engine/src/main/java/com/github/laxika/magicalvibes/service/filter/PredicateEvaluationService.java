@@ -1922,6 +1922,7 @@ public class PredicateEvaluationService {
                             .contains(couldProduceMana.manaColor());
             case PermanentHasMorphAbilityPredicate ignored ->
                     !permanent.isFaceDown() && permanent.getCard().getMorphCost() != null
+                            && !permanent.getCard().getKeywords().contains(Keyword.DISGUISE)
                             && (gameData == null
                             || !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
             case PermanentHasNoAbilitiesPredicate ignored ->

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentHasMorphAbilityPredicate;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
@@ -548,6 +549,21 @@ class PredicateEvaluationServiceTest {
 
             assertThat(evaluator.matchesCardPredicate(morph, new CardHasMorphAbilityPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasMorphAbilityPredicate(), null, null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A face-up permanent with morph has a morph ability, one with disguise doesn't")
+        void disguiseIsNoMorphAbility() {
+            Card morph = createCreature("Morph Creature", 2, 2, CardColor.BLUE);
+            morph.addMorph("{2}{U}");
+            Card disguise = createCreature("Disguise Creature", 2, 2, CardColor.BLUE);
+            disguise.addMorph("{2}{U}");
+            disguise.setKeywords(Set.of(Keyword.DISGUISE));
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, addPermanent(player1Id, morph),
+                    new PermanentHasMorphAbilityPredicate())).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(gd, addPermanent(player1Id, disguise),
+                    new PermanentHasMorphAbilityPredicate())).isFalse();
         }
 
         @Test

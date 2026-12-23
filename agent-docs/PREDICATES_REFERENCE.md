@@ -70,7 +70,7 @@ filter directly rather than reusing a factory whose wording does not match.
 | `PermanentHasStaticEffectPredicate` | `(CardEffect)` | permanents currently carrying exactly that static effect (printed, granted until end of turn, or granted by a continuous effect), e.g. a nonbasic-landwalk `CantBeBlockedIfDefenderControlsMatchingPermanentEffect`; needs game data |
 | `PermanentHasManaAbilityPredicate` | `()` | permanents with at least one effective mana ability; needs game data when continuous ability grants or ability loss can matter |
 | `PermanentCouldProduceManaPredicate` | `(ManaColor)` | permanents whose current mana abilities could produce the requested mana type, including basic-land types and applicable mana replacements; needs game data |
-| `PermanentHasMorphAbilityPredicate` | `()` | face-up permanents whose current card has a morph ability |
+| `PermanentHasMorphAbilityPredicate` | `()` | face-up permanents whose current card has a morph (or megamorph) ability; disguise is no morph ability |
 | `PermanentHasNoAbilitiesPredicate` | `()` | permanents with no currently effective abilities, including printed text, keywords, granted abilities, and intrinsic basic-land mana abilities when applicable; used by Muraganda Petroglyphs |
 | `PermanentHasNoNonKeywordAbilitiesPredicate` | `()` | permanents with no currently effective abilities other than keywords; keyword abilities alone do not count (TL;DR) |
 | `PermanentIsEnchantmentPredicate` | `()` | enchantments |
