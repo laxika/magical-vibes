@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SagaEvent;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -13,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
@@ -26,6 +26,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -43,6 +44,10 @@ public class SagaChapterService {
     @Autowired
     @Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
+
+    @Autowired
+    @Lazy
+    private PermanentCounterSupport permanentCounterSupport;
 
     public SagaChapterService(GameQueryService gameQueryService,
                               GameLogService gameLogService,
@@ -91,10 +96,7 @@ public class SagaChapterService {
         sagaPermanent.setCounterCount(CounterType.LORE, loreCounters);
         gameLogService.append(gameData, GameLog.cardThen(card, " enters with " + chapter + " lore counter(s)."));
         log.info("Game {} - {} enters with lore counter(s) {}", gameData.id, card.getName(), chapter);
-        for (int i = 0; i < loreCounters; i++) {
-            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER,
-                    sagaPermanent, controllerId, CounterType.LORE, 1));
-        }
+        announceLoreCounters(gameData, sagaPermanent, loreCounters, controllerId);
         if (chapter == 1) {
             // A Saga entering normally has each lore counter placed in turn, so every chapter reached
             // by those counters triggers (Vorinclex doubling the entry counter reaches chapters I and II).
@@ -116,17 +118,30 @@ public class SagaChapterService {
 
     public void addLoreCounterAndTriggerChapter(GameData gameData, Permanent sagaPermanent,
                                                   Card card, UUID controllerId) {
-        int loreCounters = sagaPermanent.getCounterCount(CounterType.LORE)
-                + gameQueryService.replaceCounters(
-                gameData, sagaPermanent, CounterType.LORE, 1, controllerId);
+        int previousLoreCounters = sagaPermanent.getCounterCount(CounterType.LORE);
+        int placed = gameQueryService.replaceCounters(gameData, sagaPermanent, CounterType.LORE, 1, controllerId);
+        if (placed <= 0) {
+            return;
+        }
+        int loreCounters = previousLoreCounters + placed;
         sagaPermanent.setCounterCount(CounterType.LORE, loreCounters);
         renewLoreCounterPlayPermissions(gameData, sagaPermanent, controllerId);
         gameLogService.append(gameData,
                 GameLog.cardThen(card, " gets a lore counter (" + loreCounters + ")."));
         log.info("Game {} - {} gets lore counter {}", gameData.id, card.getName(), loreCounters);
-        gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER, sagaPermanent,
-                controllerId, CounterType.LORE, 1));
-        triggerSagaChapter(gameData, sagaPermanent, card, controllerId, loreCounters);
+        announceLoreCounters(gameData, sagaPermanent, placed, controllerId);
+        // Each chapter the placed counters reached triggers (CR 715.2b).
+        for (int loreCount = previousLoreCounters + 1; loreCount <= loreCounters; loreCount++) {
+            triggerSagaChapter(gameData, sagaPermanent, card, controllerId, loreCount);
+        }
+    }
+
+    /**
+     * Emits the {@code count} lore counters {@code placingPlayerId} just put on {@code saga} as a turn-based action or
+     * as it entered (CR 715.3a, 715.3c), as any counter placement's ({@link PermanentCounterSupport#announceCountersPut}).
+     */
+    public void announceLoreCounters(GameData gameData, Permanent saga, int count, UUID placingPlayerId) {
+        permanentCounterSupport.announceCountersPut(gameData, saga, Map.of(CounterType.LORE, count), placingPlayerId);
     }
 
     /**

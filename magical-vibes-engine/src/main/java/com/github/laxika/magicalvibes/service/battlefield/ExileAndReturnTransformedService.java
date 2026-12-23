@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -126,13 +125,6 @@ public class ExileAndReturnTransformedService {
         newPerm.setTransformed(returningTransformed);
         newPerm.setSummoningSick(true);
         newPerm.setEnteredFromExile(true);
-        // A back face can be a planeswalker (Kytheon, Hero of Akros; Jace, Vryn's Prodigy): it
-        // enters with its starting loyalty, otherwise the state-based check kills it immediately.
-        if (returningCard.hasType(CardType.PLANESWALKER) && returningCard.getLoyalty() != null) {
-            int loyalty = gameQueryService.replaceCounters(gameData, newPerm, returnControllerId,
-                    CounterType.LOYALTY, returningCard.getLoyalty(), returnControllerId);
-            newPerm.setCounterCount(CounterType.LOYALTY, loyalty);
-        }
 
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, returnControllerId, newPerm);
         if (gameQueryService.findPermanentById(gameData, newPerm.getId()) == null) {
@@ -189,7 +181,7 @@ public class ExileAndReturnTransformedService {
         newPerm.setCastFromZone(Zone.GRAVEYARD);
         newPerm.setEnteredFromGraveyardOwnerId(ownerId);
         if (enterWithCounter != null) {
-            newPerm.setCounterCount(enterWithCounter, 1);
+            newPerm.enterWithCounters(enterWithCounter, 1);
         }
 
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, newPerm);
@@ -242,11 +234,6 @@ public class ExileAndReturnTransformedService {
         newPerm.setCard(backFace);
         newPerm.setTransformed(true);
         gameData.transferCardsExiledByPermanent(oldSourcePermanentId, newPerm.getId());
-        if (backFace.hasType(CardType.PLANESWALKER) && backFace.getLoyalty() != null) {
-            int loyalty = gameQueryService.replaceCounters(gameData, newPerm, ownerId,
-                    CounterType.LOYALTY, backFace.getLoyalty(), ownerId);
-            newPerm.setCounterCount(CounterType.LOYALTY, loyalty);
-        }
 
         if (cardTypeChoice != null && !sharedCardTypes.isEmpty()) {
             playerInputService.beginCraftedCardTypeOnEnterChoice(
@@ -304,14 +291,6 @@ public class ExileAndReturnTransformedService {
             return;
         }
 
-        int loreCounters = gameQueryService.replaceCounters(
-                gameData, saga, CounterType.LORE, 1, controllerId);
-        saga.setCounterCount(CounterType.LORE, loreCounters);
-        gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER, saga,
-                controllerId, CounterType.LORE, 1));
-        // Each chapter its lore counters reach triggers, as for a Saga entering normally.
-        for (int loreCount = 1; loreCount <= loreCounters; loreCount++) {
-            sagaChapterService.triggerSagaChapter(gameData, saga, card, controllerId, loreCount);
-        }
+        sagaChapterService.initializeSaga(gameData, saga, card, controllerId);
     }
 }

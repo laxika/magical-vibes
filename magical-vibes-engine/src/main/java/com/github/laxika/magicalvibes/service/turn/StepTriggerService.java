@@ -1,5 +1,4 @@
 package com.github.laxika.magicalvibes.service.turn;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -49,6 +48,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -566,6 +566,7 @@ public class StepTriggerService {
         // Each lore counter is placed through the replacement pipeline (Vorinclex doubles or halves it),
         // and every chapter reached by a placed counter triggers in order.
         List<Map.Entry<Permanent, Integer>> loreSteps = new ArrayList<>();
+        Map<Permanent, Integer> placedBySaga = new LinkedHashMap<>();
         for (Permanent saga : sagas) {
             int previousLoreCount = saga.getCounterCount(CounterType.LORE);
             int placed = gameQueryService.replaceCounters(gameData, saga, CounterType.LORE, 1, activePlayerId);
@@ -573,7 +574,10 @@ public class StepTriggerService {
                 loreSteps.add(Map.entry(saga, previousLoreCount + step));
             }
             saga.setCounterCount(CounterType.LORE, previousLoreCount + placed);
+            placedBySaga.put(saga, placed);
         }
+        placedBySaga.forEach((saga, placed) ->
+                sagaChapterService.announceLoreCounters(gameData, saga, placed, activePlayerId));
 
         for (Map.Entry<Permanent, Integer> loreStep : loreSteps) {
             Permanent saga = loreStep.getKey();
@@ -584,8 +588,6 @@ public class StepTriggerService {
             gameLogService.append(gameData,
                     GameLog.cardThen(card, " gets a lore counter (" + newLoreCount + ")."));
             log.info("Game {} - {} gets lore counter {}", gameData.id, card.getName(), newLoreCount);
-            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER, saga,
-                    activePlayerId, CounterType.LORE, 1));
 
             // Each chapter a placed counter reached triggers (CR 715.2b); the stack door chooses its targets.
             sagaChapterService.putChapterAbility(gameData, saga, card, activePlayerId, newLoreCount, false);

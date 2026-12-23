@@ -5603,35 +5603,6 @@ party".
 
 ---
 
-## 222. Lore counters put on a Saga as it enters or as the precombat main phase begins don't trigger "whenever you put one or more counters on a permanent" abilities
-
-**Found:** 2026-12-22, card review of ONE 118 (All Will Be One).
-
-A Saga without read ahead enters with a lore counter on it (CR 715.3a). Counters an object is given as it enters count
-as counters being put on it (CR 122.6), by its controller unless the effect specifies another player (CR 122.6a). As a
-player's precombat main phase begins, that player puts a lore counter on each Saga they control with one or more chapter
-abilities (CR 715.3c). Both are placements by the Saga's controller, so All Will Be One ("Whenever you put one or more
-counters on a permanent or player") must trigger for each of them (CR 603.2).
-
-The engine triggers only the Saga's chapter ability. SagaChapterService.initializeSagaAtChapter runs after the Saga has
-entered, so the count of entry counters in BattlefieldPlacementService.completePlacement doesn't include the lore
-counter. The method sets the counter with Permanent.setCounterCount and raises only
-CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER, which serves abilities that watch lore counters.
-StepTriggerService.handleSagaLoreCounters does the same for the turn-based action, and so does
-SagaChapterService.addLoreCounterAndTriggerChapter for Bedtime Story Sagas. None of them raises Kind.PLACED or
-Kind.YOU_PUT_COUNTERS, the events CounterTriggers uses for All Will Be One. Every Saga is affected.
-
-The likely fix is to raise the general placement event once per Saga, with the number of lore counters actually put and
-the Saga's controller as the placing player. CounterTriggers.placed already raises the lore counter trigger once for
-each LORE counter, so the separate YOU_PUT_LORE_COUNTER events in these methods must then be dropped, or lore counter
-abilities would trigger twice. ExileAndReturnTransformedService also sets lore counters on a returning Saga directly and
-should be checked for the same omission.
-
-The failing tests are in AllWillBeOneTest: "Triggers for the lore counter a Saga you control enters with" and "Triggers
-for the lore counter you put on your Saga as your precombat main phase begins".
-
----
-
 ## 223. Changing the text of a permanent that says certain spells can't be countered, such as Allosaurus Shepherd, doesn't change which spells it protects
 
 **Found:** 2026-12-22, card review of 2X2 132 (Allosaurus Shepherd).
