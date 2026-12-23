@@ -91,6 +91,10 @@ public class CardRevealService {
         revealToAllPlayers(gameData, subjectPlayerId, GameEventFact.RevealZone.HAND, cards);
     }
 
+    /**
+     * {@code viewerId} looks at the physical card of a face-down permanent (CR 701.20e): a face-down copy shows its own
+     * card, not the one it copied.
+     */
     public void lookAtFaceDownPermanent(GameData gameData, UUID viewerId, Permanent permanent) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         String viewerName = gameData.playerIdToName.get(viewerId);
@@ -99,7 +103,8 @@ public class CardRevealService {
         gameLogService.append(gameData,
                 GameLog.text(viewerName + " looks at a face-down creature controlled by " + controllerName + "."));
         revealToPlayer(gameData, controllerId, GameEventFact.RevealZone.PERMANENT,
-                List.of(permanent.getCard()), viewerId);
+                List.of(permanent.getOriginalCard() != null
+                        ? permanent.getOriginalCard() : permanent.getCard()), viewerId);
     }
 
     public void revealToPlayer(

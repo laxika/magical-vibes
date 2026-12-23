@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventBatch;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.networking.Connection;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.message.RevealHandMessage;
 import com.github.laxika.magicalvibes.networking.message.RevealLibraryTopMessage;
+import com.github.laxika.magicalvibes.networking.message.RevealPermanentMessage;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -29,12 +31,14 @@ import org.mockito.ArgumentCaptor;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class CardRevealEventVisibilityTest {
 
@@ -45,6 +49,7 @@ class CardRevealEventVisibilityTest {
     private GameData gameData;
     private RecordingSessionManager sessions;
     private GameLogService gameLogService;
+    private GameQueryService gameQueryService;
     private GameMutationCoordinator coordinator;
     private CardRevealService reveals;
     private List<GameEventBatch> batches;
@@ -75,8 +80,9 @@ class CardRevealEventVisibilityTest {
         coordinator = new GameMutationCoordinator(
                 new GameEventDispatcher(List.of(projection, batches::add)));
         gameLogService = mock(GameLogService.class);
+        gameQueryService = mock(GameQueryService.class);
         reveals = new CardRevealService(
-                gameLogService, mock(GameQueryService.class), coordinator);
+                gameLogService, gameQueryService, coordinator);
     }
 
     @Test
@@ -249,6 +255,25 @@ class CardRevealEventVisibilityTest {
                                 assertThat(reveal.cards()).hasSize(cardCount);
                             });
         });
+    }
+
+    @Test
+    @DisplayName("Looking at a face-down copy shows only the viewer the physical card")
+    void lookAtFaceDownCopyShowsPhysicalCard() {
+        Permanent copy = new Permanent(card("Physical card"));
+        copy.setCard(card("Copied card"));
+        copy.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        gameData.playerBattlefields.put(ownerId, new ArrayList<>(List.of(copy)));
+        when(gameQueryService.findPermanentController(gameData, copy.getId())).thenReturn(ownerId);
+
+        coordinator.mutate(gameData, () -> reveals.lookAtFaceDownPermanent(gameData, controllerId, copy));
+
+        assertThat(messagesFor(controllerId))
+                .singleElement()
+                .isInstanceOfSatisfying(RevealPermanentMessage.class,
+                        message -> assertThat(message.card().name()).isEqualTo("Physical card"));
+        assertThat(messagesFor(ownerId)).isEmpty();
+        assertThat(messagesFor(aiOpponentId)).isEmpty();
     }
 
     private List<Object> messagesFor(UUID playerId) {

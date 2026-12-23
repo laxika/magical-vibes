@@ -55,6 +55,10 @@ public class PrivateInformationProjectionFactory {
                 if (permanent.getCard().getId().equals(cardId)) {
                     return permanent.getCard();
                 }
+                Card physical = permanent.getOriginalCard();
+                if (physical != null && physical.getId().equals(cardId)) {
+                    return physical;
+                }
             }
         }
         for (ExiledCardEntry entry : gameData.exiledCards) {
