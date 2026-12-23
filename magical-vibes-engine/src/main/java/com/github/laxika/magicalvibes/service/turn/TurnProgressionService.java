@@ -93,11 +93,9 @@ public class TurnProgressionService {
     }
 
     public void advanceStep(GameData gameData) {
-        boolean runedTerrorActive = hasRunedTerror(gameData);
-        if (!runedTerrorActive) {
+        if (gameData.runedTerrorPhaseSequenceActive && !hasRunedTerror(gameData)) {
             gameData.runedTerrorPhaseSequenceActive = false;
-            gameData.runedTerrorPhaseSequenceFirstPlayerId = null;
-            gameData.runedTerrorPhaseEndBeforeAddedPhases = null;
+            gameData.stopTakingPhasesSequentially();
         }
 
         // The mana pool drains at step boundaries, so nothing recorded before this point can
@@ -140,10 +138,6 @@ public class TurnProgressionService {
             return;
         }
 
-        if (runedTerrorActive && advanceRunedTerrorPhase(gameData)) {
-            return;
-        }
-
         TurnStep next;
         boolean nextUpkeepIsAdditional = false;
         if (gameData.currentStep == TurnStep.UPKEEP && gameData.additionalUpkeepsRemaining > 0) {
@@ -163,7 +157,7 @@ public class TurnProgressionService {
                     && controlsAggressiveCreature(gameData, gameData.activePlayerId)) {
                 gameData.addPhasesAfterThisPhase(List.of(UpcomingPhase.aggressiveCombat()));
             }
-            next = gameData.upcomingPhases.enterNext(gameData.currentStep);
+            next = enterNextPhase(gameData, gameData.currentStep);
         } else {
             next = gameData.currentStep.next();
         }
@@ -179,23 +173,21 @@ public class TurnProgressionService {
         }
 
         // An additional combat in which only a Throat Wolf can attack is its controller's combat, not
-        // necessarily the player's whose combat just ended. Restore the original active player after the
-        // inserted combat has finished.
+        // necessarily the player's whose combat just ended. enterNextPhase restores the original active player
+        // after the inserted combat has finished.
         if (additionalCombatPhase) {
             UUID combatPlayerId = onlySourceCanAttackController(gameData, gameData.combatPhasesThisTurn + 1);
             if (combatPlayerId != null && !combatPlayerId.equals(gameData.activePlayerId)) {
-                if (gameData.additionalCombatReturnActivePlayerId == null) {
-                    gameData.additionalCombatReturnActivePlayerId = gameData.activePlayerId;
-                }
+                gameData.additionalCombatReturnActivePlayerId = gameData.activePlayerId;
                 gameData.activePlayerId = combatPlayerId;
             }
-        } else if (gameData.currentStep == TurnStep.END_OF_COMBAT
-                && gameData.additionalCombatReturnActivePlayerId != null) {
-            gameData.activePlayerId = gameData.additionalCombatReturnActivePlayerId;
-            gameData.additionalCombatReturnActivePlayerId = null;
         }
 
         if (next == TurnStep.END_STEP) {
+            if (gameData.upcomingPhases.isSequential() && gameData.currentStep != TurnStep.END_STEP) {
+                // Each player's own ending phase begins with the first end step of their turn.
+                gameData.endStepsThisTurn = 0;
+            }
             gameData.endStepsThisTurn++;
         }
 
@@ -228,7 +220,11 @@ public class TurnProgressionService {
                 gameData.drawStepFirstDrawTaken.clear();
             }
             if (next == TurnStep.UNTAP) {
-                beginAdditionalBeginningPhase(gameData);
+                if (phase.added()) {
+                    beginAdditionalBeginningPhase(gameData);
+                } else {
+                    beginRunedTerrorBeginningPhase(gameData);
+                }
                 return;
             }
 
@@ -298,101 +294,32 @@ public class TurnProgressionService {
     }
 
     /**
-     * Moves on to the next player's phase of the kind that just ended or, once every player has taken it, to the first
-     * player's next phase. The phases an effect added come directly after the active player's phase (CR 500.8), so that
-     * player takes them first, the way {@link #advanceStep} begins any added phase.
+     * Leaves the phase {@code endedStep} ends for the one that comes next, whose player becomes the active player:
+     * while a Runed Terror effect is active the players take their phases sequentially.
      *
-     * @return whether the next step began; {@code false} leaves it to {@link #advanceStep}
+     * @return the first step of the next phase, or {@code null} when the turn is over
      */
-    private boolean advanceRunedTerrorPhase(GameData gameData) {
-        TurnStep endedStep = gameData.currentStep;
-        if (endedStep == null || !gameData.upcomingPhases.endsWith(endedStep)
-                || endedStep == TurnStep.UPKEEP && gameData.additionalUpkeepsRemaining > 0) {
-            return false;
-        }
-
-        if (!gameData.runedTerrorPhaseSequenceActive) {
-            gameData.runedTerrorPhaseSequenceActive = true;
-            gameData.runedTerrorPhaseSequenceFirstPlayerId = gameData.activePlayerId;
-        }
-
-        if (endedStep == TurnStep.END_OF_COMBAT && gameData.additionalCombatReturnActivePlayerId != null) {
+    private TurnStep enterNextPhase(GameData gameData, TurnStep endedStep) {
+        if (gameData.additionalCombatReturnActivePlayerId != null && endedStep == TurnStep.END_OF_COMBAT) {
             gameData.activePlayerId = gameData.additionalCombatReturnActivePlayerId;
             gameData.additionalCombatReturnActivePlayerId = null;
         }
-        if (gameData.upcomingPhases.isAddedPhaseNext()) {
-            if (gameData.runedTerrorPhaseEndBeforeAddedPhases == null) {
-                gameData.runedTerrorPhaseEndBeforeAddedPhases = endedStep;
+        if (hasRunedTerror(gameData)) {
+            gameData.runedTerrorPhaseSequenceActive = true;
+            gameData.takePhasesSequentially(endedStep);
+        }
+        TurnStep next = gameData.upcomingPhases.enterNext(endedStep);
+        if (next != null && gameData.upcomingPhases.isSequential()) {
+            UUID nextPlayerId = gameData.upcomingPhases.currentPlayerId(gameData.activePlayerId);
+            if (!nextPlayerId.equals(gameData.activePlayerId)) {
+                turnCleanupService.attributeEndOfTurnStateToActivePlayer(gameData);
+                gameData.activePlayerId = nextPlayerId;
+                gameData.resetPriorityToActivePlayer();
+                log.info("Game {} - {} takes the next phase of the sequence", gameData.id,
+                        gameData.playerIdToName.get(nextPlayerId));
             }
-            return false;
         }
-        if (gameData.runedTerrorPhaseEndBeforeAddedPhases != null) {
-            endedStep = gameData.runedTerrorPhaseEndBeforeAddedPhases;
-            gameData.runedTerrorPhaseEndBeforeAddedPhases = null;
-        }
-
-        UUID firstPlayerId = gameData.runedTerrorPhaseSequenceFirstPlayerId;
-        UUID nextPlayerId = nextPlayerInTurnOrder(gameData);
-        if (endedStep == TurnStep.CLEANUP && firstPlayerId.equals(nextPlayerId)) {
-            advanceTurn(gameData);
-            return true;
-        }
-
-        boolean phaseComplete = firstPlayerId.equals(nextPlayerId);
-        turnCleanupService.attributeEndOfTurnStateToActivePlayer(gameData);
-        gameData.activePlayerId = phaseComplete ? firstPlayerId : nextPlayerId;
-        TurnStep nextStep = nextRunedTerrorStep(endedStep, phaseComplete);
-        if (phaseComplete) {
-            gameData.upcomingPhases.enterNext(endedStep);
-        } else {
-            gameData.upcomingPhases.repeatForNextPlayer();
-        }
-        gameData.resetPriorityToActivePlayer();
-        gameData.interaction.clearAwaitingInput();
-        gameData.currentStep = nextStep;
-        gameData.currentUpkeepIsAdditional = false;
-        turnCleanupService.drainManaPools(gameData);
-
-        gameLogService.append(gameData, GameLog.text("Step: " + nextStep.getDisplayName()));
-        log.info("Game {} - Runed Terror advanced to {} for {}", gameData.id, nextStep,
-                gameData.playerIdToName.get(gameData.activePlayerId));
-        invalidateForAllPlayers(gameData);
-
-        if (gameData.status == GameStatus.FINISHED) {
-            return true;
-        }
-        processRunedTerrorStepStart(gameData, nextStep);
-        return true;
-    }
-
-    private TurnStep nextRunedTerrorStep(TurnStep currentStep, boolean phaseComplete) {
-        return switch (currentStep) {
-            case DRAW -> phaseComplete ? TurnStep.PRECOMBAT_MAIN : TurnStep.UNTAP;
-            case PRECOMBAT_MAIN -> phaseComplete ? TurnStep.BEGINNING_OF_COMBAT : TurnStep.PRECOMBAT_MAIN;
-            case END_OF_COMBAT -> phaseComplete ? TurnStep.POSTCOMBAT_MAIN : TurnStep.BEGINNING_OF_COMBAT;
-            case POSTCOMBAT_MAIN -> phaseComplete ? TurnStep.END_STEP : TurnStep.POSTCOMBAT_MAIN;
-            case CLEANUP -> TurnStep.END_STEP;
-            default -> throw new IllegalArgumentException("Not a Runed Terror phase boundary: " + currentStep);
-        };
-    }
-
-    private void processRunedTerrorStepStart(GameData gameData, TurnStep step) {
-        if (step == TurnStep.UNTAP) {
-            beginRunedTerrorBeginningPhase(gameData);
-            return;
-        }
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        if (step == TurnStep.PRECOMBAT_MAIN) {
-            stepTriggerService.handlePrecombatMainTriggers(gameData);
-        } else if (step == TurnStep.BEGINNING_OF_COMBAT) {
-            beginCombatPhase(gameData);
-        } else if (step == TurnStep.POSTCOMBAT_MAIN) {
-            stepTriggerService.handlePostcombatMainTriggers(gameData);
-        } else if (step == TurnStep.END_STEP) {
-            stepTriggerService.handleEndStepTriggers(gameData);
-        }
+        return next;
     }
 
     /**
@@ -523,12 +450,12 @@ public class TurnProgressionService {
                 gameData.additionalUpkeepsRemaining = 0;
                 logSkippedPhase(gameData, "upkeep");
                 next = gameData.upcomingPhases.endsWith(TurnStep.UPKEEP)
-                        ? gameData.upcomingPhases.enterNext(TurnStep.UPKEEP) : TurnStep.DRAW;
+                        ? enterNextPhase(gameData, TurnStep.UPKEEP) : TurnStep.DRAW;
             } else if (next == TurnStep.DRAW
                     && (stepTriggerService.skipsDrawStepByStaticAbility(gameData, gameData.activePlayerId)
                     || skips(gameData, SkipStepOrPhaseKind.DRAW_STEP))) {
                 logSkippedPhase(gameData, "draw");
-                next = gameData.upcomingPhases.enterNext(TurnStep.DRAW);
+                next = enterNextPhase(gameData, TurnStep.DRAW);
             } else if (next == TurnStep.BEGINNING_OF_COMBAT && consumeQueuedCombatPhaseSkip(gameData)
                     || (next == TurnStep.BEGINNING_OF_COMBAT || next == TurnStep.END_OF_COMBAT)
                     && skips(gameData, SkipStepOrPhaseKind.COMBAT_PHASE)) {
@@ -537,11 +464,11 @@ public class TurnProgressionService {
                     gameData.skipNextCombatPhase();
                 }
                 logSkippedPhase(gameData, "combat phase");
-                next = gameData.upcomingPhases.enterNext(TurnStep.END_OF_COMBAT);
+                next = enterNextPhase(gameData, TurnStep.END_OF_COMBAT);
             } else if ((next == TurnStep.PRECOMBAT_MAIN || next == TurnStep.POSTCOMBAT_MAIN)
                     && skips(gameData, SkipStepOrPhaseKind.MAIN_PHASE)) {
                 logSkippedPhase(gameData, "main phase");
-                next = gameData.upcomingPhases.enterNext(next);
+                next = enterNextPhase(gameData, next);
             } else {
                 break;
             }

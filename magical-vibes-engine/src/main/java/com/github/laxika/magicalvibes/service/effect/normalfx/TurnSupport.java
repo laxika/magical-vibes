@@ -102,7 +102,8 @@ public class TurnSupport {
         gameData.revertableManaActivations.clear();
         gameData.currentStep = TurnStep.CLEANUP;
         gameData.cleanupStepGivesPriority = false;
-        gameData.upcomingPhases.skipThroughEndingPhase();
+        gameData.upcomingPhases.skipThroughEndingPhase(
+                gameData.upcomingPhases.currentPlayerId(gameData.activePlayerId));
         creatureControlService.reconcileControl(gameData);
         gameData.endControlLossDelayedAbilitiesOfThisTurn();
         gameData.resetPriorityToActivePlayer();

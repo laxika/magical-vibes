@@ -63,6 +63,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Silence;
 import com.github.laxika.magicalvibes.cards.s.Skullcrack;
 import com.github.laxika.magicalvibes.cards.s.SkeletonScavengers;
+import com.github.laxika.magicalvibes.cards.s.StonehornDignitary;
 import com.github.laxika.magicalvibes.cards.s.SoldeviSentry;
 import com.github.laxika.magicalvibes.cards.s.SamiteHealer;
 import com.github.laxika.magicalvibes.cards.s.SenTriplets;
@@ -71,6 +72,7 @@ import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.v.VengefulArchon;
 import com.github.laxika.magicalvibes.cards.v.VoharVodalianDesecrator;
 import com.github.laxika.magicalvibes.cards.w.Wish;
+import com.github.laxika.magicalvibes.cards.w.WorldAtWar;
 import com.github.laxika.magicalvibes.cards.z.ZameckGuildmage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -99,6 +101,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -204,6 +207,155 @@ class RunedTerrorTest extends BaseCardTest {
 
         assertNextPhase(player1, TurnStep.UPKEEP);
         assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+    }
+
+    @Test
+    @CardUsed(StonehornDignitary.class)
+    @DisplayName("A player's skipped combat phase is passed over and the sequence goes on with the next phase")
+    void nextPlayerSkipsTheirCombatPhase() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new StonehornDignitary()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castCreature(player1, 0, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
+
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+
+        assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A player who skips their main phases this turn takes neither while the other player takes both")
+    void playerSkipsTheirMainPhases() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
+                new SkipDrawStepEffect(SkipStepOrPhaseKind.MAIN_PHASE), player1.getId(), Duration.UNTIL_END_OF_TURN));
+
+        assertNextPhase(player2, TurnStep.UNTAP);
+        harness.forceStep(TurnStep.DRAW);
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.END_STEP);
+    }
+
+    @Test
+    @DisplayName("Skipping a draw step ends the beginning phase, so the next player's beginning phase follows")
+    void skippedDrawStepLeadsToTheNextPlayersBeginningPhase() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.UPKEEP);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
+                new SkipDrawStepEffect(SkipStepOrPhaseKind.DRAW_STEP), player1.getId(), Duration.UNTIL_END_OF_TURN));
+
+        assertNextPhase(player2, TurnStep.UNTAP);
+    }
+
+    @Test
+    @CardUsed(WorldAtWar.class)
+    @DisplayName("Phases the second player adds after their second main phase follow that player's own")
+    void phasesWaitForTheSecondMainPhaseOfTheirPlayer() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        castWorldAtWar(player2);
+
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.END_STEP);
+    }
+
+    @Test
+    @CardUsed(WorldAtWar.class)
+    @DisplayName("The second player can still add phases during their own second main phase")
+    void secondPlayerAddsPhasesDuringTheirSecondMainPhase() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        castWorldAtWar(player2);
+
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.END_STEP);
+    }
+
+    @Test
+    @CardUsed(WorldAtWar.class)
+    @DisplayName("What waits for an added combat phase doesn't happen in the other player's combat before it")
+    void addedCombatIsNumberedAfterTheOtherPlayersCombat() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        castWorldAtWar(player1);
+
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.stack).isEmpty();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.stack).isEmpty();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(WorldAtWar.class)
+    @DisplayName("Once Runed Terror is gone, the active player goes on with the phases they added and nobody else's")
+    void phasesOfOtherPlayersEndWithTheSequence() {
+        Permanent terror = harness.addToBattlefieldAndReturn(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        castWorldAtWar(player2);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, terror));
+
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.stack).isEmpty();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.END_STEP);
+    }
+
+    private void castWorldAtWar(Player player) {
+        harness.setHand(player, List.of(new WorldAtWar()));
+        harness.addMana(player, ManaColor.RED, 5);
+        harness.castAndResolveSorcery(player, 0, 0);
     }
 
     private void assertNextPhase(Player activePlayer, TurnStep firstStep) {

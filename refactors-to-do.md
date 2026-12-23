@@ -544,30 +544,26 @@ show me before doing that stage. Run only the touched test classes by FQCN. Don'
 
 ---
 
-## 93. Added steps, Runed Terror's sequence and extra turns are still counter fields
+## 93. Added steps and extra turns are still counter fields
 
-**Status:** open, partly done 2026-12-23 (added phases are the list `GameData.upcomingPhases`) · **Found:** 2026-12-16,
-engine-wide refactor survey (domain state)
+**Status:** open, partly done 2026-12-23 (added phases and Runed Terror's sequential phases are the list
+`GameData.upcomingPhases`) · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
 
-**Problem.** Added phases are one ordered list, but steps added within a phase are still counters
-(`additionalUpkeepsRemaining`, `additionalEndStepsPending`), extra turns are parallel lists (`extraTurn*`), and Runed
-Terror's sequential phases (`runedTerror*`) go through their own switch in `TurnProgressionService`, which only lets the
-active player take the added phases of the list directly after their own.
+**Problem.** The phases of a turn are one ordered list, but steps added within a phase are still counters
+(`additionalUpkeepsRemaining`, `additionalEndStepsPending`), and extra turns are parallel lists (`extraTurn*`).
 
-**Why it matters.** The list doesn't say whose phase an added phase follows while Runed Terror's effect is in force, and
-each new way to add a step needs a new counter and branch.
+**Why it matters.** Each new way to add a step needs a new counter and branch.
 
-**Proposed direction.** Let `UpcomingPhases` hold each player's share of a sequential phase as an entry of its own, keep
-added steps with the phase they belong to, and make an extra turn one record.
+**Proposed direction.** Keep added steps with the phase they belong to in `UpcomingPhases`, and make an extra turn one
+record.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 93: put added steps and Runed Terror's sequential phases in GameData.upcomingPhases and make an
-extra turn one record. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/game-state.md. Inventory the
-fields and every card that sets them, and write tests pinning today's order for each combination the cards can produce,
-plus a phase added while Runed Terror's effect is in force. Show me the design, then migrate and delete the fields. Run
-only the touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 93: put added steps in GameData.upcomingPhases and make an extra turn one record. Read
+AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/game-state.md. Inventory the fields and every card that
+sets them, and write tests pinning today's order for each combination the cards can produce. Show me the design, then
+migrate and delete the fields. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

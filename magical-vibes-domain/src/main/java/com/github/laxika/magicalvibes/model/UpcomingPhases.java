@@ -1,33 +1,51 @@
 package com.github.laxika.magicalvibes.model;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The phases the current turn still has to go through. A turn no effect has added a phase to follows the order of
  * {@link TurnStep}; from the first added phase on, this list holds the whole rest of the turn. An added phase goes
  * directly after the phase it is added in, so the most recently created one comes first (CR 500.8).
+ *
+ * <p>While Runed Terror's effect makes the players take their phases sequentially, the list holds each player's own
+ * phase of every kind, in the order they are taken ({@link #takeSequentially}).
  */
 public final class UpcomingPhases {
 
+    private static final List<TurnStep> ORDINARY_FIRST_STEPS = List.of(TurnStep.UNTAP, TurnStep.PRECOMBAT_MAIN,
+            TurnStep.BEGINNING_OF_COMBAT, TurnStep.POSTCOMBAT_MAIN, TurnStep.END_STEP);
+
     private final List<UpcomingPhase> phases = new ArrayList<>();
+    /** The players whose second main phase has begun. */
+    private final Set<UUID> secondMainReachedBy = new HashSet<>();
     private boolean planned;
-    private boolean postcombatMainReached;
+    private boolean sequential;
+    private boolean inSecondMain;
     private UpcomingPhase current;
 
     /** Forgets everything as a new turn begins. */
     public void clear() {
         phases.clear();
+        secondMainReachedBy.clear();
         planned = false;
-        postcombatMainReached = false;
+        sequential = false;
+        inSecondMain = false;
         current = null;
     }
 
     public void copyFrom(UpcomingPhases other) {
         phases.clear();
         phases.addAll(other.phases);
+        secondMainReachedBy.clear();
+        secondMainReachedBy.addAll(other.secondMainReachedBy);
         planned = other.planned;
-        postcombatMainReached = other.postcombatMainReached;
+        sequential = other.sequential;
+        inSecondMain = other.inSecondMain;
         current = other.current;
     }
 
@@ -36,14 +54,24 @@ public final class UpcomingPhases {
         return List.copyOf(phases);
     }
 
-    /** Whether an effect has added a phase to this turn. */
+    /** Whether the rest of the turn is listed, because an effect added a phase or made the phases sequential. */
     public boolean isPlanned() {
         return planned;
+    }
+
+    /** Whether the players take their phases sequentially. */
+    public boolean isSequential() {
+        return sequential;
     }
 
     /** The phase the game is in when it was taken from this list, otherwise {@code null}. */
     public UpcomingPhase current() {
         return current;
+    }
+
+    /** The player whose phase this is, {@code activePlayerId} unless the list says otherwise. */
+    public UUID currentPlayerId(UUID activePlayerId) {
+        return current != null && current.playerId() != null ? current.playerId() : activePlayerId;
     }
 
     /** Whether the game is in a beginning phase an effect added, or in one that is only an added upkeep step. */
@@ -67,73 +95,107 @@ public final class UpcomingPhases {
      */
     public TurnStep enterNext(TurnStep step) {
         if (!planned) {
-            List<UpcomingPhase> rest = ordinaryPhasesAfter(step);
+            List<UpcomingPhase> rest = ordinaryPhasesAfter(step, null);
             return rest.isEmpty() ? null : rest.getFirst().firstStep();
         }
+        inSecondMain = false;
         if (phases.isEmpty()) {
             current = null;
             return null;
         }
         current = phases.removeFirst();
         if (current.firstStep() == TurnStep.POSTCOMBAT_MAIN) {
-            postcombatMainReached = true;
+            inSecondMain = secondMainReachedBy.add(current.playerId());
         }
         return current.firstStep();
     }
 
-    /** Whether the next phase is one an effect added. */
-    public boolean isAddedPhaseNext() {
-        return !phases.isEmpty() && phases.getFirst().added();
-    }
-
     /**
-     * Leaves the current phase for another player's phase of the same kind, as Runed Terror's effect has it: the phases
-     * to come stay as they are.
+     * Skips every phase of {@code playerId} before the end of their ending phase, as an effect that ends the turn does
+     * (CR 725.1d).
      */
-    public void repeatForNextPlayer() {
+    public void skipThroughEndingPhase(UUID playerId) {
         current = null;
-    }
-
-    /** Skips every phase before the end of the ending phase, as an effect that ends the turn does (CR 725.1d). */
-    public void skipThroughEndingPhase() {
-        current = null;
+        inSecondMain = false;
         for (int i = 0; i < phases.size(); i++) {
-            if (phases.get(i).firstStep() == TurnStep.END_STEP) {
+            if (phases.get(i).firstStep() == TurnStep.END_STEP && Objects.equals(phases.get(i).playerId(), playerId)) {
                 phases.subList(0, i + 1).clear();
                 return;
             }
         }
     }
 
-    /** Lists the rest of the turn, which until now followed the ordinary order from {@code step}. */
-    void plan(TurnStep step) {
+    /** Lists the rest of {@code playerId}'s turn, which until now followed the ordinary order from {@code step}. */
+    void plan(TurnStep step, UUID playerId) {
         if (planned) {
             return;
         }
-        phases.addAll(ordinaryPhasesAfter(step));
+        phases.addAll(ordinaryPhasesAfter(step, playerId));
         planned = true;
-        postcombatMainReached = step == TurnStep.POSTCOMBAT_MAIN || step == TurnStep.END_STEP || step == TurnStep.CLEANUP;
-    }
-
-    /** Adds the phases, in this order, directly after the current one. */
-    void addFirst(List<UpcomingPhase> added) {
-        phases.addAll(0, added);
-        if (!postcombatMainReached) {
-            // The turn's second main phase may now be another one: what waits for it to end moves along.
-            List<UpcomingPhase> waiting = phases.stream().filter(UpcomingPhase::afterSecondMain).toList();
-            phases.removeAll(waiting);
-            addAfterSecondMain(waiting);
+        inSecondMain = step == TurnStep.POSTCOMBAT_MAIN;
+        if (inSecondMain || step == TurnStep.END_STEP || step == TurnStep.CLEANUP) {
+            secondMainReachedBy.add(playerId);
         }
     }
 
-    /** Adds the phases directly after the turn's second main phase, which is still to come. */
-    void addWaitingForSecondMain(List<UpcomingPhase> added) {
-        addAfterSecondMain(added.stream().map(UpcomingPhase::waitingForSecondMain).toList());
+    /**
+     * Gives each of {@code players} a phase of their own for the ordinary phase that is ending and for every one still
+     * to come. The first of them is the player whose phase is ending. The phases an effect added stay directly after
+     * that player's own phase (CR 500.8).
+     */
+    void takeSequentially(List<UUID> players) {
+        if (sequential) {
+            return;
+        }
+        sequential = true;
+        UUID first = players.getFirst();
+        List<UUID> others = players.subList(1, players.size());
+        List<UpcomingPhase> rest = List.copyOf(phases);
+        phases.clear();
+        TurnStep kind = rest.stream().filter(phase -> !phase.added()).findFirst()
+                .map(phase -> ORDINARY_FIRST_STEPS.get(ORDINARY_FIRST_STEPS.indexOf(phase.firstStep()) - 1))
+                .orElse(TurnStep.END_STEP);
+        for (UpcomingPhase phase : rest) {
+            if (!phase.added()) {
+                addOrdinary(kind, others);
+                kind = phase.firstStep();
+            }
+            phases.add(phase.takenBy(first));
+        }
+        addOrdinary(kind, others);
     }
 
-    private void addAfterSecondMain(List<UpcomingPhase> added) {
+    private void addOrdinary(TurnStep firstStep, List<UUID> players) {
+        players.forEach(playerId -> phases.add(UpcomingPhase.ordinary(firstStep).takenBy(playerId)));
+    }
+
+    /** Ends the sequence: {@code playerId} goes on with their turn as normal, and no other player's phase follows. */
+    void endSequence(UUID playerId) {
+        sequential = false;
+        phases.removeIf(phase -> !Objects.equals(phase.playerId(), playerId));
+    }
+
+    /** Adds the phases, in this order, directly after the current one, which is {@code playerId}'s. */
+    void addFirst(List<UpcomingPhase> added, UUID playerId) {
+        phases.addAll(0, added.stream().map(phase -> phase.takenBy(playerId)).toList());
+        if (!secondMainReachedBy.contains(playerId)) {
+            // The player's second main phase may now be another one: what waits for it to end moves along.
+            List<UpcomingPhase> waiting = phases.stream()
+                    .filter(phase -> phase.afterSecondMain() && Objects.equals(phase.playerId(), playerId)).toList();
+            phases.removeAll(waiting);
+            addAfterSecondMain(waiting, playerId);
+        }
+    }
+
+    /** Adds the phases directly after {@code playerId}'s second main phase, which is still to come. */
+    void addWaitingForSecondMain(List<UpcomingPhase> added, UUID playerId) {
+        addAfterSecondMain(added.stream().map(phase -> phase.takenBy(playerId).waitingForSecondMain()).toList(), playerId);
+    }
+
+    private void addAfterSecondMain(List<UpcomingPhase> added, UUID playerId) {
         for (int i = 0; i < phases.size(); i++) {
-            if (phases.get(i).firstStep() == TurnStep.POSTCOMBAT_MAIN) {
+            if (phases.get(i).firstStep() == TurnStep.POSTCOMBAT_MAIN
+                    && Objects.equals(phases.get(i).playerId(), playerId)) {
                 phases.addAll(i + 1, added);
                 return;
             }
@@ -144,18 +206,19 @@ public final class UpcomingPhases {
         return phases.stream().filter(UpcomingPhase::isCombat).toList();
     }
 
-    boolean postcombatMainReached() {
-        return postcombatMainReached;
+    /** Whether the game is in the second main phase of the player whose phase it is. */
+    boolean inSecondMain() {
+        return inSecondMain;
     }
 
-    private static List<UpcomingPhase> ordinaryPhasesAfter(TurnStep step) {
-        List<UpcomingPhase> rest = new ArrayList<>();
-        for (TurnStep first : List.of(TurnStep.PRECOMBAT_MAIN, TurnStep.BEGINNING_OF_COMBAT, TurnStep.POSTCOMBAT_MAIN,
-                TurnStep.END_STEP)) {
-            if (step == null || first.ordinal() > step.ordinal()) {
-                rest.add(UpcomingPhase.ordinary(first));
-            }
-        }
-        return rest;
+    /** Whether {@code playerId}'s second main phase has begun, or was passed before the phases were listed. */
+    boolean secondMainReachedBy(UUID playerId) {
+        return secondMainReachedBy.contains(playerId);
+    }
+
+    private static List<UpcomingPhase> ordinaryPhasesAfter(TurnStep step, UUID playerId) {
+        return ORDINARY_FIRST_STEPS.stream()
+                .filter(first -> first != TurnStep.UNTAP && (step == null || first.ordinal() > step.ordinal()))
+                .map(first -> UpcomingPhase.ordinary(first).takenBy(playerId)).toList();
     }
 }

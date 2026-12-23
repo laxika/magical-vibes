@@ -529,7 +529,6 @@ public class StepTriggerService {
      */
     public void handlePostcombatMainTriggers(GameData gameData) {
         gameData.mainPhasesBegunThisTurn++;
-        gameData.postcombatMainPhasesBegunThisTurn++;
         beginStep(gameData, StepTrigger.Moment.POSTCOMBAT_MAIN_PHASE);
         if (gameData.mainPhasesBegunThisTurn == 2) {
             beginStep(gameData, StepTrigger.Moment.SECOND_MAIN_PHASE);

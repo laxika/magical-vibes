@@ -134,7 +134,9 @@ class AdditionalCombatPhaseEffectHandlerTest {
         @DisplayName("After the second main phase: adds nothing once a later main phase has begun")
         void afterSecondMainPhaseDoesNothingLater() {
             gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
-            gd.postcombatMainPhasesBegunThisTurn = 2;
+            PhaseFixtures.addCombatMainPhasePairs(gd, 1);
+            gd.upcomingPhases.enterNext(TurnStep.POSTCOMBAT_MAIN);
+            gd.upcomingPhases.enterNext(TurnStep.END_OF_COMBAT);
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1).afterTheSecondMainPhase());
 

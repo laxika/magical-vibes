@@ -224,13 +224,6 @@ public class GameData {
     public UUID previousTurnActivePlayerId;
     /** Whether Runed Terror has split the current turn into sequential phases. */
     public boolean runedTerrorPhaseSequenceActive;
-    /** The player who began the current sequential phase cycle. */
-    public UUID runedTerrorPhaseSequenceFirstPlayerId;
-    /**
-     * The last step of the active player's phase in the Runed Terror sequence while they take the phases an effect added
-     * after it (CR 500.8); {@code null} outside added phases.
-     */
-    public TurnStep runedTerrorPhaseEndBeforeAddedPhases;
     /** Whether a sequential beginning phase is currently performing its untap work. */
     public boolean runedTerrorSequentialUntapInProgress;
     /** Number of the active player's permanents that became untapped during the current untap step. */
@@ -246,8 +239,6 @@ public class GameData {
 
     /** Counts main phases that have begun during the current turn. */
     public int mainPhasesBegunThisTurn;
-    /** Counts postcombat main phases that have begun during the current turn. */
-    public int postcombatMainPhasesBegunThisTurn;
     /** Greatest number of distinct spell or ability sources simultaneously on the stack this turn. */
     private int greatestStackSourceCountThisTurn;
     /** Whether the turn currently in progress was taken from the extra-turn queue. */
@@ -1256,7 +1247,7 @@ public class GameData {
     public int additionalUpkeepsRemaining;
     /** Whether the current upkeep step was inserted after the turn's first upkeep. */
     public boolean currentUpkeepIsAdditional;
-    /** The rest of the current turn's phases once an effect has added one. */
+    /** The rest of the current turn's phases once an effect has added one or made them sequential. */
     public final UpcomingPhases upcomingPhases = new UpcomingPhases();
     /** Original active player while an additional combat is being conducted for another controller. */
     public UUID additionalCombatReturnActivePlayerId;
@@ -3803,42 +3794,67 @@ public class GameData {
      * @return which combat phases of this turn the added ones are, counted as {@link #combatPhasesThisTurn} counts them
      */
     public List<Integer> addPhasesAfterThisPhase(List<UpcomingPhase> phases) {
-        return addPhases(() -> upcomingPhases.addFirst(phases));
+        return changeUpcomingPhases(currentStep, player -> upcomingPhases.addFirst(phases, player));
     }
 
     /**
-     * Adds phases to the turn, in this order, directly after its second main phase, or none when that has already
-     * ended.
+     * Adds phases to the turn, in this order, directly after the active player's second main phase, or none when that
+     * has already ended.
      *
      * @return which combat phases of this turn the added ones are, counted as {@link #combatPhasesThisTurn} counts them
      */
     public List<Integer> addPhasesAfterSecondMainPhase(List<UpcomingPhase> phases) {
-        if (currentStep == TurnStep.POSTCOMBAT_MAIN) {
-            return postcombatMainPhasesBegunThisTurn > 1 ? List.of() : addPhasesAfterThisPhase(phases);
-        }
-        return addPhases(() -> {
-            if (!upcomingPhases.postcombatMainReached()) {
-                upcomingPhases.addWaitingForSecondMain(phases);
+        return changeUpcomingPhases(currentStep, player -> {
+            if (upcomingPhases.inSecondMain()) {
+                upcomingPhases.addFirst(phases, player);
+            } else if (!upcomingPhases.secondMainReachedBy(player)) {
+                upcomingPhases.addWaitingForSecondMain(phases, player);
             }
         });
     }
 
-    /** Adds phases and moves what waits for a later combat phase of this turn along with that phase. */
-    private List<Integer> addPhases(Runnable add) {
-        upcomingPhases.plan(currentStep);
+    /**
+     * Makes the players take the phase {@code endedStep} ends and each later one of this turn sequentially, in turn
+     * order from the active player (Runed Terror).
+     */
+    public void takePhasesSequentially(TurnStep endedStep) {
+        if (upcomingPhases.isSequential()) {
+            return;
+        }
+        List<UUID> players = new ArrayList<>(orderedPlayerIds);
+        Collections.rotate(players, -Math.max(players.indexOf(activePlayerId), 0));
+        changeUpcomingPhases(endedStep, player -> upcomingPhases.takeSequentially(players));
+    }
+
+    /** The player whose phase it is goes on with their turn as normal, without the other players' phases. */
+    public void stopTakingPhasesSequentially() {
+        if (upcomingPhases.isSequential()) {
+            changeUpcomingPhases(currentStep, upcomingPhases::endSequence);
+        }
+    }
+
+    /**
+     * Changes the phases to come after the one {@code step} belongs to, given the player whose phase that is, and moves
+     * what waits for a later combat phase of this turn along with that phase. What waits for one that no longer comes
+     * is dropped.
+     */
+    private List<Integer> changeUpcomingPhases(TurnStep step, java.util.function.Consumer<UUID> change) {
+        UUID player = upcomingPhases.currentPlayerId(activePlayerId);
+        upcomingPhases.plan(step, player);
         List<UpcomingPhase> before = upcomingPhases.combats();
-        add.run();
+        change.accept(player);
         List<UpcomingPhase> after = upcomingPhases.combats();
         int begun = combatPhasesThisTurn;
-        java.util.function.IntUnaryOperator renumber = number -> {
-            int index = number - begun - 1;
-            if (index < 0) {
-                return number;
+        for (int i = 0; i < before.size(); i++) {
+            if (!after.contains(before.get(i))) {
+                dropWhatWaitsForCombatPhase(begun + 1 + i);
             }
+        }
+        renumberLaterCombatPhases(number -> {
+            int index = number - begun - 1;
             return index < before.size() ? begun + 1 + after.indexOf(before.get(index))
                     : number + after.size() - before.size();
-        };
-        renumberLaterCombatPhases(renumber);
+        });
         List<Integer> added = new ArrayList<>();
         for (int i = 0; i < after.size(); i++) {
             if (!before.contains(after.get(i))) {
@@ -3873,13 +3889,16 @@ public class GameData {
      * one moves along, as {@link #combatPhasesThisTurn} counts only the combat phases that begin.
      */
     public void skipNextCombatPhase() {
-        int skipped = combatPhasesThisTurn + 1;
+        dropWhatWaitsForCombatPhase(combatPhasesThisTurn + 1);
+        renumberLaterCombatPhases(number -> number - 1);
+    }
+
+    private void dropWhatWaitsForCombatPhase(int combatPhase) {
         synchronized (temporaryGlobalTriggeredAbilities) {
-            temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.referents().combatPhase() == skipped);
+            temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.referents().combatPhase() == combatPhase);
         }
         dropScheduledFloatingEffects(scheduled -> waitsForLaterCombatPhase(scheduled.duration())
-                && scheduled.duration().combatPhase() == skipped);
-        renumberLaterCombatPhases(number -> number - 1);
+                && scheduled.duration().combatPhase() == combatPhase);
     }
 
     /** Drops the scheduled floating effects {@code drops} matches: they will never begin. */
@@ -7786,7 +7805,6 @@ public class GameData {
     public void beginTurnRecords() {
         creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
         mainPhasesBegunThisTurn = 0;
-        postcombatMainPhasesBegunThisTurn = 0;
         additionalUpkeepsRemaining = 0;
         currentUpkeepIsAdditional = false;
         playersWhoWereWayBehindThisTurn.clear();
@@ -7817,7 +7835,6 @@ public class GameData {
         tokenCreationReplacementUsedThisTurn.clear();
         playersAffectedByMeliraPoisonReplacementThisTurn.clear();
         upcomingPhases.clear();
-        runedTerrorPhaseEndBeforeAddedPhases = null;
         additionalCombatReturnActivePlayerId = null;
         additionalBeginningPhaseUntapInProgress = false;
         combatPhasesThisTurn = 0;
@@ -10305,8 +10322,6 @@ public class GameData {
         copy.turnSerial = this.turnSerial;
         copy.previousTurnActivePlayerId = this.previousTurnActivePlayerId;
         copy.runedTerrorPhaseSequenceActive = this.runedTerrorPhaseSequenceActive;
-        copy.runedTerrorPhaseSequenceFirstPlayerId = this.runedTerrorPhaseSequenceFirstPlayerId;
-        copy.runedTerrorPhaseEndBeforeAddedPhases = this.runedTerrorPhaseEndBeforeAddedPhases;
         copy.runedTerrorSequentialUntapInProgress = this.runedTerrorSequentialUntapInProgress;
         copy.monarchPlayerId = this.monarchPlayerId;
         copy.initiativePlayerId = this.initiativePlayerId;
@@ -10315,7 +10330,6 @@ public class GameData {
         copy.untapPhasingAppliedPlayerId = this.untapPhasingAppliedPlayerId;
         copy.turnNumber = this.turnNumber;
         copy.mainPhasesBegunThisTurn = this.mainPhasesBegunThisTurn;
-        copy.postcombatMainPhasesBegunThisTurn = this.postcombatMainPhasesBegunThisTurn;
         copy.greatestStackSourceCountThisTurn = this.greatestStackSourceCountThisTurn;
         copy.greatestManaValueNotedForPermanentThisTurn.putAll(
                 this.greatestManaValueNotedForPermanentThisTurn);

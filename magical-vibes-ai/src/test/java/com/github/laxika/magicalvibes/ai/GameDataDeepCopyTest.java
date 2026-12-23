@@ -101,6 +101,7 @@ import com.github.laxika.magicalvibes.model.StagedHandExile;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.UpcomingPhase;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
@@ -2548,11 +2549,19 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps where the Runed Terror sequence goes on after added phases")
-    void deepCopyKeepsRunedTerrorPhaseBeforeAddedPhases() {
-        gd.runedTerrorPhaseEndBeforeAddedPhases = TurnStep.END_OF_COMBAT;
+    @DisplayName("Deep copy keeps whose phases are still to come in the Runed Terror sequence")
+    void deepCopyKeepsSequentialPhases() {
+        UUID otherId = UUID.randomUUID();
+        gd.activePlayerId = UUID.randomUUID();
+        gd.orderedPlayerIds.clear();
+        gd.orderedPlayerIds.addAll(List.of(gd.activePlayerId, otherId));
+        gd.takePhasesSequentially(TurnStep.POSTCOMBAT_MAIN);
 
-        assertThat(gd.simulationCopy().runedTerrorPhaseEndBeforeAddedPhases).isEqualTo(TurnStep.END_OF_COMBAT);
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.upcomingPhases.isSequential()).isTrue();
+        assertThat(copy.upcomingPhases.phases()).extracting(UpcomingPhase::playerId)
+                .containsExactly(otherId, gd.activePlayerId, otherId);
     }
 
     @Test
