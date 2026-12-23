@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.y.YouthfulKnight;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -11,8 +13,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarrowWitches.class, YouthfulKnight.class})
+@CardUsed({BarrowWitches.class, YouthfulKnight.class, FirdochCore.class, GroundSeal.class})
 class BarrowWitchesTest extends BaseCardTest {
 
     @Test
@@ -116,6 +119,70 @@ class BarrowWitchesTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(other);
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactly(target);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A target must be chosen when a Knight card is available")
+    void targetIsMandatory() {
+        YouthfulKnight knight = new YouthfulKnight();
+        harness.setGraveyard(player1, List.of(knight));
+
+        castBarrowWitches();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleMultipleCardsChosen(player1, List.of(knight.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(knight);
+    }
+
+    @Test
+    @CardUsed(FirdochCore.class)
+    @DisplayName("ETB can return a noncreature card with changeling, which is a Knight card")
+    void returnsNoncreatureChangelingCard() {
+        FirdochCore changeling = new FirdochCore();
+        harness.setGraveyard(player1, List.of(changeling));
+
+        castBarrowWitches();
+        harness.handleMultipleCardsChosen(player1, List.of(changeling.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(changeling);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed(GroundSeal.class)
+    @DisplayName("ETB is removed from the stack without a choice while cards in graveyards can't be targeted")
+    void cannotTargetUnderGroundSeal() {
+        YouthfulKnight knight = new YouthfulKnight();
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.setGraveyard(player1, List.of(knight));
+
+        castBarrowWitches();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(knight);
+    }
+
+    @Test
+    @CardUsed(GroundSeal.class)
+    @DisplayName("ETB returns nothing if the targeted Knight can no longer be targeted as it resolves")
+    void targetBecomesIllegalUnderGroundSeal() {
+        YouthfulKnight knight = new YouthfulKnight();
+        harness.setGraveyard(player1, List.of(knight));
+
+        castBarrowWitches();
+        harness.handleMultipleCardsChosen(player1, List.of(knight.getId()));
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(knight);
     }
 
     private void castBarrowWitches() {
