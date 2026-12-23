@@ -1480,8 +1480,14 @@ public class StackEntry {
         return casterId != null ? casterId : controllerId;
     }
 
-    /** Gives control of this spell to {@code newControllerId} while remembering who cast it. */
+    /**
+     * Gives control of this spell to {@code newControllerId} while remembering who cast it. The haste a creature spell
+     * cast with suspend has lasts only until its controller loses control of it (CR 702.62a).
+     */
     public void gainControl(UUID newControllerId) {
+        if (!newControllerId.equals(controllerId)) {
+            suspendHasteOnEntry = false;
+        }
         if (casterId == null) {
             casterId = controllerId;
         }
