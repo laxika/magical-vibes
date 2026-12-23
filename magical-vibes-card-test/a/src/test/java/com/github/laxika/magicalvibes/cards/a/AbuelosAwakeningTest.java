@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.k.KavuLair;
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.cards.b.BanishingLight;
 import com.github.laxika.magicalvibes.cards.c.CharcoalDiamond;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
@@ -25,7 +28,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AbuelosAwakening.class, BanishingLight.class, CharcoalDiamond.class, HolyDay.class, Pacifism.class,
-        SorcerousSpyglass.class, SoulWarden.class, ThreefoldThunderhulk.class, WatcherOfTheSpheres.class})
+        SorcerousSpyglass.class, SoulWarden.class, ThreefoldThunderhulk.class, WatcherOfTheSpheres.class,
+        HardenedScales.class,
+        GrumgullyTheGenerous.class,
+        KavuLair.class})
 class AbuelosAwakeningTest extends BaseCardTest {
 
     @Test
@@ -167,5 +173,37 @@ class AbuelosAwakeningTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(6);
         assertThat(gqs.effectiveCreatureSubtypes(gd, returned)).contains(CardSubtype.GNOME, CardSubtype.SPIRIT);
         assertThat(countPermanents(player1, "Gnome")).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("The X counters join the other counters it enters with as one event, so Hardened Scales adds one counter")
+    void counterReplacementAppliesOnceToAllEntryCounters() {
+        harness.addToBattlefield(player1, new HardenedScales());
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        Card artifact = new CharcoalDiamond();
+        harness.setGraveyard(player1, List.of(artifact));
+        harness.setHand(player1, List.of(new AbuelosAwakening()));
+        addMana(2);
+
+        harness.castSorcery(player1, 0, 2, artifact.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, artifact.getName()).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("An ability that triggers when a creature with power 4 or greater enters sees the X counters")
+    void enterTriggerSeesTheCounters() {
+        harness.addToBattlefield(player1, new KavuLair());
+        Card artifact = new CharcoalDiamond();
+        harness.setGraveyard(player1, List.of(artifact));
+        harness.setHand(player1, List.of(new AbuelosAwakening()));
+        addMana(3);
+
+        harness.castSorcery(player1, 0, 3, artifact.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 }

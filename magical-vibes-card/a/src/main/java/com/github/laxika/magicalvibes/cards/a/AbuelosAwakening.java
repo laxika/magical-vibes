@@ -1,12 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -45,8 +43,7 @@ public class AbuelosAwakening extends Card {
                         new GrantSubtypeEffect(CardSubtype.SPIRIT, Subjects.target()),
                         SetBasePowerToughnessEffect.indefinitely(1, 1),
                         new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), Duration.PERMANENT)))
+                .plusOneCounterCount(new XValue())
                 .build());
-        addSpellEffect(new PutCountersEffect(
-                Subjects.returned(), CounterType.PLUS_ONE_PLUS_ONE, new XValue()));
     }
 }

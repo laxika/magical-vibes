@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
@@ -240,7 +241,8 @@ import lombok.Builder;
  *                             additional +1/+1 counters on it"); combines with
  *                             {@link #plusOneCountersIfSubtype} as an AND when both are set
  * @param plusOneCounterCount  number of +1/+1 counters the returned permanent enters with ("returns ... with an
- *                             additional +1/+1 counter on it"), part of its one entry event (CR 122.6); gated by
+ *                             additional +1/+1 counter on it", "with X additional +1/+1 counters on it"), counted before
+ *                             it enters, part of its one entry event (CR 122.6); {@code null} for none; gated by
  *                             {@link #plusOneCountersIfSubtype} / {@link #plusOneCountersIfCardType} /
  *                             {@link #plusOneCountersIfCondition} when
  *                             those fields are non-null
@@ -374,7 +376,7 @@ public record ReturnCardFromGraveyardEffect(
         int counterCountIfExiledCostCardHasSubtype,
         CardType plusOneCountersIfCardType,
         Condition plusOneCountersIfCondition,
-        int plusOneCounterCount,
+        DynamicAmount plusOneCounterCount,
         CardSubtype createTokensIfSubtype,
         CreateTokenEffect createTokensEffect,
         CounterType enterWithCounter,
@@ -468,7 +470,7 @@ public record ReturnCardFromGraveyardEffect(
         int counterCountIfExiledCostCardHasSubtype,
         CardType plusOneCountersIfCardType,
         Condition plusOneCountersIfCondition,
-        int plusOneCounterCount,
+        DynamicAmount plusOneCounterCount,
         CardSubtype createTokensIfSubtype,
         CreateTokenEffect createTokensEffect,
         CounterType enterWithCounter,
@@ -504,6 +506,17 @@ public record ReturnCardFromGraveyardEffect(
         private List<CardEffect> perpetualBattlefieldEffectGrants = List.of();
         private Duration battlefieldEffectGrantDuration = Duration.PERMANENT;
         private int targetGroup = -1;
+
+        /** The returned permanent enters with this fixed number of +1/+1 counters. */
+        public ReturnCardFromGraveyardEffectBuilder plusOneCounterCount(int count) {
+            return plusOneCounterCount(new Fixed(count));
+        }
+
+        /** The returned permanent enters with {@code count} +1/+1 counters, counted before it enters. */
+        public ReturnCardFromGraveyardEffectBuilder plusOneCounterCount(DynamicAmount count) {
+            this.plusOneCounterCount = count;
+            return this;
+        }
     }
 
     @Override

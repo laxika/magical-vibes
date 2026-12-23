@@ -2498,6 +2498,7 @@ ReturnCardFromGraveyardEffect.builder()
     .plusOneCountersIfExiledCostCardHasSubtype(CardSubtype) // condition keyed to the exiled additional-cost card snapshot
     .counterIfExiledCostCardHasSubtype(CounterType) // counter type put on the returned permanent after it enters (a separate event) when that subtype condition matches
     .counterCountIfExiledCostCardHasSubtype(int) // number of those counters to place
+    .plusOneCounterCount(int | DynamicAmount)  // +1/+1 counters the returned permanent enters with, counted before it enters (default: none); "with X additional +1/+1 counters": Abuelo's Awakening
     .plusOneCountersIfCardType(CardType)       // non-null = only add the plusOneCounterCount counters when the returned card has this card type as it enters
     .linkToSource(boolean)                     // true = keep the reanimated permanent as the source permanent's LinkedChoice.PUT_ONTO_BATTLEFIELD (default: false); pre-targeted BATTLEFIELD path only; pair with RemoveLinkedPermanentEffect triggers; Coffin Queen
     .grantOnDeathEffect(CardEffect)            // non-null = add this persistent Triggers.dies(THIS) ability to each returned battlefield permanent; "its owner" is ControllerLosesGameEffect(ownerOf(triggering())), that creature's owner
