@@ -205,28 +205,6 @@ ability from triggering".
 
 ---
 
-## 88. Advent of the Wurm's token is named "Wurm" instead of "Wurm Token".
-
-**Found:** 2026-12-22, card review of DGM 51 (Advent of the Wurm).
-
-Advent of the Wurm says "Create a 5/5 green Wurm creature token with trample" and gives the token no name. CR 111.4 says
-that when the spell or ability doesn't specify the name of the token, its name is the same as its subtypes plus the word
-"Token", so this token must be named Wurm Token.
-
-The AdventOfTheWurm constructor passes "Wurm" as the token name to CreateTokenEffect, and TokenCardFactory.create copies
-that string unchanged into the token's name. Every effect that reads or compares the token's name therefore sees the
-wrong one. The same cause affects other cards that pass a bare subtype as the name, while some cards, such as Allied
-Reinforcements ("Knight Ally Token") and Audience with Trostani ("Plant Token"), already pass the correct default name.
-
-The local fix is to pass "Wurm Token" in AdventOfTheWurm. A general fix would derive the default name from the subtypes
-when a card specifies none, keeping explicit names and the names of predefined tokens apart, and would need the token
-art lookup and the log texts that append the word "token" to be checked against the longer name.
-
-The failing test is in AdventOfTheWurmTest, with the display name "The created token is named Wurm Token because the
-spell specifies no name".
-
----
-
 ## 89. A Class's level 2 or level 3 triggered ability does nothing if the Class becomes a copy of a non-Class permanent before the ability resolves
 
 **Found:** 2026-12-22, card review of YSOS 13 (Advanced Floral Invocations).

@@ -17,7 +17,7 @@ public class AdventOfTheWurm extends Card {
 
     public AdventOfTheWurm() {
         // Create a 5/5 green Wurm creature token with trample.
-        addSpellEffect(new CreateTokenEffect("Wurm", 5, 5, CardColor.GREEN,
+        addSpellEffect(new CreateTokenEffect("Wurm Token", 5, 5, CardColor.GREEN,
                         List.of(CardSubtype.WURM), Set.of(Keyword.TRAMPLE), Set.of()));
     }
 }

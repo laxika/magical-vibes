@@ -150,10 +150,10 @@ class GazeOfGraniteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castAndResolveInstant(player1, 0);
-        harness.assertOnBattlefield(player1, "Wurm");
+        harness.assertOnBattlefield(player1, "Wurm Token");
 
         castGaze(0);
 
-        harness.assertNotOnBattlefield(player1, "Wurm");
+        harness.assertNotOnBattlefield(player1, "Wurm Token");
     }
 }
