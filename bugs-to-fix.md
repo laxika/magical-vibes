@@ -18439,3 +18439,30 @@ AmountEvaluationService.countDistinctPermanentNames, which this card doesn't use
 The failing tests are in BattleForBretagardTest: "Chapter III can copy two Elf Warrior tokens when Witness Protection
 has renamed one of them" and "Chapter III can't copy two tokens that Witness Protection has given the same name". They
 were not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 674. Battle Cry Goblin's activated ability doesn't give haste to noncreature Goblins
+
+**Found:** 2026-12-23, card review of AFR 132 (Battle Cry Goblin).
+
+Battle Cry Goblin (AFR 132) says "{1}{R}: Goblins you control get +1/+0 and gain haste until end of turn." It doesn't
+say "creatures". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that
+subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a
+Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it gains haste even while it isn't
+a creature. The set of affected objects is fixed when the effect begins (CR 611.2c), so if its own ability makes it a
+creature later that turn it must still have haste, and can attack even if it came under its controller's control that
+turn (CR 702.10b).
+
+The BattleCryGoblin constructor registers the grant as a GrantKeywordEffect whose subject is
+Subjects.creaturesYouControl(), narrowed by PermanentHasSubtypePredicate(CardSubtype.GOBLIN). That subject requires a
+creature, so GrantKeywordEffectHandler.resolveSet skips a noncreature Goblin. This is the same kind of mistake as
+entries 228 (Along the Crooked Way) and 667 (Basri, Tomorrow's Champion), but in a different card class.
+
+The likely fix is to use Subjects.permanentsYouControl() with the same Goblin filter for the haste grant in the
+BattleCryGoblin constructor. resolveSet already accepts any set of permanents, so no engine change should be needed for
+the haste. The +1/+0 half of the ability has the defect that entry 81 describes and should be corrected with that entry,
+because BoostEffectHandler.resolve also skips permanents that aren't creatures.
+
+The failing test is in BattleCryGoblinTest: "A noncreature Goblin gains haste and keeps it when it becomes a creature".
+It was not run during the review; the defect was confirmed by reading the code.
