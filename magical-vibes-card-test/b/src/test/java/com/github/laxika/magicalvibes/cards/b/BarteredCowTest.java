@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
+import com.github.laxika.magicalvibes.cards.e.EpicDownfall;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.s.Sift;
 import com.github.laxika.magicalvibes.cards.t.ThrillOfPossibility;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -19,7 +22,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarteredCow.class, Forest.class, LightningBolt.class, Sift.class, ThrillOfPossibility.class})
+@CardUsed({ActOfTreason.class, BarteredCow.class, EpicDownfall.class, Forest.class, LightningBolt.class, MindRot.class,
+        Sift.class, ThrillOfPossibility.class})
 class BarteredCowTest extends BaseCardTest {
 
     @Test
@@ -109,6 +113,56 @@ class BarteredCowTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Food")).isZero();
         resolveAllTriggers();
         assertThat(countPermanents(player1, "Food")).isEqualTo(2);
+        assertThat(countPermanents(player2, "Food")).isZero();
+    }
+
+    @Test
+    @DisplayName("When an opponent's spell makes a player discard Cow, that player gets the Food")
+    void opponentForcedDiscardCreatesFoodForDiscardingPlayer() {
+        harness.setHand(player2, List.of(new BarteredCow(), new Forest()));
+        harness.setHand(player1, List.of(new MindRot()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Bartered Cow");
+        assertThat(countPermanents(player2, "Food")).isEqualTo(1);
+        assertThat(countPermanents(player1, "Food")).isZero();
+    }
+
+    @Test
+    @DisplayName("When a stolen Cow dies, the player who controlled it gets the Food")
+    void stolenCowCreatesFoodForItsLastController() {
+        Permanent cow = harness.addToBattlefieldAndReturn(player2, new BarteredCow());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveSorcery(player1, 0, cow.getId());
+        harness.assertOnBattlefield(player1, "Bartered Cow");
+
+        cow.setMarkedDamage(3);
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player2, "Bartered Cow");
+        assertThat(countPermanents(player1, "Food")).isEqualTo(1);
+        assertThat(countPermanents(player2, "Food")).isZero();
+    }
+
+    @Test
+    @DisplayName("Exiling Cow from the battlefield does not create a Food")
+    void exileDoesNotCreateFood() {
+        Permanent cow = harness.addToBattlefieldAndReturn(player2, new BarteredCow());
+        harness.setHand(player1, List.of(new EpicDownfall()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, cow.getId());
+
+        harness.assertNotOnBattlefield(player2, "Bartered Cow");
+        assertThat(gd.stack).isEmpty();
+        assertThat(countPermanents(player1, "Food")).isZero();
         assertThat(countPermanents(player2, "Food")).isZero();
     }
 
