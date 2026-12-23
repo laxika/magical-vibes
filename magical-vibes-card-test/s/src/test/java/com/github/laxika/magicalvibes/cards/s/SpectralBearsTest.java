@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.b.BlackCarriage;
 import com.github.laxika.magicalvibes.cards.b.BeastWalkers;
 import com.github.laxika.magicalvibes.cards.b.BindingGrasp;
+import com.github.laxika.magicalvibes.cards.a.AjaniGoldmane;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -175,5 +178,28 @@ class SpectralBearsTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         return card;
+    }
+
+    @Test
+    @CardUsed(AjaniGoldmane.class)
+    @DisplayName("No untap lock if the attacked planeswalker leaves and its controller controls a black permanent")
+    void attackedPlaneswalkersControllerStillDecidesAfterItLeft() {
+        Permanent bears = addCreatureReady(player1, new SpectralBears());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new AjaniGoldmane());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 4);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId())));
+        assertThat(gd.stack).hasSize(1);
+
+        addCreatureReady(player2, new BlackCarriage());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, planeswalker));
+        resolveAllTriggers();
+
+        assertThat(gd.nextUntapStepsSkipped(bears.getId())).isZero();
     }
 }

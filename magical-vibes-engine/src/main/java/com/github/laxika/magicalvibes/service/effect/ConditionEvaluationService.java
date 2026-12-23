@@ -3937,8 +3937,9 @@ public class ConditionEvaluationService {
      * The defending player a condition of an attacking creature names (CR 508.5, 802.2a): the player the attack it is
      * judged for is aimed at ({@link ConditionContext#withAttackedTargetId}: an attack trigger's event, or the target an
      * attack restriction is checked against), else the one the source creature is attacking, the attacked
-     * planeswalker's controller or battle's protector; with neither (an activation condition of a creature that isn't
-     * attacking, Kjeldoran Guard), the active player's first opponent.
+     * planeswalker's controller or battle's protector. Once that permanent has left combat or the battlefield, it is the
+     * player the resolving ability recorded as it triggered (CR 508.5, 608.2h). With neither (an activation condition
+     * of a creature that isn't attacking, Kjeldoran Guard), it is the active player's first opponent.
      */
     private UUID defendingPlayer(GameData gameData, ConditionContext ctx) {
         UUID attacked = ctx.attackedTargetId();
@@ -3946,6 +3947,11 @@ public class ConditionEvaluationService {
             attacked = ctx.sourcePermanent().getAttackTarget();
         }
         if (attacked != null) {
+            StackEntry resolving = ctx.resolvingEntry();
+            if (resolving != null && resolving.getDefendingPlayerId() != null
+                    && attacked.equals(resolving.getAttackedTargetId())) {
+                return resolving.getDefendingPlayerId();
+            }
             return gameQueryService.defendingPlayerOfAttackTarget(gameData, attacked);
         }
         UUID attackingPlayerId = gameData.activePlayerId != null ? gameData.activePlayerId : ctx.controllerId();

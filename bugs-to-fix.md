@@ -967,36 +967,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 103. An attack trigger's defending-player condition fails as it resolves once the attacked planeswalker or battle has left the battlefield
-
-**Found:** 2026-12-22, card review of NEC 5 (Aerial Surveyor).
-
-Aerial Surveyor says "Whenever this Vehicle attacks, if defending player controls more lands than you, search your
-library for a basic Plains card, put it onto the battlefield tapped, then shuffle." CR 508.5 makes the defending player
-the controller of the planeswalker the creature is attacking (or the protector of the battle), and the one from before
-if the creature is no longer attacking it. CR 608.2h uses last known information for an object that has left its zone.
-So when the attacked planeswalker leaves with the trigger on the stack, the recheck CR 603.4 requires must still compare
-lands with the player who controlled it.
-
-The engine treats the condition as false and the ability does nothing.
-ConditionEvaluationService.defendingPlayerControlsMoreLandsThanController calls
-ConditionEvaluationService.defendingPlayer, which passes the context's attackedTargetId to
-GameQueryService.defendingPlayerOfAttackTarget. That method looks for the permanent's controller on the battlefield and
-returns null once the permanent is gone. The stack entry does hold the right player:
-AttackTriggers.putOwnAttackAbilities sets StackEntry.defendingPlayerId, and PermanentRemovalService updates it as the
-attacked planeswalker or battle leaves. The condition never reads it, unlike SubjectResolutionService and
-AmountEvaluationService.
-
-The likely fix is for ConditionEvaluationService.defendingPlayer to use the defendingPlayerId of ctx.resolvingEntry()
-when the attacked permanent is no longer on the battlefield. The other conditions that go through the same method
-(defending player has more cards in hand, has at most N cards in hand, is poisoned, or controls a matching permanent)
-share the lookup, so abilities that check them on resolution should be checked as well.
-
-The failing test is in AerialSurveyorTest: "The trigger still searches after the attacked planeswalker leaves the
-battlefield".
-
----
-
 ## 110. A spell that returns several target permanents to hand judges each one after the earlier ones have left, so a creature returned with an ability-removing Aura still triggers its leaves-the-battlefield ability
 
 **Found:** 2026-12-22, card review of E02 7 (Aether Gale).
