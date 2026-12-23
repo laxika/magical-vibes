@@ -15837,6 +15837,8 @@ public class SpellCastingService {
      * Pays {@code altCast}, one of {@code card}'s alternative costs, and returns the mana spent on it. The mana is paid
      * first: the total cost is locked in before any of it is paid, so a permanent this sacrifices or returns still
      * changes it (CR 601.2f, 601.2h).
+     *
+     * @return the mana spent that isn't recorded as spent on {@code card} yet
      */
     private int computeAlternateCastingManaPayment(GameData gameData, Player player, Card card,
                                                    boolean castingFaceDown, AlternateHandCast altCast,
@@ -16002,13 +16004,12 @@ public class SpellCastingService {
         if (manaCostOpt.isEmpty()) {
             // CR 118.9d: an alternative cost without mana (a free one, an exiled card, a sacrifice) still pays the
             // spell's cost increases and the chosen targets' changes, with escalate's mana (CR 601.2f).
-            ManaPool freeCastPool = gameData.playerManaPools.get(playerId);
-            int freeCastBefore = freeCastPool.getTotalAllMana();
             payFreeCastManaPortion(gameData, playerId, card, xValue,
                     castingCostService.handAlternativeCostWithoutManaIncrease(
                             gameData, playerId, card, altCast, xValue, targetCostIncrease),
                     escalateManaSuffix == null ? "" : escalateManaSuffix, true);
-            return freeCastBefore - freeCastPool.getTotalAllMana();
+            // That payment has recorded its mana already.
+            return 0;
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         int before = pool.getTotalAllMana();
