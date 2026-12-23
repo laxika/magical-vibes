@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueue
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
-import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -1241,7 +1240,7 @@ public class MayCastHandlerService {
         // A free cast still pays the spell's additional costs and cost increases (CR 601.2f).
         if (spellFaces(cardToCast).stream().noneMatch(face ->
                 additionalSpellCostService.satisfiableWithoutManaCost(gameData, player.getId(), face))
-                || !paySideboardRevealOrManaCosts(gameData, player.getId(), cardToCast, false)) {
+                || !canPayOutsideGameCostIncreases(gameData, player.getId(), cardToCast)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be cast because its additional cost cannot be paid."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -1911,22 +1910,14 @@ public class MayCastHandlerService {
                 || card.hasType(CardType.LAND) && card.isCastOnlyFromGraveyard();
     }
 
-    /**
-     * Checks or pays the cost increases of a free cast from outside the game (CR 601.2f). A reveal-or-pay cost costs
-     * nothing more while its caster holds a card to reveal, which is revealed as the spell becomes cast
-     * ({@link SpellCastFinalizer}).
-     */
-    private boolean paySideboardRevealOrManaCosts(GameData gameData, UUID playerId, Card card, boolean pay) {
+    /** Whether {@code playerId}'s mana can pay the cost increases of a free cast from outside the game (CR 601.2f). */
+    private boolean canPayOutsideGameCostIncreases(GameData gameData, UUID playerId, Card card) {
         int genericCost = Math.max(0, castingCostService.getCastCostModifier(
                 gameData, playerId, card, 0, Zone.OUTSIDE_GAME));
         ManaCost cost = new ManaCost("{" + genericCost + "}");
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
                 com.github.laxika.magicalvibes.service.spell.CastPayability.freeCast(gameData, playerId, card, false, 0, Zone.OUTSIDE_GAME));
-        if (genericCost > 0 && !cost.canPay(pool, context, 0)) return false;
-        if (pay && genericCost > 0) {
-            cost.pay(pool, context, 0);
-        }
-        return true;
+        return genericCost == 0 || cost.canPay(pool, context, 0);
     }
 }

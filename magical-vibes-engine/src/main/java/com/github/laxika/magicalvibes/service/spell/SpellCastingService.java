@@ -8202,7 +8202,6 @@ public class SpellCastingService {
      */
     private void completeHandCastAfterGraveyardTargets(GameData gameData, StackEntry spell, CastStamps cast) {
         stampCast(gameData, spell, cast);
-        // The card the cast chose to reveal for a reveal-or-pay cost isn't revealed on this path (refactors entry 100).
         spellBecomesCast(gameData, cast.playerId(), cast.card(), cast.castModalBackFace());
     }
 
