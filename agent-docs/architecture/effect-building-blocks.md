@@ -207,7 +207,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   counts or auto-picks, and the shared prompts drop it again as a backstop; cost validators, playable hints and the shared target
   legality (next to shroud, CR 601.2c) refuse it too. A choice a game rule makes (legend rule, an Aura's host
   under CR 303.4f, an attack target under CR 508.4, an order, a pile separation) uses the `beginRule…` prompts, which don't. A `MayEffect` whose leading step can do nothing isn't asked (a `source()` counter step whose source is gone or can't have the
-  counters, a `controllerOf(...)` sacrifice its chooser can't make, a search its searcher can't make; CR 608.2d), nor a "you may mill
+  counters, a `controllerOf(...)` sacrifice its chooser can't make, a search its searcher can't make, an attachment choice with nothing it could be attached to; CR 608.2d), nor a "you may mill
   N" with fewer than N cards in the controller's library (CR 701.17b); gone with no else effect, a source counter `MayEffect` still
   asks (Kresh).
 - What a put step moves enters through the entry batch: as-enters, copy and Aura host choices are asked (`handleCreatureEnteredBattlefield`),

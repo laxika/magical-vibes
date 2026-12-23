@@ -786,6 +786,17 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                         && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent));
     }
 
+    /**
+     * Whether a choice of what is attached ({@link ChoosePermanentsEffect#hostFor()},
+     * {@link ChoosePermanentsEffect#attachableTo()}) has no candidate the attachment could be made with, so "you may
+     * attach ..." has nothing to offer (CR 608.2d).
+     */
+    public boolean nothingFitsAttachment(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose) {
+        return attachFits(gameData, entry, choose,
+                subjectResolutionService.permanents(gameData, entry, choose, choose.candidates())).stream()
+                .allMatch(permanent -> gameQueryService.cantBeChosen(gameData, permanent));
+    }
+
     /** Who sacrifices the one chosen: the {@link ChoosePermanentsEffect#sacrificer()}, else the chooser. */
     private UUID sacrificerId(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID chooserId) {
         if (choose.sacrificer() == null) {

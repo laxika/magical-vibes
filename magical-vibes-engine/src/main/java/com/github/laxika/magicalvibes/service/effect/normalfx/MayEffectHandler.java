@@ -178,6 +178,14 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
+        if (leadingEffect instanceof ChoosePermanentsEffect choice
+                && (choice.hostFor() != null || choice.attachableTo() != null)
+                && choosePermanentsEffectHandler.nothingFitsAttachment(gameData, entry, choice)) {
+            // "You may attach it to a creature you control" with no creature it could be attached to: an impossible
+            // option can't be chosen (CR 608.2d), so the choice isn't offered.
+            insertElseEffect(entry, e);
+            return;
+        }
         CardEffect firstEffect = e.wrapped() instanceof SequenceEffect sequence && !sequence.steps().isEmpty()
                 ? sequence.steps().getFirst() : e.wrapped();
         if (firstEffect instanceof PutCountersEffect counters

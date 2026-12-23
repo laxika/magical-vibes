@@ -12025,32 +12025,6 @@ not been run; the defect was confirmed by reading the code.
 
 ---
 
-## 451. "You may attach it to a creature you control" is offered for a picked Equipment when there is no creature it could be attached to
-
-**Found:** 2026-12-22, card review of SOC 138 (Armored Skyhunter).
-
-Armored Skyhunter (SOC 138) says "If an Equipment is put onto the battlefield this way, you may attach it to a creature
-you control." CR 608.2d says a player can't choose an illegal or impossible option while an effect is applied. If
-Armored Skyhunter was removed in response to its attack trigger and its controller has no other creature, the Equipment
-can't be attached to anything, so no choice should be offered.
-
-The engine asks anyway. The follow-up is a MayEffect around
-AttachSourceEquipmentToTargetCreatureEffect.pickedEquipmentToCreatureYouControl(), a sequence that starts with a
-ChoosePermanentsEffect for the host. MayEffectHandler.resolve withholds many impossible choices, but for this one it
-only calls picksNameNothing, which checks that the picked Equipment is still there. It never checks whether any creature
-could be chosen as its host. The player is asked "Attach that Equipment to a creature you control?", and accepting does
-nothing. The final game state is the same as after declining. Vault 101: Birthday Party is named in the Javadoc as using
-the same building block, so it should be checked too.
-
-The likely fix is for MayEffectHandler to skip the choice when the leading step is a ChoosePermanentsEffect with a
-hostFor subject and no permanent it could choose can host that attachment, reusing the candidate check of
-ChoosePermanentsEffectHandler as is already done for sacrifices.
-
-The failing test is ArmoredSkyhunterTest, "With no creature left to equip, the Equipment enters unattached and no attach
-choice is offered (CR 608.2d)". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 452. Attaching several Equipment with one instruction moves them one at a time, so protection granted by the first keeps a later one on its previous creature.
 
 **Found:** 2026-12-22, card review of FIC 336 (Armory Automaton).

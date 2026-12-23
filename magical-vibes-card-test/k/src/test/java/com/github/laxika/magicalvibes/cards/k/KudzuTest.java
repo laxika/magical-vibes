@@ -76,17 +76,15 @@ class KudzuTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting to move Kudzu with no land available leaves it in its owner's graveyard")
-    void acceptsMoveWithNoLandAvailable() {
+    @DisplayName("With no land left Kudzu can't be moved, so its move isn't offered and it goes to its owner's graveyard (CR 608.2d)")
+    void moveIsNotOfferedWithNoLandAvailable() {
         Permanent tappedLand = addLand(player2);
         Permanent aura = attachAura(player1, tappedLand);
 
         harness.tapPermanent(player2, 0);
         resolveAllTriggers();
 
-        harness.handleMayAbilityChosen(player2, true);
-        resolveAllTriggers();
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(tappedLand);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(aura);
         assertThat(gd.playerGraveyards.get(player1.getId()))
