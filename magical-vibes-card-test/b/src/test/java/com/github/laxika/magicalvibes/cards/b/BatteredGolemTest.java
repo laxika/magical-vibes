@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ConjurersBauble;
 import com.github.laxika.magicalvibes.cards.h.Humility;
+import com.github.laxika.magicalvibes.cards.s.SeedbornMuse;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BatteredGolem.class, ConjurersBauble.class, BlindCreeper.class, Humility.class})
+@CardUsed({BatteredGolem.class, ConjurersBauble.class, BlindCreeper.class, Humility.class,
+        SeedbornMuse.class})
 class BatteredGolemTest extends BaseCardTest {
 
     @Test
@@ -140,6 +142,39 @@ class BatteredGolemTest extends BaseCardTest {
         resolveAllTriggers();
 
         advanceToUpkeep(player1);
+
+        assertThat(golem.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({BatteredGolem.class, SeedbornMuse.class})
+    @DisplayName("Seedborn Muse untaps Battered Golem during another player's untap step but not during its controller's")
+    void untapsDuringAnotherPlayersUntapStep() {
+        Permanent golem = addReadyGolem(player1);
+        golem.tap();
+        harness.addToBattlefield(player1, new SeedbornMuse());
+
+        harness.performUntapStep(player1);
+
+        assertThat(golem.isTapped()).isTrue();
+
+        harness.performUntapStep(player2);
+
+        assertThat(golem.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A face-down Battered Golem has no abilities, so it ignores artifacts and untaps normally")
+    void faceDownGolemHasNoAbilities() {
+        Permanent golem = faceDown(player1, new BatteredGolem());
+        golem.tap();
+
+        castArtifactFor(player1);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(golem.isTapped()).isTrue();
+
+        harness.performUntapStep(player1);
 
         assertThat(golem.isTapped()).isFalse();
     }
