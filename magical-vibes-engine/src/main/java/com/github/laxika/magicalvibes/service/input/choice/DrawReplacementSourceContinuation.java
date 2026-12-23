@@ -33,7 +33,8 @@ public class DrawReplacementSourceContinuation
         if (sourceId == null) {
             throw new IllegalArgumentException("Invalid choice: " + answer.key());
         }
-        if (!drawService.canResolveChosenDrawReplacementSource(gameData, choice.playerId(), sourceId)) {
+        if (!drawService.canResolveChosenDrawReplacementSource(gameData, choice.playerId(), sourceId,
+                choice.instruction())) {
             throw new IllegalStateException("That draw replacement is no longer available");
         }
     }
@@ -42,7 +43,7 @@ public class DrawReplacementSourceContinuation
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.DrawReplacementSourceChoice choice,
                           ListAnswer answer) {
         drawService.resolveChosenDrawReplacementSource(gameData, choice.playerId(),
-                choice.sourcePermanentIds().get(answer.key()));
+                choice.sourcePermanentIds().get(answer.key()), choice.instruction());
         return Epilogue.MAY_THEN_AUTO_PASS;
     }
 }

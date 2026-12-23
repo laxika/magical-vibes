@@ -94,6 +94,36 @@ class AlmsCollectorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("For a two-card draw the drawer may apply Alms Collector first and then add a card with Quantum Riddler")
+    void drawerMayApplyCollectorBeforeQuantumRiddler() {
+        assertThat(cardsDrawnApplyingFirst("Alms Collector")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("For a two-card draw the drawer who applies Quantum Riddler first ends up with one card")
+    void drawerMayApplyQuantumRiddlerBeforeCollector() {
+        assertThat(cardsDrawnApplyingFirst("Quantum Riddler")).isEqualTo(1);
+    }
+
+    private int cardsDrawnApplyingFirst(String replacement) {
+        harness.addToBattlefield(player1, new AlmsCollector());
+        harness.addToBattlefield(player2, new QuantumRiddler());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCards(gd, player2.getId(), 2));
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        harness.handleListChoice(player2, choice.options().stream()
+                .filter(option -> option.startsWith(replacement)).findFirst().orElseThrow());
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        return gd.playerHands.get(player2.getId()).size();
+    }
+
+    @Test
     @DisplayName("Does not replace draws after losing its abilities")
     void doesNotReplaceDrawAfterLosingAbilities() {
         harness.addToBattlefield(player1, new AlmsCollector());

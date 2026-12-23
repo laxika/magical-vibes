@@ -876,15 +876,6 @@ public class GameData {
      * and whole instructions that began while the choice was open.
      */
     public final Deque<PendingCardDraw> pendingCardDraws = new ArrayDeque<>();
-    /** Draws produced by a draw replacement (e.g. "draw two cards instead") still to be performed. */
-    public final Deque<UUID> pendingReplacementCardDraws = new ArrayDeque<>();
-    /**
-     * Draws a player still has to perform that already came out of a draw-doubling replacement they chose
-     * to apply first, so draw doublers do not replace them again (CR 614.5). Consumed one per draw.
-     */
-    public final Map<UUID, Integer> drawsFromAppliedDoubling = new ConcurrentHashMap<>();
-    /** Players whose draw currently being resolved came out of an already applied draw-doubling replacement. */
-    public final Set<UUID> currentDrawDoublingApplied = ConcurrentHashMap.newKeySet();
     /** Optional replacement sources declined for the draw currently being resolved. */
     public final Map<UUID, Set<UUID>> declinedDrawReplacementSources = new ConcurrentHashMap<>();
     /** Preserves the turn-based draw exemption while an optional replacement is answered. */
@@ -1146,9 +1137,10 @@ public class GameData {
      */
     public final Set<UUID> extraDrawRedirectsAppliedToCurrentDraw = ConcurrentHashMap.newKeySet();
     /**
-     * The cards whose replacement effects already applied to the event each player's current draw is part of: it is a
-     * draw a replacement's payload made (Chains of Mephistopheles' "they draw a card"), which they don't apply to again
-     * (CR 614.5).
+     * The sources whose replacement effects already applied to the event each player's current draw is part of, which
+     * they don't apply to again (CR 614.5): it is a draw a replacement made (Thought Reflection's "draw two cards
+     * instead", Chains of Mephistopheles' "they draw a card"). A replacement whose effects resolve as a payload, or that
+     * is offered first, is recorded by its card's id, any other by its permanent's.
      */
     public final Map<UUID, Set<UUID>> drawReplacementsAppliedToCurrentDraw = new ConcurrentHashMap<>();
     /** Player IDs that have already taken their first draw of their own draw step this turn. Used by
@@ -10831,9 +10823,6 @@ public class GameData {
         copy.pendingGemstoneCavernsChoice = this.pendingGemstoneCavernsChoice;
         copy.whirlwindDenial.copyFrom(this.whirlwindDenial);
         copy.pendingCardDraws.addAll(this.pendingCardDraws);
-        copy.pendingReplacementCardDraws.addAll(this.pendingReplacementCardDraws);
-        copy.drawsFromAppliedDoubling.putAll(this.drawsFromAppliedDoubling);
-        copy.currentDrawDoublingApplied.addAll(this.currentDrawDoublingApplied);
         this.declinedDrawReplacementSources.forEach((playerId, sources) ->
                 copy.declinedDrawReplacementSources.put(playerId, new java.util.HashSet<>(sources)));
         copy.pendingDrawFirstDrawStepFlags.putAll(this.pendingDrawFirstDrawStepFlags);

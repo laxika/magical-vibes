@@ -141,7 +141,7 @@ class DrawServiceTest {
 
         assertThat(gd.pendingMayAbilities).hasSize(1);
         assertThat(gd.pendingCardDraws).containsExactly(PendingCardDraw.single(player1Id),
-                PendingCardDraw.instruction(player2Id, 2, false));
+                PendingCardDraw.instruction(player2Id, 2));
     }
 
     @Test
@@ -151,7 +151,7 @@ class DrawServiceTest {
         Card second = createCard("Second", CardType.CREATURE);
         gd.playerDecks.put(player2Id, new ArrayList<>(List.of(first, second)));
         gd.playerHands.put(player2Id, new ArrayList<>());
-        gd.pendingCardDraws.add(PendingCardDraw.instruction(player2Id, 2, false));
+        gd.pendingCardDraws.add(PendingCardDraw.instruction(player2Id, 2));
 
         sut.resumePendingCardDraws(gd);
 
@@ -382,6 +382,81 @@ class DrawServiceTest {
     }
 
     @Test
+    @DisplayName("Each of two draw doublers applies to every draw the other made, and never again to its own")
+    void drawDoublersMultiply() {
+        addStaticPermanent("First doubler", new DoubleDrawReplacementEffect());
+        addStaticPermanent("Second doubler", new DoubleDrawReplacementEffect());
+        List<Card> library = libraryOf(5);
+
+        sut.resolveDrawCard(gd, player1Id);
+
+        assertThat(gd.playerHands.get(player1Id)).containsExactlyElementsOf(library.subList(0, 4));
+        assertThat(gd.unreplacedDrawnCards).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two token copies of a draw doubler that share one card both apply")
+    void doublersSharingACardBothApply() {
+        Permanent first = addStaticPermanent("Doubler", new DoubleDrawReplacementEffect());
+        gd.playerBattlefields.get(player1Id).add(new Permanent(first.getCard()));
+        libraryOf(5);
+
+        sut.resolveDrawCard(gd, player1Id);
+
+        assertThat(gd.playerHands.get(player1Id)).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("A draw choice among replacements of a whole instruction is answered for that instruction")
+    void collectorAndRiddlerAreChosenBetweenForTheInstruction() {
+        gd.playerIds.add(player1Id);
+        gd.playerIds.add(player2Id);
+        Permanent riddler = addStaticPermanent("Riddler", new QuantumRiddlerDrawReplacementEffect());
+        Card collectorCard = createCard("Collector", CardType.CREATURE);
+        collectorCard.addStaticEffect(new OpponentDrawTwoOrMoreReplacedEffect());
+        Permanent collector = new Permanent(collectorCard);
+        gd.playerBattlefields.get(player2Id).add(collector);
+        libraryOf(5);
+        gd.playerDecks.put(player2Id, new ArrayList<>(List.of(createCard("Theirs", CardType.CREATURE))));
+        gd.playerHands.put(player2Id, new ArrayList<>());
+
+        sut.resolveDrawCards(gd, player1Id, 2);
+
+        ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> asked =
+                ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
+        verify(interactionHandlerRegistry).begin(eq(gd), asked.capture());
+        var choice = (com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice)
+                ((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) asked.getValue()).context();
+        assertThat(choice.sourcePermanentIds().values()).containsExactly(riddler.getId(), collector.getId());
+        assertThat(choice.instruction()).isEqualTo(PendingCardDraw.instruction(player1Id, 2));
+        assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, collector.getId(), choice.instruction()))
+                .isTrue();
+
+        sut.resolveChosenDrawReplacementSource(gd, player1Id, collector.getId(), choice.instruction());
+
+        assertThat(gd.playerHands.get(player1Id)).hasSize(2);
+        assertThat(gd.playerHands.get(player2Id)).hasSize(1);
+    }
+
+    private Permanent addStaticPermanent(String name, CardEffect effect) {
+        Card card = createCard(name, CardType.ENCHANTMENT);
+        card.addStaticEffect(effect);
+        Permanent permanent = new Permanent(card);
+        gd.playerBattlefields.get(player1Id).add(permanent);
+        return permanent;
+    }
+
+    private List<Card> libraryOf(int cards) {
+        List<Card> library = new ArrayList<>();
+        for (int i = 0; i < cards; i++) {
+            library.add(createCard("Card " + i, CardType.CREATURE));
+        }
+        gd.playerDecks.put(player1Id, new ArrayList<>(library));
+        gd.playerHands.put(player1Id, new ArrayList<>());
+        return library;
+    }
+
+    @Test
     @DisplayName("Quantum Riddler adds one card to the whole draw instruction, none of its draws an unreplaced one")
     void quantumRiddlerAddsOneCardToTheWholeDrawInstruction() {
         Card sourceCard = createCard("Quantum Riddler", CardType.CREATURE);
@@ -497,13 +572,13 @@ class DrawServiceTest {
         void chosenReplacementIsResolvableOnlyWhileRegistered() {
             FloatingContinuousEffect replacement = register(words, new GainLifeEffect(5));
 
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id())).isTrue();
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, UUID.randomUUID())).isFalse();
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, null)).isFalse();
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id(), null)).isTrue();
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, UUID.randomUUID(), null)).isFalse();
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, null, null)).isFalse();
 
             gd.endFloatingEffect(replacement);
 
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id())).isFalse();
+            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id(), null)).isFalse();
         }
 
         @Test
@@ -583,7 +658,7 @@ class DrawServiceTest {
 
             sut.resolveDrawCards(gd, player1Id, 1);
 
-            assertThat(gd.pendingCardDraws).containsExactly(PendingCardDraw.instruction(player1Id, 1, false));
+            assertThat(gd.pendingCardDraws).containsExactly(PendingCardDraw.instruction(player1Id, 1));
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
         }
     }
@@ -743,7 +818,7 @@ class DrawServiceTest {
             assertThat(chosenOptions()).containsExactly("Sanctum", "Plagiarize");
             assertThat(gd.playerDecks.get(player1Id)).containsExactly(top);
 
-            sut.resolveChosenDrawReplacementSource(gd, player1Id, redirect.id());
+            sut.resolveChosenDrawReplacementSource(gd, player1Id, redirect.id(), null);
 
             assertThat(gd.playerHands.get(player2Id)).containsExactly(opponentsTop);
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -838,7 +913,7 @@ class DrawServiceTest {
 
             assertThat(chosenOptions()).containsExactly("Sanctum", "Dredge 1 \u2014 Thug");
 
-            sut.resolveChosenDrawReplacementSource(gd, player1Id, thug.getId());
+            sut.resolveChosenDrawReplacementSource(gd, player1Id, thug.getId(), null);
 
             verify(dredgeSupport).dredge(gd, player1Id, thug);
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
@@ -953,7 +1028,7 @@ class DrawServiceTest {
             sut.resolveDrawCards(gd, player1Id, 1);
 
             assertThat(gd.pendingCardDraws).containsExactly(
-                    PendingCardDraw.instruction(player1Id, 1, false, java.util.Set.of(first.getCard().getId())));
+                    PendingCardDraw.instruction(player1Id, 1, java.util.Set.of(first.getCard().getId())));
         }
 
         @Test

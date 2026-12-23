@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.d.Darkblast;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -157,5 +159,30 @@ class BloodScrivenerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("The 1 life is lost only after both draws, also when a dredge offer makes them wait")
+    void lifeIsLostAfterDrawsThatWaitForDredge() {
+        harness.addToBattlefield(player1, new BloodScrivener());
+        harness.setGraveyard(player1, List.of(new Darkblast()));
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
+        harness.setLife(player1, 20);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, choice.options().stream()
+                .filter(option -> option.startsWith("Blood Scrivener")).findFirst().orElseThrow());
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.handleGraveyardCardChosen(player1, -1);
+        harness.assertLife(player1, 20);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Darkblast");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        harness.assertLife(player1, 19);
     }
 }

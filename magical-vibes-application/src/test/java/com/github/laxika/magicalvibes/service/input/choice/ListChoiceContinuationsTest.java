@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.PendingCardDraw;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -136,9 +137,10 @@ class ListChoiceContinuationsTest {
         private final DrawReplacementSourceContinuation continuation =
                 new DrawReplacementSourceContinuation(drawService);
         private final UUID sourceId = UUID.randomUUID();
+        private final PendingCardDraw instruction = PendingCardDraw.instruction(UUID.randomUUID(), 2);
 
         private ChoiceContext.DrawReplacementSourceChoice choice() {
-            return new ChoiceContext.DrawReplacementSourceChoice(alice.getId(), Map.of("0", sourceId));
+            return new ChoiceContext.DrawReplacementSourceChoice(alice.getId(), Map.of("0", sourceId), instruction);
         }
 
         @Test
@@ -153,7 +155,7 @@ class ListChoiceContinuationsTest {
         @Test
         @DisplayName("Refuses a replacement that is no longer available")
         void refusesUnavailableSource() {
-            when(drawService.canResolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId))
+            when(drawService.canResolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId, instruction))
                     .thenReturn(false);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, choice(),
@@ -165,14 +167,14 @@ class ListChoiceContinuationsTest {
         @Test
         @DisplayName("Applies the chosen replacement's source")
         void appliesChosenSource() {
-            when(drawService.canResolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId))
+            when(drawService.canResolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId, instruction))
                     .thenReturn(true);
             ListAnswer answer = answer(choice(), List.of("0"), "0");
 
             continuation.validate(gameData, alice, choice(), answer);
             Epilogue ending = continuation.apply(gameData, alice, choice(), answer);
 
-            verify(drawService).resolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId);
+            verify(drawService).resolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId, instruction);
             assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
         }
     }

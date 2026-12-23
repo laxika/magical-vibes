@@ -2201,33 +2201,6 @@ enters as a token". It has not been run yet.
 
 ---
 
-## 201. Cards drawn through Blood Scrivener's replacement are not doubled by Alhammarret's Archive or other draw doublers
-
-**Found:** 2026-12-22, card review of ORI 221 (Alhammarret's Archive).
-
-Blood Scrivener (DGM 22) says "If you would draw a card while you have no cards in hand, instead you draw two cards and
-you lose 1 life." Alhammarret's Archive (ORI 221) says "If you would draw a card except the first one you draw in each
-of your draw steps, draw two cards instead." CR 616.1f repeats the replacement process after the chosen effect has been
-applied, taking into account the effects that are now applicable, and CR 121.2 makes each of the two cards an individual
-draw. With an empty hand, the first draw of the controller's draw step must therefore become two draws, the second of
-which the Archive doubles, for three cards and 1 life lost. For a draw at any other time, a player who applies Blood
-Scrivener first must draw four cards.
-
-DrawService.performEmptyHandReplacementDraw calls performDrawCard directly for each replacement card. That method moves
-the card to the hand without considering any other replacement effect, so the player draws only two cards in both cases.
-Thought Reflection, Teferi's Ageless Insight and the other draw doublers go through the same code. The opposite order,
-with the doubler chosen first, sends its draws back through resolveDrawCards and is not affected.
-
-The likely fix is to perform the replacement draws through the normal draw path as draws of the modified event,
-recording the Blood Scrivener that was applied so it does not apply to them again (CR 614.5), while a second Blood
-Scrivener and any doubler that has not been applied still can. A doubling already applied to the event must stay
-excluded.
-
-The failing test is AlhammarretsArchiveTest, "The second card Blood Scrivener draws for the first draw-step draw is
-doubled".
-
----
-
 ## 202. Setting a life total to a higher number applies life-gain replacements in a fixed order instead of letting the player choose
 
 **Found:** 2026-12-22, card review of ORI 221 (Alhammarret's Archive).
@@ -2508,64 +2481,6 @@ it, and the other creature to be attacking when the source is blocking it.
 
 The failing tests are in AlmsBeastTest: "A blocker loses lifelink when the attacking Alms Beast is removed from combat"
 and "An attacker blocked by Alms Beast loses lifelink when it is removed from combat". They have not been run yet.
-
----
-
-## 226. Alms Collector doesn't replace a draw of two cards that Thought Reflection or another replacement effect made out of a single draw
-
-**Found:** 2026-12-22, card review of SLD 1227 (Alms Collector).
-
-Alms Collector (SLD 1227) says "If an opponent would draw two or more cards, instead you and that player each draw a
-card." Thought Reflection (SHM 53) under that opponent turns a single draw into "draw two cards instead". CR 616.2 says
-a replacement effect can become applicable to an event as the result of another replacement effect that modifies the
-event, and CR 616.1f repeats the process with the effects that are now applicable. CR 121.2a has effects that refer to
-the number of cards drawn modify the instruction before any individual draw is considered. The opponent's single draw
-must therefore become a two-card draw, which Alms Collector then replaces, so that each of the two players draws one
-card.
-
-DrawService looks for OpponentDrawTwoOrMoreReplacedEffect only in resolveDrawCards, using the amount of the original
-instruction. DrawService.applyDrawDoubling instead adds the doubled draws to pendingReplacementCardDraws one by one, and
-performPendingReplacementDraws performs each with performDrawCard. Nothing considers Alms Collector, so the opponent
-draws two cards and Alms Collector's controller draws none. applyFirstNonDrawStepDrawReplacement and
-performEmptyHandReplacementDraw (Blood Scrivener) make their multi-card draws in the same way and skip the check too.
-
-The likely fix is to treat the result of such a replacement as one modified instruction to draw that many cards and
-check it for Alms Collector before performing the individual draws. The replacements already applied to the event must
-be remembered: a doubler must not apply again to the draw Alms Collector leaves, and an Alms Collector that already
-applied must not apply again when a doubler then doubles the resulting draw (CR 614.5 and Alms Collector's ruling about
-Thought Reflection).
-
-The failing test is AlmsCollectorTest, "Replaces the two-card draw that an opponent's Thought Reflection makes of a
-single draw". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 227. Quantum Riddler applies a second time to the draw left after Alms Collector replaces the draw it had already enlarged
-
-**Found:** 2026-12-22, card review of SLD 1227 (Alms Collector).
-
-Quantum Riddler (EOE 72) says "As long as you have one or fewer cards in hand, if you would draw one or more cards, you
-draw that many cards plus one instead." When its controller has an empty hand and would draw one card while an opponent
-controls Alms Collector (SLD 1227), only Quantum Riddler applies at first and makes it a two-card draw. Alms Collector
-then applies, so that each of the two players draws one card. CR 614.5 gives a replacement effect only one opportunity
-to affect an event or any modified events that may replace it, so Quantum Riddler can't add another card to the
-remaining draw. Each player must end up with one card.
-
-DrawService.resolveDrawCards adds Quantum Riddler's card and records the Riddler in appliedReplacements, but then calls
-resolveOpponentDrawTwoOrMoreReplacement without passing that set on. That method starts a new resolveDrawCards call for
-one card for the drawer with no applied replacements. In addition, findQuantumRiddlerDrawReplacementSources never looks
-at the applied replacements. The Riddler is therefore found again and raises the draw to two, while the call skips Alms
-Collector, so the Riddler's controller draws two cards.
-
-The likely fix is to pass the applied replacements through resolveOpponentDrawTwoOrMoreReplacement, and through the
-choice between several Alms Collectors, to the drawer's remaining draw, and to have
-findQuantumRiddlerDrawReplacementSources leave out the ones already applied. The order also needs care: for an
-instruction to draw two or more cards both effects apply from the start, so CR 616.1 lets the drawing player choose Alms
-Collector first and then add a card with Quantum Riddler, for two cards. The engine always applies Quantum Riddler first
-and reaches that total only because of this second application.
-
-The failing test is AlmsCollectorTest, "Quantum Riddler does not apply again to the draw left after Alms Collector
-replaces its two-card draw". It was written from reading the code and had not been run when this was reported.
 
 ---
 

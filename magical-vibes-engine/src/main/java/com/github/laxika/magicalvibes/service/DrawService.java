@@ -167,39 +167,10 @@ public class DrawService {
     /** Resolves a draw after the controller chose its one-based position in the library. */
     public void resolveDrawCardFromLibraryPosition(GameData gameData, UUID playerId, int position) {
         performDrawCardAtPosition(gameData, playerId, position - 1);
-        performPendingReplacementDraws(gameData);
-    }
-
-    /**
-     * Performs the draws a replacement effect substituted for one draw. Each is still a draw, so a
-     * "draw from anywhere in your library" effect lets its controller choose separately for each.
-     */
-    private void performPendingReplacementDraws(GameData gameData) {
-        while (!gameData.pendingReplacementCardDraws.isEmpty() && gameData.status != GameStatus.FINISHED) {
-            UUID drawingPlayerId = gameData.pendingReplacementCardDraws.removeFirst();
-            List<Card> deck = gameData.playerDecks.get(drawingPlayerId);
-            DrawFromBottomOfLibraryEffect.From from = drawPosition(gameData, drawingPlayerId);
-            if (from == DrawFromBottomOfLibraryEffect.From.ANY_POSITION && deck != null && !deck.isEmpty()) {
-                interactionHandlerRegistry.begin(gameData,
-                        new PendingInteraction.DrawFromLibraryPositionChoice(drawingPlayerId, deck.size()));
-                return;
-            }
-            if (from != null) {
-                performDrawCardFromBottom(gameData, drawingPlayerId);
-            } else {
-                performDrawCard(gameData, drawingPlayerId);
-            }
-        }
     }
 
     public void resolveDrawCards(GameData gameData, UUID playerId, int amount) {
-        resolveDrawCards(gameData, playerId, amount, false);
-    }
-
-    private void resolveDrawCards(GameData gameData, UUID playerId, int amount,
-                                  boolean skipOpponentDrawTwoOrMoreReplacement) {
-        resolveDrawCards(gameData, playerId, amount, skipOpponentDrawTwoOrMoreReplacement,
-                replacementsAppliedByResolvingPayload(gameData));
+        resolveDrawCards(gameData, playerId, amount, replacementsAppliedByResolvingPayload(gameData));
     }
 
     /**
@@ -211,71 +182,109 @@ public class DrawService {
         return resolving != null && resolving.isDrawReplacement() ? resolving.getDrawReplacementsApplied() : Set.of();
     }
 
-    private void resolveDrawCards(GameData gameData, UUID playerId, int amount,
-                                  boolean skipOpponentDrawTwoOrMoreReplacement, Set<UUID> appliedReplacements) {
+    /**
+     * Performs one instruction to draw {@code amount} cards, of an event {@code appliedReplacements} already modified
+     * (CR 614.5). The effects that modify the number of cards apply to the instruction before any of its draws is
+     * considered (CR 121.2a), and again after each other one that changed it (CR 616.1f).
+     */
+    private void resolveDrawCards(GameData gameData, UUID playerId, int amount, Set<UUID> appliedReplacements) {
         if (amount <= 0) {
             return;
         }
         if (drawChoicePending(gameData)) {
             // The instruction waits whole: its replacements apply as it is performed, the drawer choosing among
             // Alms Collectors of different opponents then (CR 616.1).
-            gameData.pendingCardDraws.addLast(PendingCardDraw.instruction(
-                    playerId, amount, skipOpponentDrawTwoOrMoreReplacement, appliedReplacements));
+            gameData.pendingCardDraws.addLast(
+                    PendingCardDraw.instruction(playerId, amount, appliedReplacements));
             return;
         }
 
-        int drawAmount = amount;
-        for (Permanent quantumRiddler : findQuantumRiddlerDrawReplacementSources(gameData, playerId)) {
-            drawAmount++;
-            // The draws are the modified event, none of them the one the instruction asked for (CR 614.6), and the
-            // same replacement doesn't apply to them again (CR 614.5).
-            Set<UUID> applied = new java.util.HashSet<>(appliedReplacements);
-            applied.add(quantumRiddler.getCard().getId());
-            appliedReplacements = Set.copyOf(applied);
-            String playerName = gameData.playerIdToName.get(playerId);
-            gameLogService.append(gameData, GameLog.builder().text(playerName + " draws one additional card with ")
-                    .ref(FaceDownVisibility.ref(gameData, quantumRiddler)).text(".").build());
-            log.info("Game {} - {} draws one additional card with {}",
-                    gameData.id, playerName, quantumRiddler.getCard().getName());
+        List<Permanent> riddlers = findQuantumRiddlerDrawReplacementSources(gameData, playerId, appliedReplacements);
+        List<OpponentSource> collectors = amount >= 2
+                ? opponentDrawTwoOrMoreReplacementSources(gameData, playerId, appliedReplacements) : List.of();
+        if (collectors.size() + (riddlers.isEmpty() ? 0 : 1) > 1) {
+            Map<String, DrawOption> options = new LinkedHashMap<>();
+            if (!riddlers.isEmpty()) {
+                putSourceOption(options, riddlers.getFirst());
+            }
+            for (OpponentSource collector : collectors) {
+                String name = collector.card().getName() + " ("
+                        + gameData.playerIdToName.get(collector.controllerId()) + ")";
+                options.put(name, DrawOption.plain(name, collector.sourcePermanentId()));
+            }
+            beginDrawReplacementSourceChoice(gameData, playerId, options,
+                    PendingCardDraw.instruction(playerId, amount, appliedReplacements));
+            return;
         }
+        if (!riddlers.isEmpty()) {
+            applyQuantumRiddler(gameData, playerId, amount, appliedReplacements, riddlers.getFirst());
+            return;
+        }
+        if (!collectors.isEmpty()) {
+            resolveOpponentDrawTwoOrMoreReplacement(gameData, playerId, appliedReplacements, collectors.getFirst());
+            return;
+        }
+        beforeWaitingDraws(gameData, () -> performDraws(gameData, playerId, amount, appliedReplacements));
+    }
 
-        OpponentSource almsCollector = !skipOpponentDrawTwoOrMoreReplacement && drawAmount >= 2
-                ? findOpponentDrawTwoOrMoreReplacementSource(gameData, playerId) : null;
+    /** {@code applied} with {@code sourceId}, a replacement that applies to the event now, added (CR 614.5). */
+    private static Set<UUID> applying(Set<UUID> applied, UUID sourceId) {
+        Set<UUID> all = new java.util.HashSet<>(applied);
+        all.add(sourceId);
+        return Set.copyOf(all);
+    }
 
+    /**
+     * What no longer applies to the draws {@code sourceId}'s replacement makes of {@code playerId}'s current draw
+     * (CR 614.5): itself, what already applied to the event the draw is part of, and what was declined for it.
+     */
+    private static Set<UUID> applyingToCurrentDraw(GameData gameData, UUID playerId, UUID sourceId) {
+        Set<UUID> applied = new java.util.HashSet<>(
+                gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of()));
+        applied.addAll(gameData.declinedDrawReplacementSources.getOrDefault(playerId, Set.of()));
+        return applying(applied, sourceId);
+    }
+
+    /** Quantum Riddler's "you draw that many cards plus one instead". */
+    private void applyQuantumRiddler(GameData gameData, UUID playerId, int amount, Set<UUID> appliedReplacements,
+                                     Permanent quantumRiddler) {
+        String playerName = gameData.playerIdToName.get(playerId);
+        gameLogService.append(gameData, GameLog.builder().text(playerName + " draws one additional card with ")
+                .ref(FaceDownVisibility.ref(gameData, quantumRiddler)).text(".").build());
+        log.info("Game {} - {} draws one additional card with {}",
+                gameData.id, playerName, quantumRiddler.getCard().getName());
+        resolveDrawCards(gameData, playerId, amount + 1, applying(appliedReplacements, quantumRiddler.getId()));
+    }
+
+    /**
+     * Runs {@code draws}, draws that come before every draw waiting now: whatever they leave waiting themselves goes
+     * ahead of those.
+     */
+    private void beforeWaitingDraws(GameData gameData, Runnable draws) {
         List<PendingCardDraw> laterDraws = new ArrayList<>(gameData.pendingCardDraws);
         gameData.pendingCardDraws.clear();
         try {
-            if (almsCollector != null) {
-                List<OpponentSource> collectors = opponentDrawTwoOrMoreReplacementSources(gameData, playerId);
-                if (collectors.size() > 1) {
-                    Map<String, DrawOption> options = new LinkedHashMap<>();
-                    for (OpponentSource collector : collectors) {
-                        String name = collector.card().getName() + " ("
-                                + gameData.playerIdToName.get(collector.controllerId()) + ")";
-                        options.put(name, DrawOption.plain(name, collector.sourcePermanentId()));
-                    }
-                    beginDrawReplacementSourceChoice(gameData, playerId, options);
-                    return;
-                }
-                resolveOpponentDrawTwoOrMoreReplacement(gameData, playerId, almsCollector);
-                return;
-            }
-            for (int i = 0; i < drawAmount && gameData.status != GameStatus.FINISHED; i++) {
-                resolveDrawCardInternal(gameData, playerId, appliedReplacements);
-                if (i + 1 < drawAmount && !drawChoicePending(gameData)) {
-                    logIntermediateRevealedTopCard(gameData, playerId);
-                }
-                if (drawChoicePending(gameData)) {
-                    for (int remaining = i + 1; remaining < drawAmount; remaining++) {
-                        gameData.pendingCardDraws.addLast(PendingCardDraw.single(playerId, appliedReplacements));
-                    }
-                    beginPausingDrawMayAbility(gameData);
-                    break;
-                }
-            }
+            draws.run();
         } finally {
             if (gameData.status != GameStatus.FINISHED) {
                 gameData.pendingCardDraws.addAll(laterDraws);
+            }
+        }
+    }
+
+    /** Performs the individual draws of an instruction whose number of cards is settled (CR 121.2). */
+    private void performDraws(GameData gameData, UUID playerId, int drawAmount, Set<UUID> appliedReplacements) {
+        for (int i = 0; i < drawAmount && gameData.status != GameStatus.FINISHED; i++) {
+            resolveDrawCardInternal(gameData, playerId, appliedReplacements);
+            if (i + 1 < drawAmount && !drawChoicePending(gameData)) {
+                logIntermediateRevealedTopCard(gameData, playerId);
+            }
+            if (drawChoicePending(gameData)) {
+                for (int remaining = i + 1; remaining < drawAmount; remaining++) {
+                    gameData.pendingCardDraws.addLast(PendingCardDraw.single(playerId, appliedReplacements));
+                }
+                beginPausingDrawMayAbility(gameData);
+                break;
             }
         }
     }
@@ -327,9 +336,10 @@ public class DrawService {
             UUID playerId = next.playerId();
             if (next.endsModifiedEvent()) {
                 gameData.drawEventDepth--;
+            } else if (next.lifeLossSource() != null) {
+                loseLifeForReplacedDraw(gameData, playerId, next.lifeLossSource());
             } else if (next.isInstruction()) {
-                resolveDrawCards(gameData, playerId, next.instructionAmount(),
-                        next.skipsOpponentDrawTwoOrMoreReplacement(), next.appliedReplacements());
+                resolveDrawCards(gameData, playerId, next.instructionAmount(), next.appliedReplacements());
             } else {
                 resolveDrawCardInternal(gameData, playerId, next.appliedReplacements());
             }
@@ -380,17 +390,6 @@ public class DrawService {
         }
         gameData.pendingDrawFirstDrawStepFlags.remove(playerId);
         gameData.pendingDrawExtraRedirectsApplied.remove(playerId);
-        Integer fromAppliedDoubling = gameData.drawsFromAppliedDoubling.get(playerId);
-        if (fromAppliedDoubling != null && fromAppliedDoubling > 0) {
-            if (fromAppliedDoubling == 1) {
-                gameData.drawsFromAppliedDoubling.remove(playerId);
-            } else {
-                gameData.drawsFromAppliedDoubling.put(playerId, fromAppliedDoubling - 1);
-            }
-            gameData.currentDrawDoublingApplied.add(playerId);
-        } else {
-            gameData.currentDrawDoublingApplied.remove(playerId);
-        }
         resolveCurrentDrawCard(gameData, playerId, null);
     }
 
@@ -409,6 +408,12 @@ public class DrawService {
         return gameData.declinedDrawReplacementSources.getOrDefault(playerId, java.util.Set.of())
                 .contains(card.getId())
                 || gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of()).contains(card.getId());
+    }
+
+    /** Whether {@code permanent}'s replacement already applied to the event {@code playerId}'s draw is part of (CR 614.5). */
+    private boolean drawReplacementApplied(GameData gameData, UUID playerId, Permanent permanent) {
+        return gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of())
+                .contains(permanent.getId());
     }
 
     /**
@@ -550,16 +555,15 @@ public class DrawService {
         // Blood Scrivener: if you would draw a card while you have no cards in hand, instead you
         // draw two cards and you lose 1 life. The hand is checked as the draw would happen, so only
         // the first draw of a multi-card draw sees an empty hand.
-        if (performEmptyHandReplacementDraw(gameData, playerId, playerId)) {
+        if (performEmptyHandReplacementDraw(gameData, playerId)) {
             return;
         }
 
         // Thought Reflection / Alhammarret's Archive: if you would draw a card, draw two cards
         // instead, except for the first card drawn during the controller's own draw step.
-        int doubledDrawCount = gameData.currentDrawDoublingApplied.contains(playerId)
-                ? 0 : doubledDrawCount(gameData, playerId, firstDrawStepDraw);
-        if (doubledDrawCount > 0) {
-            applyDrawDoubling(gameData, playerId, doubledDrawCount);
+        Permanent doubler = findDrawDoublerSource(gameData, playerId, firstDrawStepDraw);
+        if (doubler != null) {
+            applyDrawDoubling(gameData, playerId, doubler);
             return;
         }
 
@@ -575,7 +579,7 @@ public class DrawService {
 
         // No replacement effect changed this draw unless it is one a replacement made instead of another (CR 614.6),
         // other than the one whose payload's instruction asked for it.
-        boolean unreplaced = gameData.drawEventDepth == 1 && !gameData.currentDrawDoublingApplied.contains(playerId)
+        boolean unreplaced = gameData.drawEventDepth == 1
                 && gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of())
                         .equals(replacementsAppliedByResolvingPayload(gameData));
         performDrawCard(gameData, playerId, from != null, unreplaced);
@@ -590,7 +594,8 @@ public class DrawService {
         boolean outermost = gameData.drawRedirectsAppliedToCurrentDraw.isEmpty();
         gameData.drawRedirectsAppliedToCurrentDraw.add(playerId);
         try {
-            drawAsModifiedEvent(gameData, () -> resolveDrawCard(gameData, controllerId));
+            Set<UUID> applied = gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of());
+            drawAsModifiedEvent(gameData, () -> resolveDrawCards(gameData, controllerId, 1, applied));
         } finally {
             if (outermost) {
                 gameData.drawRedirectsAppliedToCurrentDraw.clear();
@@ -645,7 +650,7 @@ public class DrawService {
         if (options.size() < 2) {
             return false;
         }
-        beginDrawReplacementSourceChoice(gameData, playerId, options);
+        beginDrawReplacementSourceChoice(gameData, playerId, options, null);
         return true;
     }
 
@@ -690,7 +695,7 @@ public class DrawService {
         collectStaticDrawReplacementOptions(gameData, playerId).forEach(others::putIfAbsent);
         FirstNonDrawStepDrawReplacement firstNonDrawStep = firstDrawStepDraw ? null
                 : findFirstNonDrawStepDrawReplacement(gameData, playerId);
-        Permanent drawDoublerSource = firstNonDrawStep != null || gameData.currentDrawDoublingApplied.contains(playerId)
+        Permanent drawDoublerSource = firstNonDrawStep != null
                 ? null : findDrawDoublerSource(gameData, playerId, firstDrawStepDraw);
         if (drawDoublerSource != null) {
             putSourceOption(others, drawDoublerSource);
@@ -1012,11 +1017,15 @@ public class DrawService {
     }
 
     public boolean hasQuantumRiddlerDrawReplacement(GameData gameData, UUID playerId) {
-        return !findQuantumRiddlerDrawReplacementSources(gameData, playerId).isEmpty();
+        return !findQuantumRiddlerDrawReplacementSources(gameData, playerId, Set.of()).isEmpty();
     }
 
-    /** Each controlled Quantum Riddler whose replacement is active adds one card to the same draw instruction. */
-    private List<Permanent> findQuantumRiddlerDrawReplacementSources(GameData gameData, UUID playerId) {
+    /**
+     * {@code playerId}'s Quantum Riddlers whose replacement is active and not among {@code applied} (CR 614.5), each
+     * of which adds one card to the same draw instruction.
+     */
+    private List<Permanent> findQuantumRiddlerDrawReplacementSources(GameData gameData, UUID playerId,
+                                                                     Set<UUID> applied) {
         List<Permanent> sources = new ArrayList<>();
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) {
@@ -1024,7 +1033,7 @@ public class DrawService {
         }
 
         for (Permanent permanent : battlefield) {
-            if (hasNoAbilities(gameData, permanent)) continue;
+            if (applied.contains(permanent.getId()) || hasNoAbilities(gameData, permanent)) continue;
             boolean active = permanent.getCard().getStaticEffects().stream()
                     .anyMatch(effect -> isActiveQuantumRiddlerDrawReplacement(
                             gameData, permanent, playerId, effect));
@@ -1056,17 +1065,15 @@ public class DrawService {
      * so the Lich's Duel Mastery sacrifice that replaces it asks its CR 616.1 questions before anything of that draw
      * happens (CR 616.1f): the draw is then put back as the next draw of its instruction and waits like a draw paused
      * for a replacement choice, and once every answer is in it is drawn again, the sacrifice performing the answered
-     * batch.
-     *
-     * @param drawingPlayerId the player whose draw this is the next of, put back while a question is open
+     * batch. The two draws are draws of the modified event, which the replacements not yet applied to it may still
+     * modify (CR 616.1f), a second Scrivener's included while the hand is still empty; when they wait for a choice, the
+     * life is lost after them.
      */
-    private boolean performEmptyHandReplacementDraw(GameData gameData, UUID playerId, UUID drawingPlayerId) {
+    private boolean performEmptyHandReplacementDraw(GameData gameData, UUID playerId) {
         if (!isHandEmpty(gameData, playerId)) {
             return false;
         }
-        List<Card> sources = emptyHandDrawReplacementSources(gameData, playerId).stream()
-                .map(Permanent::getCard)
-                .toList();
+        List<Permanent> sources = emptyHandDrawReplacementSources(gameData, playerId);
         if (sources.isEmpty()) {
             return false;
         }
@@ -1074,29 +1081,42 @@ public class DrawService {
                 ? lifeSupport.lifeLossSacrifice(gameData, playerId) : null;
         if (sacrifice != null
                 && departureService.askBeforeEvent(gameData, DepartureBatch.of(List.of(sacrifice)))) {
-            if (gameData.currentDrawDoublingApplied.contains(drawingPlayerId)) {
-                gameData.drawsFromAppliedDoubling.merge(drawingPlayerId, 1, Integer::sum);
-            }
-            gameData.pendingCardDraws.addFirst(PendingCardDraw.single(drawingPlayerId));
+            gameData.pendingCardDraws.addFirst(PendingCardDraw.single(playerId,
+                    gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of())));
             return true;
         }
-        // Each unused replacement adds one draw to the first still-empty-hand draw.
-        for (int i = 0; i <= sources.size(); i++) {
-            performDrawCard(gameData, playerId);
-        }
-        for (Card source : sources) {
-            lifeSupport.applyLifeLoss(gameData, playerId, 1, source.getName());
-        }
-        if (sacrifice != null) {
-            DepartureService.discardAnsweredEventBatch(gameData, sacrifice);
-        }
+        Permanent scrivener = sources.getFirst();
+        Set<UUID> applied = applyingToCurrentDraw(gameData, playerId, scrivener.getId());
+        beforeWaitingDraws(gameData, () -> {
+            resolveDrawCards(gameData, playerId, 2, applied);
+            if (gameData.status == GameStatus.FINISHED) {
+                return;
+            }
+            if (drawChoicePending(gameData)) {
+                gameData.pendingCardDraws.addLast(
+                        PendingCardDraw.lifeLoss(playerId, scrivener.getCard().getName()));
+            } else {
+                loseLifeForReplacedDraw(gameData, playerId, scrivener.getCard().getName());
+            }
+        });
         return true;
     }
 
-    /** {@code playerId}'s permanents with Blood Scrivener's empty-hand draw replacement. */
+    /** The "and you lose 1 life" of {@code source}'s replaced draw, after its draws. */
+    private void loseLifeForReplacedDraw(GameData gameData, UUID playerId, String source) {
+        DepartureIntent sacrifice = gameQueryService.canPlayerLoseLife(gameData, playerId)
+                ? lifeSupport.lifeLossSacrifice(gameData, playerId) : null;
+        lifeSupport.applyLifeLoss(gameData, playerId, 1, source);
+        if (sacrifice != null) {
+            DepartureService.discardAnsweredEventBatch(gameData, sacrifice);
+        }
+    }
+
+    /** {@code playerId}'s permanents whose empty-hand draw replacement (Blood Scrivener) can still apply to their draw. */
     private List<Permanent> emptyHandDrawReplacementSources(GameData gameData, UUID playerId) {
         return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> gameQueryService.hasActiveStaticEffect(
+                .filter(permanent -> !drawReplacementApplied(gameData, playerId, permanent)
+                        && gameQueryService.hasActiveStaticEffect(
                         gameData, permanent, EmptyHandDrawExtraCardAndLoseLifeEffect.class))
                 .toList();
     }
@@ -1186,21 +1206,23 @@ public class DrawService {
                     redirect.source().getCard().getSetCode());
             return;
         }
-        drawAsRedirectedExtraDraw(gameData, redirect.controllerId(), applied);
+        drawAsRedirectedExtraDraw(gameData, drawerId, redirect.controllerId(), applied);
     }
 
     /**
      * The draw a Notion Thief made {@code drawerId} draw instead: a draw of theirs, so their own replacement effects
      * apply to it (Thought Reflection, Abundance, dredge), and of the extra-draw ones only those not yet applied to it
-     * (CR 614.5, 616.1f).
+     * (CR 614.5, 616.1f). What already applied to {@code replacedDrawerId}'s draw doesn't apply to it either.
      */
-    private void drawAsRedirectedExtraDraw(GameData gameData, UUID drawerId, Set<UUID> appliedCardIds) {
+    private void drawAsRedirectedExtraDraw(GameData gameData, UUID replacedDrawerId, UUID drawerId,
+                                           Set<UUID> appliedCardIds) {
         boolean outermost = gameData.extraDrawRedirectsAppliedToCurrentDraw.isEmpty();
         gameData.extraDrawRedirectsAppliedToCurrentDraw.addAll(appliedCardIds);
         // Remembered past a pause of this draw for an optional replacement, which resumes it without this call.
         gameData.pendingDrawExtraRedirectsApplied.put(drawerId, Set.copyOf(appliedCardIds));
-        // A new draw of theirs, not one a doubling of their own made, so their doublers apply to it.
-        gameData.currentDrawDoublingApplied.remove(drawerId);
+        gameData.drawReplacementsAppliedToCurrentDraw.put(drawerId,
+                gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(replacedDrawerId, Set.of()));
+        gameData.declinedDrawReplacementSources.remove(drawerId);
         try {
             drawAsModifiedEvent(gameData, () -> resolveCurrentDrawCard(gameData, drawerId, false));
         } finally {
@@ -1211,25 +1233,18 @@ public class DrawService {
     }
 
     /**
-     * The first source controlled by an opponent of {@code playerId} whose {@link OpponentDrawTwoOrMoreReplacedEffect}
-     * replaces {@code playerId}'s draw of two or more cards (Alms Collector), in APNAP order.
-     */
-    private OpponentSource findOpponentDrawTwoOrMoreReplacementSource(GameData gameData, UUID playerId) {
-        List<OpponentSource> sources = opponentDrawTwoOrMoreReplacementSources(gameData, playerId);
-        return sources.isEmpty() ? null : sources.getFirst();
-    }
-
-    /**
      * The permanents of {@code playerId}'s opponents whose {@link OpponentDrawTwoOrMoreReplacedEffect} replaces
      * {@code playerId}'s draw of two or more cards (Alms Collector), in APNAP order, one for each controller: two
      * controllers' replacements make different players draw, so the drawer chooses between them (Alms Collector's
-     * ruling, CR 616.1). A face-down permanent has none of its card's abilities (CR 708.2a).
+     * ruling, CR 616.1). Those among {@code applied} don't apply again (CR 614.5), and a face-down permanent has none
+     * of its card's abilities (CR 708.2a).
      */
-    private List<OpponentSource> opponentDrawTwoOrMoreReplacementSources(GameData gameData, UUID playerId) {
+    private List<OpponentSource> opponentDrawTwoOrMoreReplacementSources(GameData gameData, UUID playerId,
+                                                                         Set<UUID> applied) {
         List<OpponentSource> sources = new ArrayList<>();
         for (UUID opponentId : opponentsInApnapOrder(gameData, playerId)) {
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(opponentId, List.of())) {
-                if (hasNoAbilities(gameData, permanent)) continue;
+                if (applied.contains(permanent.getId()) || hasNoAbilities(gameData, permanent)) continue;
                 boolean hasEffect = permanent.getCard().getStaticEffects().stream()
                         .anyMatch(effect -> effect instanceof OpponentDrawTwoOrMoreReplacedEffect);
                 if (hasEffect) {
@@ -1241,8 +1256,8 @@ public class DrawService {
         return sources;
     }
 
-
     private void resolveOpponentDrawTwoOrMoreReplacement(GameData gameData, UUID playerId,
+                                                          Set<UUID> appliedReplacements,
                                                           OpponentSource almsCollector) {
         Card source = almsCollector.card();
         UUID sourceControllerId = almsCollector.controllerId();
@@ -1256,11 +1271,12 @@ public class DrawService {
 
         UUID firstPlayerId = sourceControllerId.equals(gameData.activePlayerId) ? sourceControllerId : playerId;
         UUID secondPlayerId = firstPlayerId.equals(playerId) ? sourceControllerId : playerId;
+        Set<UUID> applied = applying(appliedReplacements, almsCollector.sourcePermanentId());
         // The two draws are the modified event, so neither is a draw the instruction asked for.
         drawAsModifiedEvent(gameData, () -> {
-            resolveDrawCards(gameData, firstPlayerId, 1, true);
+            resolveDrawCards(gameData, firstPlayerId, 1, applied);
             if (gameData.status != GameStatus.FINISHED) {
-                resolveDrawCards(gameData, secondPlayerId, 1, true);
+                resolveDrawCards(gameData, secondPlayerId, 1, applied);
             }
         });
     }
@@ -1271,6 +1287,10 @@ public class DrawService {
      * the waiting draws are performed ({@link PendingCardDraw#endOfModifiedEvent}).
      */
     private void drawAsModifiedEvent(GameData gameData, Runnable draws) {
+        beforeWaitingDraws(gameData, () -> performAsModifiedEvent(gameData, draws));
+    }
+
+    private void performAsModifiedEvent(GameData gameData, Runnable draws) {
         gameData.drawEventDepth++;
         boolean waiting = false;
         try {
@@ -1285,54 +1305,29 @@ public class DrawService {
         }
     }
 
-    private static int repeatedProduct(int factor, int count) {
-        int result = 1;
-        for (int i = 0; i < Math.min(count, 20); i++) {
-            result *= factor;
-        }
-        return result;
-    }
-
     /**
-     * How many cards a player draws instead of one when draw-doubling replacements apply, or 0 when none
-     * does. Each doubler multiplies by 2, and by Maro's Gone Nuts' factor on top, independently; the
-     * "except the first card of your draw step" doublers skip that first draw.
+     * Replaces {@code playerId}'s draw with {@code doubler}'s two (times Maro's Gone Nuts' factor), one modified
+     * instruction the replacements not yet applied may still modify: an Alms Collector as a whole, another doubler
+     * each of its draws (CR 614.5, 616.1f, 616.2).
      */
-    private int doubledDrawCount(GameData gameData, UUID playerId, boolean firstDrawStepDraw) {
-        int unconditionalDoublers = countDrawDoublers(gameData, playerId, false);
-        int exceptFirstDoublers = countDrawDoublers(gameData, playerId, true);
-        if (unconditionalDoublers == 0 && (firstDrawStepDraw || exceptFirstDoublers == 0)) {
-            return 0;
-        }
-        int perDoubler = 2 * MaroGoneNutsSupport.doublingFactor(gameData);
-        int unconditionalCount = repeatedProduct(perDoubler, unconditionalDoublers);
-        int exceptFirstMultiplier = repeatedProduct(perDoubler, exceptFirstDoublers);
-        return firstDrawStepDraw
-                ? 1 + (unconditionalCount - 1) * exceptFirstMultiplier
-                : unconditionalCount * exceptFirstMultiplier;
-    }
-
-    /** Replaces one draw with {@code drawCount} draws, which the other replacement effects may still modify. */
-    private void applyDrawDoubling(GameData gameData, UUID playerId, int drawCount) {
+    private void applyDrawDoubling(GameData gameData, UUID playerId, Permanent doubler) {
+        int drawCount = 2 * MaroGoneNutsSupport.doublingFactor(gameData);
         String playerName = gameData.playerIdToName.get(playerId);
         gameLogService.append(gameData, GameLog.text(playerName + "'s draw is doubled — they draw "
                 + drawCount + " cards instead."));
         log.info("Game {} - {}'s draw doubled", gameData.id, playerName);
-        for (int i = 0; i < drawCount; i++) {
-            gameData.pendingReplacementCardDraws.addLast(playerId);
-        }
-        performPendingReplacementDraws(gameData);
+        resolveDrawCards(gameData, playerId, drawCount, applyingToCurrentDraw(gameData, playerId, doubler.getId()));
     }
 
-    /** A permanent whose draw-doubling replacement currently applies to this draw, if any. */
+    /**
+     * A permanent whose draw-doubling replacement applies to this draw and didn't yet apply to the event it is part of
+     * (CR 614.5), if any; an "except the first one you draw in each of your draw steps" one leaves that draw alone.
+     */
     private Permanent findDrawDoublerSource(GameData gameData, UUID playerId, boolean firstDrawStepDraw) {
-        if (doubledDrawCount(gameData, playerId, firstDrawStepDraw) == 0) {
-            return null;
-        }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return null;
         for (Permanent permanent : battlefield) {
-            if (hasNoAbilities(gameData, permanent)) continue;
+            if (drawReplacementApplied(gameData, playerId, permanent) || hasNoAbilities(gameData, permanent)) continue;
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                 if (isActiveDoubleDrawReplacement(gameData, permanent, playerId, effect, false)
                         || (!firstDrawStepDraw
@@ -1342,21 +1337,6 @@ public class DrawService {
             }
         }
         return null;
-    }
-
-    private int countDrawDoublers(GameData gameData, UUID playerId, boolean exceptFirst) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-        int count = 0;
-        for (Permanent permanent : battlefield) {
-            if (hasNoAbilities(gameData, permanent)) continue;
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (isActiveDoubleDrawReplacement(gameData, permanent, playerId, effect, exceptFirst)) {
-                    count++;
-                }
-            }
-        }
-        return count;
     }
 
     /**
@@ -1420,25 +1400,19 @@ public class DrawService {
     }
 
     /**
-     * Replaces {@code playerId}'s first draw this turn outside their draw step with its source's draws, which each draw
-     * doubler multiplies, used up for the turn.
+     * Replaces {@code playerId}'s first draw this turn outside their draw step with its source's draws, one modified
+     * instruction the other replacements may still modify (CR 616.1f), used up for the turn.
      */
     private void applyFirstNonDrawStepDrawReplacement(GameData gameData, UUID playerId,
                                                       FirstNonDrawStepDrawReplacement replacement) {
         gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.add(replacement.source().getId());
-        int replacementCount = replacement.effect().replacementDrawCount();
-        int perDoubler = 2 * MaroGoneNutsSupport.doublingFactor(gameData);
-        int doublerMultiplier = repeatedProduct(perDoubler, countDrawDoublers(gameData, playerId, false))
-                * repeatedProduct(perDoubler, countDrawDoublers(gameData, playerId, true));
-        int drawCount = replacementCount * doublerMultiplier;
+        int drawCount = replacement.effect().replacementDrawCount();
         String playerName = gameData.playerIdToName.get(playerId);
         gameLogService.append(gameData, GameLog.builder()
                 .text(playerName + " draws " + drawCount + " cards instead with ")
                 .ref(FaceDownVisibility.ref(gameData, replacement.source())).text(".").build());
-        for (int i = 0; i < drawCount; i++) {
-            gameData.pendingReplacementCardDraws.addLast(playerId);
-        }
-        performPendingReplacementDraws(gameData);
+        resolveDrawCards(gameData, playerId, drawCount,
+                applyingToCurrentDraw(gameData, playerId, replacement.source().getId()));
     }
 
     /** Offers {@code playerId} to put a study counter on {@code source} instead of drawing (Pursuit of Knowledge). */
@@ -1737,9 +1711,11 @@ public class DrawService {
 
     /**
      * Asks {@code playerId} which of {@code sources} applies to the draw (CR 616.1), each option keyed by its position
-     * and answered for the source it picks.
+     * and answered for the source it picks. {@code instruction} is the instruction to draw cards they would modify, or
+     * {@code null} when they would modify one draw.
      */
-    private void beginDrawReplacementSourceChoice(GameData gameData, UUID playerId, Map<String, DrawOption> sources) {
+    private void beginDrawReplacementSourceChoice(GameData gameData, UUID playerId, Map<String, DrawOption> sources,
+                                                  PendingCardDraw instruction) {
         Map<String, UUID> sourceIds = new LinkedHashMap<>();
         List<ChoiceOption> options = new ArrayList<>();
         for (DrawOption option : sources.values()) {
@@ -1749,7 +1725,8 @@ public class DrawService {
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null,
-                new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(playerId, sourceIds),
+                new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(
+                        playerId, sourceIds, instruction),
                 options, GameText.plain("Choose which replacement effect to apply to this draw.")));
     }
 
@@ -2116,20 +2093,22 @@ public class DrawService {
         }
     }
 
-    /** Applies the competing draw replacement selected by the player who would draw (CR 616.1). */
     /**
      * Whether the draw replacement {@code playerId} chose by {@code sourceId} still exists, so
      * {@link #resolveChosenDrawReplacementSource} can apply it: an opponent's collector, a next-draw replacement, a
-     * static replacement, a draw redirect, a dredge card, or a permanent that is still on the battlefield. Changes
-     * nothing.
+     * static replacement, a draw redirect, a dredge card, or a permanent that is still on the battlefield; for a whole
+     * {@code instruction}, a Quantum Riddler or an opponent's collector that applies to it. Changes nothing.
      */
-    public boolean canResolveChosenDrawReplacementSource(GameData gameData, UUID playerId, UUID sourceId) {
+    public boolean canResolveChosenDrawReplacementSource(GameData gameData, UUID playerId, UUID sourceId,
+                                                         PendingCardDraw instruction) {
         if (sourceId == null) {
             return false;
         }
-        if (opponentDrawTwoOrMoreReplacementSources(gameData, playerId).stream()
-                .anyMatch(source -> source.sourcePermanentId().equals(sourceId))) {
-            return true;
+        if (instruction != null) {
+            return findQuantumRiddlerDrawReplacementSources(gameData, playerId, instruction.appliedReplacements())
+                    .stream().anyMatch(riddler -> riddler.getId().equals(sourceId))
+                    || opponentDrawTwoOrMoreReplacementSources(gameData, playerId, instruction.appliedReplacements())
+                    .stream().anyMatch(source -> source.sourcePermanentId().equals(sourceId));
         }
         if (gameData.floatingEffectsOnPlayer(playerId, RegisterNextDrawReplacementEffect.class).stream()
                 .anyMatch(floating -> floating.id().equals(sourceId))) {
@@ -2149,13 +2128,26 @@ public class DrawService {
         return gameQueryService.findPermanentById(gameData, sourceId) != null;
     }
 
-    public void resolveChosenDrawReplacementSource(GameData gameData, UUID playerId, UUID sourcePermanentId) {
-        OpponentSource collector = opponentDrawTwoOrMoreReplacementSources(gameData, playerId).stream()
-                .filter(source -> source.sourcePermanentId().equals(sourcePermanentId))
-                .findFirst()
-                .orElse(null);
-        if (collector != null) {
-            resolveOpponentDrawTwoOrMoreReplacement(gameData, playerId, collector);
+    /**
+     * Applies the competing draw replacement selected by the player who would draw (CR 616.1), to their whole
+     * {@code instruction} to draw cards when there is one, else to their current draw.
+     */
+    public void resolveChosenDrawReplacementSource(GameData gameData, UUID playerId, UUID sourcePermanentId,
+                                                   PendingCardDraw instruction) {
+        if (instruction != null) {
+            Set<UUID> applied = instruction.appliedReplacements();
+            Permanent riddler = findQuantumRiddlerDrawReplacementSources(gameData, playerId, applied).stream()
+                    .filter(source -> source.getId().equals(sourcePermanentId))
+                    .findFirst().orElse(null);
+            if (riddler != null) {
+                applyQuantumRiddler(gameData, playerId, instruction.instructionAmount(), applied, riddler);
+                return;
+            }
+            OpponentSource collector = opponentDrawTwoOrMoreReplacementSources(gameData, playerId, applied).stream()
+                    .filter(source -> source.sourcePermanentId().equals(sourcePermanentId))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("That draw replacement is no longer available"));
+            resolveOpponentDrawTwoOrMoreReplacement(gameData, playerId, applied, collector);
             return;
         }
         if (applyNextDrawReplacement(gameData, playerId, sourcePermanentId)
@@ -2233,17 +2225,13 @@ public class DrawService {
         }
         if (emptyHandDrawReplacementSources(gameData, playerId).stream()
                 .anyMatch(scrivener -> scrivener.getId().equals(sourcePermanentId))
-                && performEmptyHandReplacementDraw(gameData, playerId, playerId)) {
+                && performEmptyHandReplacementDraw(gameData, playerId)) {
             return;
         }
         boolean firstDrawStepDraw = Boolean.TRUE.equals(gameData.pendingDrawFirstDrawStepFlags.get(playerId));
         Permanent doublerSource = findDrawDoublerSource(gameData, playerId, firstDrawStepDraw);
         if (doublerSource != null && doublerSource.getId().equals(sourcePermanentId)) {
-            // The doubled draws are new draws: the other replacement effects (Tomorrow) apply to each of
-            // them, but the doubling that produced them does not apply again.
-            int drawCount = doubledDrawCount(gameData, playerId, firstDrawStepDraw);
-            gameData.drawsFromAppliedDoubling.merge(playerId, drawCount, Integer::sum);
-            resolveDrawCards(gameData, playerId, drawCount);
+            applyDrawDoubling(gameData, playerId, doublerSource);
             return;
         }
         applyExileDrawReplacement(gameData, playerId, source);

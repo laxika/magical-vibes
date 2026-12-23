@@ -1213,10 +1213,11 @@ public sealed interface ChoiceContext {
     /**
      * The affected player picks which of several replacement effects that would modify one draw applies to it
      * (CR 616.1); keys are the option keys (their positions), values the sources (a permanent, a floating effect
-     * for a next-draw replacement or a draw redirect, or a graveyard card for its dredge).
+     * for a next-draw replacement or a draw redirect, or a graveyard card for its dredge). {@code instruction} is the
+     * whole draw instruction they would modify (Quantum Riddler, Alms Collector), {@code null} for one draw.
      */
-    record DrawReplacementSourceChoice(UUID playerId, java.util.Map<String, UUID> sourcePermanentIds)
-            implements ChoiceContext {
+    record DrawReplacementSourceChoice(UUID playerId, java.util.Map<String, UUID> sourcePermanentIds,
+                                       PendingCardDraw instruction) implements ChoiceContext {
         public DrawReplacementSourceChoice {
             sourcePermanentIds = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(sourcePermanentIds));
         }

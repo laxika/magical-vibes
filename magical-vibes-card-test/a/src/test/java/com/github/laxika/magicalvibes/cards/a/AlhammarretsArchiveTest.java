@@ -205,6 +205,24 @@ class AlhammarretsArchiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Outside the draw step both cards Blood Scrivener draws are doubled when it is applied first")
+    void doublesBothCardsDrawnWithBloodScrivener() {
+        harness.addToBattlefield(player1, new AlhammarretsArchive());
+        harness.addToBattlefield(player1, new BloodScrivener());
+        harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest(), new Island(), new Forest()));
+        harness.setHand(player1, List.of());
+        harness.setLife(player1, 20);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, choice.options().stream()
+                .filter(option -> option.startsWith("Blood Scrivener")).findFirst().orElseThrow());
+
+        harness.assertLife(player1, 19);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
+    }
+
+    @Test
     @DisplayName("When a set life total would gain life, the controller can double the gain before Nefarious Lich replaces it")
     void canDoubleSetLifeTotalGainBeforeNefariousLich() {
         harness.addToBattlefield(player1, new AlhammarretsArchive());
