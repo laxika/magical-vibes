@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -24,7 +25,8 @@ import java.util.UUID;
  * in APNAP order, with the resolving card as the source of the life gain. The amount is evaluated once against the
  * stack entry (a source-relative amount reads the live source permanent, else its last-known snapshot); for a target
  * player it is evaluated for each target player, with that player as the amount's controller and target, unless the
- * effect evaluates it once for you ({@link GainLifeEffect#amountForYou()}).
+ * effect evaluates it once for you ({@link GainLifeEffect#amountForYou()}). A player that several parts of a
+ * {@link PlayerSubject.AllOf} name gains that many times the amount, as one life-gain event.
  */
 @Component
 @RequiredArgsConstructor
@@ -85,8 +87,19 @@ public class GainLifeEffectHandler implements NormalEffectHandlerBean {
         }
         int amount = amountEvaluationService.evaluate(gameData, e.amount(), amountContext);
         for (UUID playerId : players) {
-            gainLife(gameData, entry, playerId, amount);
+            gainLife(gameData, entry, playerId,
+                    SaturatingMath.multiply(amount, timesNamed(gameData, entry, e, playerId)));
         }
+    }
+
+    /** How many of the players "you and that player each" names are {@code playerId}; 1 for any other subject. */
+    private int timesNamed(GameData gameData, StackEntry entry, GainLifeEffect e, UUID playerId) {
+        if (!(e.player() instanceof PlayerSubject.AllOf allOf)) {
+            return 1;
+        }
+        return (int) allOf.subjects().stream()
+                .filter(part -> subjectResolutionService.players(gameData, entry, e, part).contains(playerId))
+                .count();
     }
 
     private void gainLife(GameData gameData, StackEntry entry, UUID playerId, int amount) {

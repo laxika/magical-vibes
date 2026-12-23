@@ -127,6 +127,25 @@ class GainLifeEffectHandlerTest {
         verify(lifeSupport).applyGainLife(gameData, opponentId, 4, null, entry.getCard(), entry.getEntryType());
     }
 
+    @Test
+    @DisplayName("You and that player each gain: a player who is both gains twice the amount as one event")
+    void playerNamedTwiceGainsTwiceAtOnce() {
+        DynamicAmount amount = new AmountThisWay(StepKind.DESTROY);
+        GainLifeEffect effect = new GainLifeEffect(amount,
+                Subjects.allOf(Subjects.you(), Subjects.triggeringPlayer()));
+        when(subjectResolutionService.players(gameData, entry, effect, effect.player()))
+                .thenReturn(List.of(controllerId));
+        when(subjectResolutionService.players(gameData, entry, effect, Subjects.you()))
+                .thenReturn(List.of(controllerId));
+        when(subjectResolutionService.players(gameData, entry, effect, Subjects.triggeringPlayer()))
+                .thenReturn(List.of(controllerId));
+        when(amountEvaluationService.evaluate(eq(gameData), eq(amount), evaluatedFor(controllerId))).thenReturn(3);
+
+        handler.resolve(gameData, entry, effect);
+
+        verify(lifeSupport).applyGainLife(gameData, controllerId, 6, null, entry.getCard(), entry.getEntryType());
+    }
+
     private static AmountContext evaluatedFor(UUID playerId) {
         return argThat(context -> context != null && playerId.equals(context.controllerId()));
     }

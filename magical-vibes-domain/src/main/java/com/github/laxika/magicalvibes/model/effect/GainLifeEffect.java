@@ -19,6 +19,10 @@ import java.util.Objects;
  * {@code AmountThisWay(DESTROY, MANA_VALUE).includingUnremoved().controlledByYou()}, Seeds of Innocence), one life-gain
  * event per player.
  *
+ * <p>"You and that player each gain that much life" is one gain with
+ * {@code Subjects.allOf(Subjects.you(), Subjects.triggeringPlayer())}: when both are the same player, that player gains
+ * twice the amount as a single life-gain event (Angel of Destiny's ruling).
+ *
  * <p>{@link Subjects#targetPlayer()} declares a benign player target. {@code declaredTarget}, when not {@code null},
  * declares a benign target that only the amount reads while the life goes elsewhere: a player for "gain 2 life for each
  * Mountain target opponent controls" (Renewing Dawn; Keeper of the Light), a creature for "you gain life equal to
