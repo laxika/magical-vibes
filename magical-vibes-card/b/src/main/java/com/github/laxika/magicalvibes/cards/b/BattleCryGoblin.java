@@ -30,7 +30,7 @@ public class BattleCryGoblin extends Card {
                 "{1}{R}",
                 List.of(
                         BoostEffect.creaturesYouControl(1, 0, goblins),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl(), goblins)
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.permanentsYouControl(), goblins)
                 ),
                 "{1}{R}: Goblins you control get +1/+0 and gain haste until end of turn."
         ));

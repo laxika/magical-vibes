@@ -11272,33 +11272,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 586. Azlask, the Swelling Scourge doesn't give indestructible and annihilator 1 to noncreature Scions and Spawns
-
-**Found:** 2026-12-23, card review of M3C 5 (Azlask, the Swelling Scourge).
-
-Azlask, the Swelling Scourge (M3C 5) says "Scions and Spawns you control gain indestructible and annihilator 1 until end
-of turn." Unlike the sentence before it, this one doesn't say "creatures". CR 109.2 says that a description using a
-subtype without the word "card" means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the
-same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes it every creature
-type (CR 702.73a), so it gains both abilities even while it isn't a creature. The set of affected objects is fixed when
-the effect begins (CR 611.2c), so if Firdoch Core's own ability makes it a creature later that turn, it must be
-indestructible and its annihilator must trigger when it attacks.
-
-The AzlaskTheSwellingScourge constructor registers both grants, a GrantKeywordEffect and a GrantEffectToTargetEffect,
-with Subjects.creaturesYouControl() narrowed by the Scion or Spawn filter. That subject requires a creature, so
-GrantKeywordEffectHandler.resolveSet and GrantEffectToTargetEffectHandler.resolve both skip a noncreature Scion or
-Spawn. This is the same kind of mistake as the Along the Crooked Way entry, but in a different card class.
-
-The likely fix is to use Subjects.permanentsYouControl() with the same Scion or Spawn filter for both grants in the
-AzlaskTheSwellingScourge constructor. The +X/+X boost must keep Subjects.creaturesYouControl(). Both handlers already
-accept any set of permanents, so no engine change should be needed.
-
-The failing test is in AzlaskTheSwellingScourgeTest: "A noncreature Scion and Spawn gains indestructible and annihilator
-1, which it keeps when it becomes a creature". It was not run during the review; the defect was confirmed by reading the
-code.
-
----
-
 ## 587. A "during that player's next turn" effect ends at the cleanup step's reset instead of lasting the whole turn, so an opponent restricted by Azor, the Lawbringer can cast instants in that cleanup step
 
 **Found:** 2026-12-23, card review of RIX 154 (Azor, the Lawbringer).
@@ -12883,30 +12856,6 @@ The failing test is BarrowinOfClanUndurrTest, "Venturing from Undercity's Trap! 
 
 ---
 
-## 667. Basri, Tomorrow's Champion's cycling trigger doesn't give hexproof and indestructible to noncreature Cats
-
-**Found:** 2026-12-23, card review of DFT 3 (Basri, Tomorrow's Champion).
-
-Basri, Tomorrow's Champion (DFT 3) says "When you cycle this card, Cats you control gain hexproof and indestructible
-until end of turn." It doesn't say "creatures". CR 109.2 says that a description using a subtype without the word "card"
-means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
-Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it
-gains both keywords even while it isn't a creature. The set of affected objects is fixed when the effect begins (CR
-611.2c), so it must keep them if its own ability makes it a creature later that turn.
-
-The BasriTomorrowsChampion constructor registers the grant as a GrantKeywordEffect whose subject is
-Subjects.creaturesYouControl(), narrowed by PermanentHasSubtypePredicate(CardSubtype.CAT). That subject requires a
-creature, so GrantKeywordEffectHandler.resolveSet skips a noncreature Cat. This is the same kind of mistake as entries
-228 (Along the Crooked Way) and 586 (Azlask, the Swelling Scourge), but in a different card class.
-
-The likely fix is to use Subjects.permanentsYouControl() with the same Cat filter in the BasriTomorrowsChampion
-constructor. resolveSet already accepts any set of permanents, so no engine change should be needed.
-
-The failing test is in BasriTomorrowsChampionTest: "Cycling protects a noncreature Cat, which keeps the protection when
-it becomes a creature". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 668. An enters ability that counts the kind of mana spent to cast its permanent reads it by card id, so an additional trigger counts none and a flickered permanent counts mana spent on its earlier self
 
 **Found:** 2026-12-23, card review of LCI 5 (Bat Colony).
@@ -13088,28 +13037,3 @@ has renamed one of them" and "Chapter III can't copy two tokens that Witness Pro
 were not run during the review; the defect was confirmed by reading the code.
 
 ---
-
-## 674. Battle Cry Goblin's activated ability doesn't give haste to noncreature Goblins
-
-**Found:** 2026-12-23, card review of AFR 132 (Battle Cry Goblin).
-
-Battle Cry Goblin (AFR 132) says "{1}{R}: Goblins you control get +1/+0 and gain haste until end of turn." It doesn't
-say "creatures". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that
-subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a
-Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it gains haste even while it isn't
-a creature. The set of affected objects is fixed when the effect begins (CR 611.2c), so if its own ability makes it a
-creature later that turn it must still have haste, and can attack even if it came under its controller's control that
-turn (CR 702.10b).
-
-The BattleCryGoblin constructor registers the grant as a GrantKeywordEffect whose subject is
-Subjects.creaturesYouControl(), narrowed by PermanentHasSubtypePredicate(CardSubtype.GOBLIN). That subject requires a
-creature, so GrantKeywordEffectHandler.resolveSet skips a noncreature Goblin. This is the same kind of mistake as
-entries 228 (Along the Crooked Way) and 667 (Basri, Tomorrow's Champion), but in a different card class.
-
-The likely fix is to use Subjects.permanentsYouControl() with the same Goblin filter for the haste grant in the
-BattleCryGoblin constructor. resolveSet already accepts any set of permanents, so no engine change should be needed for
-the haste. The +1/+0 half of the ability has the defect that entry 81 describes and should be corrected with that entry,
-because BoostEffectHandler.resolve also skips permanents that aren't creatures.
-
-The failing test is in BattleCryGoblinTest: "A noncreature Goblin gains haste and keeps it when it becomes a creature".
-It was not run during the review; the defect was confirmed by reading the code.

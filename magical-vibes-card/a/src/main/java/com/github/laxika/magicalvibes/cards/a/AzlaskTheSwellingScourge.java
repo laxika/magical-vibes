@@ -43,13 +43,13 @@ public class AzlaskTheSwellingScourge extends Card {
                 "{W}{U}{B}{R}{G}",
                 List.of(
                         BoostEffect.creaturesYouControl(experienceCounters, experienceCounters),
-                        new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.creaturesYouControl(),
+                        new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.permanentsYouControl(),
                                 scionsAndSpawns),
                         GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.attacks(),
                                 new SacrificePermanentsEffect(
                                         1, new PermanentTruePredicate(), Subjects.defendingPlayer())),
-                                Subjects.narrowed(Subjects.creaturesYouControl(), scionsAndSpawns))),
+                                Subjects.narrowed(Subjects.permanentsYouControl(), scionsAndSpawns))),
                 "{W}{U}{B}{R}{G}: Creatures you control get +X/+X until end of turn, where X is the number "
                         + "of experience counters you have. Scions and Spawns you control gain indestructible "
                         + "and annihilator 1 until end of turn."

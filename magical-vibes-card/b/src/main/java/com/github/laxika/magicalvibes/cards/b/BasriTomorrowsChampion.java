@@ -37,7 +37,7 @@ public class BasriTomorrowsChampion extends Card {
 
         addTrigger(Triggers.youCycleThisCard(), new GrantKeywordEffect(
                 Set.of(Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.CAT)));
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
