@@ -25,9 +25,9 @@ public class AngelicIntervention extends Card {
                 )),
                 "Target must be a creature or planeswalker you control"
         ))
+                .addSpellEffect(GrantProtectionChoiceUntilEndOfTurnEffect.colorOrColorless())
                 .addSpellEffect(new ConditionalEffect(
                         new TargetPermanentMatches(new PermanentIsCreaturePredicate()),
-                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1)))
-                .addSpellEffect(GrantProtectionChoiceUntilEndOfTurnEffect.colorOrColorless());
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1)));
     }
 }
