@@ -1452,7 +1452,8 @@ public class CastLegality {
      * exile or from outside the game right now with {@code pool} paying for it, each through the permissions that let
      * it be ({@link CastOption.Route#SOURCE_PERMISSION}), as the cast from exile judges it. A card's faces are itself,
      * each half of a split card (CR 709.3a), a modal double-faced card's back face (CR 712.8c, 712.9) and, for a card in
-     * exile, its Adventure (CR 716.3a); a foretold card is cast only as itself, for its foretell cost (CR 702.143a). A
+     * exile, its Adventure (CR 716.3a) and, when it has morph or disguise, itself face down (CR 702.37c); a foretold
+     * card is cast only as itself, for its foretell cost (CR 702.143a). A
      * land face is listed when {@link LandPlayLegality} lets it be played from there, a spell face when
      * {@link #exileSpellAvailable} says it may be cast. A suspended card with an ability it can activate in exile isn't
      * cast from there. Empty for a player who can't act now.
@@ -1474,6 +1475,11 @@ public class CastLegality {
                 }
                 Zone zone = entry == null ? Zone.OUTSIDE_GAME : Zone.EXILE;
                 UUID zoneOwnerId = entry == null ? playerId : entry.ownerId();
+                if (card.getMorphCost() != null
+                        && exileFaceDownSpellAvailable(gameData, playerId, card, entry, pool, ctx)) {
+                    options.add(new CastOption(zone, zoneOwnerId, cardId, -1, CastOption.Face.FACE_DOWN,
+                            CastOption.Route.SOURCE_PERMISSION, false));
+                }
                 for (Map.Entry<CastOption.Face, Card> face : exileFaces(gameData, card)) {
                     Card characteristics = face.getValue();
                     boolean land = characteristics.hasType(CardType.LAND);
@@ -1640,6 +1646,41 @@ public class CastLegality {
                 && exileRouteAffordable(gameData, playerId, cardId, face, foretold ? foretoldCost : null,
                 flashforward, scan, pool, ctx)
                 && targetsAvailable(gameData, candidate, pool, 0);
+    }
+
+    /**
+     * Whether {@code playerId} could cast {@code card}, in exile ({@code entry}) or outside the game ({@code entry}
+     * null), face down from there now with {@code pool} paying for it, as the cast from exile would accept it: a
+     * permission to pay its costs covers the face-down spell
+     * ({@link CastingPermissionService#exileFaceDownCastPermitted}), it may be cast from there, nothing prohibits it and
+     * now is a time it may be cast, each judged by its face-down characteristics alone (CR 702.37c, 708.4).
+     */
+    private boolean exileFaceDownSpellAvailable(GameData gameData, UUID playerId, Card card, ExiledCardEntry entry,
+                                                ManaPool pool, SpellPlayabilityContext ctx) {
+        Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(card);
+        Zone zone = entry == null ? Zone.OUTSIDE_GAME : Zone.EXILE;
+        if (entry != null && (!castingPermissionService.exileFaceDownCastPermitted(gameData, playerId, card.getId(),
+                faceDown) || !gameQueryService.canCastSpellFromZone(gameData, faceDown, Zone.EXILE, playerId))) {
+            return false;
+        }
+        CastCandidate candidate = new CastCandidate(playerId, faceDown, zone,
+                entry == null ? playerId : entry.ownerId());
+        return refusal(gameData, candidate) == null
+                && timingAllows(gameData, playerId, faceDown, ctx)
+                && faceDownCastAffordable(gameData, playerId, card, faceDown, zone, pool);
+    }
+
+    /**
+     * Whether {3} with every change to a face-down spell's cost (CR 702.37c) is affordable from {@code pool} for
+     * {@code card} cast from {@code zone} as {@code faceDown}, its face-down characteristics.
+     */
+    private boolean faceDownCastAffordable(GameData gameData, UUID playerId, Card card, Card faceDown, Zone zone,
+                                           ManaPool pool) {
+        ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, faceDown,
+                new ManaCost("{3}"));
+        return cost.canPay(pool, spellContext(gameData, playerId, pool, ManaSpendRules.faceDownSpell(card)
+                        .withCast(ManaPaidFor.CastFacts.from(zone))),
+                castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, faceDown, zone));
     }
 
     /**
@@ -1849,10 +1890,7 @@ public class CastLegality {
                                               boolean costPermission, boolean flashGrant, ManaPool pool,
                                               SpellPlayabilityContext ctx) {
         if (faceDown) {
-            ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
-                    new ManaCost("{3}"));
-            return cost.canPay(pool, spellContext(gameData, playerId, pool, ManaSpendRules.faceDownSpell(topCard)),
-                    castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, face, Zone.LIBRARY));
+            return faceDownCastAffordable(gameData, playerId, topCard, face, Zone.LIBRARY, pool);
         }
         int surcharge = flashGrant || face.getId().equals(gameData.flashSurchargeCardId()) ? 0
                 : castingPermissionService.flashSurcharge(gameData, playerId, face);

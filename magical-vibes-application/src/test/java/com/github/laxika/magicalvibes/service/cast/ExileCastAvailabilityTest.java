@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.d.DefiantStand;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DjinnOfFoolsFall;
+import com.github.laxika.magicalvibes.cards.d.DogWalker;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -13,10 +14,17 @@ import com.github.laxika.magicalvibes.cards.s.SavannahLions;
 import com.github.laxika.magicalvibes.cards.t.TalarasBattalion;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.VeneratedLoxodon;
+import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -85,6 +93,69 @@ class ExileCastAvailabilityTest extends BaseCardTest {
                 .extracting(CardView::name, CardView::castAsAdventure)
                 .containsExactly(tuple("Forest", false), tuple("Bonecrusher Giant", false),
                         tuple("Stomp", true));
+    }
+
+    @Test
+    @DisplayName("Lists a disguise card cast face down from exile for {3} when only that is affordable, and casts it")
+    void listsAFaceDownCast() {
+        Card walker = exileWithPlayPermission(player1, new DogWalker());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThat(castLegality.exileCasts(gd, player1.getId(), gd.playerManaPools.get(player1.getId())))
+                .extracting(CastOption::face)
+                .containsExactly(CastOption.Face.FACE_DOWN);
+        assertThat(playableExileNames()).containsExactly("Dog Walker");
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(walker.getId()).castFaceDown(true).build());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
+                .satisfies(permanent -> assertThat(permanent.isFaceDown()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A permission to cast only nonland spells lets a morph land be cast face down but not played")
+    void morphLandIsCastFaceDownNotPlayed() {
+        Card cavern = new ZoeticCavern();
+        gd.addToExile(player1.getId(), cavern);
+        gd.grantExilePlayPermission(cavern.getId(), new ExilePlayPermissionEffect(player1.getId())
+                .withSpellFilter(new CardNotPredicate(new CardTypePredicate(CardType.LAND))), null, player1.getId(),
+                Duration.PERMANENT);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThat(castLegality.exileCasts(gd, player1.getId(), gd.playerManaPools.get(player1.getId())))
+                .extracting(CastOption::face, CastOption::landPlay)
+                .containsExactly(tuple(CastOption.Face.FACE_DOWN, false));
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(cavern.getId()).build()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A permission to cast a card without paying its mana cost doesn't let it be cast face down")
+    void freePermissionAllowsNoFaceDownCast() {
+        Card walker = new DogWalker();
+        gd.addToExile(player1.getId(), walker);
+        gd.grantExilePlayPermission(walker.getId(), new ExilePlayPermissionEffect(player1.getId())
+                .withWithoutPayingManaCost(true), null, player1.getId(), Duration.PERMANENT);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThat(castLegality.exileCasts(gd, player1.getId(), gd.playerManaPools.get(player1.getId())))
+                .extracting(CastOption::face).containsExactly(CastOption.Face.FRONT);
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
+                CastRequest.forCard(walker.getId()).castFaceDown(true).build()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A card without morph or disguise can't be cast face down from exile")
+    void cardWithoutMorphIsNotCastFaceDown() {
+        Card bears = exileWithPlayPermission(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
+                CastRequest.forCard(bears.getId()).castFaceDown(true).build()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

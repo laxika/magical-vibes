@@ -6927,39 +6927,6 @@ The failing test is AnzragsRampageTest, "The source of the delayed return abilit
 
 ---
 
-## 345. A card with morph or disguise can't be cast face down from exile, and a land card with morph gets no permission to be cast from there
-
-**Found:** 2026-12-22, card review of M19 129 (Apex of Power).
-
-Apex of Power (M19 129) says "Exile the top seven cards of your library. Until end of turn, you may cast spells from
-among them." A morph ability can be used to cast a card from any zone from which it could normally be cast, and only the
-face-down characteristics decide whether the cast is allowed (CR 702.37c, 708.4). CR 601.3e says the alternative
-characteristics replace the card's own for this check, and its Garruk's Horde example lets a noncreature card with morph
-be cast from the top of the library as a creature spell. Zoetic Cavern, a land card with morph, may therefore be cast
-face down for {3} when Apex of Power exiles it.
-
-The engine refuses this at several points on the exile route. ExileTopCardMayPlayThisTurnEffectHandler.permits judges
-only the front face, a modal double-faced card's back face and an Adventure, so the land card gets no permission.
-CastingPermissionService.castPermissionReaches has the same gap for effects without a cast filter.
-SpellCastingService.playCardFromExile then picks the face through exileCastFace, which ignores CastRequest.castFaceDown,
-so Zoetic Cavern is treated as a land play and refused.
-
-Nonland morph cards are affected too. PlayCardRequestDispatchService sends an exile cast through exileCast without
-passing on the request's morph flag, so the choice to cast face down is dropped. CastLegality's list of faces for an
-exiled card has no face-down entry, so that cast isn't offered either. The library-top route already handles all of
-this: playCardFromLibraryTop, libraryTopFace and the dispatch honour the face-down choice, and CastLegality offers it.
-
-The likely fix is to bring the exile route in line with the library-top route. The permission checks should also accept
-a card whose faceDownSpellCharacteristics match the filter, exileCastFace should return those characteristics for a
-face-down request, the printed alternative cost should be announced for it, the dispatch should pass the morph flag on,
-and CastLegality should offer the face-down cast. The permission's spell filter must be judged by the face-down
-characteristics, so that the land still can't be played from exile.
-
-The failing test is ApexOfPowerTest, "An exiled land card with morph can be cast face down for {3} (CR 601.3e,
-702.37c)". It has not been run yet; the defect was found by reading the code.
-
----
-
 ## 346. A spell that chooses a creature type as it is cast is never asked for the type when it is cast step by step, so Aphetto Dredging can't be cast from the client
 
 **Found:** 2026-12-22, card review of ONS 125 (Aphetto Dredging).

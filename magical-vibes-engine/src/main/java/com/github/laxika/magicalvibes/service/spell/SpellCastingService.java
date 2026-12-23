@@ -9661,8 +9661,9 @@ public class SpellCastingService {
      * Casts the exiled card {@code request.cardId()}, or a card of the caster's outside the game that a permission lets
      * them play this turn, through the hand's cast pipeline ({@link #playCard(GameData, Player, CastRequest)}) from
      * exile ({@link CastSource.Exile}) or from outside the game ({@link CastSource.OutsideGame}), with every cost and
-     * choice the request announces (CR 601.2b), as its Adventure (CR 716.3) or a modal double-faced card's back face
-     * (X = 1, CR 712.8c). The card stays where it was until the cast is complete, so a cast that stops or fails leaves
+     * choice the request announces (CR 601.2b), as its Adventure (CR 716.3), a modal double-faced card's back face
+     * (X = 1, CR 712.8c) or face down ({@link CastRequest#castFaceDown()}, CR 702.37c). The card stays where it was until
+     * the cast is complete, so a cast that stops or fails leaves
      * it there with its permissions (CR 734.1). The cost a cast from exile names nothing else for is the one a
      * permission forces: a flashforward cast's flashforward cost, a waterbend answer's waterbend {X}, a foretold
      * card's foretell cost, life a permission takes rather than the mana cost. A land is played instead, a special
@@ -9680,6 +9681,12 @@ public class SpellCastingService {
             throw new IllegalStateException(gameData.mayPlayFromOutsideGame(cardId)
                     ? "Card not found outside the game" : "Card not found in exile");
         }
+        if (request.castFaceDown() && card.getMorphCost() == null) {
+            throw new IllegalStateException("Card cannot be cast face down");
+        }
+        if (request.castFaceDown() && request.adventure()) {
+            throw new IllegalStateException("A face-down spell can't be cast as an Adventure");
+        }
         if (exileCastFace(card, request).hasType(CardType.LAND)) {
             playLandFromExile(gameData, player, card, entry, request.xValue());
             return;
@@ -9693,7 +9700,10 @@ public class SpellCastingService {
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         try {
             castFromSource(gameData, playerId, source, () -> {
-                if (gameData.announcedAlternativeCostId == null && entry != null) {
+                if (gameData.announcedAlternativeCostId == null && request.castFaceDown()) {
+                    // A face-down cast pays the card's own face-down cost.
+                    gameData.announcedAlternativeCostId = HandAlternativeCost.PRINTED_ID;
+                } else if (gameData.announcedAlternativeCostId == null && entry != null) {
                     gameData.announcedAlternativeCostId = forcedExileAlternativeCostId(gameData, playerId, entry,
                             request);
                 }
@@ -9769,10 +9779,14 @@ public class SpellCastingService {
     }
 
     /**
-     * The characteristics {@code card}, in exile, is cast or played with as {@code request} names them: its
-     * Adventure's (CR 716.3a), its modal double-faced back face's when X = 1 selects it (CR 712.8c, 712.9) or its own.
+     * The characteristics {@code card}, in exile, is cast or played with as {@code request} names them: its face-down
+     * ones (CR 708.4), its Adventure's (CR 716.3a), its modal double-faced back face's when X = 1 selects it (CR 712.8c,
+     * 712.9) or its own.
      */
     private static Card exileCastFace(Card card, CastRequest request) {
+        if (request.castFaceDown()) {
+            return CastingPermissionService.faceDownSpellCharacteristics(card);
+        }
         if (request.adventure()) {
             Card adventureFace = CastingPermissionService.adventureSpellCharacteristics(card);
             return adventureFace != null ? adventureFace : card;
@@ -11060,8 +11074,8 @@ public class SpellCastingService {
         return switch (source) {
             case CastSource.LibraryTop top -> checkLibraryTopCast(gameData, player, top, face, castingFaceDown,
                     chosenAlternativeCost, xValue, permissionXValue, request, checkCastLegality);
-            case CastSource.Exile exile -> checkExileCast(gameData, player, exile, face, chosenAlternativeCost,
-                    xValue, request, checkCastLegality);
+            case CastSource.Exile exile -> checkExileCast(gameData, player, exile, face, castingFaceDown,
+                    chosenAlternativeCost, xValue, request, checkCastLegality);
             case CastSource.OutsideGame outside -> checkOutsideGameCast(gameData, player, outside, face, xValue,
                     request, checkCastLegality);
             case CastSource.Graveyard graveyard -> refuseGraveyardCardNamedTwice(gameData, player.getId(),
@@ -12158,11 +12172,14 @@ public class SpellCastingService {
      * other than its timing, and says how the cast uses its permissions ({@link ExileCastUse}): the card can be cast
      * from exile, a permission covers it (a play or cast permission, its own exile cast or flashforward, its foretell
      * by its owner after the turn it was foretold, a plotted card's at sorcery speed on a later turn, CR 601.3) for the
-     * alternative cost the cast names, and the spell-casting restrictions allow it. A free play or life paid rather
+     * alternative cost the cast names, and the spell-casting restrictions allow it. A card cast face down
+     * ({@code castingFaceDown}, {@code face} its face-down characteristics) needs a permission that lets its costs be
+     * paid ({@link CastingPermissionService#exileFaceDownCastPermitted}). A free play or life paid rather
      * than its mana cost has X = 0 (CR 107.3b). A permission with a limited number of uses must still have one.
      */
     private ExileCastUse checkExileCast(GameData gameData, Player player, CastSource.Exile source, Card face,
-                                        HandAlternativeCost chosenAlternativeCost, int xValue, CastRequest request,
+                                        boolean castingFaceDown, HandAlternativeCost chosenAlternativeCost,
+                                        int xValue, CastRequest request,
                                         Runnable checkCastLegality) {
         UUID playerId = player.getId();
         UUID cardId = source.cardId();
@@ -12226,9 +12243,10 @@ public class SpellCastingService {
                         || ExileCast.OWN_HAND_ABILITY_LINK.equals(entry.abilityLink())))
                 .isPresent();
         // An effect that instructs or allows the cast as it resolves is the permission (CR 608.2g).
-        boolean hasPermission = resolution != null || directPermission || sourceCounterCost.isPresent()
-                || sourceCastPermission
-                || collectionCounterPermission || waterbend || foretell || flashforward || ownExileCast;
+        boolean hasPermission = resolution != null || ownExileCast || (castingFaceDown
+                ? castingPermissionService.exileFaceDownCastPermitted(gameData, playerId, cardId, face)
+                : directPermission || sourceCounterCost.isPresent() || sourceCastPermission
+                || collectionCounterPermission || waterbend || foretell || flashforward);
         if (!hasPermission) {
             throw new IllegalStateException("No permission to play this exiled card");
         }

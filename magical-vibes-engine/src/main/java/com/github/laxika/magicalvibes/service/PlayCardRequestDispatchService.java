@@ -213,6 +213,9 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (request.fromExileCardId() != null) {
+            if (Boolean.TRUE.equals(request.morph())) {
+                refuseStepwise(stepwise, "A face-down cast");
+            }
             gameService.playCardFromExile(gameData, player, exileCast(request, false, stepwise));
             return;
         }
@@ -348,12 +351,15 @@ public class PlayCardRequestDispatchService {
      * The cast from exile {@code request} makes, through the hand's cast pipeline as a cast from the top of a library
      * does: every cost and choice a cast from hand announces (CR 601.2b), its permission's, kicker's, buyback's and
      * repeated payments' costs among its payments; as an adventurer card's Adventure when {@code adventure}
-     * (CR 716.3). Forcing the alternative cost casts it for its flashforward cost.
+     * (CR 716.3), or face down when the request says so (CR 702.37c). Forcing the alternative cost of a card not cast
+     * face down casts it for its flashforward cost.
      */
     private static CastRequest exileCast(PlayCardRequest request, boolean adventure, boolean stepwise) {
+        boolean castFaceDown = Boolean.TRUE.equals(request.morph());
         return handCastRequest(request, false, adventure, stepwise)
                 .cardIndex(-1).cardId(request.fromExileCardId())
-                .flashforwardCast(Boolean.TRUE.equals(request.alternateCost()))
+                .castFaceDown(castFaceDown)
+                .flashforwardCast(!castFaceDown && Boolean.TRUE.equals(request.alternateCost()))
                 .build();
     }
 

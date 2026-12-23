@@ -79,7 +79,8 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
         Set<UUID> graveyardIds = new LinkedHashSet<>();
         for (SubjectResolutionService.LocatedCard located
                 : subjectResolutionService.locatedCards(gameData, entry, permission, cards)) {
-            if (permission.castOnly() && !CastingPermissionService.castPermissionReaches(located.card())) {
+            if (permission.castOnly() && !CastingPermissionService.castPermissionReaches(
+                    located.card(), !permission.freeCast())) {
                 continue;
             }
             if (located.zone() == Zone.GRAVEYARD && permission.graveyardToo()) {
@@ -112,7 +113,8 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
             if (permission.freeCast()) {
                 gameData.setExilePlayWithoutPayingManaCost(cardId, true);
             } else if (permission.anyManaType() && !sourceBound) {
-                // On a land card too: it may have a spell to cast (an Adventure), and playing a land costs no mana.
+                // On a land card too: it may have a spell to cast (an Adventure, a face-down one), and playing a land costs
+                // no mana.
                 gameData.grantExileManaSpending(cardId, clockId, permission.duration(), permission.manaSpending());
             }
             if (permission.exileInsteadOfGraveyard()) {
@@ -123,7 +125,7 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
                         granted -> granted.withCondition(permission.playCondition()));
             }
             if (permission.castOnly() && located.card().hasType(CardType.LAND)) {
-                // A land card's Adventure may be cast; the land isn't played (CR 305.9, 601.3e).
+                // A land card's Adventure may be cast, or the card face down; the land isn't played (CR 305.9, 601.3e).
                 gameData.updateExilePlayPermission(cardId, granted -> granted.withSpellFilter(
                         CastingPermissionService.castOnlySpellFilter(located.card(), granted.spellFilter())));
             }

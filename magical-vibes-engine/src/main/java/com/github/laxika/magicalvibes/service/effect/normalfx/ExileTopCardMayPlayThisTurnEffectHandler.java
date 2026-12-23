@@ -164,9 +164,9 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
                                 topCard, exileEffect.freeCastFilter(), null, gameData);
                 if (freeCast) {
                     gameData.setExilePlayWithoutPayingManaCost(topCard.getId(), true);
-                } else if (exileEffect.anyManaType() && (!topCard.hasType(CardType.LAND)
-                        || topCard.getCastingOption(AdventureCast.class).isPresent())) {
-                    // A land card's Adventure is a spell this permission casts, so mana of any type may pay for it.
+                } else if (exileEffect.anyManaType() && CastingPermissionService.castPermissionReaches(topCard, true)) {
+                    // A land card's Adventure, or the card cast face down, is a spell this permission casts, so mana of
+                    // any type may pay for it.
                     gameData.grantExileManaSpending(topCard.getId(), holderId, duration, exileEffect.manaSpending());
                 }
             }
@@ -187,15 +187,20 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
 
     /**
      * Whether an exiled card gets the permission: with a cast filter, when it can be cast as a matching spell (its
-     * front face, a modal double-faced card's back face, or its Adventure); "you may cast": a nonland card, or a land
-     * card with an Adventure, which may then be cast only as its Adventure.
+     * front face, a modal double-faced card's back face, its Adventure, or face down for its costs); "you may cast": a
+     * nonland card, or a land card with an Adventure or one that can be cast face down, which may then be cast only so.
      */
     private boolean permits(GameData gameData, ExileTopCardMayPlayThisTurnEffect exileEffect, Card card) {
         CardPredicate castFilter = exileEffect.castFilter();
+        boolean payingItsCosts = !exileEffect.withoutPayingManaCost() && !exileEffect.forLife();
         if (castFilter == null) {
-            return !exileEffect.castOnly() || CastingPermissionService.castPermissionReaches(card);
+            return !exileEffect.castOnly() || CastingPermissionService.castPermissionReaches(card, payingItsCosts);
         }
         if (predicateEvaluationService.matchesCardPredicate(card, castFilter, null, gameData)) {
+            return true;
+        }
+        if (payingItsCosts && card.getMorphCost() != null && predicateEvaluationService.matchesCardPredicate(
+                CastingPermissionService.faceDownSpellCharacteristics(card), castFilter, null, gameData)) {
             return true;
         }
         Card backFace = card.getBackFaceCard();

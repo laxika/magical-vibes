@@ -531,6 +531,19 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("A face-down choice reaches a cast from exile and isn't read as a flashforward cast")
+    void faceDownChoicePassedThroughExileCast() {
+        UUID exiled = UUID.randomUUID();
+
+        dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(0).fromExileCardId(exiled)
+                .alternateCost(true).morph(true).build());
+
+        verify(gameService).playCardFromExile(gameData, player,
+                CastRequest.forCard(exiled).castFaceDown(true).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
     @DisplayName("A cast from exile naming its mana cost announces it around the exile cast")
     void exileCastNamingManaCostIsAnnounced() {
         UUID exiled = UUID.randomUUID();
@@ -1322,12 +1335,15 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A face-down cast can't be begun step by step, from hand or the top of a library")
+    @DisplayName("A face-down cast can't be begun step by step, from hand, the top of a library or exile")
     void stepwiseMorphIsRefused() {
         assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
                 PlayCardRequest.forCard(0).morph(true).build())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
                 PlayCardRequest.forCard(0).morph(true).fromLibraryTop(true).build()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> dispatchService.dispatchStepwise(gameData, player,
+                PlayCardRequest.forCard(0).morph(true).fromExileCardId(UUID.randomUUID()).build()))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }

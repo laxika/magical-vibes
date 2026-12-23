@@ -1756,6 +1756,17 @@ class CastingPermissionServiceTest {
         }
 
         @Test
+        @DisplayName("A cast permission reaches a land card with morph only when the card's costs may be paid")
+        void castPermissionReachesMorphLandForItsCosts() {
+            Card land = new Card();
+            land.setType(CardType.LAND);
+            land.addMorph("{2}");
+
+            assertThat(CastingPermissionService.castPermissionReaches(land, true)).isTrue();
+            assertThat(CastingPermissionService.castPermissionReaches(land, false)).isFalse();
+        }
+
+        @Test
         @DisplayName("A cast permission on a land card casts only nonland spells, keeping its own filter")
         void castOnlySpellFilterExcludesTheLand() {
             Card spell = new Card();

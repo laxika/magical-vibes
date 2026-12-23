@@ -2696,9 +2696,18 @@ public class CastingPermissionService {
     }
 
     /**
+     * {@link #castPermissionReaches(Card)}, and, for a permission that lets the card be cast {@code payingItsCosts}
+     * rather than for free or for life, a land card with morph or disguise, which may be cast face down for {3}
+     * (CR 601.3e, 702.37c); another alternative cost can't be combined with that one (CR 118.9a).
+     */
+    public static boolean castPermissionReaches(Card card, boolean payingItsCosts) {
+        return castPermissionReaches(card) || payingItsCosts && card.getMorphCost() != null;
+    }
+
+    /**
      * The spell filter of a "you may cast that card" permission granted on {@code card}, which also carries
-     * {@code filter} (or none): on a land card it permits only nonland spells, so its Adventure may be cast but the
-     * land not played (CR 305.9).
+     * {@code filter} (or none): on a land card it permits only nonland spells, so its Adventure may be cast, or the
+     * card face down, but the land not played (CR 305.9).
      */
     public static CardPredicate castOnlySpellFilter(Card card, CardPredicate filter) {
         if (!card.hasType(CardType.LAND)) {
@@ -3221,6 +3230,26 @@ public class CastingPermissionService {
         });
     }
 
+    /**
+     * Whether a permission lets {@code playerId} cast the exiled card {@code cardId} face down for {3}, judged by
+     * {@code faceDown}, its face-down characteristics (CR 702.37c, 708.4): the player's own permission to play that card
+     * or one to cast cards exiled with a source. One that casts the card without paying its mana cost, or for life, is
+     * an alternative cost of its own and can't be combined with the face-down cost (CR 118.9a).
+     */
+    public boolean exileFaceDownCastPermitted(GameData gameData, UUID playerId, UUID cardId, Card faceDown) {
+        if (exilePlayPermissionAdmits(gameData, playerId, cardId, faceDown, false)
+                && !gameData.exilePlayWithoutPayingManaCost(cardId)
+                && !hasExilePlayForLifeEqualToManaValuePermission(gameData, playerId, cardId)) {
+            return true;
+        }
+        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+        return entry != null
+                && !hasFreeCastFromExiledWithSource(gameData, playerId, cardId)
+                && !hasManaValueLifeAlternativeFromExile(gameData, playerId, cardId)
+                && !hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId)
+                && hasCastFromExiledWithSourcePermission(gameData, playerId, entry.withCard(faceDown));
+    }
+
     /** Returns whether the player's temporary exile permission also offers the mana-value life alternative. */
     public boolean hasExilePlayForLifeEqualToManaValuePermission(
             GameData gameData, UUID playerId, UUID cardId) {
@@ -3244,7 +3273,11 @@ public class CastingPermissionService {
 
     public boolean hasCastFromExiledWithSourcePermission(GameData gameData, UUID playerId, UUID cardId) {
         ExiledCardEntry entry = gameData.findExiledCard(cardId);
-        if (entry == null) return false;
+        return entry != null && hasCastFromExiledWithSourcePermission(gameData, playerId, entry);
+    }
+
+    private boolean hasCastFromExiledWithSourcePermission(GameData gameData, UUID playerId, ExiledCardEntry entry) {
+        UUID cardId = entry.card().getId();
         if (findForetoldCardCastPermission(gameData, playerId, entry) != null) return true;
         if (hasPlanarExilePlayPermission(gameData, playerId, entry)) return true;
         if (findTemporaryExileCastPermission(gameData, playerId, entry, false) != null) return true;
