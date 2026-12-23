@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.ToString;
+
+import java.util.List;
 
 /**
  * One target group of a card: what it may target and how many targets it takes. A card declares its
@@ -106,6 +111,25 @@ public final class TargetGroup {
     TargetGroup withCount(int count) {
         return new TargetGroup(filter, kickedFilter, count, count, count, count, count, index, null, null, xScaled,
                 distinctScope);
+    }
+
+    /** This group limited to the permanents {@code restriction} matches besides, kicked or not. */
+    TargetGroup restrictedTo(PermanentPredicate restriction, String errorMessage) {
+        return new TargetGroup(restricted(filter, restriction, errorMessage),
+                restricted(kickedFilter, restriction, errorMessage), minTargets, maxTargets, kickedMinTargets,
+                kickedMaxTargets, giftPromisedMinTargets, index, dynamicMinTargets, dynamicMaxTargets, xScaled,
+                distinctScope);
+    }
+
+    private static TargetFilter restricted(TargetFilter filter, PermanentPredicate restriction, String errorMessage) {
+        if (filter == null) {
+            return null;
+        }
+        if (!(filter instanceof PermanentPredicateTargetFilter permanents)) {
+            throw new IllegalStateException("Not a filter of permanents: " + filter);
+        }
+        return new PermanentPredicateTargetFilter(
+                new PermanentAllOfPredicate(List.of(permanents.predicate(), restriction)), errorMessage);
     }
 
     /** This group at position {@code newIndex} of another card's groups, without a mode scope. */

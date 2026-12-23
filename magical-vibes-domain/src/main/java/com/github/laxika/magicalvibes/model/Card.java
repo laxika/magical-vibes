@@ -1029,6 +1029,17 @@ public class Card {
         syncSpellTargets();
     }
 
+    /**
+     * Limits the target group at {@code index} of this mutable runtime copy to the permanents {@code restriction}
+     * matches besides its own filter: what a choice announced before the targets allows ("target creatures of the
+     * creature type of your choice", CR 601.2b, 601.2c).
+     */
+    public void restrictTargetGroup(int index, PermanentPredicate restriction, String errorMessage) {
+        assertMutable();
+        targetGroups.set(index, targetGroups.get(index).restrictedTo(restriction, errorMessage));
+        syncSpellTargets();
+    }
+
     /** Puts the target group at {@code index} in the mode {@code scope}; see {@link SpellTarget#inDistinctScope}. */
     void setTargetGroupDistinctScope(int index, int scope) {
         assertMutable();

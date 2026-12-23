@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -921,6 +924,17 @@ public class CastAnnouncer {
                 xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
                         request.xValue(), null, request.kicked());
             }
+            if (choosesCreatureType(effects)) {
+                if (request.chosenCreatureType() == null) {
+                    askTargetsCreatureType(gameData, playerId, face, prepared, effects, request, xValue);
+                }
+                if (returnsChosenTypeFromGraveyard(effects) != null) {
+                    // "Up to N target creature cards of the creature type of your choice" are asked together by the
+                    // cast itself before it is paid for (CR 601.2c, 601.2h).
+                    throw new CastStepStop(request.answering(CastStep.TARGETS), null);
+                }
+                restrictToCreatureType(prepared, effects, request.chosenCreatureType());
+            }
             // A kicked spell may divide instead (Fight with Fire), so the division is read from the effects as cast:
             // a modal spell's from the modes it chooses (Fire // Ice's Fire), however many.
             List<CardEffect> asCast = EffectResolution.resolveEffects(effects, request.kicked(), null);
@@ -1002,6 +1016,81 @@ public class CastAnnouncer {
             request = request.answering(CastStep.ASSIST);
         }
         throw new CastStepStop(request, null);
+    }
+
+    /** Whether one of {@code effects} chooses a creature type as its spell is cast, which its targets must have. */
+    private static boolean choosesCreatureType(List<CardEffect> effects) {
+        return effects.stream().anyMatch(effect -> effect instanceof CastTimeCreatureTypeChoiceEffect choice
+                && choice.requiresCastTimeCreatureTypeChoice());
+    }
+
+    private static ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect returnsChosenTypeFromGraveyard(
+            List<CardEffect> effects) {
+        return effects.stream()
+                .filter(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::isInstance)
+                .map(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::cast)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Asks the creature type the targets of {@code face} must have, before those targets (CR 601.2b, 601.2c): each
+     * type that leaves it enough targets, those that leave it any first.
+     *
+     * @throws CastStepStop          always, unless no type leaves it enough targets
+     * @throws IllegalStateException when no type leaves it enough targets
+     */
+    private void askTargetsCreatureType(GameData gameData, UUID playerId, Card face, Card prepared,
+                                        List<CardEffect> effects, CastRequest request, int xValue) {
+        ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect fromGraveyard =
+                returnsChosenTypeFromGraveyard(effects);
+        List<CardSubtype> targetable = new ArrayList<>();
+        List<CardSubtype> untargetable = new ArrayList<>();
+        for (CardSubtype type : CardSubtype.values()) {
+            if (!gameQueryService.isCreatureSubtype(type)) {
+                continue;
+            }
+            boolean anyTarget;
+            boolean enoughTargets = true;
+            if (fromGraveyard != null) {
+                anyTarget = gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
+                        .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(card,
+                                fromGraveyard.filter(type), face.getId(), gameData, playerId));
+            } else {
+                Card ofType = prepared.createRuntimeCopy();
+                restrictToCreatureType(ofType, effects, type);
+                List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, ofType, effects, playerId,
+                        xValue);
+                anyTarget = !candidates.isEmpty();
+                enoughTargets = castTargetSupport.choosesNoTargets(gameData, ofType, effects, playerId, xValue,
+                        request.kicked(), candidates)
+                        || castTargetSupport.hasLegalTargets(gameData, ofType, effects, playerId, xValue,
+                        request.kicked(), () -> candidates);
+            }
+            if (enoughTargets) {
+                (anyTarget ? targetable : untargetable).add(type);
+            }
+        }
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        targetable.forEach(type -> answers.put(type.name(), type.ordinal()));
+        untargetable.forEach(type -> answers.put(type.name(), type.ordinal()));
+        if (answers.isEmpty()) {
+            throw new IllegalStateException("The spell has no legal target");
+        }
+        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                new PendingInteraction.ColorChoice(playerId, null, null,
+                        new ChoiceContext.CastStepChoice(cast, CastStep.TARGETS, face, answers, List.of()),
+                        new ArrayList<>(answers.keySet()), "Choose a creature type for " + face.getName() + ".")));
+    }
+
+    /** Limits the targets of {@code prepared} that a chosen creature type restricts to creatures of {@code type}. */
+    private static void restrictToCreatureType(Card prepared, List<CardEffect> effects, CardSubtype type) {
+        for (CardEffect effect : effects) {
+            if (effect instanceof CastTimeCreatureTypeChoiceEffect choice
+                    && choice.requiresCastTimeCreatureTypeChoice() && prepared.getEffectTargetIndex(effect) >= 0) {
+                prepared.restrictTargetGroup(prepared.getEffectTargetIndex(effect),
+                        new PermanentHasSubtypePredicate(type), "Targets must have the chosen creature type");
+            }
+        }
     }
 
     /**

@@ -232,4 +232,22 @@ class AphettoDredgingTest extends BaseCardTest {
                 PendingInteraction.MultiGraveyardChoice.class,
                 choice -> assertThat(choice.validCardIds()).containsExactly(goblin.getId()));
     }
+
+    @Test
+    @DisplayName("Cast step by step with a creature type no graveyard card has, it is cast with no targets")
+    void stepwiseCastWithATypeInNoGraveyardHasNoTargets() {
+        Card goblin = new GoblinPiledriver();
+        harness.setGraveyard(player1, List.of(goblin));
+        harness.setHand(player1, List.of(new AphettoDredging()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).openSteps(EnumSet.allOf(CastStep.class)).build());
+        harness.handleListChoice(player1, "BIRD");
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).singleElement().satisfies(spell -> assertThat(spell.getTargetIds()).isEmpty());
+        harness.passBothPriorities();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(goblin);
+    }
 }

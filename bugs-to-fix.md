@@ -2692,39 +2692,6 @@ The failing test is AnzragsRampageTest, "The source of the delayed return abilit
 
 ---
 
-## 346. A spell that chooses a creature type as it is cast is never asked for the type when it is cast step by step, so Aphetto Dredging can't be cast from the client
-
-**Found:** 2026-12-22, card review of ONS 125 (Aphetto Dredging).
-
-Aphetto Dredging (ONS 125) says "Return up to three target creature cards of the creature type of your choice from your
-graveyard to your hand." Its official ruling (2004-10-04) says the creature type must be chosen before the targets. The
-targets are announced as the spell is cast (CR 601.2c), so its caster has to be asked for the type during the cast,
-before the targets.
-
-The engine never asks. The client starts every cast with a BEGIN_CAST message, which
-PlayCardRequestDispatchService.beginCast turns into a cast request with all its steps open and no chosenCreatureType.
-CastAnnouncer.announceFace has no step for effects that implement CastTimeCreatureTypeChoiceEffect; the only creature
-types it asks for are those of costs, ChooseCreatureTypeCost and BeholdCost. Its TARGETS step then finds the creature
-cards in the graveyard. SpellCastingService.choosesGraveyardTargetsAsCast doesn't know
-ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect and returns false, so CastTargetSupport.begin asks for a
-target with no type chosen. When the cast is completed, SpellCastingService.validateCastTimeCreatureTypeChoice throws
-"Must choose a creature type" because the request still has none. With no creature card in the graveyard no target is
-asked, but the cast is refused in the same way.
-
-Casts an effect makes while it resolves go through the same steps and fail too. A ReturnToHandEffect that chooses its
-creature type as the spell is cast implements the same interface and has the same missing question. Only a request that
-already carries chosenCreatureType works, which is what the AI and the existing tests send.
-
-The likely fix is for CastAnnouncer.announceFace to ask for a creature type before the TARGETS step when an effect of
-the spell requires a cast-time type choice and the request has none, and to keep the answer in
-CastRequest.chosenCreatureType. The TARGETS step must then leave this effect's targets to the server's graveyard choice,
-which already filters by the chosen type, and must judge targets on the battlefield by the chosen type.
-
-The failing test is AphettoDredgingTest, "Cast step by step, it asks for the creature type before the targets". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 350. A creature with several instances of training triggers only once when it attacks
 
 **Found:** 2026-12-22, card review of VOW 185 (Apprentice Sharpshooter).

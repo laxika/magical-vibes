@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -264,6 +265,9 @@ public class CastSessionService {
             case BUYBACK -> castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.BUYBACK)
                     .toBuilder().buyback(answer == 1).build()));
             case REPEATS -> repeatAnswered(gameData, context, answer);
+            // The creature type its targets must have, chosen before them; the step stays open for the targets.
+            case TARGETS -> castAgain(gameData, cast.withRequest(cast.request().toBuilder()
+                    .chosenCreatureType(CardSubtype.values()[answer]).build()));
             case COSTS -> castAgain(gameData, cast.withRequest(CastAnnouncer.withCostChoice(cast.request(),
                     context.answers().get(ChoiceContext.CastStepChoice.COST_QUESTION),
                     context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION), answer)));

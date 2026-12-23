@@ -39,7 +39,10 @@ public enum CastStep {
      * mana cost.
      */
     PHYREXIAN,
-    /** Its targets (CR 601.2c). */
+    /**
+     * Its targets (CR 601.2c), and before them the creature type it chooses as it is cast, when its targets must have
+     * that type ("target creatures of the creature type of your choice").
+     */
     TARGETS,
     /**
      * The objects each of its additional costs takes that the cast still has to name: the permanents it sacrifices,
