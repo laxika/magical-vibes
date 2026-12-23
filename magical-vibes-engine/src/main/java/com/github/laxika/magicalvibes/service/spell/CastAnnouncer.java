@@ -1094,7 +1094,7 @@ public class CastAnnouncer {
             most = Math.min(most, legalTargetCount(gameData, playerId, face, MOST_REPEATS, request.kicked()) - 1
                     - earlier);
         }
-        most = Math.min(most, cardsForRepeats(gameData, playerId, physicalCardId, face) - earlier);
+        most = Math.min(most, cardsForRepeats(gameData, playerId, physicalCardId, options, counts));
         int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         var context = castCostQuestions.spendContext(gameData, playerId, potential, face,
@@ -1111,30 +1111,33 @@ public class CastAnnouncer {
     }
 
     /**
-     * How many payments of {@code face}'s repeatable additional costs the cards they take could pay: its caster's
-     * graveyard cards, or hand cards, the card cast aside, over the cards each payment exiles or discards (squad,
-     * CR 702.157a); unbounded when no payment takes cards.
+     * How many payments of the option after {@code counts} of {@code options} the cards it takes could pay: its
+     * caster's graveyard cards, or hand cards, the card cast and those the options already announced take aside, over
+     * the cards each payment exiles or discards (squad, CR 702.157a); unbounded when no payment takes cards.
      */
-    private static int cardsForRepeats(GameData gameData, UUID playerId, UUID physicalCardId, Card face) {
-        int most = MOST_REPEATS;
-        for (CostEffect cost : face.getCastingCosts()) {
-            if (cost instanceof RepeatableAdditionalManaCost repeatable) {
-                most = Math.min(most, cardsPerPayment(gameData.playerGraveyards, playerId, physicalCardId,
-                        repeatable.repeatedGraveyardCardCount()));
-                most = Math.min(most, cardsPerPayment(gameData.playerHands, playerId, physicalCardId,
-                        repeatable.repeatedHandCardCount()));
-            }
+    private static int cardsForRepeats(GameData gameData, UUID playerId, UUID physicalCardId,
+                                       List<RepeatableAdditionalManaCost.PaymentOption> options,
+                                       List<Integer> counts) {
+        int exiled = 0;
+        int discarded = 0;
+        for (int i = 0; i < counts.size(); i++) {
+            exiled += counts.get(i) * options.get(i).graveyardCards();
+            discarded += counts.get(i) * options.get(i).handCards();
         }
-        return most;
+        RepeatableAdditionalManaCost.PaymentOption option = options.get(counts.size());
+        return Math.min(cardsPerPayment(gameData.playerGraveyards, playerId, physicalCardId, exiled,
+                        option.graveyardCards()),
+                cardsPerPayment(gameData.playerHands, playerId, physicalCardId, discarded, option.handCards()));
     }
 
-    private static int cardsPerPayment(Map<UUID, List<Card>> zone, UUID playerId, UUID physicalCardId, int perPayment) {
+    private static int cardsPerPayment(Map<UUID, List<Card>> zone, UUID playerId, UUID physicalCardId, int taken,
+                                       int perPayment) {
         if (perPayment <= 0) {
             return MOST_REPEATS;
         }
         long cards = zone.getOrDefault(playerId, List.of()).stream()
                 .filter(card -> !card.getId().equals(physicalCardId)).count();
-        return (int) (cards / perPayment);
+        return (int) (Math.max(0, cards - taken) / perPayment);
     }
 
     /** How many objects and players {@code face}, cast with {@code xValue}, could choose as its targets. */

@@ -598,10 +598,9 @@ public class CastCosts {
         Map<List<Object>, RepeatedOption> merged = new LinkedHashMap<>();
         for (RepeatableAdditionalManaCost cost : costs) {
             for (RepeatableAdditionalManaCost.PaymentOption option : cost.paymentOptions()) {
-                merged.merge(List.of(option.manaCost(), cost.repeatedGraveyardCardCount(),
-                                cost.repeatedHandCardCount()),
-                        new RepeatedOption(option.manaCost(), option.maxPayments(), cost.repeatedGraveyardCardCount(),
-                                cost.repeatedHandCardCount()),
+                merged.merge(List.of(option.manaCost(), option.graveyardCards(), option.handCards()),
+                        new RepeatedOption(option.manaCost(), option.maxPayments(), option.graveyardCards(),
+                                option.handCards()),
                         (first, added) -> new RepeatedOption(first.manaCost(),
                                 (int) Math.min(Integer.MAX_VALUE, (long) first.maxPayments() + added.maxPayments()),
                                 first.graveyardCardsPerPayment(), first.handCardsPerPayment()));

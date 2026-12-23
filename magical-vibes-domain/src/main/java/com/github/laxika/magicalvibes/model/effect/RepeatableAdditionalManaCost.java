@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * SPELL-slot additional cast cost: "As an additional cost to cast this spell, you may pay
@@ -31,14 +32,24 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
                                             int repeatedGraveyardCardCount,
                                             int repeatedHandCardCount) implements CostEffect {
 
-    public record PaymentOption(String manaCost, boolean multikicker, int maxPayments) {
+    /**
+     * One mana cost that may be paid, up to {@code maxPayments} times, each payment also exiling {@code graveyardCards}
+     * cards from the caster's graveyard and discarding {@code handCards} cards from their hand.
+     */
+    public record PaymentOption(String manaCost, boolean multikicker, int maxPayments, int graveyardCards,
+                                int handCards) {
+
+        public PaymentOption(String manaCost, boolean multikicker, int maxPayments) {
+            this(manaCost, multikicker, maxPayments, 0, 0);
+        }
     }
 
     public RepeatableAdditionalManaCost {
         manaCosts = List.copyOf(manaCosts);
         paymentOptions = paymentOptions == null || paymentOptions.isEmpty()
                 ? manaCosts.stream()
-                        .map(manaCost -> new PaymentOption(manaCost, multikicker, maxPaymentsPerCost))
+                        .map(manaCost -> new PaymentOption(manaCost, multikicker, maxPaymentsPerCost,
+                                repeatedGraveyardCardCount, repeatedHandCardCount))
                         .toList()
                 : List.copyOf(paymentOptions);
         if (repeatedGraveyardCardCount < 0) {
@@ -113,6 +124,10 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
                 .count();
     }
 
+    /**
+     * The one cost {@code costs} are paid as: the payment options of each, in order, with the cards each option takes
+     * ({@link #graveyardCards}, {@link #handCards}), which the combined cost doesn't state for every payment.
+     */
     public static RepeatableAdditionalManaCost combine(List<RepeatableAdditionalManaCost> costs) {
         List<PaymentOption> options = costs.stream()
                 .flatMap(cost -> cost.paymentOptions().stream())
@@ -126,33 +141,44 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
                 .mapToInt(PaymentOption::maxPayments)
                 .min()
                 .orElse(Integer.MAX_VALUE);
-        int repeatedHandCardCount = costs.stream()
-                .mapToInt(RepeatableAdditionalManaCost::repeatedHandCardCount)
-                .max()
-                .orElse(0);
-        return new RepeatableAdditionalManaCost(
-                manaCosts, multikicker, maxPaymentsPerCost, options, 0, repeatedHandCardCount);
+        return new RepeatableAdditionalManaCost(manaCosts, multikicker, maxPaymentsPerCost, options, 0, 0);
+    }
+
+    /** The graveyard cards {@code payments}, the mana costs paid, exile together. */
+    public int graveyardCards(List<String> payments) {
+        return total(payments, PaymentOption::graveyardCards);
+    }
+
+    /** The hand cards {@code payments}, the mana costs paid, discard together. */
+    public int handCards(List<String> payments) {
+        return total(payments, PaymentOption::handCards);
     }
 
     /** Counts payments assigned to options that are multikicker payments. */
     public int multikickerPaymentCount(List<String> payments) {
+        return total(payments, option -> option.multikicker() ? 1 : 0);
+    }
+
+    /**
+     * The sum of {@code amount} over {@code payments}, each assigned to the first option of its mana cost that may
+     * still be paid.
+     */
+    private int total(List<String> payments, ToIntFunction<PaymentOption> amount) {
         if (payments == null || payments.isEmpty()) {
             return 0;
         }
         int[] counts = new int[paymentOptions.size()];
-        int multikickerPayments = 0;
+        int total = 0;
         for (String payment : payments) {
             for (int i = 0; i < paymentOptions.size(); i++) {
                 PaymentOption option = paymentOptions.get(i);
                 if (option.manaCost().equals(payment) && counts[i] < option.maxPayments()) {
                     counts[i]++;
-                    if (option.multikicker()) {
-                        multikickerPayments++;
-                    }
+                    total = Math.addExact(total, amount.applyAsInt(option));
                     break;
                 }
             }
         }
-        return multikickerPayments;
+        return total;
     }
 }

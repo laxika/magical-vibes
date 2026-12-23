@@ -435,9 +435,9 @@ public class CardViewFactory {
         }
         Map<List<Object>, RepeatableCostOptionView> options = new LinkedHashMap<>();
         costs.forEach(cost -> cost.paymentOptions().forEach(option -> options.merge(
-                List.of(option.manaCost(), cost.repeatedGraveyardCardCount(), cost.repeatedHandCardCount()),
+                List.of(option.manaCost(), option.graveyardCards(), option.handCards()),
                 new RepeatableCostOptionView(option.manaCost(), option.maxPayments(), option.multikicker(),
-                        cost.repeatedGraveyardCardCount(), cost.repeatedHandCardCount()),
+                        option.graveyardCards(), option.handCards()),
                 (merged, added) -> new RepeatableCostOptionView(merged.manaCost(),
                         (int) Math.min(Integer.MAX_VALUE, (long) merged.maxPayments() + added.maxPayments()),
                         merged.multikicker() || added.multikicker(), merged.graveyardCardsPerPayment(),

@@ -5757,12 +5757,9 @@ public class SpellCastingService {
         additionalSpellCostService.validateRepeatableGraveyardExileCost(
                 gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
                 optionalObjects.repeatedExiles(gameData));
-        // Only a permanent spell pre-checks its repeatable hand discard (refactors entry 100).
-        if (permanentSpell) {
-            additionalSpellCostService.validateRepeatableHandDiscardCost(
-                    gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    optionalObjects.repeatedDiscards(gameData), -1);
-        }
+        additionalSpellCostService.validateRepeatableHandDiscardCost(
+                gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
+                optionalObjects.repeatedDiscards(gameData), -1);
         AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject =
                 additionalCosts.chosenCreatureOrWarpedCardCost() == null ? null
                         : additionalSpellCostService.validateChosenCreatureOrWarpedCard(
@@ -9092,23 +9089,18 @@ public class SpellCastingService {
     private void payRepeatableGraveyardExileCost(
             GameData gameData, Player player, Card card, RepeatableAdditionalManaCost repeatableCost,
             List<String> repeatedAdditionalCosts, List<Integer> exileGraveyardCardIndices) {
-        if (repeatableCost == null || repeatableCost.repeatedGraveyardCardCount() == 0
-                || repeatedAdditionalCosts == null || repeatedAdditionalCosts.isEmpty()) {
+        int exileCount = repeatableCost == null ? 0 : repeatableCost.graveyardCards(repeatedAdditionalCosts);
+        if (exileCount == 0) {
             return;
         }
-        ExileCardsFromGraveyardCost expandedCost = new ExileCardsFromGraveyardCost(
-                Math.multiplyExact(repeatableCost.repeatedGraveyardCardCount(), repeatedAdditionalCosts.size()), null);
+        ExileCardsFromGraveyardCost expandedCost = new ExileCardsFromGraveyardCost(exileCount, null);
         payExileNCardsFromGraveyardCost(gameData, player, card, expandedCost, exileGraveyardCardIndices);
     }
 
     private void payRepeatableHandDiscardCost(
             GameData gameData, Player player, Card card, RepeatableAdditionalManaCost repeatableCost,
             List<String> repeatedAdditionalCosts, List<Integer> discardHandCardIndices, int spellCardIndex) {
-        if (repeatableCost == null || repeatableCost.repeatedHandCardCount() == 0) {
-            return;
-        }
-        int paymentCount = repeatedAdditionalCosts == null ? 0 : repeatedAdditionalCosts.size();
-        int discardCount = Math.multiplyExact(repeatableCost.repeatedHandCardCount(), paymentCount);
+        int discardCount = repeatableCost == null ? 0 : repeatableCost.handCards(repeatedAdditionalCosts);
         if (discardCount == 0) {
             return;
         }

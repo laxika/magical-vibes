@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 5. Repeatable additional costs lose their discard and exile counts when combined, and an instant skips the discard check
-
-**Found:** 2026-12-15, refactors entry 70 step 3. Latent: only the squad creatures Thrill-Kill Disciple (repeated
-discard) and Ruthless Radrat (repeated graveyard exile) use these costs today.
-
-`RepeatableAdditionalManaCost.combine`, used when a spell has more than one repeatable cost, builds its result with a
-`repeatedGraveyardCardCount` of 0, so a combined Ruthless Radrat squad would be paid without exiling cards. It also
-applies the largest `repeatedHandCardCount` to every option, so a combined cost would demand a discard for payments that
-take none. Separately, the instant and sorcery branch of `SpellCastingService.playCardInternalImpl` validates
-`validateRepeatableGraveyardExileCost` but not `validateRepeatableHandDiscardCost` before paying, while the permanent
-branch validates both. An unpayable repeated discard on an instant would then be refused only after mana was paid,
-which breaks a cast being all or nothing (CR 601.2h). The fix keeps each option's own counts in `combine` and adds the
-missing check.
-
----
-
 ## 6. Library ninjutsu that can't be paid traps its player in the attacker choice
 
 **Found:** 2026-12-20, refactors entry 75 (activation pipeline); reasoned from the code, no failing test yet.

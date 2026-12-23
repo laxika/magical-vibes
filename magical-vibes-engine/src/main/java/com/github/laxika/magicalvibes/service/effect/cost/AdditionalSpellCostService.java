@@ -2695,12 +2695,11 @@ public class AdditionalSpellCostService {
     public void validateRepeatableGraveyardExileCost(
             GameData gameData, Player player, Card card, RepeatableAdditionalManaCost repeatableCost,
             List<String> repeatedAdditionalCosts, List<Integer> exileGraveyardCardIndices) {
-        if (repeatableCost == null || repeatableCost.repeatedGraveyardCardCount() == 0
-                || repeatedAdditionalCosts == null || repeatedAdditionalCosts.isEmpty()) {
+        int exileCount = repeatableCost == null ? 0 : repeatableCost.graveyardCards(repeatedAdditionalCosts);
+        if (exileCount == 0) {
             return;
         }
-        ExileCardsFromGraveyardCost expandedCost = new ExileCardsFromGraveyardCost(
-                Math.multiplyExact(repeatableCost.repeatedGraveyardCardCount(), repeatedAdditionalCosts.size()), null);
+        ExileCardsFromGraveyardCost expandedCost = new ExileCardsFromGraveyardCost(exileCount, null);
         validateExileNCardsFromGraveyardCost(
                 gameData, player, card, expandedCost, exileGraveyardCardIndices, -1);
     }
@@ -2710,11 +2709,11 @@ public class AdditionalSpellCostService {
             GameData gameData, Player player, Card card, RepeatableAdditionalManaCost repeatableCost,
             List<String> repeatedAdditionalCosts, List<Integer> discardHandCardIndices,
             int spellCardIndex) {
-        if (repeatableCost == null || repeatableCost.repeatedHandCardCount() == 0) {
+        if (repeatableCost == null
+                || repeatableCost.paymentOptions().stream().allMatch(option -> option.handCards() == 0)) {
             return;
         }
-        int paymentCount = repeatedAdditionalCosts == null ? 0 : repeatedAdditionalCosts.size();
-        int discardCount = Math.multiplyExact(repeatableCost.repeatedHandCardCount(), paymentCount);
+        int discardCount = repeatableCost.handCards(repeatedAdditionalCosts);
         if (discardCount == 0) {
             if (discardHandCardIndices != null && !discardHandCardIndices.isEmpty()) {
                 throw new IllegalStateException("No repeatable additional payment was made for "
