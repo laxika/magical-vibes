@@ -642,32 +642,6 @@ graveyard". It was added from reading the code and has not been run locally.
 
 ---
 
-## 286. Ancient Ooze doesn't count the mana value of a noncreature permanent that has become a creature
-
-**Found:** 2026-12-22, card review of SCG 112 (Ancient Ooze).
-
-Ancient Ooze's power and toughness are each equal to the total mana value of other creatures you control. Type-changing
-effects are applied in layer 4 (CR 613.1d), before characteristic-defining abilities set power and toughness in layer 7a
-(CR 613.4a), so the Ooze must count every permanent that is a creature after layer 4. With March of the Machines and Ark
-of Blight (mana value 2) under its controller's control, Ark of Blight is an artifact creature and Ancient Ooze should
-be 2/2.
-
-The engine makes it 0/0. SetPowerToughnessToAmountSelfEffectHandler evaluates the amount while the Ooze's static bonus
-is being assembled, so GameQueryService.isStaticEvaluationActive is true. In that case
-AmountEvaluationService.sumPermanentManaValues uses FilterContext.empty() but still calls
-PredicateEvaluationService.matchesPermanentPredicate. Without game data, the PermanentIsCreaturePredicate case of that
-method reads only the printed card types and awakening counters, and never the layered state. For the same reason, a
-printed creature that is no longer a creature is still counted.
-
-The likely fix is for sumPermanentManaValues to call PredicateEvaluationService.matchesStaticFilter during static
-evaluation, as the greatest mana value calculation in AmountEvaluationService already does. That method reads the
-layer-4 state through LayerSystemService.activeStateFor. AmountEvaluationService.countDistinctPermanentNames builds its
-filter context the same way and should be checked at the same time.
-
-The failing test is in AncientOozeTest: "Counts a noncreature artifact that another effect has made a creature".
-
----
-
 ## 320. A discarded card with madness granted by Falkenrath Gorger isn't seen as having madness, so Anje Falkenrath doesn't untap
 
 **Found:** 2026-12-22, card review of SLD 1874 (Anje Falkenrath).

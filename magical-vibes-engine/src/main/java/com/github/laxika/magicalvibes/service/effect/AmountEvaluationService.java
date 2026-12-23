@@ -2289,27 +2289,45 @@ public class AmountEvaluationService {
     }
 
     /**
+     * The context a count judges the permanents on the battlefield in, about {@code ctx}'s source. While the static
+     * bonuses are assembled it holds the board only for a filter that needs it.
+     */
+    private FilterContext countedPermanentContext(GameData gameData, PermanentPredicate filter, AmountContext ctx) {
+        FilterContext context = GameQueryService.isStaticEvaluationActive() && (filter == null
+                || !predicateEvaluationService.requiresGameDataForStaticFilter(filter))
+                ? FilterContext.empty()
+                : FilterContext.of(gameData);
+        context = context.withSourceControllerId(ctx.controllerId());
+        return ctx.sourcePermanent() == null ? context : context
+                .withSourceCardId(ctx.sourcePermanent().getCard().getId())
+                .withSourcePermanentSnapshot(ctx.sourcePermanent());
+    }
+
+    /**
+     * Whether a count's {@code filter} ({@code null}: any) matches {@code permanent}. While the static bonuses are
+     * assembled it reads the characteristics the layers applied so far left the permanent with (CR 613.1d), not the
+     * printed ones, and never re-enters the assembly.
+     */
+    private boolean matchesCountedPermanent(Permanent permanent, PermanentPredicate filter, FilterContext context) {
+        return filter == null || (GameQueryService.isStaticEvaluationActive()
+                ? predicateEvaluationService.matchesStaticFilter(permanent, filter, context)
+                : predicateEvaluationService.matchesPermanentPredicate(permanent, filter, context));
+    }
+
+    /**
      * The number of different names among the permanents matching {@code filter} in {@code scope}. A permanent with
      * no name, such as a face-down one, doesn't count (CR 201.2b).
      */
     private int countDistinctPermanentNames(GameData gameData, PermanentPredicate filter, CountScope scope,
                                             AmountContext ctx) {
-        FilterContext filterContext = GameQueryService.isStaticEvaluationActive()
-                ? FilterContext.empty()
-                : FilterContext.of(gameData);
-        filterContext = filterContext.withSourceControllerId(ctx.controllerId());
-        if (ctx.sourcePermanent() != null) {
-            filterContext = filterContext
-                    .withSourceCardId(ctx.sourcePermanent().getCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent());
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, filter, ctx);
         List<List<String>> names = new ArrayList<>();
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, scope, ctx)) continue;
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
-                if (predicateEvaluationService.matchesPermanentPredicate(permanent, filter, filterContext)) {
+                if (matchesCountedPermanent(permanent, filter, filterContext)) {
                     names.add(predicateEvaluationService.names(permanent, filterContext));
                 }
             }
@@ -2318,15 +2336,7 @@ public class AmountEvaluationService {
     }
 
     private int sumPermanentManaValues(GameData gameData, PermanentManaValueSum amount, AmountContext ctx) {
-        FilterContext filterContext = GameQueryService.isStaticEvaluationActive()
-                ? FilterContext.empty()
-                : FilterContext.of(gameData);
-        filterContext = filterContext.withSourceControllerId(ctx.controllerId());
-        if (ctx.sourcePermanent() != null) {
-            filterContext = filterContext
-                    .withSourceCardId(ctx.sourcePermanent().getCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent());
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, amount.filter(), ctx);
 
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
@@ -2334,8 +2344,7 @@ public class AmountEvaluationService {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
-                if (amount.filter() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(permanent, amount.filter(), filterContext)) {
+                if (matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     total += gameQueryService.getPermanentManaValue(gameData, permanent);
                 }
             }
@@ -2582,16 +2591,7 @@ public class AmountEvaluationService {
     private int countCardTypesAmongControlledPermanents(
             GameData gameData, CardTypesAmongControlledPermanents amount, AmountContext ctx) {
         boolean staticEvaluation = GameQueryService.isStaticEvaluationActive();
-        boolean ownershipNeedsBoard = staticEvaluation
-                && predicateEvaluationService.requiresGameDataForStaticFilter(amount.filter());
-        FilterContext filterContext = staticEvaluation && !ownershipNeedsBoard
-                ? FilterContext.empty() : FilterContext.of(gameData);
-        filterContext = filterContext.withSourceControllerId(ctx.controllerId());
-        if (ctx.sourcePermanent() != null) {
-            filterContext = filterContext
-                    .withSourceCardId(ctx.sourcePermanent().getCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent());
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, amount.filter(), ctx);
 
         java.util.Set<CardType> found = java.util.EnumSet.noneOf(CardType.class);
         for (UUID playerId : gameData.orderedPlayerIds) {
@@ -2603,10 +2603,7 @@ public class AmountEvaluationService {
                         && permanent.getId().equals(ctx.sourcePermanent().getId())) {
                     continue;
                 }
-                boolean matches = ownershipNeedsBoard
-                        ? predicateEvaluationService.matchesStaticFilter(permanent, amount.filter(), filterContext)
-                        : predicateEvaluationService.matchesPermanentPredicate(permanent, amount.filter(), filterContext);
-                if (!matches) continue;
+                if (!matchesCountedPermanent(permanent, amount.filter(), filterContext)) continue;
 
                 if (staticEvaluation) {
                     var state = LayerSystemService.activeStateFor(permanent.getId());
@@ -3802,10 +3799,7 @@ public class AmountEvaluationService {
         if (battlefield == null) return 0;
         FilterContext filterContext = null;
         if (amount.filter() != null) {
-            filterContext = (GameQueryService.isStaticEvaluationActive()
-                    ? FilterContext.empty()
-                    : FilterContext.of(gameData))
-                    .withSourceControllerId(ctx.controllerId())
+            filterContext = countedPermanentContext(gameData, amount.filter(), ctx)
                     .withSourceCardId(ctx.sourceCard() == null ? null : ctx.sourceCard().getId())
                     .withSourcePermanentSnapshot(ctx.sourcePermanent())
                     .withSourcePermanentId(ctx.sourcePermanent() == null
@@ -3815,8 +3809,7 @@ public class AmountEvaluationService {
         for (Permanent permanent : battlefield) {
             if (gameQueryService.isCreature(gameData, permanent)
                     && (amount.filter() == null
-                    || predicateEvaluationService.matchesPermanentPredicate(
-                    permanent, amount.filter(), filterContext))) {
+                    || matchesCountedPermanent(permanent, amount.filter(), filterContext))) {
                 total += GameQueryService.isStaticEvaluationActive()
                         ? gameQueryService.powerForStaticFilter(permanent)
                         : gameQueryService.getEffectivePower(gameData, permanent);
@@ -3842,10 +3835,7 @@ public class AmountEvaluationService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         FilterContext filterContext = null;
         if (amount.filter() != null) {
-            filterContext = (GameQueryService.isStaticEvaluationActive()
-                    ? FilterContext.empty()
-                    : FilterContext.of(gameData))
-                    .withSourceControllerId(ctx.controllerId())
+            filterContext = countedPermanentContext(gameData, amount.filter(), ctx)
                     .withSourceCardId(ctx.sourceCard() == null ? null : ctx.sourceCard().getId())
                     .withSourcePermanentSnapshot(ctx.sourcePermanent())
                     .withSourcePermanentId(ctx.sourcePermanent() == null
@@ -3857,8 +3847,7 @@ public class AmountEvaluationService {
             for (Permanent permanent : battlefield) {
                 if (!gameQueryService.isCreature(gameData, permanent)
                         || (amount.filter() != null
-                        && !predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, amount.filter(), filterContext))) {
+                        && !matchesCountedPermanent(permanent, amount.filter(), filterContext))) {
                     continue;
                 }
                 foundCreature = true;
@@ -3876,10 +3865,7 @@ public class AmountEvaluationService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         FilterContext filterContext = null;
         if (amount.filter() != null) {
-            filterContext = (GameQueryService.isStaticEvaluationActive()
-                    ? FilterContext.empty()
-                    : FilterContext.of(gameData))
-                    .withSourceControllerId(ctx.controllerId())
+            filterContext = countedPermanentContext(gameData, amount.filter(), ctx)
                     .withSourceCardId(ctx.sourceCard() == null ? null : ctx.sourceCard().getId())
                     .withSourcePermanentSnapshot(ctx.sourcePermanent())
                     .withSourcePermanentId(ctx.sourcePermanent() == null
@@ -3890,8 +3876,7 @@ public class AmountEvaluationService {
             for (Permanent permanent : battlefield) {
                 if (!gameQueryService.isCreature(gameData, permanent)
                         || (amount.filter() != null
-                        && !predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, amount.filter(), filterContext))) {
+                        && !matchesCountedPermanent(permanent, amount.filter(), filterContext))) {
                     continue;
                 }
                 int toughness = gameQueryService.getEffectiveToughness(gameData, permanent);
@@ -4283,27 +4268,11 @@ public class AmountEvaluationService {
         if (battlefield == null) return EnumSet.noneOf(CardColor.class);
 
         boolean staticEvaluation = GameQueryService.isStaticEvaluationActive();
-        boolean filterNeedsBoard = staticEvaluation
-                && count.filter() != null
-                && predicateEvaluationService.requiresGameDataForStaticFilter(count.filter());
-        FilterContext filterContext = staticEvaluation && !filterNeedsBoard
-                ? FilterContext.empty()
-                : FilterContext.of(gameData);
-        filterContext = filterContext.withSourceControllerId(ctx.controllerId());
-        if (ctx.sourcePermanent() != null) {
-            filterContext = filterContext
-                    .withSourceCardId(ctx.sourcePermanent().getCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent());
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, count.filter(), ctx);
 
         Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
         for (Permanent permanent : battlefield) {
-            if (count.filter() != null) {
-                boolean matches = filterNeedsBoard
-                        ? predicateEvaluationService.matchesStaticFilter(permanent, count.filter(), filterContext)
-                        : predicateEvaluationService.matchesPermanentPredicate(permanent, count.filter(), filterContext);
-                if (!matches) continue;
-            }
+            if (!matchesCountedPermanent(permanent, count.filter(), filterContext)) continue;
             colors.addAll(staticEvaluation
                     ? gameQueryService.colorsForStaticEvaluation(gameData, permanent)
                     : gameQueryService.getEffectiveColors(gameData, permanent));
@@ -4940,8 +4909,8 @@ public class AmountEvaluationService {
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
             boolean controlsMatch = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .anyMatch(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            permanent, amount.filter(), FilterContext.empty().withSourceControllerId(playerId)));
+                    .anyMatch(permanent -> matchesCountedPermanent(permanent, amount.filter(),
+                            countedPermanentContext(gameData, amount.filter(), ctx).withSourceControllerId(playerId)));
             if (controlsMatch) {
                 qualifyingOpponents++;
             }
@@ -4983,8 +4952,9 @@ public class AmountEvaluationService {
                 : FilterContext.of(gameData);
         final int[] count = {0};
         gameData.forEachPermanent((playerId, permanent) -> {
-            if (permanent.getCard().hasType(CardType.LAND)
-                    && CardNames.share(imprintedNames, predicateEvaluationService.names(permanent, filterContext))) {
+            boolean land = GameQueryService.isStaticEvaluationActive()
+                    ? gameQueryService.isLandForStaticEvaluation(permanent) : gameQueryService.isLand(gameData, permanent);
+            if (land && CardNames.share(imprintedNames, predicateEvaluationService.names(permanent, filterContext))) {
                 count[0]++;
             }
         });

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -17,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
-@CardUsed({AwakenedAmalgam.class, Forest.class, Island.class, Mountain.class, GrizzlyBears.class})
+@CardUsed({AwakenedAmalgam.class, Forest.class, Island.class, Mountain.class, GrizzlyBears.class,
+        SongOfTheDryads.class})
 class AwakenedAmalgamTest extends BaseCardTest {
 
     @Test
@@ -105,5 +107,17 @@ class AwakenedAmalgamTest extends BaseCardTest {
         assertThat(gqs.isLand(gd, hidden)).isTrue();
         assertThat(gqs.getEffectivePower(gd, amalgam)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, amalgam)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Counts a nonland permanent that another effect has made a land")
+    void countsPermanentThatBecameALand() {
+        Permanent amalgam = harness.addToBattlefieldAndReturn(player1, new AwakenedAmalgam());
+        harness.addToBattlefield(player1, new Forest());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(player1, new SongOfTheDryads()).setAttachedTo(bears.getId());
+
+        assertThat(gqs.getEffectivePower(gd, amalgam)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, amalgam)).isEqualTo(2);
     }
 }
