@@ -31,7 +31,7 @@ public class BaboonSpirit extends Card {
     public BaboonSpirit() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(
-                                Triggers.NONTOKEN_CREATURE,
+                                Triggers.NONTOKEN,
                                 new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 spiritToken());

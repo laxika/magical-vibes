@@ -11415,31 +11415,6 @@ drawn again in response". It has not been run yet.
 
 ---
 
-## 591. Baboon Spirit doesn't create a Spirit token when another nontoken noncreature Spirit its controller controls enters
-
-**Found:** 2026-12-23, card review of TLE 89 (Baboon Spirit).
-
-Baboon Spirit (TLE 89, TLE 177) says "Whenever another nontoken Spirit you control enters, create a 1/1 colorless Spirit
-creature token with 'This token can't block or be blocked by non-Spirit creatures.'" The trigger doesn't say "Spirit
-creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype on
-the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred
-Artifact with changeling, which makes it every creature type (CR 702.73a), so Baboon Spirit should trigger when it
-enters even though it isn't a creature.
-
-The BaboonSpirit constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
-Triggers.NONTOKEN_CREATURE and PermanentHasSubtypePredicate(CardSubtype.SPIRIT). A Spirit that isn't a creature as it
-enters fails the first predicate, so no ability triggers and no token is created. This is the same kind of mistake as
-the Aether Charge entry (107), the April O'Neil entry (355) and the Avatar Enthusiasts entry (554), but in a different
-card class that needs its own correction.
-
-The likely fix is to replace Triggers.NONTOKEN_CREATURE with Triggers.NONTOKEN in the filter and keep the Spirit subtype
-predicate. No engine change should be needed.
-
-The failing test is in BaboonSpiritTest: "Another nontoken noncreature Spirit entering under your control creates a
-Spirit token". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 592. A token copy of a double-faced permanent that exiles itself and returns transformed comes back to the battlefield
 
 **Found:** 2026-12-23, card review of NEO 172 (Azusa's Many Journeys // Likeness of the Seeker).
@@ -12037,33 +12012,6 @@ transform". It was added from reading the code and has not been run.
 
 ---
 
-## 619. Bala Ged Thief doesn't trigger when another noncreature Ally its controller controls enters
-
-**Found:** 2026-12-23, card review of ZEN 79 (Bala Ged Thief).
-
-Bala Ged Thief (ZEN 79) says "Whenever this creature or another Ally you control enters, target player reveals a number
-of cards from their hand equal to the number of Allies you control. You choose one of them. That player discards that
-card." It doesn't say "Ally creature". CR 109.2 says that a description using a subtype without the word "card" means a
-permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core
-(ECL 255) is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so Bala Ged Thief
-should trigger when it enters even though it isn't a creature.
-
-The BalaGedThief constructor builds the trigger with Triggers.enters, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL and a
-PermanentAllOfPredicate of Triggers.CREATURE and PermanentHasSubtypePredicate(CardSubtype.ALLY). TriggerMatcher skips
-that filter only for the source's own entry, so another Ally that isn't a creature as it enters fails the first
-predicate. No ability triggers, and the target player neither reveals nor discards a card. The count of Allies in the
-same ability has no creature restriction. This is the same kind of mistake as the Avatar Enthusiasts entry (554), but in
-a different card class that needs its own correction. HeroOfGomaFada uses the same filter, and the other Ally cards with
-this kind of trigger should be checked at the same time.
-
-The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.ALLY) as the filter and remove
-Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
-
-The failing test is in BalaGedThiefTest: "A noncreature Ally entering under your control triggers the ability". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 620. A land tapped for a mana ability that produces no mana still triggers abilities that watch for a land being tapped for mana
 
 **Found:** 2026-12-23, card review of HBG 266 (Baldur's Gate).
@@ -12210,30 +12158,6 @@ to be remembered from when the permanent left.
 The failing tests are in BalduvianWarlordTest: "The removed creature can block a creature attacking a battle its
 controller protects" and "The removed creature can block an attacker whose attacked planeswalker has left the
 battlefield". They have not been run yet; the defect was found by reading the code.
-
----
-
-## 626. Balin, Loremaster doesn't trigger when another noncreature Dwarf its controller controls enters
-
-**Found:** 2026-12-23, card review of HOB 87 (Balin, Loremaster).
-
-Balin, Loremaster (HOB 87) says "Whenever Balin or another Dwarf you control enters, you may discard your hand. Draw X
-cards, where X is the number of cards discarded this way." It doesn't say "Dwarf creature". CR 109.2 says that a
-description using a subtype without the word "card" means a permanent of that subtype on the battlefield, and CR 308.2
-gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes
-it every creature type (CR 702.73a), so Balin should trigger when it enters even though it isn't a creature.
-
-The BalinLoremaster constructor builds the second trigger condition with Triggers.enters,
-ObjectRelation.ANOTHER_YOU_CONTROL and a PermanentAllOfPredicate of Triggers.CREATURE and
-PermanentHasSubtypePredicate(CardSubtype.DWARF). A Dwarf that isn't a creature as it enters fails the first predicate,
-so no ability triggers and the player can't discard, draw or deal the enduring story damage. This is the same kind of
-mistake as the Bala Ged Thief entry (619), but in a different card class that needs its own correction.
-
-The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.DWARF) as the filter and remove
-Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
-
-The failing test is in BalinLoremasterTest: "A noncreature Dwarf entering under your control triggers the ability". It
-was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -12764,31 +12688,6 @@ the chosen face.
 The failing test, added from reading the code and not run, is BarkchannelPathwayTest, "Playing the card as Howltooth
 Hollow's ability resolves lets the player choose the face". It expects the player to be asked for a face after accepting
 the play, before the land enters.
-
----
-
-## 657. Baron Strucker, HYDRA Overlord doesn't trigger when another noncreature Villain its controller controls enters
-
-**Found:** 2026-12-23, card review of MSH 88 (Baron Strucker, HYDRA Overlord).
-
-Baron Strucker, HYDRA Overlord (MSH 88) says "Whenever another Villain you control enters, you may have it connive. Do
-this only once each turn." It doesn't say "Villain creature". CR 109.2 says that a description using a subtype without
-the word "card" means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as
-creatures. Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes it every creature type (CR
-702.73a), so Baron Strucker should trigger when it enters even though it isn't a creature. CR 701.50a has a permanent
-connive, not only a creature, so Firdoch Core can connive and get the +1/+1 counter.
-
-The BaronStruckerHYDRAOverlord constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
-Triggers.CREATURE and PermanentHasSubtypePredicate(CardSubtype.VILLAIN). A Villain that isn't a creature as it enters
-fails the first predicate, so no ability triggers and the player is never offered the connive. This is the same kind of
-mistake as the Aether Charge entry (107), the April O'Neil entry (355) and the Avatar Enthusiasts entry (554), but in a
-different card class that needs its own correction.
-
-The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.VILLAIN) as the filter and remove
-Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
-
-The failing test is in BaronStruckerHYDRAOverlordTest: "Triggers when a noncreature Villain enters under your control".
-It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
