@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -36,6 +37,7 @@ import java.util.Set;
  * @param forageCost the forage cost for a forage kicker, or null otherwise
  * @param countsAsKicker whether this optional cost is a kicker cost, so that paying it kicks the spell (CR 702.33d):
  *                       {@code false} for bargain and offspring, whose payment the {@code Kicked} condition reads too
+ * @param assist whether this is an assist kicker: another player may pay any of its generic mana (CR 702.132a)
  */
 public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, String sacrificeDescription,
                            PermanentPredicate tapPredicate, String tapDescription,
@@ -43,7 +45,7 @@ public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, S
                            CardPredicate discardPredicate, String discardDescription,
                            int sacrificeCount, PayLifeCost lifeCost,
                            Set<ManaColor> xColorRestrictions, boolean xUsesEachColorAtMostOnce,
-                           ForageCost forageCost, boolean countsAsKicker) implements CardEffect {
+                           ForageCost forageCost, boolean countsAsKicker, boolean assist) implements CardEffect {
 
     /** Kicker functions while the spell with kicker is on the stack (CR 702.33a). */
     @Override
@@ -61,6 +63,25 @@ public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, S
         this(cost, sacrificePredicate, sacrificeDescription, tapPredicate, tapDescription,
                 returnPredicate, returnDescription, discardPredicate, discardDescription, sacrificeCount,
                 lifeCost, xColorRestrictions, xUsesEachColorAtMostOnce, forageCost, true);
+    }
+
+    /** Compatibility constructor for costs only their caster pays. */
+    public KickerEffect(String cost, PermanentPredicate sacrificePredicate, String sacrificeDescription,
+                        PermanentPredicate tapPredicate, String tapDescription,
+                        PermanentPredicate returnPredicate, String returnDescription,
+                        CardPredicate discardPredicate, String discardDescription,
+                        int sacrificeCount, PayLifeCost lifeCost,
+                        Set<ManaColor> xColorRestrictions, boolean xUsesEachColorAtMostOnce,
+                        ForageCost forageCost, boolean countsAsKicker) {
+        this(cost, sacrificePredicate, sacrificeDescription, tapPredicate, tapDescription,
+                returnPredicate, returnDescription, discardPredicate, discardDescription, sacrificeCount,
+                lifeCost, xColorRestrictions, xUsesEachColorAtMostOnce, forageCost, countsAsKicker, false);
+    }
+
+    /** An assist kicker: kicker {@code cost} whose generic mana one other player may help pay (CR 702.132a). */
+    public static KickerEffect assist(String cost) {
+        return new KickerEffect(cost, null, null, null, null, null, null, null, null, 0, null, null, false, null,
+                true, true);
     }
 
     /** An optional additional mana cost whose paid state can gate entry effects without being kicker. */
@@ -180,7 +201,16 @@ public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, S
     public KickerEffect withoutManaCost() {
         return new KickerEffect(null, sacrificePredicate, sacrificeDescription, tapPredicate, tapDescription,
                 returnPredicate, returnDescription, discardPredicate, discardDescription, sacrificeCount,
-                lifeCost, xColorRestrictions, xUsesEachColorAtMostOnce, forageCost, countsAsKicker);
+                lifeCost, xColorRestrictions, xUsesEachColorAtMostOnce, forageCost, countsAsKicker, assist);
+    }
+
+    /** This kicker as its caster pays it once another player pays {@code mana} of its generic mana (CR 702.132a). */
+    public KickerEffect assistedWith(int mana) {
+        String left = new ManaCost(cost).reducedBy(new ManaCost("{" + mana + "}")).toManaCostString();
+        return new KickerEffect(left.isEmpty() ? "{0}" : left, sacrificePredicate, sacrificeDescription,
+                tapPredicate, tapDescription, returnPredicate, returnDescription, discardPredicate,
+                discardDescription, sacrificeCount, lifeCost, xColorRestrictions, xUsesEachColorAtMostOnce,
+                forageCost, countsAsKicker, assist);
     }
 
     public boolean hasManaCost() {

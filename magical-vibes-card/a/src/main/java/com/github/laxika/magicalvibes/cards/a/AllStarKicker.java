@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class AllStarKicker extends Card {
 
     public AllStarKicker() {
-        addStaticEffect(new KickerEffect("{3}"));
+        addStaticEffect(KickerEffect.assist("{3}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalEffect(new Kicked(),
                 SequenceEffect.of(
                         BoostEffect.creaturesYouControl(1, 1),

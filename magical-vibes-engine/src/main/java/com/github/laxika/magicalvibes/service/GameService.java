@@ -438,7 +438,8 @@ public class GameService {
                             && (cc.context() instanceof ChoiceContext.ForgottenLorePaymentChoice
                             || cc.context() instanceof ChoiceContext.WintersChillPaymentChoice
                             || cc.context() instanceof ChoiceContext.CastStepChoice step
-                            && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT);
+                            && (step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+                            || step.asksAssistingPlayer()));
             case PendingInteraction.MultiPermanentChoice mc ->
                     mc.playerId().equals(player.getId())
                             && (mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.PayManaPerCreatureUntap

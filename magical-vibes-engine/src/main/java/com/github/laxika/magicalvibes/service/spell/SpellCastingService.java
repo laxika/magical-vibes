@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastCostScope;
 import com.github.laxika.magicalvibes.model.CastCostDetermination;
+import com.github.laxika.magicalvibes.model.CastAssist;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
@@ -245,6 +246,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
@@ -2657,10 +2659,31 @@ public class SpellCastingService {
                 request = castAnnouncer.announceModes(gameData, player.getId(), attempted,
                         castFace(gameData, player.getId(), request, attempted), request);
             }
-            playCardInternalOnce(gameData, player, request);
+            playAssisted(gameData, player, request, attempted);
             forgetResolutionCastCost(gameData, attempted);
             return true;
         } catch (NotEnoughManaException e) {
+            // A cast announced in full still asks who helps pay its assist cost (CR 702.132a).
+            Consumer<GameData.SpellCastReplay> assist = attempted == null ? null : castAnnouncer.assistQuestion(gameData,
+                    player.getId(), gameData.castingSourceZone(player.getId()), attempted,
+                    castFace(gameData, player.getId(), request, attempted), request,
+                    gameData.announcedAlternativeCostId == null);
+            if (assist != null) {
+                restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
+                assist.accept(announcedCast(gameData, player, request, attempted)
+                        .withLockedCosts(gameData.castCostDetermination.lock()));
+                mutationCoordinator.invalidateAllPlayerViews(gameData);
+                return false;
+            }
+            CastSource castSource = gameData.castSourceOf(player.getId());
+            if (request.assist() != null && !request.isOpen(com.github.laxika.magicalvibes.model.CastStep.PAYMENT)
+                    && (castSource == null || castSource.resolution() == null)) {
+                // The help wasn't enough. The cast is reversed (CR 734.1) rather than the answer refused: the answer,
+                // which may be another player's, was a legal one.
+                restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
+                mutationCoordinator.invalidateAllPlayerViews(gameData);
+                return false;
+            }
             if (!request.isOpen(com.github.laxika.magicalvibes.model.CastStep.PAYMENT)
                     || !castAnnouncer.manaAbilitiesCouldAddMana(gameData, player.getId())) {
                 forgetResolutionCastCost(gameData, attempted);
@@ -2958,6 +2981,42 @@ public class SpellCastingService {
             stampOpponentChosenTargetPlayer(gameData, attempted, replay.opponentChosenTargetPlayerId());
         }
         return cast;
+    }
+
+    /**
+     * Makes the cast {@code request} announces, the player who assists it paying what they said first (CR 702.132a); a
+     * cast that stops or fails gives that mana back.
+     */
+    private void playAssisted(GameData gameData, Player player, CastRequest request, Card attempted) {
+        CastAssist assist = request.assist();
+        if (assist == null || !assist.pays()) {
+            playCardInternalOnce(gameData, player, request);
+            return;
+        }
+        Card face = castFace(gameData, player.getId(), request, attempted);
+        checkAssist(gameData, face, assist);
+        ManaPool unpaid = gameData.playerManaPools.get(assist.playerId());
+        ManaPool pool = new ManaPool(unpaid);
+        gameData.playerManaPools.put(assist.playerId(), pool);
+        new ManaCost("{" + assist.mana() + "}").pay(pool, spellContext(gameData, assist.playerId(),
+                ManaPaidFor.Spell.of(face, true, 0)), 0);
+        try {
+            playCardInternalOnce(gameData, player, request);
+        } catch (RuntimeException stoppedOrFailed) {
+            gameData.playerManaPools.put(assist.playerId(), unpaid);
+            throw stoppedOrFailed;
+        }
+        gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(assist.playerId())
+                + " pays {" + assist.mana() + "} for ", face, "."));
+    }
+
+    /** Throws when the mana in the pool of the player {@code assist} names can't pay what it says for {@code face}. */
+    public void checkAssist(GameData gameData, Card face, CastAssist assist) {
+        ManaPool pool = gameData.playerManaPools.get(assist.playerId());
+        if (assist.pays() && !new ManaCost("{" + assist.mana() + "}").canPay(pool, spellContext(gameData,
+                assist.playerId(), ManaPaidFor.Spell.of(face, true, 0)), 0)) {
+            throw new IllegalStateException("Not enough mana to pay {" + assist.mana() + "}");
+        }
     }
 
     private void playCardInternalOnce(GameData gameData, Player player, CastRequest request) {
@@ -5427,7 +5486,7 @@ public class SpellCastingService {
         // A kicker's and a buyback's mana are parts of the one total cost, so they are paid with the spell's own mana:
         // the reductions come off all of it once, and convoke may pay any of it (CR 601.2f, 702.51a). A kicker with
         // {X} is paid after it, as is either beside an alternative cost.
-        KickerEffect kicker = kicked ? findKickerEffect(gameData, card) : null;
+        KickerEffect kicker = kicked ? kickerPaidByCaster(ctx, card) : null;
         boolean kickerManaFoldedIntoSpellCost = kicker != null && kicker.hasManaCost() && !usingAlternateCost
                 && !new ManaCost(kicker.cost()).hasX();
         BuybackEffect buybackEffect = buyback ? findBuybackEffect(card) : null;
@@ -5745,7 +5804,7 @@ public class SpellCastingService {
         // CR 601.2h: a cast either completes or leaves the game state untouched — reject an
         // unpayable non-mana additional cost up front, before any cost is consumed. A throw
         // later in the pay chain would keep the mana (and costs) already paid.
-        KickerEffect kickerEffect = findKickerEffect(gameData, card);
+        KickerEffect kickerEffect = kickerPaidByCaster(ctx, card);
         int collectEvidenceMinimumManaValue = additionalSpellCostService
                 .resolveCollectEvidenceMinimumManaValue(
                         gameData, additionalCosts.collectEvidenceCost(), targetId, targetIds);
@@ -5946,6 +6005,10 @@ public class SpellCastingService {
             additionalCostMana.run();
         }
         if (kicked && kickerEffect != null) {
+            if (kickerEffect.assist() && ctx.request().assist() != null) {
+                // Paid already, by the player who assists (playAssisted).
+                gameData.addSpellCastManaSpent(card.getId(), Math.max(0, ctx.request().assist().mana()));
+            }
             payKickerCost(gameData, player, card,
                     kickerManaFoldedIntoSpellCost ? kickerEffect.withoutManaCost() : kickerEffect,
                     optionalObjects, preManaPaymentPool, resolvedXValue);
@@ -14132,6 +14195,13 @@ public class SpellCastingService {
     /** The kicker {@code card} is cast with, its own or perpetually granted ({@link GameData#kickerOf}). */
     private static KickerEffect findKickerEffect(GameData gameData, Card card) {
         return gameData.kickerOf(card);
+    }
+
+    /** {@code card}'s kicker as the caster pays it: less what another player pays of an assist kicker (CR 702.132a). */
+    private static KickerEffect kickerPaidByCaster(CastContext ctx, Card card) {
+        KickerEffect kicker = findKickerEffect(ctx.gameData(), card);
+        CastAssist assist = ctx.request().assist();
+        return kicker == null || assist == null || !assist.pays() ? kicker : kicker.assistedWith(assist.mana());
     }
 
     private BuybackEffect findBuybackEffect(Card card) {

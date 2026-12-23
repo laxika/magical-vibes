@@ -3359,7 +3359,8 @@ public class GameTestHarness {
                 || gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice cc
                 && cc.playerId().equals(player.getId())
                 && cc.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice step
-                && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT;
+                && (step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+                || step.asksAssistingPlayer());
     }
 
     public void ensurePriority(Player player) {

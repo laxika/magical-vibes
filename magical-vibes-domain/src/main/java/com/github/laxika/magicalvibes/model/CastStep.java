@@ -62,6 +62,13 @@ public enum CastStep {
      */
     CONVOKE,
     /**
+     * Which other player, if any, helps pay its assist cost, then how much of that cost's generic mana that player
+     * pays, who may activate mana abilities before answering (CR 702.132a). The second question is asked of the player
+     * chosen, not of the caster ({@link CastRequest#assist()}). A cast that left this step closed is asked it only when
+     * its caster's mana can't pay.
+     */
+    ASSIST,
+    /**
      * Its payment, asked only when the mana its caster has can't pay its total cost but their mana abilities could
      * add more: they activate them, then pay or don't cast it (CR 601.2g, 601.2h, 605.3a).
      */

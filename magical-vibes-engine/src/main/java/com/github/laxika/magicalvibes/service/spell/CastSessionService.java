@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastAssist;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -203,11 +204,11 @@ public class CastSessionService {
     }
 
     /**
-     * Refuses the answer {@code key} to the step {@code context} asks unless {@code player} is making the cast and the
+     * Refuses the answer {@code key} to the step {@code context} asks unless {@code player} is the one it asks and the
      * key names one of the step's answers. Changes nothing, so a refused answer leaves the prompt standing.
      */
     public static void checkChoice(Player player, String key, ChoiceContext.CastStepChoice context) {
-        if (!player.getId().equals(context.cast().player().getId())) {
+        if (!player.getId().equals(context.deciderId())) {
             throw new IllegalStateException("Not your choice");
         }
         if (ChoiceContext.CastStepChoice.isHiddenKey(key) || context.answers().get(key) == null) {
@@ -269,6 +270,19 @@ public class CastSessionService {
             case REVEAL -> castAgain(gameData, cast.withRequest(CastAnnouncer.withReveal(cast.request(),
                     com.github.laxika.magicalvibes.model.CostKey.additional(
                             context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION)), answer)));
+            case ASSIST -> {
+                if (context.asksAssistingPlayer()) {
+                    castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.ASSIST).toBuilder()
+                            .assist(new CastAssist(context.deciderId(), answer)).build()));
+                } else if (answer == ChoiceContext.CastStepChoice.NONE) {
+                    castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.ASSIST).toBuilder()
+                            .assist(CastAssist.NOBODY).build()));
+                } else {
+                    castAnnouncer.askAssistMana(gameData, cast, context.face(),
+                            gameData.orderedPlayerIds.get(answer),
+                            context.answers().get(ChoiceContext.CastStepChoice.ASSIST_MAXIMUM));
+                }
+            }
             case PAYMENT -> {
                 if (answer == 1) {
                     // Still short, it is asked again while mana abilities could add more mana.

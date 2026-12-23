@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastAssist;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -101,6 +102,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -815,7 +817,7 @@ public class CastAnnouncer {
                 && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.PHYREXIAN)
                 && !request.isOpen(CastStep.TARGETS) && !request.isOpen(CastStep.COSTS)
                 && !request.isOpen(CastStep.REVEAL) && !request.isOpen(CastStep.DELVE)
-                && !request.isOpen(CastStep.CONVOKE)) {
+                && !request.isOpen(CastStep.CONVOKE) && !request.isOpen(CastStep.ASSIST)) {
             return;
         }
         if (request.isOpen(CastStep.COST_WAY)) {
@@ -991,6 +993,14 @@ public class CastAnnouncer {
         if (request.isOpen(CastStep.CONVOKE)) {
             request = announceConvoke(gameData, playerId, zone, physicalCard, face, request, faceDown, paysManaCost,
                     xPrice);
+        }
+        if (request.isOpen(CastStep.ASSIST)) {
+            Consumer<GameData.SpellCastReplay> question = faceDown ? null
+                    : assistQuestion(gameData, playerId, zone, physicalCard, face, request, paysManaCost);
+            if (question != null) {
+                throw new CastStepStop(request, question);
+            }
+            request = request.answering(CastStep.ASSIST);
         }
         throw new CastStepStop(request, null);
     }
@@ -2362,6 +2372,70 @@ public class CastAnnouncer {
         return request.toBuilder().announce(CostKey.alternative(CostKey.Group.ADDITIONAL, position, side)).build();
     }
 
+    /**
+     * The question which other player helps pay the assist kicker {@code request} pays for {@code face}
+     * (CR 702.132a), or {@code null} when it was asked already, the cast pays no assist cost, its total cost has no
+     * generic mana or there is no other player.
+     */
+    Consumer<GameData.SpellCastReplay> assistQuestion(GameData gameData, UUID playerId, Zone zone, Card physicalCard,
+                                                      Card face, CastRequest request, boolean paysManaCost) {
+        KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
+        if (request.assist() != null || kicker == null || !kicker.assist()) {
+            return null;
+        }
+        int maximum = assistableMana(gameData, playerId, zone, physicalCard, face, kicker, paysManaCost);
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        answers.put("Nobody", ChoiceContext.CastStepChoice.NONE);
+        for (UUID otherId : assistingPlayers(gameData, playerId)) {
+            answers.put(gameData.playerIdToName.get(otherId), gameData.orderedPlayerIds.indexOf(otherId));
+        }
+        if (maximum == 0 || answers.size() == 1) {
+            return null;
+        }
+        List<String> options = new ArrayList<>(answers.keySet());
+        answers.put(ChoiceContext.CastStepChoice.ASSIST_MAXIMUM, maximum);
+        return cast -> interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null,
+                null, new ChoiceContext.CastStepChoice(cast, CastStep.ASSIST, face, answers, List.of()), options,
+                "Choose another player to help pay the kicker cost of " + face.getName() + "."));
+    }
+
+    /**
+     * Asks {@code assistingId}, chosen to help pay for {@code cast} of {@code face}, how much of {@code maximum} generic
+     * mana they pay; mana abilities may be activated while the question is open (CR 605.3a, 702.132a).
+     */
+    void askAssistMana(GameData gameData, GameData.SpellCastReplay cast, Card face, UUID assistingId, int maximum) {
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        answers.put("Pay nothing", 0);
+        for (int mana = 1; mana <= maximum; mana++) {
+            answers.put("Pay {" + mana + "}", mana);
+        }
+        GameData.SpellCastReplay asked = cast.withRequest(cast.request().toBuilder()
+                .assist(CastAssist.asked(assistingId)).build());
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(assistingId, null, null,
+                new ChoiceContext.CastStepChoice(asked, CastStep.ASSIST, face, answers, List.of()),
+                new ArrayList<>(answers.keySet()), "Activate mana abilities if you want to, then choose how much of the "
+                + "kicker cost of " + face.getName() + " you pay for " + cast.player().getUsername() + "."));
+    }
+
+    private static List<UUID> assistingPlayers(GameData gameData, UUID playerId) {
+        return gameData.orderedPlayerIds.stream().filter(id -> !id.equals(playerId)).toList();
+    }
+
+    /**
+     * The generic mana another player may pay of {@code face}'s assist {@code kicker}: that cost's own, at most what the
+     * reductions leave in the spell's total cost (CR 601.2f, 702.132a).
+     */
+    private int assistableMana(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
+                               KickerEffect kicker, boolean paysManaCost) {
+        String paid = manaPaid(gameData, playerId, face, physicalCard.getId(), zone, gameData.castSourceOf(playerId),
+                paysManaCost, gameData.announcedAlternativeCostId) + kicker.cost();
+        Card costed = costed(physicalCard, face);
+        int total = castingCostService.applyColoredManaCostReductions(gameData, playerId, costed, new ManaCost(paid))
+                .getGenericCost()
+                + castingCostService.getTotalCostChange(gameData, playerId, costed, 0, zone, true, false, paid, 0);
+        return Math.clamp(total, 0, new ManaCost(kicker.cost()).getGenericCost());
+    }
+
     /** Stops the cast to ask whether {@code face}'s {@code kicker} is paid. */
     private void askKicker(GameData gameData, UUID playerId, Card face, KickerEffect kicker, CastRequest request) {
         Map<String, Integer> answers = new LinkedHashMap<>();
@@ -2524,6 +2598,9 @@ public class CastAnnouncer {
             price = new ManaCost(price).withoutPhyrexianSymbols(request.phyrexianLifeCount()).toManaCostString();
         }
         KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
+        if (kicker != null && request.assist() != null && request.assist().pays()) {
+            kicker = kicker.assistedWith(request.assist().mana());
+        }
         BuybackEffect buyback = request.buyback() ? CastCosts.buybackOf(face) : null;
         String cost = (price == null ? "" : price.replace("{X}", ""))
                 + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
@@ -2583,9 +2660,18 @@ public class CastAnnouncer {
         if (!kicker.hasManaCost()) {
             return true;
         }
+        KickerEffect paidKicker = kicker;
+        if (kicker.assist()) {
+            // Another player may pay its generic mana, as much as their mana could be (CR 702.132a).
+            int assisted = assistingPlayers(gameData, playerId).stream()
+                    .mapToInt(id -> potentialManaService.buildManaWindowPool(gameData, id).getTotalAllMana())
+                    .max().orElse(0);
+            paidKicker = kicker.assistedWith(Math.min(assisted, assistableMana(gameData, playerId, zone, physicalCard,
+                    face, kicker, paysManaCost)));
+        }
         // The total cost is the mana the cast pays with the kicker's, then every cost change (CR 601.2f).
         String paid = manaPaid(gameData, playerId, face, physicalCard.getId(), zone, source, paysManaCost,
-                gameData.announcedAlternativeCostId) + kicker.cost();
+                gameData.announcedAlternativeCostId) + paidKicker.cost();
         Card costed = costed(physicalCard, face);
         ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, costed,
                 new ManaCost(paid));

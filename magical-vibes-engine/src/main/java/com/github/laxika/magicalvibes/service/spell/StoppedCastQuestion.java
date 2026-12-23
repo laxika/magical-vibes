@@ -21,7 +21,8 @@ import java.util.UUID;
  * cast, {@code step} what is asked (a {@link CastStep} name, or {@link #COUNTER_TYPE}, {@link #ALTERNATIVE_COST},
  * {@link #COST_OBJECT}, {@link #GRAVEYARD_TARGETS} or {@link #DEATH_REPLACEMENT} for a question a cast stops for outside
  * its steps), and {@code cancellable} whether its caster may give the cast up now ({@link CastSessionService#cancel}):
- * not a cast an effect makes them make if able ({@link CastSource.ResolutionCast#mustCast}), nor one waiting on its
+ * not a cast an effect makes them make if able ({@link CastSource.ResolutionCast#mustCast}), nor one asking another
+ * player to help pay ({@link CastStep#ASSIST}), nor one waiting on its
  * graveyard targets or a death replacement, whose questions hold state of their own. Read from the interaction and the
  * cast it holds alone, so it adds no state.
  */
@@ -80,6 +81,9 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
 
     private static StoppedCastQuestion ofChoice(ChoiceContext context) {
         return switch (context) {
+            // The player helping to pay can't give up another player's cast; they may pay nothing.
+            case ChoiceContext.CastStepChoice step when step.asksAssistingPlayer() ->
+                    new StoppedCastQuestion(step.cast(), step.step().name(), false);
             case ChoiceContext.CastStepChoice step -> of(step.cast(), step.step().name());
             case ChoiceContext.CastCounterTypeChoice counter -> of(counter.cast(), COUNTER_TYPE);
             case ChoiceContext.CastAlternativeCostChoice cost -> of(cost.cast(), ALTERNATIVE_COST);

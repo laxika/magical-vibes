@@ -314,6 +314,7 @@ export function castStepLabel(step: string): string {
     case 'REVEAL': return 'choose a card to reveal';
     case 'DELVE': return 'delve';
     case 'CONVOKE': return 'convoke';
+    case 'ASSIST': return 'another player may help pay';
     case 'PAYMENT': return 'activate mana abilities, then pay';
     case 'COUNTER_TYPE': return 'choose the counters to remove';
     case 'ALTERNATIVE_COST': return 'choose which cost to pay';

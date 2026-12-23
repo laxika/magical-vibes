@@ -148,9 +148,23 @@ public sealed interface ChoiceContext {
          */
         public static final int ALL_MODES = -2;
 
+        /** The key of an assist step's answers that holds the most generic mana the player chosen may pay. */
+        public static final String ASSIST_MAXIMUM = "ASSIST_MAXIMUM";
+
         /** Whether {@code key} is one of the answers' keys that is no option to choose. */
         public static boolean isHiddenKey(String key) {
-            return MODAL_X.equals(key) || COST_POSITION.equals(key) || COST_QUESTION.equals(key);
+            return MODAL_X.equals(key) || COST_POSITION.equals(key) || COST_QUESTION.equals(key)
+                    || ASSIST_MAXIMUM.equals(key);
+        }
+
+        /** Whether this asks the player chosen to help pay an assist cost, not the caster (CR 702.132a). */
+        public boolean asksAssistingPlayer() {
+            return step == CastStep.ASSIST && cast.request().assist() != null;
+        }
+
+        /** The player this asks: the cast's caster, or the one {@link #asksAssistingPlayer} names. */
+        public UUID deciderId() {
+            return asksAssistingPlayer() ? cast.request().assist().playerId() : cast.player().getId();
         }
 
         public CastStepChoice {

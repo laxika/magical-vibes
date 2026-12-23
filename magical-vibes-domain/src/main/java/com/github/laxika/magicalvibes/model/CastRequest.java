@@ -50,7 +50,8 @@ import java.util.UUID;
  * {@code costChoices} carries the other choices a cast from a graveyard, exile or the top of a library announces
  * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
- * next kind is made again with it added (CR 601.2h).
+ * next kind is made again with it added (CR 601.2h). {@code assist} is the player who helps pay an assist cost and what
+ * they pay, {@code null} until the caster is asked (CR 702.132a).
  *
  * <p>{@code openSteps} are the choices the request leaves for the engine to ask its caster ({@link CastStep}): none by
  * default, a request announcing everything itself. A cast an effect makes while it resolves opens the steps its caster
@@ -65,7 +66,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
                           List<CostPayment> costPayments, CastCostChoices costChoices,
-                          List<CounterType> chosenCounterTypes, Set<CastStep> openSteps) {
+                          List<CounterType> chosenCounterTypes, CastAssist assist, Set<CastStep> openSteps) {
 
     public CastRequest {
         targetIds = copyOrEmpty(targetIds);
@@ -164,6 +165,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private List<CostPayment> costPayments = List.of();
         private CastCostChoices costChoices = CastCostChoices.NONE;
         private List<CounterType> chosenCounterTypes = List.of();
+        private CastAssist assist;
         private Set<CastStep> openSteps = Set.of();
 
         private Builder() {
@@ -199,6 +201,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             costPayments = request.costPayments;
             costChoices = request.costChoices;
             chosenCounterTypes = request.chosenCounterTypes;
+            assist = request.assist;
             openSteps = request.openSteps;
         }
 
@@ -240,6 +243,12 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public Builder forceAlternateCost(boolean forceAlternateCost) {
             this.forceAlternateCost = forceAlternateCost;
+            return this;
+        }
+
+        /** Who helps pay the spell's assist cost and what they pay (CR 702.132a). */
+        public Builder assist(CastAssist assist) {
+            this.assist = assist;
             return this;
         }
 
@@ -389,7 +398,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, costChoices, chosenCounterTypes, openSteps);
+                    costPayments, costChoices, chosenCounterTypes, assist, openSteps);
         }
     }
 }

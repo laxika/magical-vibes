@@ -108,6 +108,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
+import com.github.laxika.magicalvibes.cards.a.AllStarKicker;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
@@ -133,7 +134,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * (CR 118.9, 107.3b), the kicker it may pay on top of it (CR 702.33a), the payment step that lets its caster
  * activate mana abilities before paying (CR 601.2g), and what the effect does after the cast, made or not.
  */
-@CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
+@CardUsed({AllStarKicker.class, BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
         com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class, com.github.laxika.magicalvibes.cards.e.EverAfter.class,
         BurstLightning.class, Counterspell.class, EntrancingMelody.class, Mutiny.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Forest.class, Shock.class, WearTear.class,
@@ -4307,6 +4308,62 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(castShownTo(player1).cancellable()).isFalse();
             assertThatThrownBy(this::cancel).isInstanceOf(IllegalStateException.class);
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("Assist kicker")
+    class AssistKicker {
+
+        private void begin() {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.setHand(player1, List.of(new AllStarKicker()));
+            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
+                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        }
+
+        @Test
+        @DisplayName("The kicker is offered when another player's mana could pay it, and that player is asked for it")
+        void kickerAnotherPlayerCouldPayIsOffered() {
+            harness.addMana(player1, ManaColor.RED, 2);
+            harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+            begin();
+            harness.handleListChoice(player1, "Pay the kicker cost ({3})");
+            assertThat(harness.optionLabels(player1)).containsExactly("Nobody", "Bob");
+            harness.handleListChoice(player1, "Bob");
+            assertThatThrownBy(() -> GameTestEngineContext.get().getBean(CastSessionService.class)
+                    .cancel(gd, player2)).isInstanceOf(IllegalStateException.class);
+            harness.handleListChoice(player2, "Pay {3}");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A caster who asks nobody pays the whole kicker cost")
+        void nobodyHelps() {
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            begin();
+            harness.handleListChoice(player1, "Pay the kicker cost ({3})");
+            harness.handleListChoice(player1, "Nobody");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("The kicker isn't offered when no player's mana could pay it")
+        void kickerNobodyCouldPayIsNotOffered() {
+            harness.addMana(player1, ManaColor.RED, 2);
+            harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+            begin();
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isFalse());
         }
     }
 }

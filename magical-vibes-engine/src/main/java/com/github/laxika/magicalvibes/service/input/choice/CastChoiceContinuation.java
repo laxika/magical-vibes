@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.CastAssist;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
@@ -44,7 +45,13 @@ public class CastChoiceContinuation implements ListChoiceContinuation<ChoiceCont
     @Override
     public void validate(GameData gameData, Player player, ChoiceContext context, ListAnswer answer) {
         switch (context) {
-            case ChoiceContext.CastStepChoice step -> CastSessionService.checkChoice(player, answer.key(), step);
+            case ChoiceContext.CastStepChoice step -> {
+                CastSessionService.checkChoice(player, answer.key(), step);
+                if (step.asksAssistingPlayer()) {
+                    spellCastingService.getObject().checkAssist(gameData, step.face(), new CastAssist(
+                            player.getId(), step.answers().get(answer.key())));
+                }
+            }
             case ChoiceContext.CastAlternativeCostChoice cost -> {
                 if (!player.getId().equals(cost.cast().player().getId())) {
                     throw new IllegalStateException("Not your choice");
