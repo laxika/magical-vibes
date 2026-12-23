@@ -250,8 +250,7 @@ class MayCastHandlerServiceTest {
             Card artifact = createArtifact("Mind Stone");
             artifact.setManaCost("{2}");
             gd.playerLifeTotals.put(PLAYER1_ID, 10);
-            when(gameQueryService.canPlayerLoseLife(gd, PLAYER1_ID)).thenReturn(true);
-            when(gameQueryService.canPayLifeForCosts(gd)).thenReturn(true);
+            when(gameQueryService.canPayLifeForCosts(eq(gd), eq(PLAYER1_ID), anyInt())).thenReturn(true);
             when(gameQueryService.cardHasType(artifact, CardType.ARTIFACT, gd, PLAYER1_ID)).thenReturn(true);
             return artifact;
         }

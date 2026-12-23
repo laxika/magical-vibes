@@ -5172,4 +5172,28 @@ class GameQueryServiceTest {
                     .isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("canPayLifeForCosts with an amount")
+    class CanPayLifeAmount {
+
+        @Test
+        @DisplayName("Life can be paid up to the player's life total")
+        void paysUpToTheLifeTotal() {
+            gd.playerLifeTotals.put(player1Id, 3);
+
+            assertThat(gqs.canPayLifeForCosts(gd, player1Id, 3)).isTrue();
+            assertThat(gqs.canPayLifeForCosts(gd, player1Id, 4)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A player whose life total can't change can pay 0 life and no more")
+        void zeroLifeIsAlwaysPayable() {
+            addPermanent(player1Id, createCreatureWithStaticEffect("Platinum Emperion", 8, 8, null,
+                    new LifeTotalCantChangeEffect()));
+
+            assertThat(gqs.canPayLifeForCosts(gd, player1Id, 0)).isTrue();
+            assertThat(gqs.canPayLifeForCosts(gd, player1Id, 1)).isFalse();
+        }
+    }
 }
