@@ -461,15 +461,19 @@ class GameDataDeepCopyTest {
         CombatDamageState state = new CombatDamageState();
         state.pendingDamageRecords.add(dealt);
         state.combatExcessDamage.put(sourceId, 2);
+        state.damageAsInfectToPlayers.put(player2.getId(), true);
         gd.pendingCombatDamageState = state;
 
         GameData copy = gd.simulationCopy();
         copy.pendingCombatDamageState.pendingDamageRecords.clear();
         copy.pendingCombatDamageState.combatExcessDamage.clear();
+        assertThat(copy.pendingCombatDamageState.damageAsInfectToPlayers).containsEntry(player2.getId(), true);
+        copy.pendingCombatDamageState.damageAsInfectToPlayers.clear();
 
         assertThat(DamageHistory.sum(copy.turnHistory(), DamageHistory.toPlayer(player2.getId()))).isEqualTo(3);
         assertThat(gd.pendingCombatDamageState.pendingDamageRecords).containsExactly(dealt);
         assertThat(gd.pendingCombatDamageState.combatExcessDamage).containsEntry(sourceId, 2);
+        assertThat(gd.pendingCombatDamageState.damageAsInfectToPlayers).containsEntry(player2.getId(), true);
     }
 
     @Test

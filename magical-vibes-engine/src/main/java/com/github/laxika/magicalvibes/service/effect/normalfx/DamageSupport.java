@@ -1420,7 +1420,7 @@ public class DamageSupport {
      * @return {@code true} when a question is open
      */
     private boolean askBeforeLifeLossDeparture(GameData gameData, DamageEvent event) {
-        if (event.toPermanent() || event.redirected() || gameData.askedLifeLossDeparture != null) {
+        if (event.toPermanent() || gameData.askedLifeLossDeparture != null) {
             return false;
         }
         UUID playerId = event.recipientPlayerId();
@@ -1445,7 +1445,7 @@ public class DamageSupport {
             return 0;
         }
         if (event.combat()) {
-            if (!gameQueryService.canPlayerLifeChange(gameData, playerId)) {
+            if (!gameQueryService.canPlayerLoseLife(gameData, playerId)) {
                 return 0;
             }
             return event.portions().stream()

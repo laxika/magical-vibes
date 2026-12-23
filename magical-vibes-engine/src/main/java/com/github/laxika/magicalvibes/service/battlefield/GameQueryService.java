@@ -3916,15 +3916,6 @@ public class GameQueryService {
         return active ? lifeFloor.floor() : 0;
     }
 
-    /** Returns the player's life total after applying damage replacement floors. */
-    public int lifeAfterDamage(GameData gameData, UUID playerId, int damage) {
-        int currentLife = gameData.getLife(playerId);
-        if (!canPlayerLoseLife(gameData, playerId)) return currentLife;
-        int newLife = SaturatingMath.subtract(currentLife, damage);
-        int lifeFloor = damageLifeFloor(gameData, playerId, currentLife);
-        return lifeFloor > 0 ? Math.max(newLife, lifeFloor) : newLife;
-    }
-
     // --- Creature / type classification ---
 
     /**

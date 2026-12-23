@@ -428,7 +428,7 @@ class CombatDamageServiceTest {
                 .thenAnswer(inv -> (int) inv.getArgument(3));
         when(gameQueryService.shouldDamageBeDealtAsInfect(eq(gameData), any(UUID.class)))
                 .thenReturn(false);
-        when(gameQueryService.canPlayerLifeChange(eq(gameData), any(UUID.class))).thenReturn(true);
+        when(gameQueryService.canPlayerLoseLife(eq(gameData), any(UUID.class))).thenReturn(true);
     }
 
     /** Stubs for infect damage to creatures (-1/-1 counters). */

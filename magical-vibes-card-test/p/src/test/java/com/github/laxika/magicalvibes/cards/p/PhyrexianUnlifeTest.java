@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.t.TreacherousLink;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VaporSnag;
@@ -302,5 +304,26 @@ class PhyrexianUnlifeTest extends BaseCardTest {
         harness.assertLife(player1, -3);
         assertThat(gd.playerPoisonCounters.getOrDefault(player1.getId(), 0)).isZero();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+    }
+
+    @Test
+    @CardUsed(TreacherousLink.class)
+    @DisplayName("Combat damage redirected to the controller at 0 life is dealt as poison counters")
+    void redirectedCombatDamageIsPoisonAtZeroLife() {
+        harness.addToBattlefield(player2, new PhyrexianUnlife());
+        harness.setLife(player2, 0);
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(player1, new TreacherousLink()).setAttachedTo(blocker.getId());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
+                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
+                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
+        harness.passBothPriorities();
+
+        assertThat(blocker.getMarkedDamage()).isZero();
+        harness.assertLife(player2, 0);
+        assertThat(gd.playerPoisonCounters.getOrDefault(player2.getId(), 0)).isEqualTo(2);
     }
 }

@@ -615,7 +615,7 @@ public class CombatDamageService {
                                                  UUID activeId, UUID defenderId) {
         // CR 510.1 — Snapshot Phyrexian Unlife infect conversion before lifelink changes life totals.
         // All combat damage is simultaneous, so the infect check must use pre-damage life.
-        state.defenderDamageAsInfect = gameQueryService.shouldDamageBeDealtAsInfect(gameData, defenderId);
+        state.defenderDamageAsInfect = damageAsInfect(gameData, state, defenderId);
         Set<Permanent> lifelinkDealers = Collections.newSetFromMap(new IdentityHashMap<>());
         for (List<Permanent> side : List.of(atkBf, defBf)) {
             for (Permanent dealer : side) {
@@ -1819,7 +1819,7 @@ public class CombatDamageService {
         }
         Map<UUID, Boolean> damageAsInfect = new LinkedHashMap<>();
         recipientIds.forEach(id -> damageAsInfect.put(id,
-                gameQueryService.shouldDamageBeDealtAsInfect(gameData, id)));
+                damageAsInfect(gameData, state, id)));
         int totalNormal = 0;
         int totalInfect = 0;
         for (UUID recipientId : recipientIds) {
@@ -1864,39 +1864,7 @@ public class CombatDamageService {
             state.damageToDefendingPlayer = 0;
         }
         if (state.damageToDefendingPlayer > 0) {
-            if (gameQueryService.canPlayerLifeChange(gameData, defenderId)
-                    && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, defenderId)
-                    && lifeSupport.replaceLifeLossWithShield(gameData, defenderId)) {
-                gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(defenderId)
-                        + " takes " + state.damageToDefendingPlayer + " combat damage."));
-            } else if (gameQueryService.canPlayerLifeChange(gameData, defenderId)
-                    && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, defenderId)) {
-                int currentLife = gameData.getLife(defenderId);
-                int lifeAfterDamage = SaturatingMath.subtract(currentLife, state.damageToDefendingPlayer);
-                // Worship / Elderscale Wurm: combat damage can't reduce the player's life total past an
-                // active floor. The full damage is still dealt; only the life reduction is capped.
-                // 0 means no active floor — do not clamp (life may go negative).
-                int lifeFloor = gameQueryService.damageLifeFloor(gameData, defenderId, currentLife);
-                if (lifeFloor > 0 && lifeAfterDamage < lifeFloor) {
-                    lifeAfterDamage = lifeFloor;
-                }
-                int lifeLoss = SaturatingMath.multiply(SaturatingMath.subtract(currentLife, lifeAfterDamage),
-                        gameQueryService.opponentLifeLossMultiplier(gameData, defenderId));
-                int newLife = SaturatingMath.subtract(currentLife, lifeLoss);
-                gameData.playerLifeTotals.put(defenderId, newLife);
-                int lifeLost = currentLife - newLife;
-                String logEntry = gameData.playerIdToName.get(defenderId) + " takes " + state.damageToDefendingPlayer + " combat damage.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-                if (lifeLost > 0) {
-                    lifeSupport.lifeLost(gameData, defenderId, lifeLost);
-                }
-            } else {
-                String playerName = gameData.playerIdToName.get(defenderId);
-                String message = gameQueryService.damageDoesNotCauseLifeLoss(gameData, defenderId)
-                        ? playerName + " takes " + state.damageToDefendingPlayer + " combat damage."
-                        : playerName + "'s life total can't change.";
-                gameLogService.append(gameData, GameLog.text(message));
-            }
+            loseLifeToCombatDamage(gameData, defenderId, state.damageToDefendingPlayer);
         }
         damageSupport.finishLifeLossDeparture(gameData, defenderId);
 
@@ -1925,6 +1893,47 @@ public class CombatDamageService {
                 }
             }
             emit(gameData, new DamageDealtEvent.CombatToPlayer(defenderId, damageDealt, damageBySource));
+        }
+    }
+
+    /**
+     * The loss of life {@code damage} combat damage causes {@code playerId} (CR 120.3a), redirected damage included:
+     * none while damage doesn't cause them to lose life or their life total can't change, and otherwise with the
+     * life-loss replacements, life floor and multipliers applied.
+     */
+    private void loseLifeToCombatDamage(GameData gameData, UUID playerId, int damage) {
+        if (gameQueryService.canPlayerLoseLife(gameData, playerId)
+                && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)
+                && lifeSupport.replaceLifeLossWithShield(gameData, playerId)) {
+            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId)
+                    + " takes " + damage + " combat damage."));
+        } else if (gameQueryService.canPlayerLoseLife(gameData, playerId)
+                && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)) {
+            int currentLife = gameData.getLife(playerId);
+            int lifeAfterDamage = SaturatingMath.subtract(currentLife, damage);
+            // Worship / Elderscale Wurm: combat damage can't reduce the player's life total past an
+            // active floor. The full damage is still dealt; only the life reduction is capped.
+            // 0 means no active floor — do not clamp (life may go negative).
+            int lifeFloor = gameQueryService.damageLifeFloor(gameData, playerId, currentLife);
+            if (lifeFloor > 0 && lifeAfterDamage < lifeFloor) {
+                lifeAfterDamage = lifeFloor;
+            }
+            int lifeLoss = SaturatingMath.multiply(SaturatingMath.subtract(currentLife, lifeAfterDamage),
+                    gameQueryService.opponentLifeLossMultiplier(gameData, playerId));
+            int newLife = SaturatingMath.subtract(currentLife, lifeLoss);
+            gameData.playerLifeTotals.put(playerId, newLife);
+            int lifeLost = currentLife - newLife;
+            String logEntry = gameData.playerIdToName.get(playerId) + " takes " + damage + " combat damage.";
+            gameLogService.append(gameData, GameLog.text(logEntry));
+            if (lifeLost > 0) {
+                lifeSupport.lifeLost(gameData, playerId, lifeLost);
+            }
+        } else {
+            String playerName = gameData.playerIdToName.get(playerId);
+            String message = gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)
+                    ? playerName + " takes " + damage + " combat damage."
+                    : playerName + "'s life total can't change.";
+            gameLogService.append(gameData, GameLog.text(message));
         }
     }
 
@@ -2081,6 +2090,7 @@ public class CombatDamageService {
      * records and triggers of that damage.
      */
     private void dealRedirectedCombatDamage(GameData gameData, CombatDamageState state, DamageEvent event) {
+        int lifeLosingDamage = 0;
         for (DamagePortion portion : event.portions()) {
             if (portion.amount() <= 0) continue;
             UUID sourceId = portion.sourceId();
@@ -2089,8 +2099,10 @@ public class CombatDamageService {
             if (!event.toPermanent()) {
                 emitCombatDamageCue(gameData, combatSource(gameData, portion), null, event.recipientPlayerId(),
                         portion.amount());
-                dealRedirectedCombatDamageToPlayer(gameData, state, event.recipientPlayerId(), portion,
-                        damageSource, sourceControllerId);
+                if (dealRedirectedCombatDamageToPlayer(gameData, state, event.recipientPlayerId(), portion,
+                        damageSource, sourceControllerId)) {
+                    lifeLosingDamage = SaturatingMath.add(lifeLosingDamage, portion.amount());
+                }
             } else {
                 Permanent targetPerm = gameQueryService.findPermanentById(gameData, event.recipientPermanentId());
                 if (targetPerm != null) {
@@ -2101,19 +2113,24 @@ public class CombatDamageService {
                 }
             }
         }
+        if (lifeLosingDamage > 0) {
+            loseLifeToCombatDamage(gameData, event.recipientPlayerId(), lifeLosingDamage);
+        }
+        if (!event.toPermanent()) {
+            damageSupport.finishLifeLossDeparture(gameData, event.recipientPlayerId());
+        }
     }
 
-    private void dealRedirectedCombatDamageToPlayer(GameData gameData, CombatDamageState state, UUID targetId,
+    /** Returns whether the damage costs the player life, which the caller takes for the whole event at once. */
+    private boolean dealRedirectedCombatDamageToPlayer(GameData gameData, CombatDamageState state, UUID targetId,
                                                     DamagePortion portion, Permanent damageSource,
                                                     UUID sourceControllerId) {
         int damage = portion.amount();
         UUID sourceId = portion.sourceId();
-        if (portion.counterDamage()) {
+        boolean asInfect = portion.counterDamage() || damageAsInfect(gameData, state, targetId);
+        if (asInfect) {
             lifeSupport.applyPoisonCounters(gameData, targetId, damage,
                     GameText.of(FaceDownVisibility.ref(gameData, portion.sourceSnapshot())), sourceControllerId);
-        } else if (gameQueryService.canPlayerLoseLife(gameData, targetId)) {
-            int lifeLoss = SaturatingMath.multiply(damage, gameQueryService.opponentLifeLossMultiplier(gameData, targetId));
-            gameData.playerLifeTotals.put(targetId, gameQueryService.lifeAfterDamage(gameData, targetId, lifeLoss));
         }
         if (damageSource != null) {
             state.combatDamageDealt.merge(damageSource, damage, Integer::sum);
@@ -2130,6 +2147,16 @@ public class CombatDamageService {
             gameData.recordCombatDamageByCreatureNameToPlayer(damageSource.getCard().getName(), targetId);
         }
         emit(gameData, new DamageDealtEvent.CombatToPlayer(targetId, damage, Map.of(sourceId, damage)));
+        return !asInfect;
+    }
+
+    /**
+     * Whether damage to {@code playerId} is dealt as though its source had infect (Phyrexian Unlife), judged once for
+     * the step's damage before any of it, redirected damage included, changes their life total (CR 510.2).
+     */
+    private boolean damageAsInfect(GameData gameData, CombatDamageState state, UUID playerId) {
+        return state.damageAsInfectToPlayers.computeIfAbsent(playerId,
+                id -> gameQueryService.shouldDamageBeDealtAsInfect(gameData, id));
     }
 
     private void dealRedirectedCombatDamageToPermanent(GameData gameData, CombatDamageState state,
@@ -2424,6 +2451,7 @@ public class CombatDamageService {
     private void processCollectedCombatDamage(GameData gameData, CombatDamageState state) {
         // The step's damage is one "next time" for Shadowbane's shared shield (CR 510.2), and only this step's.
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
+        state.damageAsInfectToPlayers.clear();
         List<DamageEvent> events = new ArrayList<>();
         state.collectedPortions.forEach((recipientId, portions) -> {
             DamageEvent event = combatDamageEvent(gameData, recipientId, portions);

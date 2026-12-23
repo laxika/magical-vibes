@@ -114,6 +114,8 @@ public class CombatDamageState {
     public final Map<UUID, Permanent> pendingDralnuReplacementTargets = new LinkedHashMap<>();
     public final Map<UUID, Integer> pendingDralnuReplacementDamage = new LinkedHashMap<>();
     public boolean defenderDamageAsInfect;
+    /** Whether each player's damage of the step is dealt as infect, judged before the step changes a life total. */
+    public final Map<UUID, Boolean> damageAsInfectToPlayers = new HashMap<>();
 
     /**
      * The combat damage assigned in this step, collected per recipient before replacement and

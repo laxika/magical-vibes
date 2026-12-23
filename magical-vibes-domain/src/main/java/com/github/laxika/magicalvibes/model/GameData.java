@@ -9877,6 +9877,7 @@ public class GameData {
         source.pendingDralnuReplacementTargets.forEach((key, value) -> copy.pendingDralnuReplacementTargets.put(key, permanentCopy.apply(value)));
         source.pendingDralnuReplacementDamage.forEach((key, value) -> copy.pendingDralnuReplacementDamage.put(key, value));
         copy.defenderDamageAsInfect = source.defenderDamageAsInfect;
+        copy.damageAsInfectToPlayers.putAll(source.damageAsInfectToPlayers);
         source.collectedPortions.forEach((key, value) -> copy.collectedPortions.put(key,
                 new ArrayList<>(value.stream().map(com.github.laxika.magicalvibes.model.replacement.DamagePortion::copyForSimulation).toList())));
         source.pendingDamageEvents.forEach(event -> copy.pendingDamageEvents.add(event.copyForSimulation()));
