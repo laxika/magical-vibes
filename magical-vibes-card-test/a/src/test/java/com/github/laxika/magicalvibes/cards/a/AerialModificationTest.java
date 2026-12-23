@@ -145,8 +145,9 @@ class AerialModificationTest extends BaseCardTest {
         attacker.setAttackTarget(player2.getId());
         harness.setHand(player1, List.of(new Decommission()));
         harness.addMana(player1, ManaColor.WHITE, 3);
-        harness.castAndResolveInstant(player1, 0,
-                harness.getPermanentId(player1, "Aerial Modification"));
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> harness.castAndResolveInstant(player1, 0,
+                harness.getPermanentId(player1, "Aerial Modification")));
+        assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
         harness.assertInGraveyard(player1, "Aerial Modification");
     }
 
