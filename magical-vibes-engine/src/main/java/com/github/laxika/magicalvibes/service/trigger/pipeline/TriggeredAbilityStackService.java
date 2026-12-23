@@ -1185,9 +1185,11 @@ public class TriggeredAbilityStackService extends StackDoor {
                     .deferring(game -> graveyardTargetingService.beginBattlefieldAndGraveyardChoice(game, entry,
                             choice)));
         } else if (randomGraveyardTarget != null) {
-            putWithRandomGraveyardTarget(gameData, entry, randomGraveyardTarget);
+            putWithRandomPick(gameData, entry, effects,
+                    game -> putWithRandomGraveyardTarget(game, entry, randomGraveyardTarget));
         } else if (choosing.stream().anyMatch(CardEffect::targetChosenAtRandom)) {
-            putWithRandomTarget(gameData, sourcePermanent, entry, choosing);
+            putWithRandomPick(gameData, entry, effects,
+                    game -> putWithRandomTarget(game, sourcePermanent, entry, choosing));
         } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
                 || choosesDeclaredGraveyardCards(card, effect))
                 && !targetGroupsOf(card, entry, choosing).isEmpty()
@@ -1414,6 +1416,27 @@ public class TriggeredAbilityStackService extends StackDoor {
                 .filter(TargetPredicate.GraveyardCards.class::isInstance)
                 .map(TargetPredicate.GraveyardCards.class::cast)
                 .findFirst().orElse(null);
+    }
+
+    /**
+     * Puts an ability whose target is picked at random on the stack by {@code put}: at once, or, while a spell or
+     * ability is resolving, once that is over, so the pick is among what is legal then (CR 603.3, 603.3d).
+     */
+    private void putWithRandomPick(GameData gameData, StackEntry entry, List<CardEffect> effects,
+                                   java.util.function.Consumer<GameData> put) {
+        if (!gameData.isMidResolution()) {
+            put.accept(gameData);
+            return;
+        }
+        entry.setParkedAtStackDoor(true);
+        gameData.queueInteraction(new PermanentChoiceContext.SpellGraveyardTargetTrigger(entry.getCard(),
+                entry.getControllerId(), effects, null, 0, entry.getXValue(), 0, null, false, null,
+                entry.getSourcePermanentId())
+                .withTriggerRecord(entry)
+                .deferring(game -> {
+                    entry.setParkedAtStackDoor(false);
+                    put.accept(game);
+                }));
     }
 
     /**

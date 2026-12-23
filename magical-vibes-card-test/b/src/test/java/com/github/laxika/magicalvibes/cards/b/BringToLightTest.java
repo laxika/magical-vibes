@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.e.EndlessOne;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -63,6 +64,20 @@ class BringToLightTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({BringToLight.class, PsychogenicProbe.class, GrizzlyBears.class})
+    @DisplayName("An ability that triggered on its shuffle goes on the stack above the spell it then lets its controller cast")
+    void shuffleTriggerGoesAboveTheSpellCastDuringTheResolution() {
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        castWithMana(List.of(new GrizzlyBears()), 3, ManaColor.GREEN, ManaColor.BLUE);
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Grizzly Bears", "Psychogenic Probe");
     }
 
     @Test

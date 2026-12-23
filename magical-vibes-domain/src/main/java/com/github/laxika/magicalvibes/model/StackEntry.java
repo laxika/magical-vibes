@@ -1067,6 +1067,12 @@ public class StackEntry {
     */
     @Setter private UUID triggeringCardId;
     @Setter private boolean triggerOrderChosen;
+    /**
+     * Whether this object went on the stack while a spell or ability was resolving and no player has had priority
+     * since: a spell cast or copied then is put there at once, below the abilities that triggered during the same
+     * resolution, which wait until a player would receive priority (CR 603.3).
+     */
+    @Setter private boolean putDuringResolution;
     /** Last-known card characteristics of the card returned from a graveyard to hand for a triggered ability. */
     @Setter private Card triggeringCardSnapshot;
     /** The targets the triggering spell had when this ability triggered, kept in case the spell leaves the stack first. */
@@ -1880,6 +1886,7 @@ public class StackEntry {
                 ? List.of() : new ArrayList<>(source.searchedPermanentIds);
         this.begunLibrarySearches = source.begunLibrarySearches;
         this.triggerOrderChosen = source.triggerOrderChosen;
+        this.putDuringResolution = source.putDuringResolution;
         this.mixedZoneTargetPermanentIds.putAll(source.mixedZoneTargetPermanentIds);
         this.mixedZoneTargetGraveyardVersions.putAll(source.mixedZoneTargetGraveyardVersions);
         this.targetCardGraveyardVersions.putAll(source.targetCardGraveyardVersions);

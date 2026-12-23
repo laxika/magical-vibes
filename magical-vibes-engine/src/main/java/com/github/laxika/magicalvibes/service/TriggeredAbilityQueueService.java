@@ -768,7 +768,7 @@ public class TriggeredAbilityQueueService {
      * @return true when an arrangement or ordering prompt was opened
      */
     public boolean beginTriggerOrder(GameData gameData) {
-        if (gameData.interaction.isAwaitingInput() || !gameData.pendingInteractions.isEmpty()
+        if (gameData.isMidResolution() || gameData.interaction.isAwaitingInput() || !gameData.pendingInteractions.isEmpty()
                 || !gameData.pendingMayAbilities.isEmpty()) {
             return false;
         }
@@ -802,21 +802,27 @@ public class TriggeredAbilityQueueService {
     /**
      * CR 603.3b: triggers that went on the stack together are put there in APNAP order, so the active
      * player's go first (resolving last). The sort is stable, so each controller's own triggers keep
-     * the order they were collected in until that player orders them.
+     * the order they were collected in until that player orders them. They go above a spell cast, or an object copied,
+     * during the resolution they triggered in: it was put on the stack at once, they only now (CR 603.3).
      */
     private static void putNewTriggersInApnapOrder(GameData gameData) {
         List<UUID> order = apnapOrder(gameData);
         synchronized (gameData.stack) {
             int size = gameData.stack.size();
             int start = size;
-            while (start > 0 && isUnorderedTrigger(gameData.stack.get(start - 1))) {
+            while (start > 0 && (isUnorderedTrigger(gameData.stack.get(start - 1))
+                    || gameData.stack.get(start - 1).isPutDuringResolution())) {
                 start--;
             }
-            if (size - start < 2) {
+            List<StackEntry> sorted = new ArrayList<>(gameData.stack.subList(start, size));
+            sorted.forEach(entry -> entry.setPutDuringResolution(false));
+            if (sorted.size() < 2) {
                 return;
             }
-            List<StackEntry> sorted = new ArrayList<>(gameData.stack.subList(start, size));
             sorted.sort(java.util.Comparator.comparingInt(entry -> {
+                if (!isUnorderedTrigger(entry)) {
+                    return -1;
+                }
                 int index = order.indexOf(entry.getControllerId());
                 return index < 0 ? order.size() : index;
             }));
@@ -2062,9 +2068,16 @@ public class TriggeredAbilityQueueService {
      * Begins the next choice the stack door queued (CR 603.3c, 603.3d): its mode, its targets in one choice or group by
      * group, its graveyard cards; nothing while a choice is awaited. It runs where an action or a resolution that made
      * abilities trigger begins their choices: a spell cast, an ability activated, either targeted, the
-     * trigger-target choices of the other routes. The answer's handler begins the one after it.
+     * trigger-target choices of the other routes. The answer's handler begins the one after it. While a spell or
+     * ability is resolving it begins none: what triggered goes on the stack the next time a player would receive
+     * priority (CR 603.3), so its targets are chosen among what the whole resolution left, and the choices begin as the
+     * resolution ends ({@code StackResolutionService}, {@code InputCompletionService}).
      */
     public void beginStackDoorChoices(GameData gameData) {
+        if (gameData.isMidResolution() || gameData.interaction.isAwaitingInput()) {
+            return;
+        }
+        beginChapterChoices(gameData);
         if (gameData.interaction.isAwaitingInput()) {
             return;
         }
@@ -2088,6 +2101,21 @@ public class TriggeredAbilityQueueService {
         }
         if (gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
             processNextSpellGraveyardTargetTrigger(gameData);
+        }
+    }
+
+    /** Begins the next target choice a Saga's chapter ability went to the stack door with, if one waits. */
+    private void beginChapterChoices(GameData gameData) {
+        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
+            processNextSagaChapterTarget(gameData);
+        }
+        if (!gameData.interaction.isAwaitingInput()
+                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
+            processNextSagaChapterPlayerTarget(gameData);
+        }
+        if (!gameData.interaction.isAwaitingInput()
+                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterGraveyardTarget.class)) {
+            processNextSagaChapterGraveyardTarget(gameData);
         }
     }
 }

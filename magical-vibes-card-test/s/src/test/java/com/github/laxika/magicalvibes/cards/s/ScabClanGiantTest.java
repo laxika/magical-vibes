@@ -1,14 +1,18 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.AscendedLawmage;
+import com.github.laxika.magicalvibes.cards.d.DreadReturn;
 import com.github.laxika.magicalvibes.cards.f.FrostTitan;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -98,6 +102,24 @@ class ScabClanGiantTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(titan.getId());
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Frost Titan");
+    }
+
+    @Test
+    @CardUsed({ScabClanGiant.class, DreadReturn.class})
+    @DisplayName("The random target is picked after the resolution the Giant entered in, so it can be a creature that resolution created next")
+    void randomTargetIsPickedAfterTheResolution() {
+        Card giant = new ScabClanGiant();
+        harness.setGraveyard(player1, List.of(giant));
+        Card spell = new DreadReturn();
+        spell.addSpellEffect(new CreateTokenEffect("Spirit", 1, 1, null, List.of(CardSubtype.SPIRIT), Set.of(),
+                Set.of()).forController(Subjects.eachOpponent()));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castAndResolveSorcery(player1, 0, giant.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(findPermanent(player2, "Spirit").getId());
     }
 
     @Test

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -284,30 +283,9 @@ public class StackResolutionService {
         // Check SBA after resolution — creatures may have 0 toughness from effects (e.g. -1/-1)
         stateBasedActionService.performStateBasedActions(gameData);
 
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
-            triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-
         triggeredAbilityQueueService.beginStackDoorChoices(gameData);
         if (gameData.interaction.isAwaitingInput()) {
             return;
-        }
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterPlayerTarget(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
         }
 
         if (!gameData.pendingMayAbilities.isEmpty()) {

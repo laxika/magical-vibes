@@ -936,6 +936,16 @@ public class GameData {
      * handed its stack entry, takes it as its source and controller (CR 603.7d).
      */
     public StackEntry resolvingEntry;
+
+    /**
+     * Whether a spell or ability is in the middle of its resolution, one waiting for an answer included. What triggers
+     * now goes on the stack, and has its modes and targets chosen, the next time a player would receive priority (CR
+     * 603.3), so after it.
+     */
+    public boolean isMidResolution() {
+        return resolvingEntry != null || pendingEffectResolutionEntry != null;
+    }
+
     public StackEntry pendingEffectResolutionEntry;
     public int pendingEffectResolutionIndex;
     /**
@@ -6249,6 +6259,9 @@ public class GameData {
         public boolean add(StackEntry entry) {
             refuseNonStackObject(entry);
             gameData.stampSpellEnteringStack(entry);
+            entry.setPutDuringResolution(gameData.isMidResolution()
+                    // A cast offered as the last instruction of a resolution is still made during it (CR 608.2g).
+                    || gameData.castSource != null && gameData.castSource.resolution() != null);
             gameData.giveTriggerRecordInHand(entry);
             boolean added = super.add(entry);
             if (added) {

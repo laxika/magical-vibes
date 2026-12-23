@@ -1842,6 +1842,24 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps which ability a stack entry is of, how often its source had transformed, and that it went on the stack during a resolution")
+    void deepCopyKeepsAbilityKeyTransformationsAndPutDuringResolution() {
+        gd.resolvingEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(), player1.getId(),
+                "Resolving spell", List.of());
+        StackEntry entry = new StackEntry(StackEntryType.CREATURE_SPELL, new GrizzlyBears(), player1.getId(),
+                "Spell cast during the resolution", List.of());
+        entry.setResolutionCountKey("activated:1:ability");
+        entry.setSourceTransformationsAsCreated(2);
+        gd.stack.add(entry);
+
+        StackEntry copied = gd.simulationCopy().stack.getFirst();
+
+        assertThat(copied.isPutDuringResolution()).isTrue();
+        assertThat(copied.getResolutionCountKey()).isEqualTo("activated:1:ability");
+        assertThat(copied.getSourceTransformationsAsCreated()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the graveyard and exile stays of the cards a stack entry targets")
     void deepCopyKeepsTheStaysOfTargetCards() {
         GrizzlyBears inGraveyard = new GrizzlyBears();

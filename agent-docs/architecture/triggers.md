@@ -683,6 +683,11 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
 - Choices begin after the triggering action at the pumps (`TriggeredAbilityQueueService.beginStackDoorChoices`, from
   `StackResolutionService`, `InputCompletionService`, and `EtbTriggerService` after own enters abilities unless a
   legend rule violation is pending: state-based actions come first).
+  While a spell or ability is resolving (`GameData.isMidResolution`, one waiting for an answer included)
+  `beginStackDoorChoices` begins nothing, Saga chapters included, and an ability whose target is picked at random waits
+  with them: it goes on the stack the next time a player would receive priority (CR 603.3), so its targets are chosen
+  among what the whole resolution left. Call it after any action; never call a single pump from code that can run
+  during a resolution.
 
 Besides `put` (which holds what triggers while a mana ability is activated or resolves): `trigger` / `triggerOnce` /
 `triggerPermanentChange`, `putManaAbility`, `holdForProducedMana` / `putHeld`, `putWithAnnouncedTargets`, `madeAbility` + `putMade` / `putDelayed`, `putInherent` (each in its section).
@@ -734,6 +739,8 @@ as a value; use `StackEntryType.isAbility`.
   `StackEntry.triggerOrderChosen` (survives simulation copies) keeps ordered entries, and all entries when the top
   resolves, out of later batches. `GameData.playersAutoOrderingTriggers` skips the prompt; the harness sets it for both
   players (`harness.setAutoOrderTriggers(player, false)` to test ordering).
+  A spell cast, or an object copied, while something resolves is on the stack at once
+  (`StackEntry.putDuringResolution`), so the batch goes above it even when it triggered first (CR 603.3).
 - Divided triggers reaching the stack without a division (`DealDividedDamageEffect` / `DistributeCountersAmongTargetsEffect`
   `CHOSEN` with `etbAssignments` and no target restriction, e.g. Glint Weaver; `PreventDividedDamageEffect`;
   `DistributeCountersAmongCreaturesOnDeathEffect`, e.g. Jugan; each also behind a `MayEffect`, `UnlessPaysEffect`,

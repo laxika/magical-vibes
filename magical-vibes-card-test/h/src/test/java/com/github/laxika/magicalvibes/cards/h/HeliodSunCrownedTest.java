@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AngelOfMercy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
+import com.github.laxika.magicalvibes.cards.t.TimelyReinforcements;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -71,6 +72,25 @@ class HeliodSunCrownedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({HeliodSunCrowned.class, TimelyReinforcements.class, GrizzlyBears.class})
+    @DisplayName("Its target is chosen after the spell that gained the life has resolved, so it can be a creature that spell then created")
+    void targetIsChosenAfterTheResolutionThatGainedLife() {
+        addHeliod();
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setLife(player1, 10);
+        harness.setLife(player2, 20);
+        harness.castFromHand(player1, new TimelyReinforcements(), "{2}{W}");
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 16);
+        Permanent soldier = findPermanent(player1, "Soldier");
+        harness.handlePermanentChosen(player1, soldier.getId());
+        harness.passBothPriorities();
+
+        assertThat(soldier.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

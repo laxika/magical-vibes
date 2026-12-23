@@ -7,21 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 3. A trigger that fires while an ability resolves is put on the stack and targeted before that ability finishes
-
-**Found:** 2026-12-15, fixing `KaervekThePunisherTest` after refactors entry 70. Seen in the game log, not yet pinned by
-a test.
-
-CR 603.3 puts a triggered ability on the stack the next time a player would receive priority, so its targets are chosen
-after the ability that made it trigger has finished resolving. When Kaervek the Punisher's ability casts the copy it
-exiled and so commits a crime, the second Kaervek trigger is logged "targeting no cards" before the first ability's
-"loses 2 life". The trigger is put on the stack and targeted mid-resolution. The stack order comes out the same, but a
-target chosen then can differ: a card the resolving ability puts into a graveyard after the trigger can't be targeted.
-Confirm it first with a test where the resolving ability creates a legal target after the trigger event, then move the
-put-on-stack step to the next priority check for every trigger raised during a resolution.
-
----
-
 ## 4. A "reveal a [subtype] card or pay {N}" cost never lets the caster pay instead of revealing or beholding
 
 **Found:** 2026-12-15, refactors entry 70 step 5 (Lys Alana Dignitary).

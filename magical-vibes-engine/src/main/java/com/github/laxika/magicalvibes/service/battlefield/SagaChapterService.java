@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
@@ -247,18 +246,6 @@ public class SagaChapterService {
 
     /** Begins the target choices chapter abilities went to the stack door with, the chapters' own first. */
     public void beginChapterChoices(GameData gameData) {
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-        }
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterPlayerTarget(gameData);
-        }
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterGraveyardTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterGraveyardTarget(gameData);
-        }
         triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 }

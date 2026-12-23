@@ -185,6 +185,10 @@ public class ETBTokenTargetService {
     }
 
     public void processNextETBTokenMultiTargetTrigger(GameData gameData) {
+        if (gameData.isMidResolution()) {
+            // Goes on the stack, and has its targets chosen, once the resolution is over (CR 603.3).
+            return;
+        }
         while (!gameData.interaction.isAwaitingInput()
                 && gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
             PermanentChoiceContext.ETBTokenMultiTargetTrigger pending = gameData.peekPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
