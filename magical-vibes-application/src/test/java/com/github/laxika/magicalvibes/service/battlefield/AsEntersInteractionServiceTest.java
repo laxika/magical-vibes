@@ -177,4 +177,26 @@ class AsEntersInteractionServiceTest {
         card.setType(CardType.CREATURE);
         return card;
     }
+
+    @Test
+    @DisplayName("A permanent its own replacement put under another player's control goes on for that player")
+    void entryGoesOnForThePlayerWhoControlsThePermanent() {
+        UUID otherId = UUID.randomUUID();
+        gameData.orderedPlayerIds.add(otherId);
+        Card card = creature("Defector");
+        gameData.playerBattlefields.put(otherId, new ArrayList<>(List.of(new Permanent(card))));
+
+        service.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
+
+        verify(etbTriggerService).processCreatureETBEffects(gameData, otherId, card, null, false, 0, 0, false,
+                List.of(), List.of(), List.of());
+    }
+
+    @Test
+    @DisplayName("A permanent on no battlefield, its entry replaced or waiting, has nothing to go on with")
+    void entryThatDidNotHappenIsIgnored() {
+        service.handleCreatureEnteredBattlefield(gameData, controllerId, creature("Absent"), null, false);
+
+        verifyNoInteractions(etbTriggerService);
+    }
 }

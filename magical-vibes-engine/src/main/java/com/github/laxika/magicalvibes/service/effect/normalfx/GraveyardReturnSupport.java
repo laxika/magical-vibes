@@ -2473,9 +2473,12 @@ public class GraveyardReturnSupport {
     public void handleCreatureEtbAndLegendRule(GameData gameData, UUID controllerId, Permanent permanent, Card card) {
         // Runs even when the creature lost its abilities: only its own enter abilities are suppressed
         // (by the ETB service), while other permanents still see a creature enter.
-        battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
+        // Its own entry replacement may have put it under another player's control.
+        UUID holderId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        UUID enteredControllerId = holderId == null ? controllerId : holderId;
+        battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, enteredControllerId, card, null, false);
         if (!gameData.interaction.isAwaitingInput()) {
-            legendRuleService.checkLegendRule(gameData, controllerId);
+            legendRuleService.checkLegendRule(gameData, enteredControllerId);
         }
     }
 

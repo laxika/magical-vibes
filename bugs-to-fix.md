@@ -578,33 +578,6 @@ abilities".
 
 ---
 
-## 34. No enters-the-battlefield ability triggers when a reanimated or copied permanent's own ability makes it enter under an opponent's control
-
-**Found:** 2026-12-22, card review of SLD 2202 (Abby, Merciless Soldier).
-
-CR 603.6a says that each time an event puts a permanent onto the battlefield, all permanents on the battlefield are
-checked for matching enters-the-battlefield triggers. If Abby, Merciless Soldier is returned with Reanimate, or a Clone
-enters as a copy of her (CR 707.5 lets the copied entry replacement take effect), she enters under the opponent's
-control and that player's Angelic Chorus must trigger.
-
-BattlefieldPlacementService.place resolves the new controller internally and puts the permanent on the opponent's
-battlefield, but its callers keep the original controller id. GraveyardReturnSupport.handleCreatureEtbAndLegendRule and
-CloneService.completeCloneEntry then pass that id to BattlefieldEntryService.handleCreatureEnteredBattlefield.
-AsEntersInteractionService.handleCreatureEnteredBattlefield looks for the card only on that player's battlefield,
-doesn't find it and returns, so neither the permanent's own enter abilities nor those of any other permanent trigger.
-The legend rule check and the clone's log entry also use the wrong player. Casting Abby normally is not affected,
-because StackResolutionService resolves the entering controller before it places the permanent and reuses it afterwards.
-
-The likely fix is for these callers to use the permanent's actual controller after placement, for example through
-GameQueryService.findPermanentController. Alternatively, AsEntersInteractionService.resolveTokenControllerForEntry,
-which already finds the real controller of an entering token, could cover nontoken permanents too, while still ignoring
-an entry that was replaced or deferred.
-
-The failing tests are in AbbyMercilessSoldierTest: "A reanimated Abby triggers the opponent's ability for a creature
-they control entering" and "A Clone copying Abby triggers the opponent's ability for a creature they control entering".
-
----
-
 ## 35. Manifest dread puts a card onto the battlefield even when Grafdigger's Cage stops creature cards in libraries from entering
 
 **Found:** 2026-12-22, card review of DSK 42 (Abhorrent Oculus).

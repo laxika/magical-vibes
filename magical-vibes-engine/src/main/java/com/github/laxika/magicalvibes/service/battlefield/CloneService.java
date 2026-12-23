@@ -715,7 +715,10 @@ public class CloneService {
             perm.setAttackTarget(ninjutsuAttackTargetId);
         }
 
-        String playerName = gameData.playerIdToName.get(controllerId);
+        // The copy enters under the control its copied abilities name (CR 707.5), which its entry goes on with.
+        UUID holderId = gameQueryService.findPermanentController(gameData, perm.getId());
+        UUID enteredControllerId = holderId == null ? controllerId : holderId;
+        String playerName = gameData.playerIdToName.get(enteredControllerId);
         Card enteredCard = perm.getCard();
         StackEntry parkedEntry = gameData.pendingEffectResolutionEntry;
         if (preparedPermanent != null && parkedEntry != null
@@ -738,11 +741,11 @@ public class CloneService {
 
         Zone landPlayZone = entryRequest == null ? null : entryRequest.landPlayZone();
         if (landPlay || landPlayZone != null) {
-            battlefieldEntryService.processLandETBEffects(gameData, controllerId, perm.getCard());
+            battlefieldEntryService.processLandETBEffects(gameData, enteredControllerId, perm.getCard());
             ActionEvents.landPlayed(gameData, controllerId, perm.getCard(),
                     landPlayZone == null ? Zone.HAND : landPlayZone);
         } else {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, perm.getCard(), etbTargetId,
+            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, enteredControllerId, perm.getCard(), etbTargetId,
                     !ninjutsuEntry && entryRequest == null, 0, copiedEntryX, false, List.of());
         }
 
@@ -757,7 +760,7 @@ public class CloneService {
         }
 
         if (!gameData.interaction.isAwaitingInput()) {
-            legendRuleService.checkLegendRule(gameData, controllerId);
+            legendRuleService.checkLegendRule(gameData, enteredControllerId);
         }
         beginNextQueuedEntryCopyChoice(gameData);
     }

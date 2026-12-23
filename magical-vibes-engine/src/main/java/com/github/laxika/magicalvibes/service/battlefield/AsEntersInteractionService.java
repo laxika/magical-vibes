@@ -226,7 +226,7 @@ public class AsEntersInteractionService {
                                                  boolean kicked, List<UUID> targetIds,
                                                  List<String> repeatedAdditionalCosts,
                                                  List<UUID> convokeCreatureIds) {
-        controllerId = resolveTokenControllerForEntry(gameData, controllerId, card);
+        controllerId = resolveControllerForEntry(gameData, controllerId, card);
 
         // Placement can be prevented by a replacement effect or deferred for an as-enters choice.
         // In either case, do not run entry abilities or treat an existing permanent as the new one.
@@ -549,15 +549,28 @@ public class AsEntersInteractionService {
                 etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds);
     }
 
-    private UUID resolveTokenControllerForEntry(GameData gameData, UUID controllerId, Card card) {
-        if (!card.isToken()) {
+    /**
+     * The player whose battlefield holds the permanent {@code card} entered as: the caller's {@code controllerId}, or
+     * the player under whose control the entry's own replacement effects put it (CR 110.2a). That is
+     * {@code controllerId} still when the card is on no battlefield, its entry replaced or waiting for a choice.
+     */
+    private UUID resolveControllerForEntry(GameData gameData, UUID controllerId, Card card) {
+        if (!card.isToken() && holdsEntered(gameData.playerBattlefields.get(controllerId), card)) {
             return controllerId;
         }
         for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
-            if (battlefield.getValue().stream().anyMatch(permanent -> permanent.getCard() == card)) {
+            if (card.isToken()
+                    ? battlefield.getValue().stream().anyMatch(permanent -> permanent.getCard() == card)
+                    : holdsEntered(battlefield.getValue(), card)) {
                 return battlefield.getKey();
             }
         }
         return controllerId;
+    }
+
+    private static boolean holdsEntered(List<Permanent> battlefield, Card card) {
+        return battlefield != null && battlefield.stream().anyMatch(permanent ->
+                permanent.getCard().getId().equals(card.getId())
+                        || permanent.getOriginalCard().getId().equals(card.getId()));
     }
 }
