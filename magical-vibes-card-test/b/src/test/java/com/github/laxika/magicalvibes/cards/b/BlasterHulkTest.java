@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.cards.a.AetherRefinery;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -141,6 +142,27 @@ class BlasterHulkTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
+        harness.assertOnBattlefield(player1, "Blaster Hulk");
+    }
+
+    @Test
+    @DisplayName("The reflexive ability can be put on the stack with no targets (CR 115.6)")
+    void reflexiveAbilityCanChooseNoTargets() {
+        Permanent hulk = addCreatureReady(player1, new BlasterHulk());
+        Permanent bystander = addCreatureReady(player2, new BlasterHulk());
+        gd.playerEnergyCounters.put(player1.getId(), 8);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(hulk))));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.passBothPriorities();
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
+        assertThat(bystander.getMarkedDamage()).isZero();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         harness.assertOnBattlefield(player1, "Blaster Hulk");
     }
 }
