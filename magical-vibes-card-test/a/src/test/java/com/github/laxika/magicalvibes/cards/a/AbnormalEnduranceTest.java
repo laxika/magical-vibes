@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.f.FountainOfRenewal;
@@ -291,5 +292,25 @@ class AbnormalEnduranceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gameLogContains("Greenwood Sentinel enters the battlefield.")).isTrue();
+    }
+
+    @Test
+    @DisplayName("When a mutated creature dies, every card that represented it returns tapped")
+    @CardUsed({GrafRats.class})
+    void mutatedCreatureReturnsEveryCard() {
+        Card sentinel = new GreenwoodSentinel();
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, sentinel);
+        Card rats = new GrafRats();
+        creature.getMutatedComponentCards().addAll(List.of(rats, sentinel));
+
+        castOn(creature);
+        murder(player2, creature);
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.LibraryReorder) {
+            gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
+        }
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Greenwood Sentinel").isTapped()).isTrue();
+        assertThat(findPermanent(player1, "Graf Rats").isTapped()).isTrue();
     }
 }

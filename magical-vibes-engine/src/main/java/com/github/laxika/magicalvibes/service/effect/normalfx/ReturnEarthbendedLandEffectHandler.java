@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -37,12 +38,14 @@ public class ReturnEarthbendedLandEffectHandler implements NormalEffectHandlerBe
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         ReturnEarthbendedLandEffect returnEffect = (ReturnEarthbendedLandEffect) effect;
-        UUID cardId = entry.getTriggeringCardId() != null ? entry.getTriggeringCardId() : entry.getCard().getId();
+        // Every card a melded or merged land became (CR 713.8c, 731.3c), else the one card.
+        List<UUID> cardIds = !entry.getTriggeringCards().isEmpty() ? entry.triggeringCardIds()
+                : List.of(entry.getTriggeringCardId() != null ? entry.getTriggeringCardId() : entry.getCard().getId());
         UUID controllerId = returnEffect.returnControllerId();
         if (returnEffect.fromExile()) {
-            returnFromExile(gameData, entry, cardId, controllerId);
+            cardIds.forEach(cardId -> returnFromExile(gameData, entry, cardId, controllerId));
         } else {
-            returnFromGraveyard(gameData, entry, cardId, controllerId);
+            cardIds.forEach(cardId -> returnFromGraveyard(gameData, entry, cardId, controllerId));
         }
     }
 
@@ -50,7 +53,8 @@ public class ReturnEarthbendedLandEffectHandler implements NormalEffectHandlerBe
                                  UUID controllerId) {
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
         if (exiled == null || exiled.card().isToken()
-                || gameData.exileEntryVersions.getOrDefault(cardId, 0L) != entry.getTriggeringCardExileEntryVersion()
+                || gameData.exileEntryVersions.getOrDefault(cardId, 0L) != entry.getEventCardExileEntryVersions()
+                        .getOrDefault(cardId, entry.getTriggeringCardExileEntryVersion())
                 || !gameData.removeFromExile(cardId)) {
             return;
         }
@@ -72,7 +76,8 @@ public class ReturnEarthbendedLandEffectHandler implements NormalEffectHandlerBe
         Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
         if (card == null || card.isToken() || graveyardOwnerId == null
-                || gameData.graveyardEntryVersion(cardId) != entry.getTriggeringCardGraveyardEntryVersion()
+                || gameData.graveyardEntryVersion(cardId) != entry.getEventCardGraveyardEntryVersions()
+                        .getOrDefault(cardId, entry.getTriggeringCardGraveyardEntryVersion())
                 || graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
             return;
         }

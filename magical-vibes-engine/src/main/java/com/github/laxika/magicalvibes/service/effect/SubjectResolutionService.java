@@ -326,6 +326,13 @@ public class SubjectResolutionService {
                     .toList();
             case CardSubject.SourceCard ignored -> sourceCard(gameData, entry);
             case CardSubject.SourceObjectCard ignored -> {
+                List<LocatedCard> components = sourceComponents(gameData, entry);
+                if (components != null && components.isEmpty()) {
+                    components = returnedSourceComponents(gameData, entry);
+                }
+                if (components != null) {
+                    yield components;
+                }
                 LocatedCard self = sourceObjectCard(gameData, entry, effect);
                 yield self == null ? List.of() : List.of(self);
             }
@@ -1568,10 +1575,58 @@ public class SubjectResolutionService {
     }
 
     /**
+     * The cards a melded or merged permanent became as it left the battlefield, for an ability of its own about that
+     * (CR 713.8c, 731.3c): each in the exile or graveyard stay the event recorded for it (CR 400.7). {@code null} for an
+     * ability of any other object.
+     */
+    private List<LocatedCard> sourceComponents(GameData gameData, StackEntry entry) {
+        List<Card> components = entry.sourceComponentsThatLeft();
+        if (components.isEmpty()) {
+            return null;
+        }
+        List<LocatedCard> named = new ArrayList<>();
+        for (Card component : components) {
+            UUID id = component.getId();
+            Long exileStay = entry.getEventCardExileEntryVersions().get(id);
+            Long graveyardStay = entry.getEventCardGraveyardEntryVersions().get(id);
+            LocatedCard found = exileStay != null
+                    ? gameData.exileEntryVersions.getOrDefault(id, 0L).equals(exileStay)
+                            ? locate(gameData, id, Zone.EXILE) : null
+                    : graveyardStay != null && graveyardStay == gameData.graveyardEntryVersion(id)
+                            ? locate(gameData, id, Zone.GRAVEYARD) : null;
+            if (found != null && !found.card().isToken()) {
+                named.add(found);
+            }
+        }
+        return named;
+    }
+
+    /** The cards of {@link #sourceComponents} an earlier step of this resolution put onto the battlefield. */
+    private List<LocatedCard> returnedSourceComponents(GameData gameData, StackEntry entry) {
+        Set<UUID> componentIds = new LinkedHashSet<>();
+        entry.sourceComponentsThatLeft().forEach(component -> componentIds.add(component.getId()));
+        List<LocatedCard> returnedCards = new ArrayList<>();
+        for (UUID returnedId : entry.getReturnedPermanentIds()) {
+            Permanent returned = gameQueryService.findPermanentById(gameData, returnedId);
+            Card physical = returned == null ? null : returned.getOriginalCard();
+            if (physical != null && componentIds.contains(physical.getId())) {
+                returnedCards.add(new LocatedCard(physical, Zone.BATTLEFIELD, Objects.requireNonNullElse(
+                        gameData.ownerOf(physical), gameQueryService.findPermanentController(gameData, returnedId))));
+            }
+        }
+        return returnedCards;
+    }
+
+    /**
      * {@link CardSubject.SourceCard}: the ability's card in the exile or graveyard stay it was put on the stack from; an
-     * ability of a card in exile names it in exile, face down too, as its own card (CR 400.7).
+     * ability of a card in exile names it in exile, face down too, as its own card (CR 400.7). A melded or merged
+     * permanent's own leaving names every card it became ({@link #sourceComponents}).
      */
     private List<LocatedCard> sourceCard(GameData gameData, StackEntry entry) {
+        List<LocatedCard> components = sourceComponents(gameData, entry);
+        if (components != null) {
+            return components;
+        }
         UUID cardId = entry.getCard().getId();
         long exileStay = entry.getSourceExileEntryVersion();
         if (exileStay >= 0) {

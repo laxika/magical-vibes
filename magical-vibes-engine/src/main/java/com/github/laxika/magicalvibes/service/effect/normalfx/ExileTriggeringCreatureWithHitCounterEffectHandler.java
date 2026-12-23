@@ -37,15 +37,14 @@ public class ExileTriggeringCreatureWithHitCounterEffectHandler implements Norma
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID dyingCardId = entry.getTriggeringCardId();
-        if (dyingCardId == null) {
-            return;
-        }
+        // Every card a melded or merged creature became (CR 713.8c, 731.3c).
+        entry.triggeringCardIdsInGraveyardStay(gameData).forEach(dyingCardId -> exile(gameData, dyingCardId));
+    }
 
+    private void exile(GameData gameData, UUID dyingCardId) {
         Card dyingCard = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, dyingCardId);
-        if (dyingCard == null || ownerId == null
-                || !entry.isTriggeringCardIncarnation(gameData.graveyardEntryVersion(dyingCardId))) {
+        if (dyingCard == null || ownerId == null) {
             return;
         }
 

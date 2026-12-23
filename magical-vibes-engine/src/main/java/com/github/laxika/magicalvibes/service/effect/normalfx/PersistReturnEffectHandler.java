@@ -45,17 +45,21 @@ public class PersistReturnEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         PersistReturnEffect dieReturn = (PersistReturnEffect) effect;
         String keyword = dieReturn.keywordName();
-        Card card = entry.getCard();
-        if (entry.sourceCardGraveyardEntryVersion() >= 0
-                && entry.sourceCardGraveyardEntryVersion() != gameData.graveyardEntryVersion(card.getId())) {
-            return;
+        // Every card a melded or merged creature became returns, each with its counter (CR 713.8c, 731.3c).
+        for (UUID cardId : entry.sourceCardIdsInGraveyardStay(gameData)) {
+            Card card = entry.sourceComponentsThatLeft().isEmpty() ? entry.getCard()
+                    : gameQueryService.findCardInGraveyardById(gameData, cardId);
+            UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
+            if (card == null || ownerId == null) {
+                log.info("Game {} - {} {} return fizzles (no longer in a graveyard)",
+                        gameData.id, entry.getCard().getName(), keyword);
+                continue;
+            }
+            returnCard(gameData, dieReturn, keyword, card, ownerId);
         }
-        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        if (ownerId == null) {
-            log.info("Game {} - {} {} return fizzles (no longer in a graveyard)", gameData.id, card.getName(), keyword);
-            return;
-        }
+    }
 
+    private void returnCard(GameData gameData, PersistReturnEffect dieReturn, String keyword, Card card, UUID ownerId) {
         // Grafdigger's Cage etc.: creature cards in graveyards can't enter the battlefield, so the
         // return does nothing and the card stays in the graveyard.
         if (graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {

@@ -135,7 +135,6 @@ class ReturnDelayedGraveyardCardUnderControlEffectHandlerTest {
     @Test
     @DisplayName("A card that left the graveyard and went back is a new object and doesn't return (CR 400.7)")
     void newGraveyardObjectDoesNotReturn() {
-        when(gameQueryService.findCardInGraveyardById(gd, dyingCard.getId())).thenReturn(dyingCard);
         var effect = new ReturnDelayedGraveyardCardUnderControlEffect(player1Id, null, 0, null, null);
         StackEntry entry = delayedReturn(effect);
         entry.setTriggeringCard(dyingCard.getId(), 7);

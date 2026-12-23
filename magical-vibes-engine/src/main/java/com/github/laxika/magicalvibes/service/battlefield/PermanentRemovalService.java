@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.LeavingComponents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerCause;
@@ -3206,11 +3207,18 @@ public class PermanentRemovalService {
                                         UUID controllerId, String keyword) {
         Card dyingCard = dyingPermanent.getOriginalCard();
         long graveyardStay = gameData.graveyardEntryVersion(dyingCard.getId());
+        LeavingComponents components = LeavingComponents.of(gameData, dyingPermanent, Zone.GRAVEYARD);
+        Permanent severalCards = components.isEmpty() ? null : new Permanent(dyingPermanent);
         TriggeredAbilityRequest request = new TriggeredAbilityRequest(ability, dyingCard, dyingPermanent,
                 controllerId, FaceDownVisibility.ref(gameData, dyingCard).renderPublic() + "'s " + keyword + " ability",
                 ConditionContext.forPermanent(dyingPermanent, controllerId), entry -> {
                     entry.setNonTargeting(true);
                     entry.setTriggeringCard(dyingCard.getId(), graveyardStay);
+                    if (severalCards != null) {
+                        // "Return it" returns every card a melded or merged creature became.
+                        entry.setSourcePermanentSnapshot(severalCards);
+                        components.stamp(entry);
+                    }
                 })
                 .withCause(new TriggerCause.CreatureDied())
                 .withCreatureDying();

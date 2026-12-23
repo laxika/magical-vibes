@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
 import com.github.laxika.magicalvibes.cards.l.LashOfTheWhip;
 import com.github.laxika.magicalvibes.cards.s.SedgeScorpion;
 import com.github.laxika.magicalvibes.model.Card;
@@ -182,5 +184,21 @@ class GiftOfImmortalityTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, creatureCard.getId())).isNull();
         harness.assertInGraveyard(player1, "Sedge Scorpion");
+    }
+
+    @Test
+    @DisplayName("Returns both cards of an enchanted melded creature that died")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void returnsBothCardsOfAMeldedCreature() {
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        harness.addToBattlefieldAndReturn(player1, new GiftOfImmortality()).setAttachedTo(melded.getId());
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Graf Rats");
+        harness.assertOnBattlefield(player1, "Midnight Scavengers");
     }
 }

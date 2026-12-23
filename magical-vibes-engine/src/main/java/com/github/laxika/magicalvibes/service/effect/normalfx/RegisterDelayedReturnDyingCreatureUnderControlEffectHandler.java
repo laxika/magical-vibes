@@ -8,6 +8,10 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnDyingCre
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -56,16 +60,25 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
             return;
         }
         UUID sourcePermanentId = entry.getSourcePermanentId();
-        // The card must still be the graveyard object the trigger event happened to (CR 400.7).
-        long graveyardEntryVersion = entry.getTriggeringCardGraveyardEntryVersion() >= 0
-                ? entry.getTriggeringCardGraveyardEntryVersion()
-                : gameData.graveyardEntryVersion(dyingCardId);
+        // Every card the dying permanent became (CR 713.8c, 731.3c), each still the graveyard object the trigger event
+        // happened to (CR 400.7).
+        Map<UUID, Long> stays = new LinkedHashMap<>();
+        if (entry.getTriggeringCards().isEmpty()) {
+            stays.put(dyingCardId, entry.getTriggeringCardGraveyardEntryVersion() >= 0
+                    ? entry.getTriggeringCardGraveyardEntryVersion() : gameData.graveyardEntryVersion(dyingCardId));
+        } else {
+            entry.triggeringCardIdsInGraveyardStay(gameData)
+                    .forEach(cardId -> stays.put(cardId, gameData.graveyardEntryVersion(cardId)));
+        }
+        if (stays.isEmpty()) {
+            return;
+        }
         if (e.returnUnderOwnersControl()) {
             var returnEffect = com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect.builder()
                     .destination(com.github.laxika.magicalvibes.model.GraveyardChoiceDestination.BATTLEFIELD)
                     .source(com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS)
                     .filter(new com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate(
-                            java.util.Set.of(dyingCardId), java.util.Map.of(dyingCardId, graveyardEntryVersion)))
+                            stays.keySet(), stays))
                     .returnAll(true).underOwnersControl(true)
                     .enterWithCounter(e.counterType()).enterWithCounterCount(e.counterAmount())
                     .grantColor(e.grantColor()).grantSubtype(e.grantSubtype()).build();
@@ -76,9 +89,11 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
         }
         var returnEffect = new ReturnDelayedGraveyardCardUnderControlEffect(returnControllerId,
                 e.counterType(), e.counterAmount(), e.grantColor(), e.grantSubtype());
-        Card dyingCard = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
+        String dyingName = stays.keySet().stream()
+                .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                .filter(Objects::nonNull).map(Card::getName).collect(Collectors.joining(" and "));
         CardEffect delayedEffect = e.optionalReturn()
-                ? new MayEffect(returnEffect, "Return " + (dyingCard != null ? dyingCard.getName() : "that card")
+                ? new MayEffect(returnEffect, "Return " + (dyingName.isEmpty() ? "that card" : dyingName)
                         + " to the battlefield?")
                 : returnEffect;
         TriggerOptions options = e.requireSourceOnBattlefield()
@@ -92,7 +107,7 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), options, delayedEffects),
-                sourcePermanentId, null, null, DelayedReferents.graveyardCard(dyingCardId, graveyardEntryVersion)));
+                sourcePermanentId, null, null, DelayedReferents.graveyardCards(stays)));
         log.info("Game {} - {} schedules a dying creature to return under control at the next end step",
                 gameData.id, entry.getCard().getName());
     }

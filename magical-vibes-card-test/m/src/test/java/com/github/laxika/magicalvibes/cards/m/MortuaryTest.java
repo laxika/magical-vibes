@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.github.laxika.magicalvibes.cards.w.WallOfRazors;
@@ -173,5 +175,22 @@ class MortuaryTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .containsExactlyInAnyOrder(mortuary.getCard(), creature.getCard());
+    }
+
+    @Test
+    @DisplayName("Puts both cards of a melded creature that died on top of the library")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void putsBothCardsOfAMeldedCreatureOnTop() {
+        harness.setLibrary(player1, List.of(new MoxDiamond()));
+        harness.addToBattlefield(player1, new Mortuary());
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId()).subList(0, 2)).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Graf Rats", "Midnight Scavengers");
     }
 }

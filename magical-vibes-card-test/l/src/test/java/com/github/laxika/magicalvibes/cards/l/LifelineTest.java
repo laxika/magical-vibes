@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.c.CaveTiger;
 import com.github.laxika.magicalvibes.cards.f.FaultLine;
 import com.github.laxika.magicalvibes.cards.h.HeatRay;
@@ -296,5 +300,22 @@ class LifelineTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Wirecat");
         harness.assertNotInGraveyard(player2, "Cave Tiger");
         harness.assertNotInGraveyard(player2, "Wirecat");
+    }
+
+    @Test
+    @DisplayName("Both cards of a melded creature that died return at the next end step")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void returnsBothCardsOfAMeldedCreature() {
+        harness.addToBattlefield(player1, new Lifeline());
+        harness.addToBattlefield(player1, new ChitteringHost());
+        Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.passBothPriorities();
+        advanceToEndStep();
+
+        harness.assertOnBattlefield(player2, "Graf Rats");
+        harness.assertOnBattlefield(player2, "Midnight Scavengers");
     }
 }

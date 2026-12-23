@@ -777,6 +777,13 @@ Matchers record the event whatever the effects are; effects read it as they reso
   library-to-graveyard, leaves-the-graveyard and creatures-exiled matchers and discard follow-ups (Kaya, Spirits'
   Justice: `DrawTriggerPermanentTarget.withTriggeringCards`); read by `getTriggeringCards()`, `triggeringCardIds()`,
   `CardTypesAmongTriggeringCards`.
+- **A melded or merged permanent** that left for a graveyard or exile is several cards (CR 713.8c, 731.3c):
+  `LeavingComponents` records them all as the triggering cards, each with its stay (`setTriggeringComponents`), for an
+  ability about another permanent and for one of its own. A handler acting on "that card" loops over
+  `StackEntry.triggeringCardIdsInGraveyardStay(gameData)`, one acting on "it" or "this card" over
+  `sourceCardIdsInGraveyardStay(gameData)`; neither reads the lone `triggeringCardId` or `getCard()`, which name one
+  card. `Subjects.triggeringCards()` and `Subjects.sourceCard()` name every one, and `DelayedReferents.graveyardCards`
+  carries them to a later step.
 - **Triggering player** (`setTriggeringPlayerId`): monarch, discarder, damaged player, caster; carried by
   `SpellTargetTriggerAnyTarget.withTriggeringPlayer` (judged by its filter: Chandra's Incinerator). Many matchers also
   set "that player" as non-targeting `targetId` (`TRIGGERING_PLAYER` recipients). "That player controls" targets use

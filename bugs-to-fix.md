@@ -617,34 +617,6 @@ prepare spell and can't become prepared". It has not been run locally.
 
 ---
 
-## 40. "When this creature dies, return it" returns no card of a melded creature and only one card of a mutated creature
-
-**Found:** 2026-12-22, card review of M19 85 (Abnormal Endurance).
-
-Abnormal Endurance gives a creature "When this creature dies, return it to the battlefield tapped under its owner's
-control." If an effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds
-both cards and takes the same action on each of them (CR 713.8c). The same is true of all the components of a merged
-permanent (CR 731.3c). A Chittering Host that dies with this ability must therefore return both Graf Rats and Midnight
-Scavengers, each tapped.
-
-The ability names its card with Subjects.sourceObjectCard(), which SubjectResolutionService.sourceObjectCard resolves to
-at most one card: the original card of the source permanent's snapshot. For a melded permanent that is the meld result
-card created by MeldWithNamedCreatureEffectHandler.meld. That card never goes to a graveyard, because the two component
-cards are put there instead, so the lookup finds nothing and neither card returns. For a creature merged by mutate, the
-original card is the creature that was mutated onto, so only that component can return and the other cards stay in the
-graveyard. Every card that returns or moves "it" from a dies trigger through this subject is affected, including
-Supernatural Stamina, Undying Malice, Feign Death, Fake Your Own Death and Not Dead After All.
-
-The likely fix is to have CardSubject.SourceObjectCard name every card in the snapshot's cardsLeavingBattlefield() for
-an ability that triggered as its own permanent left the battlefield, each in the graveyard stay that event gave it.
-ZoneChangeRequests already records those cards and stays for abilities about the enchanted permanent, which is how False
-Demise returns both cards; it would need to record them for the object's own dies trigger too.
-
-The failing test is AbnormalEnduranceTest, "When a melded creature dies, both cards that represented it return tapped".
-It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 41. "You may draw a card. If you do, discard a card" is still offered to a player who can't draw, and accepting it makes them discard without drawing
 
 **Found:** 2026-12-22, card review of KTK 159 (Abomination of Gudul).
@@ -1336,37 +1308,6 @@ that method.
 
 The failing test is in AdarkarUnicornTest: "False Dawn makes the Unicorn's blue mana white, leaving its colorless mana
 and restriction unchanged".
-
----
-
-## 80. A delayed "when target creature dies this turn, return that card" ability returns no card of a melded creature and only one card of a mutated creature
-
-**Found:** 2026-12-22, card review of CSP 1 (Adarkar Valkyrie).
-
-Adarkar Valkyrie says "When target creature other than this creature dies this turn, return that card to the battlefield
-under your control." If an effect can find the new object that a melded permanent becomes as it leaves the battlefield,
-it finds both cards and takes the same actions on each of them (CR 713.8c), and the same is true of all the components
-of a merged permanent (CR 731.3c). A Chittering Host that was targeted by this ability and dies must therefore return
-both Graf Rats and Midnight Scavengers.
-
-ReturnTargetCardOnDeathThisTurnEffectHandler.resolve creates a delayed ability with Triggers.dies(filter,
-ObjectRelation.THIS) that returns Subjects.triggeringCards(). ZoneChangeRequests.zoneChangeRecord records every card
-from cardsLeavingBattlefield() as the entry's triggering cards only when the trigger's relation is ENCHANTED. For this
-delayed ability it records just the single card named by movedCard, the permanent's original card.
-SubjectResolutionService.triggeringCards then falls back to that one id. For a melded permanent it is the meld result
-card created by MeldWithNamedCreatureEffectHandler.meld, which is never put into a graveyard, so nothing is found and
-neither component returns. For a creature merged by mutate, only the component that is the original card returns.
-Graceful Reprieve and Saffi Eriksdotter use the same handler and are affected too.
-
-This is separate from entry 40, which is about Subjects.sourceObjectCard() resolving to one card for a creature's own
-dies trigger. Here the subject can already name several cards, but the event record doesn't supply them.
-
-The likely fix is for zoneChangeRecord to record all of the permanent's cardsLeavingBattlefield(), each with its
-graveyard stay, for a delayed ability about the permanent that died, as it already does for an Aura's "when enchanted
-creature dies" ability such as False Demise's.
-
-The failing test is AdarkarValkyrieTest, "When a targeted melded creature dies, both cards that represented it return".
-It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -2489,41 +2430,6 @@ including the cycleAgonasaurRex helper, must then drop that answer.
 
 Failing tests: AgonasaurRexTest, "The cycling trigger's controller may choose no target even though a creature is a
 legal target" and "Once a target is chosen, the cycling trigger puts the counters on it without a further choice".
-
----
-
-## 154. Delayed end-step returns set up by a "whenever a creature dies" ability return no card of a melded creature and only one card of a mutated creature
-
-**Found:** 2026-12-22, card review of OHOP 3 (Agyrem).
-
-Agyrem says "Whenever a white creature dies, return it to the battlefield under its owner's control at the beginning of
-the next end step" and "Whenever a nonwhite creature dies, return it to its owner's hand at the beginning of the next
-end step." If an effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds
-both cards and takes the same actions on each of them (CR 713.8c), and the same is true of all the components of a
-merged permanent (CR 731.3c). A Chittering Host that dies while Agyrem is face up must therefore put both Graf Rats and
-Midnight Scavengers into their owner's hand at the next end step.
-
-ZoneChangeRequests.zoneChangeRecord records every card from cardsLeavingBattlefield() only for an ability about the
-enchanted permanent. For a "whenever a creature dies" ability it records only movedCard, the permanent's original card.
-For a melded permanent that is the meld result card, which is never put into a graveyard. The two handlers that schedule
-the return then keep one card as well. RegisterDelayedStepTriggerEffectHandler.registerAboutCard, used by the nonwhite
-ability, takes the first graveyard card its subject names and creates nothing when there is none.
-RegisterDelayedReturnDyingCreatureUnderControlEffectHandler.resolve, used by the white ability, reads only
-entry.getTriggeringCardId() and builds its return from that single id. So no card of a melded creature returns, and for
-a mutated creature only the component that is the original card can return. Other cards that use the second handler,
-such as Lifeline and Grave Betrayal, have the same problem.
-
-This is related to entry 80, which covers the delayed ability made by ReturnTargetCardOnDeathThisTurnEffectHandler, and
-to entry 40, which covers Subjects.sourceObjectCard(). Correcting the event record for those abilities would not fix
-this one, because the two scheduling handlers would still keep a single card.
-
-The likely fix is for zoneChangeRecord to record all of the dead permanent's cardsLeavingBattlefield() with their
-graveyard stays for these abilities too, and for both handlers to bind the delayed ability to every recorded card, each
-in its own stay. DelayedReferents.graveyardCard holds one card and one entry version, so it would need a form that holds
-several.
-
-The failing test is AgyremTest, "When a melded nonwhite creature dies, both cards that represented it return to their
-owner's hand". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

@@ -47,16 +47,28 @@ public class ReturnDyingOpponentCreatureUnderYourControlEffectHandler implements
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (ReturnDyingOpponentCreatureUnderYourControlEffect) effect;
+        // Every card a melded or merged creature became (CR 713.8c, 731.3c), else the one card, which may have left.
+        List<UUID> cardIds = entry.triggeringCardIdsInGraveyardStay(gameData);
+        if (cardIds.isEmpty()) {
+            doesNothing(gameData, entry);
+        }
+        cardIds.forEach(cardId -> returnCard(gameData, entry, e, cardId));
+    }
+
+    private void doesNothing(GameData gameData, StackEntry entry) {
+        gameLogService.append(gameData, GameLog.text(entry.getDescription() + " does nothing (the card can't return)."));
+    }
+
+    private void returnCard(GameData gameData, StackEntry entry, ReturnDyingOpponentCreatureUnderYourControlEffect e,
+                            UUID cardId) {
         UUID controllerId = entry.getControllerId();
 
         // "That card" is the entry's triggering card. Feed it to the shared steal-from-graveyard helper as the
         // entry's target as the effect resolves (as a target chosen with the trigger it would be validated against
         // on-battlefield permanents and fizzle).
-        Card card = gameQueryService.findCardInGraveyardById(gameData, entry.getTriggeringCardId());
-        // A card that left the graveyard and came back is a new object (CR 400.7).
-        if (card == null || !entry.isTriggeringCardIncarnation(gameData.graveyardEntryVersion(card.getId()))
-                || graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
-            gameLogService.append(gameData, GameLog.text(entry.getDescription() + " does nothing (the card can't return)."));
+        Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
+        if (card == null || graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
+            doesNothing(gameData, entry);
             return;
         }
         if (card.isAura()) {

@@ -150,7 +150,7 @@ class AgyremTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
+        harness.passBothPriorities(); // melds; the enters ability stays on the stack, so no attack is declared yet
         Permanent host = findPermanent(player1, "Chittering Host");
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()

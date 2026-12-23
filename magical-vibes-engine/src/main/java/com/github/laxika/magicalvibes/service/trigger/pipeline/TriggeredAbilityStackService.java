@@ -247,9 +247,11 @@ public class TriggeredAbilityStackService extends StackDoor {
                 : lastKnown.getOriginalCard() != null ? lastKnown.getOriginalCard() : lastKnown.getCard();
         Long exileStay = event.to() == Zone.EXILE && moved != null
                 ? gameData.exileEntryVersions.getOrDefault(moved.getId(), 0L) : null;
+        LeavingComponents components = LeavingComponents.of(gameData, event);
         UUID controllerId = event.controllerId();
         return entry -> {
             record.stamp(entry);
+            components.stamp(entry);
             if (moved != null && entry.getTriggeringCardId() == null) {
                 entry.setTriggeringCardId(moved.getId());
             }
@@ -279,6 +281,11 @@ public class TriggeredAbilityStackService extends StackDoor {
         Card imprinted = event.leftBattlefield() ? gameData.getImprintedCard(card) : null;
         Long exileStay = event.leftBattlefield() && event.to() == Zone.EXILE && exileOnly(candidate.ability())
                 ? gameData.exileEntryVersions.getOrDefault(card.getId(), 0L) : null;
+        // "Return it" of a dies or leaves ability finds the card in the graveyard alone, unless it is about its exile.
+        // An ability that triggers on the card going there "from anywhere" is that card's alone (CR 603.6c).
+        LeavingComponents components = sourceSnapshot != null
+                && (event.to() == Zone.GRAVEYARD || exileStay != null)
+                ? LeavingComponents.of(gameData, event) : null;
         return entry -> {
             entry.setNonTargeting(true);
             if (sourceSnapshot != null) {
@@ -294,6 +301,9 @@ public class TriggeredAbilityStackService extends StackDoor {
             }
             if (event.leftBattlefield()) {
                 entry.setTriggeringPermanent(lastKnown, event.attachments());
+                if (components != null) {
+                    components.stamp(entry);
+                }
                 if (imprinted != null) {
                     entry.setLinkedExiledCardId(imprinted.getId());
                 }

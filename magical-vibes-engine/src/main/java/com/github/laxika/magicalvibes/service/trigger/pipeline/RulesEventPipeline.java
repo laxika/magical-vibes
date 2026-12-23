@@ -338,7 +338,7 @@ public class RulesEventPipeline {
             return;
         }
         if (delayed != null) {
-            TriggerRecord record = EventAbilitySupport.delayedRecord(delayed, delayedStepRecord(event, delayed));
+            TriggerRecord record = EventAbilitySupport.delayedRecord(delayed, delayedStepRecord(gameData, event, delayed));
             if (stackService.put(gameData, new TriggeredAbilityRequest(candidate.ability(), card, null,
                     candidate.controllerId(), card.getName() + "'s delayed ability", context, record))) {
                 gameLogService.append(gameData, GameLog.abilityTriggers(card));
@@ -366,7 +366,7 @@ public class RulesEventPipeline {
      * What was attached to the permanent as it left the battlefield stays with it as last known (CR 608.2h). An
      * ability made after a step reads that step's results.
      */
-    private static TriggerRecord delayedStepRecord(StepEvent event, TemporaryGlobalTriggeredAbility delayed) {
+    private static TriggerRecord delayedStepRecord(GameData gameData, StepEvent event, TemporaryGlobalTriggeredAbility delayed) {
         DelayedReferents referents = delayed.referents();
         return entry -> {
             entry.setActivePlayerId(event.activePlayerId());
@@ -390,10 +390,17 @@ public class RulesEventPipeline {
             if (!referents.cardIds().isEmpty()) {
                 entry.setTargetCardIds(new ArrayList<>(referents.cardIds()));
                 if (referents.cardIds().size() == 1) {
-                    entry.setTriggeringCardId(referents.cardIds().getFirst());
-                    if (referents.cardEntryVersion() >= 0) {
-                        entry.setTriggeringCardGraveyardEntryVersion(referents.cardEntryVersion());
+                    UUID cardId = referents.cardIds().getFirst();
+                    entry.setTriggeringCardId(cardId);
+                    if (referents.cardEntryVersions().containsKey(cardId)) {
+                        entry.setTriggeringCardGraveyardEntryVersion(referents.cardEntryVersions().get(cardId));
                     }
+                } else if (!referents.cardEntryVersions().isEmpty()) {
+                    // The cards a melded or merged permanent became, those still in a graveyard.
+                    entry.setTriggeringComponents(referents.cardIds().stream()
+                            .flatMap(cardId -> gameData.playerGraveyards.values().stream().flatMap(List::stream)
+                                    .filter(card -> card.getId().equals(cardId)))
+                            .toList(), referents.cardEntryVersions(), Map.of());
                 }
             }
         };

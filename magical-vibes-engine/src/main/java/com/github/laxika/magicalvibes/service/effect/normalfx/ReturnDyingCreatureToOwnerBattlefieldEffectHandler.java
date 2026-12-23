@@ -47,17 +47,17 @@ public class ReturnDyingCreatureToOwnerBattlefieldEffectHandler implements Norma
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var returnEffect = (ReturnDyingCreatureToOwnerBattlefieldEffect) effect;
-        UUID dyingCardId = entry.getTriggeringCardId();
-        if (dyingCardId == null) {
-            return;
+        // Every card a melded or merged creature became (CR 713.8c, 731.3c).
+        for (UUID dyingCardId : entry.triggeringCardIdsInGraveyardStay(gameData)) {
+            returnCard(gameData, entry, returnEffect, dyingCardId);
         }
+    }
 
+    private void returnCard(GameData gameData, StackEntry entry,
+                            ReturnDyingCreatureToOwnerBattlefieldEffect returnEffect, UUID dyingCardId) {
         Card cardToReturn = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, dyingCardId);
         if (cardToReturn == null || ownerId == null) {
-            return;
-        }
-        if (!entry.isTriggeringCardIncarnation(gameData.graveyardEntryVersion(dyingCardId))) {
             return;
         }
         if (gameQueryService.cantEnterFaceUp(cardToReturn)

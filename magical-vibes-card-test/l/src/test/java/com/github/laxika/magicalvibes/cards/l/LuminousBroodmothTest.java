@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import java.util.List;
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -202,5 +206,21 @@ class LuminousBroodmothTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Shock");
         harness.assertInGraveyard(player1, "Shock");
+    }
+
+    @Test
+    @DisplayName("Returns both cards of a melded creature, each with a flying counter")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void returnsBothCardsOfAMeldedCreature() {
+        harness.addToBattlefield(player1, new LuminousBroodmoth());
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        resolveAllTriggers();
+
+        for (String name : List.of("Graf Rats", "Midnight Scavengers")) {
+            assertThat(findPermanent(player1, name).getCounterCount(CounterType.FLYING)).isEqualTo(1);
+        }
     }
 }

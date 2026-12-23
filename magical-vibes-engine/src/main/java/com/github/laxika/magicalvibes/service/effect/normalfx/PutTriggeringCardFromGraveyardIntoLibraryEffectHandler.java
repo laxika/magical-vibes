@@ -38,22 +38,27 @@ public class PutTriggeringCardFromGraveyardIntoLibraryEffectHandler implements N
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         Destination destination = ((PutTriggeringCardFromGraveyardIntoLibraryEffect) effect).destination();
-        UUID dyingCardId = entry.getTriggeringCardId();
-        if (dyingCardId == null) {
+        UUID triggeringCardId = entry.getTriggeringCardId();
+        if (triggeringCardId == null) {
             return;
         }
 
-        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, dyingCardId);
-        Card deadCard = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
-        if (ownerId == null || deadCard == null
-                || !entry.isTriggeringCardIncarnation(gameData.graveyardEntryVersion(dyingCardId))) {
+        // Every card a melded or merged creature became (CR 713.8c, 731.3c).
+        List<UUID> dyingCardIds = entry.triggeringCardIdsInGraveyardStay(gameData).stream()
+                .filter(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId) != null).toList();
+        if (dyingCardIds.isEmpty()) {
             gameLogService.append(gameData,
                     GameLog.cardThen(entry.getCard(), "'s ability fizzles (card not in graveyard)."));
             log.info("Game {} - {} trigger fizzles (card {} not in graveyard)",
-                    gameData.id, entry.getCard().getName(), dyingCardId);
+                    gameData.id, entry.getCard().getName(), triggeringCardId);
             return;
         }
+        dyingCardIds.forEach(cardId -> putIntoLibrary(gameData, entry, cardId, destination));
+    }
 
+    private void putIntoLibrary(GameData gameData, StackEntry entry, UUID dyingCardId, Destination destination) {
+        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, dyingCardId);
+        Card deadCard = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
         permanentRemovalService.removeCardFromGraveyardById(gameData, dyingCardId);
         List<Card> library = gameData.playerDecks.get(ownerId);
         String end = destination == Destination.TOP ? "on top of " : "on the bottom of ";

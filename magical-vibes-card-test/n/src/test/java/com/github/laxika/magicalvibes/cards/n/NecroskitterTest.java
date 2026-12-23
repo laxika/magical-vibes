@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -296,5 +299,22 @@ class NecroskitterTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Returns both cards of a melded creature an opponent controlled")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void returnsBothCardsOfAMeldedCreature() {
+        harness.addToBattlefield(player1, new Necroskitter());
+        Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        melded.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Graf Rats");
+        harness.assertOnBattlefield(player1, "Midnight Scavengers");
     }
 }

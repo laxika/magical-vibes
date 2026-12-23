@@ -3348,6 +3348,64 @@ public class StackEntry {
         return triggeringCards.isEmpty() ? null : triggeringCards.getFirst();
     }
 
+    /**
+     * Records the cards {@code cards} a melded or merged permanent left the battlefield as, as "that card" of an ability
+     * about it: an effect that finds the object it became finds each of them (CR 713.8c, 731.3c), in the graveyard or
+     * exile stay recorded here for it (CR 400.7).
+     */
+    public void setTriggeringComponents(List<Card> cards, Map<UUID, Long> graveyardStays, Map<UUID, Long> exileStays) {
+        setTriggeringCards(cards);
+        eventCardGraveyardEntryVersions.putAll(graveyardStays);
+        eventCardExileEntryVersions.putAll(exileStays);
+    }
+
+    /**
+     * The cards the source of this ability left the battlefield as when it was a melded or merged permanent whose own
+     * leaving the ability is about: each is "this card", "it" (CR 713.8c, 731.3c), in the stay the event recorded for it.
+     * Empty for any other source, whose one card is {@link #getCard()}.
+     */
+    public List<Card> sourceComponentsThatLeft() {
+        if (sourcePermanentSnapshot == null || sourcePermanentSnapshot.getOriginalCard() == null) {
+            return List.of();
+        }
+        List<Card> components = sourcePermanentSnapshot.cardsLeavingBattlefield();
+        return components.size() > 1 && components.stream().anyMatch(component ->
+                eventCardGraveyardEntryVersions.containsKey(component.getId())
+                        || eventCardExileEntryVersions.containsKey(component.getId())) ? components : List.of();
+    }
+
+    /**
+     * The ids of "this card", "it" of an ability about its source as it went to a graveyard, each still in the stay the
+     * event recorded (CR 400.7): every card of a melded or merged permanent ({@link #sourceComponentsThatLeft()}), else
+     * {@link #getCard()}. One that isn't in a graveyard any more may be among them.
+     */
+    public List<UUID> sourceCardIdsInGraveyardStay(GameData gameData) {
+        List<Card> components = sourceComponentsThatLeft();
+        if (components.isEmpty()) {
+            return isSourceCardGraveyardStay(gameData.graveyardEntryVersion(card.getId()))
+                    ? List.of(card.getId()) : List.of();
+        }
+        return components.stream().map(Card::getId).filter(id -> isEventCardGraveyardStay(gameData, id)).toList();
+    }
+
+    /**
+     * The ids of "that card", "those cards" of an ability about cards put into a graveyard, each still in the stay the
+     * event recorded (CR 400.7): {@link #getTriggeringCards()}, every card of a melded or merged permanent included,
+     * else {@link #triggeringCardId}. One that isn't in a graveyard any more may be among them.
+     */
+    public List<UUID> triggeringCardIdsInGraveyardStay(GameData gameData) {
+        List<UUID> ids = !triggeringCards.isEmpty() ? triggeringCardIds()
+                : triggeringCardId == null ? List.of() : List.of(triggeringCardId);
+        return ids.stream().distinct().filter(id -> isEventCardGraveyardStay(gameData, id)).toList();
+    }
+
+    private boolean isEventCardGraveyardStay(GameData gameData, UUID cardId) {
+        long current = gameData.graveyardEntryVersion(cardId);
+        Long recorded = eventCardGraveyardEntryVersions.get(cardId);
+        return recorded != null ? recorded == current
+                : !cardId.equals(triggeringCardId) || isTriggeringCardIncarnation(current);
+    }
+
     /** The ids of {@link #getTriggeringCards()}, in event order. */
     public List<UUID> triggeringCardIds() {
         return triggeringCards.stream().map(Card::getId).toList();

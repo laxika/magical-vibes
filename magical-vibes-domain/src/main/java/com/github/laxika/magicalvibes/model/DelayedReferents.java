@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -15,9 +17,10 @@ import java.util.UUID;
  * @param permanentIds     the permanents it is about, recorded as its entry's declared objects
  * @param cardIds          the cards it is about, recorded as its entry's target cards; a lone one is also its
  *                         triggering card
- * @param cardEntryVersion the graveyard stay of its lone card as it was made, recorded with the triggering card so the
- *                         ability doesn't affect a card that left that graveyard and came back (CR 400.7); {@code -1}
- *                         for none
+ * @param cardEntryVersions the graveyard stay each of its cards was in as it was made, by card id, recorded with the
+ *                         triggering cards so the ability doesn't affect a card that left that graveyard and came back
+ *                         (CR 400.7); several for "that card" of a melded or merged permanent, which became several
+ *                         cards (CR 713.8c, 731.3c); empty for cards in no recorded stay
  * @param afterTurn        the turn it waits past: "at the beginning of the next turn's upkeep" made during turn N can
  *                         trigger only in a later turn; {@code -1} for none
  * @param extraTurnSequence the extra turn it is about ("at the beginning of that turn's end step" after "take an extra
@@ -43,91 +46,106 @@ import java.util.UUID;
  *                         one delayed triggered ability (CR 603.7a), while another resolution makes another; {@code 0}
  *                         for none
  */
-public record DelayedReferents(List<UUID> permanentIds, List<UUID> cardIds, long cardEntryVersion, int afterTurn,
+public record DelayedReferents(List<UUID> permanentIds, List<UUID> cardIds, Map<UUID, Long> cardEntryVersions, int afterTurn,
                                long extraTurnSequence, DepartedAttachments permanentAttachments,
                                UUID triggeringPermanentId, int combatPhase, ResolutionResults stepResults,
                                long madeByResolution) {
 
     /** No objects and no turn to wait past. */
-    public static final DelayedReferents NONE = new DelayedReferents(List.of(), List.of(), -1, -1, -1,
+    public static final DelayedReferents NONE = new DelayedReferents(List.of(), List.of(), Map.of(), -1, -1,
             DepartedAttachments.NONE, null, -1, ResolutionResults.EMPTY);
 
     public DelayedReferents {
         permanentIds = List.copyOf(permanentIds);
         cardIds = List.copyOf(cardIds);
+        cardEntryVersions = Map.copyOf(cardEntryVersions);
         stepResults = stepResults == null ? ResolutionResults.EMPTY : stepResults;
         permanentAttachments = permanentAttachments == null ? DepartedAttachments.NONE : permanentAttachments;
     }
 
     /** These referents, made by no resolution in particular. */
-    public DelayedReferents(List<UUID> permanentIds, List<UUID> cardIds, long cardEntryVersion, int afterTurn,
+    public DelayedReferents(List<UUID> permanentIds, List<UUID> cardIds, Map<UUID, Long> cardEntryVersions, int afterTurn,
                             long extraTurnSequence, DepartedAttachments permanentAttachments,
                             UUID triggeringPermanentId, int combatPhase, ResolutionResults stepResults) {
-        this(permanentIds, cardIds, cardEntryVersion, afterTurn, extraTurnSequence, permanentAttachments,
+        this(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence, permanentAttachments,
                 triggeringPermanentId, combatPhase, stepResults, 0);
     }
 
     /** About the permanents {@code permanentIds}. */
     public static DelayedReferents permanents(List<UUID> permanentIds) {
-        return new DelayedReferents(permanentIds, List.of(), -1, -1, -1, DepartedAttachments.NONE, null, -1, ResolutionResults.EMPTY);
+        return new DelayedReferents(permanentIds, List.of(), Map.of(), -1, -1, DepartedAttachments.NONE, null, -1, ResolutionResults.EMPTY);
     }
 
     /** About the cards {@code cardIds}. */
     public static DelayedReferents cards(List<UUID> cardIds) {
-        return new DelayedReferents(List.of(), cardIds, -1, -1, -1, DepartedAttachments.NONE, null, -1, ResolutionResults.EMPTY);
+        return new DelayedReferents(List.of(), cardIds, Map.of(), -1, -1, DepartedAttachments.NONE, null, -1, ResolutionResults.EMPTY);
     }
 
     /** About the card {@code cardId} in the graveyard stay {@code entryVersion}. */
     public static DelayedReferents graveyardCard(UUID cardId, long entryVersion) {
-        return new DelayedReferents(List.of(), List.of(
-                cardId), entryVersion, -1, -1, DepartedAttachments.NONE, null, -1, ResolutionResults.EMPTY);
+        return new DelayedReferents(List.of(), List.of(cardId),
+                entryVersion < 0 ? Map.of() : Map.of(cardId, entryVersion), -1, -1, DepartedAttachments.NONE, null, -1,
+                ResolutionResults.EMPTY);
+    }
+
+    /** About the cards {@code cardIds}, each in the graveyard stay it is in now. */
+    public static DelayedReferents graveyardCards(GameData gameData, List<UUID> cardIds) {
+        Map<UUID, Long> stays = new LinkedHashMap<>();
+        cardIds.forEach(cardId -> stays.put(cardId, gameData.graveyardEntryVersion(cardId)));
+        return graveyardCards(stays);
+    }
+
+    /** About the cards {@code stays} names, in its order, each in the graveyard stay it gives. */
+    public static DelayedReferents graveyardCards(Map<UUID, Long> stays) {
+        return new DelayedReferents(List.of(), List.copyOf(stays.keySet()), stays, -1, -1,
+                DepartedAttachments.NONE, null, -1, ResolutionResults.EMPTY);
     }
 
     /** These referents, waiting past the turn {@code turnNumber}. */
     public DelayedReferents afterTurn(int turnNumber) {
-        return new DelayedReferents(permanentIds, cardIds, cardEntryVersion, turnNumber, extraTurnSequence,
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, turnNumber, extraTurnSequence,
                 permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
     }
 
     /** These referents, about the extra turn {@code sequence} alone ("that turn's end step"). */
     public DelayedReferents duringExtraTurn(long sequence) {
-        return new DelayedReferents(permanentIds, cardIds, cardEntryVersion, afterTurn, sequence,
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, sequence,
                 permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
     }
 
     /** These referents about the permanents {@code newPermanentIds} instead. */
     public DelayedReferents withPermanentIds(List<UUID> newPermanentIds) {
-        return new DelayedReferents(newPermanentIds, cardIds, cardEntryVersion, afterTurn, extraTurnSequence,
+        return new DelayedReferents(newPermanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
                 permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
     }
 
     /** These referents with {@code attachments} as what was attached to the first permanent as it left. */
     public DelayedReferents withPermanentAttachments(DepartedAttachments attachments) {
-        return new DelayedReferents(permanentIds, cardIds, cardEntryVersion, afterTurn, extraTurnSequence,
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
                 attachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
     }
 
     /** These referents with the permanent {@code permanentId} as the one their entry records as triggering. */
     public DelayedReferents withTriggeringPermanent(UUID permanentId) {
-        return new DelayedReferents(permanentIds, cardIds, cardEntryVersion, afterTurn, extraTurnSequence,
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
                 permanentAttachments, permanentId, combatPhase, stepResults, madeByResolution);
     }
 
     /** These referents, about the combat phase {@code phase} of the turn alone ("at the beginning of that combat"). */
     public DelayedReferents duringCombatPhase(int phase) {
-        return new DelayedReferents(permanentIds, cardIds, cardEntryVersion, afterTurn, extraTurnSequence,
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
                 permanentAttachments, triggeringPermanentId, phase, stepResults, madeByResolution);
     }
 
     /** These referents, with {@code results} as what the step the ability was made after did. */
     public DelayedReferents withStepResults(ResolutionResults results) {
-        return new DelayedReferents(permanentIds, cardIds, cardEntryVersion, afterTurn, extraTurnSequence,
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
                 permanentAttachments, triggeringPermanentId, combatPhase, results, madeByResolution);
     }
 
     /** These referents, made by the resolution {@code resolution}. */
     public DelayedReferents madeBy(long resolution) {
-        return new DelayedReferents(permanentIds, cardIds, cardEntryVersion, afterTurn, extraTurnSequence,
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
                 permanentAttachments, triggeringPermanentId, combatPhase, stepResults, resolution);
     }
 }

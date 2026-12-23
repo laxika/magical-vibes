@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -132,5 +133,22 @@ class AlabasterDragonTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(cloneCard.getId()));
         harness.assertOnBattlefield(player2, "Alabaster Dragon");
+    }
+
+    @Test
+    @DisplayName("Shuffles every card of a permanent of several cards into its owner's library")
+    @CardUsed({GrafRats.class})
+    void shufflesEveryCard() {
+        AlabasterDragon card = new AlabasterDragon();
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, card);
+        melded.getMeldComponentCards().addAll(List.of(card, new GrafRats()));
+        harness.setLibrary(player1, List.of());
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(inLibrary -> inLibrary.getName())
+                .containsExactlyInAnyOrder("Alabaster Dragon", "Graf Rats");
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 }

@@ -275,7 +275,12 @@ public class ZoneChangeRequests {
         long sourceGraveyardStay = candidate.zone() == Zone.GRAVEYARD
                 ? gameData.graveyardEntryVersion(candidate.sourceCard().getId()) : -1;
         boolean oneOrMore = candidate.ability().options().multiplicity() == TriggerMultiplicity.ONE_OR_MORE;
-        List<Card> cards = events.stream().map(ZoneChangeEvent::card).toList();
+        // "That card", "those cards" of a melded or merged permanent are all the cards it became.
+        List<LeavingComponents> components = events.stream()
+                .map(moved -> LeavingComponents.of(gameData, moved)).toList();
+        List<Card> cards = java.util.stream.IntStream.range(0, events.size()).boxed()
+                .flatMap(i -> components.get(i).isEmpty() ? java.util.stream.Stream.of(events.get(i).card())
+                        : components.get(i).cards().stream()).toList();
         Map<UUID, Long> graveyardStays = new java.util.HashMap<>();
         Map<UUID, Long> exileStays = new java.util.HashMap<>();
         for (ZoneChangeEvent moved : events) {
@@ -286,6 +291,10 @@ public class ZoneChangeRequests {
                 exileStays.put(card.getId(), gameData.exileEntryVersions.getOrDefault(card.getId(), 0L));
             }
         }
+        components.forEach(several -> {
+            graveyardStays.putAll(several.graveyardStays());
+            exileStays.putAll(several.exileStays());
+        });
         Card movedCard = movedCard(event);
         // The card's stay in exile when it went there, or a replacement effect exiled it instead (Leyline of the
         // Void); -1 when it didn't. One put into a graveyard and exiled from there within the same batch didn't: only
@@ -351,6 +360,8 @@ public class ZoneChangeRequests {
                         entry.getEventCardGraveyardEntryVersions().put(card.getId(),
                                 gameData.graveyardEntryVersion(card.getId()));
                     }
+                } else {
+                    components.getFirst().stamp(entry);
                 }
                 if (enchantedLeft) {
                     // "Return this Aura": also after "when enchanted creature leaves the battlefield" (CR 400.7f).

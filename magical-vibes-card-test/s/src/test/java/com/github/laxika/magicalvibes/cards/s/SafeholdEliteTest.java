@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
 import com.github.laxika.magicalvibes.cards.e.Eviscerate;
 import com.github.laxika.magicalvibes.cards.f.FaerieMacabre;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -122,5 +123,21 @@ class SafeholdEliteTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Safehold Elite");
         harness.assertNotInGraveyard(player1, "Safehold Elite");
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).contains(card.getId());
+    }
+
+    @Test
+    @DisplayName("Persist returns every card of a permanent of several cards, each with a -1/-1 counter")
+    @CardUsed({MidnightScavengers.class})
+    void persistReturnsEveryCard() {
+        SafeholdElite card = new SafeholdElite();
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, card);
+        melded.getMeldComponentCards().addAll(List.of(card, new MidnightScavengers()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.passBothPriorities();
+
+        for (String name : List.of("Safehold Elite", "Midnight Scavengers")) {
+            assertThat(findPermanent(player1, name).getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+        }
     }
 }

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
@@ -34,18 +35,21 @@ public class PutSourceCardFromGraveyardIntoLibraryNFromTopEffectHandler implemen
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         int position = ((PutSourceCardFromGraveyardIntoLibraryNFromTopEffect) effect).position();
 
-        UUID cardId = entry.getCard().getId();
-        Card sourceCard = gameQueryService.findCardInGraveyardById(gameData, cardId);
-        long expectedEntryVersion = entry.sourceCardGraveyardEntryVersion();
-        boolean sameIncarnation = expectedEntryVersion < 0
-                || gameData.graveyardEntryVersion(cardId) == expectedEntryVersion;
-        if (sourceCard == null || !sameIncarnation) {
+        // Every card a melded or merged permanent became goes there (CR 713.8c, 731.3c), the first of them topmost.
+        List<Card> sourceCards = entry.sourceCardIdsInGraveyardStay(gameData).stream()
+                .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                .filter(Objects::nonNull).toList();
+        if (sourceCards.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), "'s ability fizzles (card not in graveyard)."));
             log.info("Game {} - {} tuck-on-death trigger fizzles (card {} not in graveyard)",
-                    gameData.id, entry.getCard().getName(), cardId);
+                    gameData.id, entry.getCard().getName(), entry.getCard().getId());
             return;
         }
+        sourceCards.reversed().forEach(sourceCard -> putIntoLibrary(gameData, sourceCard, position));
+    }
 
+    private void putIntoLibrary(GameData gameData, Card sourceCard, int position) {
+        UUID cardId = sourceCard.getId();
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
         permanentRemovalService.removeCardFromGraveyardById(gameData, cardId);
         List<Card> library = gameData.playerDecks.get(ownerId);

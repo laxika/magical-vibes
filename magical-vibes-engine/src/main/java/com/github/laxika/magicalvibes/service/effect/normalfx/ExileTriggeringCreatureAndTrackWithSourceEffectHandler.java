@@ -38,19 +38,24 @@ public class ExileTriggeringCreatureAndTrackWithSourceEffectHandler implements N
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID dyingCardId = entry.getTriggeringCardId();
         UUID sourcePermanentId = entry.getSourcePermanentId();
         if (sourcePermanentId == null && entry.getSourcePlanarObject() != null && entry.getCard() != null) {
             sourcePermanentId = entry.getCard().getId();
         }
-        if (dyingCardId == null || sourcePermanentId == null) {
+        if (sourcePermanentId == null) {
             return;
         }
 
+        // Every card a melded or merged creature became (CR 713.8c, 731.3c).
+        for (UUID dyingCardId : entry.triggeringCardIdsInGraveyardStay(gameData)) {
+            exile(gameData, entry, dyingCardId, sourcePermanentId);
+        }
+    }
+
+    private void exile(GameData gameData, StackEntry entry, UUID dyingCardId, UUID sourcePermanentId) {
         Card card = gameQueryService.findCardInGraveyardById(gameData, dyingCardId);
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, dyingCardId);
-        if (card == null || ownerId == null
-                || !entry.isTriggeringCardIncarnation(gameData.graveyardEntryVersion(dyingCardId))) {
+        if (card == null || ownerId == null) {
             return;
         }
 

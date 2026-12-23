@@ -10,7 +10,9 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,23 +40,35 @@ public class ShuffleSelfFromGraveyardIntoLibraryEffectHandler implements NormalE
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         Card sourceCard = entry.getCard();
-        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, sourceCard.getId());
+        UUID ownerId = entry.sourceCardIdsInGraveyardStay(gameData).stream()
+                .map(cardId -> gameQueryService.findGraveyardOwnerById(gameData, cardId))
+                .filter(Objects::nonNull).findFirst()
+                .orElseGet(() -> gameQueryService.findGraveyardOwnerById(gameData, sourceCard.getId()));
         if (ownerId == null) ownerId = sourceCard.getOwnerId() != null
                 ? sourceCard.getOwnerId() : entry.getControllerId();
         List<Card> graveyard = gameData.playerGraveyards.get(ownerId);
         if (graveyard == null) return;
 
-        boolean sameGraveyardObject = entry.sourceCardGraveyardEntryVersion() < 0
-                || entry.sourceCardGraveyardEntryVersion() == gameData.graveyardEntryVersion(sourceCard.getId());
-        boolean removed = sameGraveyardObject && graveyard.removeIf(c -> c.getId().equals(sourceCard.getId()));
-        if (removed) gameData.playerDecks.get(ownerId).add(sourceCard);
+        // Every card a melded or merged permanent became is shuffled in (CR 713.8c, 731.3c).
+        boolean severalCards = !entry.sourceComponentsThatLeft().isEmpty();
+        List<Card> shuffled = new ArrayList<>();
+        for (UUID cardId : entry.sourceCardIdsInGraveyardStay(gameData)) {
+            Card inGraveyard = graveyard.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
+            if (inGraveyard != null && graveyard.removeIf(c -> c.getId().equals(cardId))) {
+                Card card = severalCards ? inGraveyard : sourceCard;
+                gameData.playerDecks.get(ownerId).add(card);
+                shuffled.add(card);
+            }
+        }
         LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
-        if (removed) graveyardService.notifyCardsLeftGraveyard(gameData, ownerId, sourceCard);
-
         String playerName = gameData.playerIdToName.get(ownerId);
-        gameLogService.append(gameData, removed
-                ? GameLog.textCardText(playerName + " shuffles ", sourceCard, " into their library.")
-                : GameLog.text(playerName + " shuffles their library."));
+        for (Card card : shuffled) {
+            graveyardService.notifyCardsLeftGraveyard(gameData, ownerId, card);
+            gameLogService.append(gameData, GameLog.textCardText(playerName + " shuffles ", card, " into their library."));
+        }
+        if (shuffled.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(playerName + " shuffles their library."));
+        }
         log.info("Game {} - {} shuffled into {}'s library", gameData.id, sourceCard.getName(), playerName);
     }
 }

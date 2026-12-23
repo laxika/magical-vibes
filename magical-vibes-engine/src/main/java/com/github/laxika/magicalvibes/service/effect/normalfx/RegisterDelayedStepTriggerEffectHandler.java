@@ -160,13 +160,14 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
      */
     private void registerAboutCard(GameData gameData, StackEntry entry, RegisterDelayedStepTriggerEffect register,
                                    UUID playerId) {
-        UUID cardId = subjectResolutionService.locatedCards(gameData, entry, register, register.card()).stream()
+        // Every card a melded or merged permanent became (CR 713.8c, 731.3c), else the one card.
+        List<UUID> cardIds = subjectResolutionService.locatedCards(gameData, entry, register, register.card()).stream()
                 .filter(located -> located.zone() == Zone.GRAVEYARD)
                 .map(located -> located.card().getId())
-                .findFirst().orElse(null);
+                .toList();
         DelayedReferents referents;
-        if (cardId != null) {
-            referents = DelayedReferents.graveyardCard(cardId, gameData.graveyardEntryVersion(cardId));
+        if (!cardIds.isEmpty()) {
+            referents = DelayedReferents.graveyardCards(gameData, cardIds);
         } else if (!register.alsoIfNothingHappened()) {
             return;
         } else if (register.card() instanceof CardSubject.SourceCard) {

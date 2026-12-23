@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.c.Clone;
@@ -501,5 +503,22 @@ class MimicVatTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.END_STEP);
+    }
+
+    @Test
+    @DisplayName("One choice exiles both cards of a melded creature that died")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void oneChoiceExilesBothCardsOfAMeldedCreature() {
+        harness.addToBattlefield(player1, new MimicVat());
+        Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(card -> card.getName())
+                .containsExactlyInAnyOrder("Graf Rats", "Midnight Scavengers");
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

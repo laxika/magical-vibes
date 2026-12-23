@@ -51,28 +51,24 @@ public class ReturnDelayedGraveyardCardUnderControlEffectHandler implements Norm
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var returnEffect = (ReturnDelayedGraveyardCardUnderControlEffect) effect;
-        UUID cardId = entry.getTriggeringCardId();
-        Card cardToReturn = cardId == null ? null : gameQueryService.findCardInGraveyardById(gameData, cardId);
-        if (cardToReturn == null) {
-            // No longer in a graveyard (moved/exiled/reanimated already, or it was a token) —
-            // you don't get it back.
-            log.info("Game {} - Delayed return under control for card {} skipped (no longer in a graveyard)",
-                    gameData.id, cardId);
-            return;
+        // Every card a melded or merged creature became (CR 713.8c, 731.3c), each still in the graveyard stay the delayed
+        // return was made for (CR 400.7).
+        List<Card> returning = new ArrayList<>();
+        for (UUID cardId : entry.triggeringCardIdsInGraveyardStay(gameData)) {
+            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
+            if (card == null || gameQueryService.cantEnterFaceUp(card)) {
+                continue;
+            }
+            if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
+                gameLogService.append(gameData,
+                        GameLog.cardThen(card, " can't return from the graveyard; it stays in the graveyard."));
+                continue;
+            }
+            returning.add(card);
         }
-        if (!entry.isTriggeringCardIncarnation(gameData.graveyardEntryVersion(cardToReturn.getId()))) {
-            // The card left the graveyard and came back, so this is a new object the delayed
-            // return was not made for (CR 400.7).
-            log.info("Game {} - Delayed return under control for card {} skipped (new graveyard object)",
-                    gameData.id, cardId);
-            return;
-        }
-        if (gameQueryService.cantEnterFaceUp(cardToReturn)) {
-            return;
-        }
-        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, cardToReturn, Zone.GRAVEYARD)) {
-            gameLogService.append(gameData,
-                    GameLog.cardThen(cardToReturn, " can't return from the graveyard; it stays in the graveyard."));
+        if (returning.isEmpty()) {
+            log.info("Game {} - Delayed return under control for card {} skipped (it can't return)",
+                    gameData.id, entry.getTriggeringCardId());
             return;
         }
 
@@ -89,9 +85,9 @@ public class ReturnDelayedGraveyardCardUnderControlEffectHandler implements Norm
         var entering = new PutCardsOntoBattlefieldEffect.EnteringAs(null,
                 withCounters ? returnEffect.counterType() : null,
                 new Fixed(withCounters ? returnEffect.counterAmount() : 0), grants, null);
-        battlefieldEntryBatchSupport.begin(gameData, List.of(new BattlefieldEntryCard(
-                returnEffect.returnControllerId(), gameQueryService.findGraveyardOwnerById(gameData, cardId),
-                cardToReturn, Zone.GRAVEYARD, null, null, null, List.of(), false, entering, null, null)
-                .recordingReturn()));
+        battlefieldEntryBatchSupport.begin(gameData, returning.stream().map(card -> new BattlefieldEntryCard(
+                returnEffect.returnControllerId(), gameQueryService.findGraveyardOwnerById(gameData, card.getId()),
+                card, Zone.GRAVEYARD, null, null, null, List.of(), false, entering, null, null)
+                .recordingReturn()).toList());
     }
 }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.p.PerniciousDeed;
 import com.github.laxika.magicalvibes.cards.u.UrborgElf;
 import com.github.laxika.magicalvibes.cards.v.Vindicate;
@@ -164,5 +167,21 @@ class SqueesEmbraceTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
 
         return creature;
+    }
+
+    @Test
+    @DisplayName("Returns both cards of an enchanted melded creature that died")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void returnsBothCardsOfAMeldedCreature() {
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        harness.addToBattlefieldAndReturn(player1, new SqueesEmbrace()).setAttachedTo(melded.getId());
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
+                .contains("Graf Rats", "Midnight Scavengers");
     }
 }

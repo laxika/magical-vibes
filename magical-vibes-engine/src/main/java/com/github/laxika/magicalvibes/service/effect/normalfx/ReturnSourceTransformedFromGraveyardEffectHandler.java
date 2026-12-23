@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTransformedReturnService;
 
+import java.util.List;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -32,10 +33,19 @@ public class ReturnSourceTransformedFromGraveyardEffectHandler implements Normal
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        Card card = entry.getCard();
+        // Of the cards a melded or merged permanent became, only a double-faced one can return transformed.
+        boolean severalCards = !entry.sourceComponentsThatLeft().isEmpty();
+        List<Card> cards = !severalCards ? List.of(entry.getCard())
+                : entry.sourceComponentsThatLeft().stream().filter(card -> card.getBackFaceCard() != null).toList();
+        List<UUID> stayed = entry.sourceCardIdsInGraveyardStay(gameData);
+        for (Card card : cards) {
+            returnTransformed(gameData, entry, effect, card, stayed.contains(card.getId()));
+        }
+    }
+
+    private void returnTransformed(GameData gameData, StackEntry entry, CardEffect effect, Card card, boolean stayed) {
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        if (ownerId == null || entry.sourceCardGraveyardEntryVersion() >= 0
-                && gameData.graveyardEntryVersion(card.getId()) != entry.sourceCardGraveyardEntryVersion()) {
+        if (ownerId == null || !stayed) {
             gameLogService.append(gameData, GameLog.cardThen(card, " is no longer in a graveyard; it doesn't return."));
             log.info("Game {} - Transformed return for {} fizzles (not in a graveyard)", gameData.id, card.getName());
             return;

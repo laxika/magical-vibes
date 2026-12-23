@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.f.FeralShadow;
 import com.github.laxika.magicalvibes.cards.g.GoblinScouts;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
@@ -288,5 +291,20 @@ class PurgatoryTest extends BaseCardTest {
     private void advanceToSecondTurnUpkeep(Player activePlayer) {
         gd.turnNumber = 2;
         advanceToUpkeep(activePlayer);
+    }
+
+    @Test
+    @DisplayName("Exiles both cards of a melded creature that died")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void exilesBothCardsOfAMeldedCreature() {
+        Permanent purgatory = harness.addToBattlefieldAndReturn(player1, new Purgatory());
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        resolveAllTriggers();
+
+        assertThat(gd.getCardsExiledByPermanent(purgatory.getId())).extracting(card -> card.getName())
+                .containsExactlyInAnyOrder("Graf Rats", "Midnight Scavengers");
     }
 }

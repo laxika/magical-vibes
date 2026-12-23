@@ -200,4 +200,24 @@ class GodEternalOketraTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.passBothPriorities();
     }
+
+    @Test
+    @DisplayName("Puts every card of a permanent of several cards into the library together")
+    @CardUsed({GrafRats.class})
+    void putsEveryCardIntoTheLibrary() {
+        Card top = new Plains();
+        Card second = new Plains();
+        Card third = new Plains();
+        harness.setLibrary(player1, List.of(top, second, third));
+        GodEternalOketra card = new GodEternalOketra();
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, card);
+        melded.getMeldComponentCards().addAll(List.of(card, new GrafRats()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, melded));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Plains", "Plains", "God-Eternal Oketra", "Graf Rats", "Plains");
+    }
 }

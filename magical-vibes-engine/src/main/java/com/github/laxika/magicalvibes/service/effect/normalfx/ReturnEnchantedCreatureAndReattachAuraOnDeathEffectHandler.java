@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -40,38 +41,30 @@ public class ReturnEnchantedCreatureAndReattachAuraOnDeathEffectHandler implemen
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        // "That card": the card the enchanted permanent put into the graveyard.
-        UUID dyingCreatureCardId = entry.getTriggeringCards().isEmpty()
-                ? null : entry.getTriggeringCards().getFirst().getId();
-        if (dyingCreatureCardId == null) {
-            log.info("Game {} - {} death trigger fizzles (no dying creature card)",
-                    gameData.id, entry.getCard().getName());
-            return;
-        }
-
-        Card creatureCard = gameQueryService.findCardInGraveyardById(gameData, dyingCreatureCardId);
-        Long diedInStay = entry.getEventCardGraveyardEntryVersions().get(dyingCreatureCardId);
-        // A card that left the graveyard and came back is a new object (CR 400.7); an instant or sorcery card that was
-        // a face-down creature remains there (CR 400.4a).
-        if (creatureCard != null && (diedInStay != null
-                && diedInStay != gameData.graveyardEntryVersion(dyingCreatureCardId)
-                || gameQueryService.cantEnterFaceUp(creatureCard))) {
-            creatureCard = null;
-        }
-        if (creatureCard == null) {
+        // "That card": the cards the enchanted permanent put into the graveyard (every card of a melded or merged
+        // permanent, CR 713.8c, 731.3c). A card that left the graveyard and came back is a new object (CR 400.7); an
+        // instant or sorcery card that was a face-down creature remains there (CR 400.4a).
+        List<Card> creatureCards = entry.getTriggeringCards().isEmpty() ? List.of()
+                : entry.triggeringCardIdsInGraveyardStay(gameData).stream()
+                .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                .filter(card -> card != null && !gameQueryService.cantEnterFaceUp(card)).toList();
+        if (creatureCards.isEmpty()) {
             gameLogService.append(gameData,
                     GameLog.cardThen(entry.getCard(), "'s ability fizzles (creature not in graveyard)."));
             return;
         }
 
-        UUID creatureOwnerId = gameQueryService.findGraveyardOwnerById(gameData, dyingCreatureCardId);
-        if (creatureOwnerId == null) {
-            return;
+        // The Aura returns attached to the first of them that returned.
+        Permanent returnedCreature = null;
+        for (Card creatureCard : creatureCards) {
+            UUID creatureOwnerId = gameQueryService.findGraveyardOwnerById(gameData, creatureCard.getId());
+            permanentRemovalService.removeCardFromGraveyardById(gameData, creatureCard.getId());
+            Permanent returned = graveyardReturnSupport.putCardOntoBattlefield(
+                    gameData, creatureOwnerId, creatureCard, null, null, false, false, null);
+            if (returnedCreature == null) {
+                returnedCreature = returned;
+            }
         }
-
-        permanentRemovalService.removeCardFromGraveyardById(gameData, dyingCreatureCardId);
-        Permanent returnedCreature = graveyardReturnSupport.putCardOntoBattlefield(
-                gameData, creatureOwnerId, creatureCard, null, null, false, false, null);
         if (returnedCreature == null) {
             return;
         }
