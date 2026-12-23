@@ -283,7 +283,8 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
                 playerName);
 
         legendRuleService.checkLegendRule(gameData, controllerId);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        battlefieldEntryService.processEntry(gameData, perm);
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
     }
 
     private Epilogue nameThenRevealTop(GameData gameData, Player player, String cardName,

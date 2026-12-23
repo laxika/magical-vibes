@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
 import com.github.laxika.magicalvibes.cards.b.BadRiver;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.r.Replenish;
@@ -316,5 +317,23 @@ class NullChamberTest extends BaseCardTest {
         perm.setChosenName(firstName);
         perm.setSecondChosenName(secondName);
         return perm;
+    }
+
+    @Test
+    @CardUsed({EidolonOfBlossoms.class})
+    @DisplayName("Cast, it triggers constellation once both names are chosen (CR 603.6a)")
+    void castEntryTriggersConstellation() {
+        harness.addToBattlefield(player1, new EidolonOfBlossoms());
+        harness.setHand(player1, List.of(new NullChamber(), new NobleElephant()));
+        harness.setHand(player2, List.of(new BadRiver()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Bad River");
+        harness.handleListChoice(player2, "Noble Elephant");
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Eidolon of Blossoms"));
     }
 }

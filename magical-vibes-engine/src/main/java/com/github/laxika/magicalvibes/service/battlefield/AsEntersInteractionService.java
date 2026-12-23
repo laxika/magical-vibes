@@ -476,7 +476,9 @@ public class AsEntersInteractionService {
         if (landTypeChoice != null) {
             Permanent justEntered = enteringPermanent;
             playerInputService.beginBasicLandTypeChoice(gameData, controllerId, justEntered.getId(),
-                    false, landTypeChoice.choicesRequired() > 1, landTypeChoice.allowedTypes());
+                    false, landTypeChoice.choicesRequired() > 1, landTypeChoice.allowedTypes(),
+                    new ChoiceContext.EntryAfterChoice(card, targetId, wasCastFromHand, etbMode, xValue, kicked,
+                            targetIds, repeatedAdditionalCosts, convokeCreatureIds));
             return;
         }
 
@@ -539,7 +541,9 @@ public class AsEntersInteractionService {
         if (numberChoice != null && !numberChoice.chooseRandomly() && !gameData.interaction.isAwaitingInput()
                 && !gameQueryService.hasLostAllAbilities(gameData, enteringPermanent)) {
             playerInputService.beginNumberChoice(gameData, controllerId, enteringPermanent.getId(),
-                    numberChoice.minNumber(), numberChoice.maxNumber());
+                    numberChoice.minNumber(), numberChoice.maxNumber(),
+                    new ChoiceContext.EntryAfterChoice(card, targetId, wasCastFromHand, etbMode, xValue, kicked,
+                            targetIds, repeatedAdditionalCosts, convokeCreatureIds));
             return;
         }
 

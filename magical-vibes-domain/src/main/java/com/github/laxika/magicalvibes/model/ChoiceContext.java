@@ -1434,17 +1434,22 @@ public sealed interface ChoiceContext {
             repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
             convokeCreatureIds = List.copyOf(convokeCreatureIds);
         }
-
-        public ManaValueParityChoice(UUID permanentId) {
-            this(permanentId, null, null, false, 0, 0, false, List.of(), List.of(), List.of());
-        }
     }
 
     /**
-     * Choosing a number in an inclusive range for {@code permanentId} (e.g. Shapeshifter's "choose a
-     * number between 0 and 7", both as it enters and at each upkeep). The answer is stored on the
-     * permanent via {@code Permanent.setChosenNumber(Integer)}.
+     * The rest of an entry that waits for an "as this enters" choice: {@code card}'s enter abilities, and those that
+     * see it enter, are processed with these facts of its spell once the choice is made (CR 603.6a).
      */
+    record EntryAfterChoice(Card card, UUID targetId, boolean wasCastFromHand, int etbMode, int xValue,
+                            boolean kicked, List<UUID> targetIds, List<String> repeatedAdditionalCosts,
+                            List<UUID> convokeCreatureIds) {
+        public EntryAfterChoice {
+            targetIds = List.copyOf(targetIds);
+            repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
+            convokeCreatureIds = List.copyOf(convokeCreatureIds);
+        }
+    }
+
     /**
      * Krark's Thumb: the controller of {@code permanentId} chooses which result to keep of the coin flipped as it
      * entered (Molten Sentry, CR 614.1c) when the physical flips disagree. On the answer the result fixes the
@@ -1462,7 +1467,13 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record NumberChoice(UUID permanentId) implements ChoiceContext {}
+    /**
+     * Choosing a number in an inclusive range for {@code permanentId} (e.g. Shapeshifter's "choose a
+     * number between 0 and 7", both as it enters and at each upkeep). The answer is stored on the
+     * permanent via {@code Permanent.setChosenNumber(Integer)}. {@code entry} is the entry that goes on after the
+     * answer, {@code null} for a choice made at another time.
+     */
+    record NumberChoice(UUID permanentId, EntryAfterChoice entry) implements ChoiceContext {}
 
     /**
      * "As this creature enters, pay any amount of life" (Minion of the Wastes). The controller
@@ -1622,10 +1633,16 @@ public sealed interface ChoiceContext {
      * choose two types (Illusionary Terrain). The second pick stores into
      * {@code Permanent.secondChosenSubtype}. {@code allowedTypes} narrows the offered types for
      * cards that only allow some of them ("choose Island or Swamp" — Roots of Life); an empty list
-     * offers all five.
+     * offers all five. {@code entry} is the entry that goes on after the last pick, {@code null} for a land's, whose
+     * land entry follows, and for a resolving Aura spell's, which waits as a whole.
      */
     record BasicLandTypeChoice(UUID permanentId, boolean isSecondChoice, boolean chainSecondAfter,
-                               List<CardSubtype> allowedTypes) implements ChoiceContext {
+                               List<CardSubtype> allowedTypes, EntryAfterChoice entry) implements ChoiceContext {
+        public BasicLandTypeChoice(UUID permanentId, boolean isSecondChoice, boolean chainSecondAfter,
+                                   List<CardSubtype> allowedTypes) {
+            this(permanentId, isSecondChoice, chainSecondAfter, allowedTypes, null);
+        }
+
         public BasicLandTypeChoice(UUID permanentId) {
             this(permanentId, false, false, List.of());
         }

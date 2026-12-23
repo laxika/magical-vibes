@@ -711,7 +711,7 @@ public class StackResolutionService {
                 .orElse(null);
         if (numberChoice != null && !numberChoice.chooseRandomly()) {
             playerInputService.beginNumberChoice(gameData, controllerId, perm.getId(),
-                    numberChoice.minNumber(), numberChoice.maxNumber());
+                    numberChoice.minNumber(), numberChoice.maxNumber(), entryAfterChoice(enteredCard, entry));
         }
 
         // "As enters" phylactery counter placement — replacement effect (MTG Rule 614.1c),
@@ -925,7 +925,7 @@ public class StackResolutionService {
                 }
 
                 // Check if aura has "as enters" basic land type choice (e.g. Convincing Mirage)
-                if (maybeBeginBasicLandTypeChoice(gameData, controllerId, characteristics)) {
+                if (maybeBeginBasicLandTypeChoice(gameData, controllerId, characteristics, null)) {
                     gameData.interaction.setPendingAuraResolutionEntry(entry);
                 }
 
@@ -1005,7 +1005,7 @@ public class StackResolutionService {
             }
 
             // Check if enchantment has "as enters" basic land type choice (e.g. Illusionary Terrain)
-            maybeBeginBasicLandTypeChoice(gameData, controllerId, card);
+            maybeBeginBasicLandTypeChoice(gameData, controllerId, card, entryAfterChoice(enteredCard, entry));
 
             // Check if enchantment has "as enters" creature type choice (e.g. Xenograft)
             SubtypeChoiceOnEnterEffect subtypeChoice = enteredCard.getStaticEffects().stream()
@@ -1028,7 +1028,10 @@ public class StackResolutionService {
             if (needsParityChoice) {
                 List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
                 Permanent justEntered = bf.get(bf.size() - 1);
-                playerInputService.beginManaValueParityChoice(gameData, controllerId, justEntered.getId());
+                playerInputService.beginManaValueParityChoice(gameData, controllerId,
+                        new ChoiceContext.ManaValueParityChoice(justEntered.getId(), enteredCard, entry.getTargetId(),
+                                true, entry.getXValue(), entry.getXValue(), entry.isKicked(), entry.getTargetIds(),
+                                entry.getRepeatedAdditionalCosts(), entry.getConvokeCreatureIds()));
             }
 
             // Process general ETB effects (e.g., token creation, exile-until-leaves).
@@ -1161,7 +1164,7 @@ public class StackResolutionService {
             List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
             Permanent justEntered = bf.get(bf.size() - 1);
             playerInputService.beginNumberChoice(gameData, controllerId, justEntered.getId(),
-                    numberChoice.minNumber(), numberChoice.maxNumber());
+                    numberChoice.minNumber(), numberChoice.maxNumber(), entryAfterChoice(enteredCard, entry));
         }
 
         // Process ETB effects for all artifacts (creature and non-creature)
@@ -1851,7 +1854,15 @@ public class StackResolutionService {
         log.info("Game {} - {} resolves, enters battlefield for {}", gameData.id, card.getName(), playerName);
     }
 
-    private boolean maybeBeginBasicLandTypeChoice(GameData gameData, UUID controllerId, Card characteristics) {
+    /** The entry of {@code entry}'s permanent, for the "as this enters" choice it waits for before its abilities. */
+    private static ChoiceContext.EntryAfterChoice entryAfterChoice(Card enteredCard, StackEntry entry) {
+        return new ChoiceContext.EntryAfterChoice(enteredCard, entry.getTargetId(), true, entry.getXValue(),
+                entry.getXValue(), entry.isKicked(), entry.getTargetIds(), entry.getRepeatedAdditionalCosts(),
+                entry.getConvokeCreatureIds());
+    }
+
+    private boolean maybeBeginBasicLandTypeChoice(GameData gameData, UUID controllerId, Card characteristics,
+                                                  ChoiceContext.EntryAfterChoice afterChoice) {
         ChooseBasicLandTypeOnEnterEffect choose = characteristics.getStaticEffects().stream()
                 .filter(e -> e instanceof ChooseBasicLandTypeOnEnterEffect)
                 .map(e -> (ChooseBasicLandTypeOnEnterEffect) e)
@@ -1864,7 +1875,7 @@ public class StackResolutionService {
         Permanent justEntered = bf.get(bf.size() - 1);
         playerInputService.beginBasicLandTypeChoice(
                 gameData, controllerId, justEntered.getId(), false, choose.choicesRequired() > 1,
-                choose.allowedTypes());
+                choose.allowedTypes(), afterChoice);
         return true;
     }
 

@@ -530,7 +530,7 @@ class ValueChoiceContinuationsTest {
 
             assertThat(ending).isEqualTo(Epilogue.PUBLISH_STATE);
             verify(playerInputService).beginBasicLandTypeChoice(gameData, alice.getId(), permanentId, true, false,
-                    List.of());
+                    List.of(), null);
         }
 
         @Test

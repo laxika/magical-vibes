@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredMountain;
@@ -269,5 +270,20 @@ class IllusionaryTerrainTest extends BaseCardTest {
         harness.tapPermanent(player1, 0);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+    }
+
+    @Test
+    @CardUsed({EidolonOfBlossoms.class})
+    @DisplayName("Cast, it triggers constellation once both types are chosen (CR 603.6a)")
+    void castEntryTriggersConstellation() {
+        harness.addToBattlefield(player1, new EidolonOfBlossoms());
+        harness.castFromHand(player1, new IllusionaryTerrain(), "{U}{U}");
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "MOUNTAIN");
+        assertThat(gd.stack).isEmpty();
+        harness.handleListChoice(player1, "ISLAND");
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Eidolon of Blossoms"));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SimicGuildgate;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -148,5 +149,21 @@ class RealmwrightTest extends BaseCardTest {
         assertThat(gqs.effectiveBasicLandTypes(gd, gate)).containsExactly(CardSubtype.SWAMP);
         harness.activateAbility(player1, 0, 1, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({SoulWarden.class})
+    @DisplayName("It triggers abilities that see a creature enter once the type is chosen (CR 603.6a)")
+    void entryTriggersOtherPermanents() {
+        harness.addToBattlefield(player1, new SoulWarden());
+        harness.setHand(player1, List.of(new Realmwright()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "ISLAND");
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 21);
     }
 }

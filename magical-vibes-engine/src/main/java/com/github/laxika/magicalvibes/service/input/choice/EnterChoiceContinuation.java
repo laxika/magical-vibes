@@ -189,9 +189,19 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             log.info("Game {} - {} chooses number {} for {}", gameData.id, player.getUsername(), chosen,
                     perm.getCard().getName());
         }
-        // Resumes the paused upkeep may-ability resolution when present; otherwise auto-passes (the "as this
-        // enters" choice, which has no pending stack-effect resolution).
+        if (perm != null && ctx.entry() != null) {
+            continueEntry(gameData, player, ctx.entry());
+            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        }
+        // Resumes the paused upkeep may-ability resolution when present.
         return Epilogue.MAY_THEN_AUTO_PASS;
+    }
+
+    /** The choice is made: the permanent's enter abilities, and those that see it enter, are processed. */
+    private void continueEntry(GameData gameData, Player player, ChoiceContext.EntryAfterChoice entry) {
+        battlefieldEntryService.processCreatureETBEffects(gameData, player.getId(), entry.card(),
+                entry.targetId(), entry.wasCastFromHand(), entry.etbMode(), entry.xValue(), entry.kicked(),
+                entry.targetIds(), entry.repeatedAdditionalCosts(), entry.convokeCreatureIds());
     }
 
     private Epilogue manaValueParity(GameData gameData, Player player, String parityName,
@@ -306,7 +316,7 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
 
         if (!ctx.isSecondChoice() && ctx.chainSecondAfter()) {
             playerInputService.beginBasicLandTypeChoice(
-                    gameData, player.getId(), ctx.permanentId(), true, false, ctx.allowedTypes());
+                    gameData, player.getId(), ctx.permanentId(), true, false, ctx.allowedTypes(), ctx.entry());
             return Epilogue.PUBLISH_STATE;
         }
 
@@ -315,6 +325,9 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             if (gameData.interaction.isAwaitingInput()) {
                 return Epilogue.PUBLISH_STATE;
             }
+        } else if (perm != null && ctx.entry() != null) {
+            continueEntry(gameData, player, ctx.entry());
+            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
         }
         return Epilogue.MAY_THEN_AUTO_PASS;
     }

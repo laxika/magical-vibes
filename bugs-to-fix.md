@@ -11472,35 +11472,6 @@ the third resolution". It has not been run; the failure is expected from reading
 
 ---
 
-## 501. Casting an enchantment that chooses odd or even as it enters, such as Ashling's Prerogative, never triggers enters abilities of other permanents
-
-**Found:** 2026-12-22, card review of LRW 150 (Ashling's Prerogative).
-
-Ashling's Prerogative (LRW 150) says "As this enchantment enters, choose odd or even." That is a replacement effect (CR
-614.1c), and it doesn't change that an enchantment enters. Every permanent on the battlefield is then checked for enters
-abilities that match the event (CR 603.6a), so Eidolon of Blossoms (JOU 122) must draw its controller a card when they
-cast Ashling's Prerogative.
-
-The engine never checks those abilities. The enchantment branch at the end of the permanent spell resolution in
-StackResolutionService places the permanent, finds ChooseManaValueParityOnEnterEffect and calls the
-PlayerInputService.beginManaValueParityChoice overload that takes only the permanent's id. It then skips
-processResolvedPermanentEtb because the game is awaiting input. That overload builds a
-ChoiceContext.ManaValueParityChoice without a card. When the player answers, EnterChoiceContinuation.manaValueParity
-stores the choice and calls BattlefieldEntryService.processCreatureETBEffects only when the context's creatureCard is
-not null, so the skipped processing is lost. A Prerogative that is put onto the battlefield without being cast goes
-through AsEntersInteractionService.handleCreatureEnteredBattlefield instead, which passes the card and the entry
-details, so its enters abilities do trigger.
-
-The likely fix is to have StackResolutionService begin the choice with the full ManaValueParityChoice context, holding
-the entered card, its cast-from-hand flag, X value, kicked state and targets, as AsEntersInteractionService already
-does. The continuation then processes the enters abilities after the answer. SubtypeChoiceContinuation already resumes
-that processing for enchantments such as Xenograft.
-
-The failing test is in AshlingsPrerogativeTest: "Casting it triggers another permanent's "whenever an enchantment
-enters" ability after the choice". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 502. Ashling, the Limitless grants evoke to Elemental spells cast from outside the hand, such as from the top of the library
 
 **Found:** 2026-12-22, card review of ECC 1 (Ashling, the Limitless).

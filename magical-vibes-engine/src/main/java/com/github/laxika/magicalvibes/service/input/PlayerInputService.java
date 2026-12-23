@@ -1740,10 +1740,6 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose odd or even for a spell", gameData.id, playerName);
     }
 
-    public void beginManaValueParityChoice(GameData gameData, UUID playerId, UUID permanentId) {
-        beginManaValueParityChoice(gameData, playerId, new ChoiceContext.ManaValueParityChoice(permanentId));
-    }
-
     public void beginManaValueParityChoice(GameData gameData, UUID playerId,
                                            ChoiceContext.ManaValueParityChoice choiceContext) {
 
@@ -1756,7 +1752,13 @@ public class PlayerInputService {
     }
 
     public void beginNumberChoice(GameData gameData, UUID playerId, UUID permanentId, int min, int max) {
-        ChoiceContext.NumberChoice choiceContext = new ChoiceContext.NumberChoice(permanentId);
+        beginNumberChoice(gameData, playerId, permanentId, min, max, null);
+    }
+
+    /** As above, for a choice made as the permanent enters; {@code entry} goes on once it is answered. */
+    public void beginNumberChoice(GameData gameData, UUID playerId, UUID permanentId, int min, int max,
+                                  ChoiceContext.EntryAfterChoice entry) {
+        ChoiceContext.NumberChoice choiceContext = new ChoiceContext.NumberChoice(permanentId, entry);
 
         List<String> options = java.util.stream.IntStream.rangeClosed(min, max)
                 .mapToObj(Integer::toString)
@@ -2029,8 +2031,16 @@ public class PlayerInputService {
     public void beginBasicLandTypeChoice(GameData gameData, UUID playerId, UUID permanentId,
                                          boolean isSecondChoice, boolean chainSecondAfter,
                                          List<CardSubtype> allowedTypes) {
-        ChoiceContext.BasicLandTypeChoice choiceContext =
-                new ChoiceContext.BasicLandTypeChoice(permanentId, isSecondChoice, chainSecondAfter, allowedTypes);
+        beginBasicLandTypeChoice(gameData, playerId, permanentId, isSecondChoice, chainSecondAfter, allowedTypes,
+                null);
+    }
+
+    /** As above; {@code entry} goes on once the last type is chosen ({@link ChoiceContext.BasicLandTypeChoice}). */
+    public void beginBasicLandTypeChoice(GameData gameData, UUID playerId, UUID permanentId,
+                                         boolean isSecondChoice, boolean chainSecondAfter,
+                                         List<CardSubtype> allowedTypes, ChoiceContext.EntryAfterChoice entry) {
+        ChoiceContext.BasicLandTypeChoice choiceContext = new ChoiceContext.BasicLandTypeChoice(
+                permanentId, isSecondChoice, chainSecondAfter, allowedTypes, entry);
 
         List<CardSubtype> offeredTypes = allowedTypes.isEmpty()
                 ? CardSubtype.basicLandTypes()

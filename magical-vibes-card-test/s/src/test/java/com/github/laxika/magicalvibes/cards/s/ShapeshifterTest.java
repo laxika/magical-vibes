@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.r.RecklessFireweaver;
 import com.github.laxika.magicalvibes.cards.a.AnimateDead;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -173,5 +174,17 @@ class ShapeshifterTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.getEffectivePower(gd, shifter)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, shifter)).isEqualTo(5);
+    }
+
+    @Test
+    @CardUsed({RecklessFireweaver.class})
+    @DisplayName("Cast, it triggers abilities that see an artifact enter after the number is chosen (CR 603.6a)")
+    void castEntryTriggersOtherPermanents() {
+        harness.addToBattlefield(player1, new RecklessFireweaver());
+
+        castAndChoose("3");
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
     }
 }
