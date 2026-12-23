@@ -18293,3 +18293,32 @@ stack.
 The failing tests are in BatColonyTest: "When its enters ability triggers an additional time, each instance creates a
 Bat for each Cave mana" and "Flickered in response to its enters ability, only the original ability counts the Cave
 mana". They were not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 669. A copy of a sunburst spell enters with counters for the colors of mana spent on the original spell
+
+**Found:** 2026-12-23, card review of 5DN 105 (Baton of Courage).
+
+Baton of Courage (5DN 105) has sunburst: it enters with a charge counter on it for each color of mana spent to cast it
+(CR 702.44a). Sunburst adds counters only if colored mana was spent on the object's costs (CR 702.44b). A copy of a
+spell isn't cast, and mana spent on the original isn't carried over to it, as the Dawnglow Infusion example in CR 707.10
+shows. If a player casts Baton of Courage with white, blue and black mana and copies the spell with Lithoform Engine
+(ZNR 245), the original must enter with three charge counters and the token with none.
+
+The engine gives the token three counters as well. SpellCastingService.recordManaSpent stores the number of colors spent
+as the X value of the stack entry when the mana cost has no {X}. CopySupport.createCopyStackEntry then passes that X
+value to the copy. It sets the value to 0 only for a card with the converge keyword or an X set by a cast trigger, and
+does not check for sunburst. When the copy resolves, StackResolutionService passes the entry's X value to the
+battlefield entry, and BattlefieldPlacementService.applyEnterWithCountersEffect uses it because Baton of Courage's
+EnterWithCountersEffect counts a plain XValue without the countColorsSpent flag. Clearwater Goblet, Opaline Bracers,
+Infused Arrows and Pentad Prism are built the same way and are affected too. Engineered Explosives sets the flag and
+reads the count by card id, so its copy does not take this path.
+
+The likely fix is for CopySupport.createCopyStackEntry to also use 0 for a spell with sunburst whose mana cost has no
+{X}; a sunburst spell with a real {X} must keep its chosen X. Alternatively, the sunburst cards could set
+countColorsSpent on their EnterWithCountersEffect as Engineered Explosives does, but they would then also be exposed to
+the stale count described in entry 395 until that is fixed.
+
+The failing test is in BatonOfCourageTest: "A copy of the spell enters without charge counters because no mana was spent
+to cast it". It was not run during the review; the defect was confirmed by reading the code.
