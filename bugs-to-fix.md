@@ -1086,29 +1086,6 @@ death ability". It was not run during the review; the defect was confirmed by re
 
 ---
 
-## 343. A creature put onto the battlefield from looked-at or exiled library cards that "gains haste" loses haste at end of turn
-
-**Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).
-
-Anzrag's Rampage (MKM 111) says of the creature it puts onto the battlefield "It gains haste. Return it to your hand at
-the beginning of the next end step." No duration is stated for haste, so the effect lasts until the end of the game (CR
-611.2a). This matters when the return ability is countered, for example by Stifle, because the delayed ability triggers
-only once (CR 603.7b). It also matters when the spell resolves during an end step, because the return then waits for the
-next turn's end step (CR 513.2).
-
-The single-pick battlefield branch of LibraryChoiceHandlerService.handleLibraryCardChosen handles the grantHaste flag by
-adding a GrantKeywordEffect for haste with Duration.UNTIL_END_OF_TURN. The creature therefore has no haste from the next
-turn on.
-
-The likely fix is to grant haste with Duration.PERMANENT for cards that state no duration. The flag is shared by other
-library effects, so each card that uses it should be checked, and the duration should be carried in the parameters if
-any of them says "until end of turn".
-
-The failing test is AnzragsRampageTest, "The creature keeps haste on later turns if the return ability is countered (CR
-611.2a)". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 344. The delayed return ability created by Anzrag's Rampage has the returned creature as its source instead of the spell
 
 **Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).

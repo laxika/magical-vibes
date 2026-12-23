@@ -147,6 +147,26 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.assertInHand(player1, "Stormcrag Elemental");
     }
 
+    @Test
+    @DisplayName("The creature keeps haste on later turns when the return ability doesn't resolve")
+    void creatureKeepsHasteOnLaterTurns() {
+        Card aspirant = new KolaghanAspirant();
+        harness.setHand(player1, List.of(new SwiftWarkite(), aspirant));
+        castWarkite();
+        harness.handleMultipleCardsChosen(player1, List.of(aspirant.getId()));
+        Permanent entered = findPermanent(player1, "Kolaghan Aspirant");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntil(TurnStep.END_STEP));
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(entered);
+        assertThat(gqs.hasKeyword(gd, entered, Keyword.HASTE)).isTrue();
+    }
+
     private void castWarkite() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AlwaysWatching;
 import com.github.laxika.magicalvibes.cards.d.DevilthornFox;
@@ -239,6 +240,27 @@ class NahiriTheHarbingerTest extends BaseCardTest {
             assertThat(trigger.getCard().getName()).isEqualTo("Nahiri, the Harbinger");
             assertThat(trigger.getControllerId()).isEqualTo(player1.getId());
         });
+    }
+
+    @Test
+    @DisplayName("The found creature keeps haste on later turns when the return ability doesn't resolve")
+    void foundCreatureKeepsHasteOnLaterTurns() {
+        addReadyNahiri(player1, 8);
+        harness.setLibrary(player1, List.of(new HulkingDevil(), new Forest()));
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        Permanent entered = findPermanent(player1, "Hulking Devil");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntil(TurnStep.END_STEP));
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(entered);
+        assertThat(gqs.hasKeyword(gd, entered, Keyword.HASTE)).isTrue();
     }
 
     private Permanent addReadyNahiri(Player player, int loyalty) {

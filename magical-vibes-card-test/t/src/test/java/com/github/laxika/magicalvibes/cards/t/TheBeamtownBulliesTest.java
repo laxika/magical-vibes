@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -200,4 +202,25 @@ class TheBeamtownBulliesTest extends BaseCardTest {
                 .anyMatch(card -> card.getId().equals(bears.getId()));
     }
 
+    @Test
+    @DisplayName("The creature keeps haste on later turns when the exile ability doesn't resolve")
+    void creatureKeepsHasteOnLaterTurns() {
+        addCreatureReady(player1, new TheBeamtownBullies());
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.forceActivePlayer(player2);
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(player2.getId(), bears.getId()));
+        harness.passBothPriorities();
+        Permanent entered = findPermanent(player2, "Grizzly Bears");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntil(player2, TurnStep.END_STEP));
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(entered);
+        assertThat(gqs.hasKeyword(gd, entered, Keyword.HASTE)).isTrue();
+    }
 }

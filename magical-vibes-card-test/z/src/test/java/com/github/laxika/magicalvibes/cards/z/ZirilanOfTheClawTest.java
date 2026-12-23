@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.c.CatacombDragon;
 import com.github.laxika.magicalvibes.cards.j.JungleWurm;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
@@ -20,6 +21,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ZirilanOfTheClaw.class, CatacombDragon.class, JungleWurm.class, RayOfCommand.class})
 class ZirilanOfTheClawTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The found Dragon loses haste as the turn ends when the exile ability doesn't resolve")
+    void foundDragonLosesHasteAtEndOfTurn() {
+        setUpZirilan();
+        harness.setLibrary(player1, List.of(new CatacombDragon(), new JungleWurm()));
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        Permanent entered = findPermanent(player1, "Catacomb Dragon");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntil(TurnStep.END_STEP));
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(entered);
+        assertThat(gqs.hasKeyword(gd, entered, Keyword.HASTE)).isFalse();
+    }
 
     private void setUpZirilan() {
         addCreatureReady(player1, new ZirilanOfTheClaw());

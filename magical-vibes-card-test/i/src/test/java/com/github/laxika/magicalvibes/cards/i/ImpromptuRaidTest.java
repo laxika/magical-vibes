@@ -131,4 +131,25 @@ class ImpromptuRaidTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Devoted Druid");
         harness.assertNotInGraveyard(player1, "Devoted Druid");
     }
+
+    @Test
+    @DisplayName("The creature keeps haste on later turns when the sacrifice ability doesn't resolve")
+    void creatureKeepsHasteOnLaterTurns() {
+        harness.addToBattlefield(player1, new ImpromptuRaid());
+        harness.setLibrary(player1, List.of(new DevotedDruid()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        Permanent entered = findPermanent(player1, "Devoted Druid");
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntil(TurnStep.END_STEP));
+        assertThat(gd.stack).hasSize(1);
+        gd.stack.clear();
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(entered);
+        assertThat(gqs.hasKeyword(gd, entered, Keyword.HASTE)).isTrue();
+    }
 }

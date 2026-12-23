@@ -644,7 +644,7 @@ public class LibraryChoiceHandlerService
                     var landEquilibriumPlan = playerId.equals(battlefieldControllerId) ? null
                             : landEquilibriumSupport.findPlan(gameData, playerId, perm);
                     if (grantHaste) {
-                        gameData.addEffectOnPermanent(null, null, battlefieldControllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);
+                        gameData.addEffectOnPermanent(null, null, battlefieldControllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.PERMANENT);
                     }
                     if (toBattlefieldTapped) perm.tap();
                     Runnable placeCard = () -> battlefieldEntryService.putPermanentOntoBattlefield(
@@ -3028,7 +3028,7 @@ public class LibraryChoiceHandlerService
                 perm.setFaceDownAsCloaked();
             }
             if (grantHaste) {
-                gameData.addEffectOnPermanent(null, null, puttingPlayerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);
+                gameData.addEffectOnPermanent(null, null, puttingPlayerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.PERMANENT);
             }
             if (tapped) perm.tap();
             Runnable placeCard = () -> battlefieldEntryService.putPermanentOntoBattlefield(

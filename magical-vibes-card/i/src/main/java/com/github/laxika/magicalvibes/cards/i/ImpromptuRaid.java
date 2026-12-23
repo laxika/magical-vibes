@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -32,7 +33,7 @@ public class ImpromptuRaid extends Card {
                                 .underControlOf(Subjects.you()),
                         new PutExiledCardsIntoOwnersGraveyardEffect(
                                 Subjects.revealedThisWay(new CardNotPredicate(creatureCard))),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution()),
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution(), Duration.PERMANENT),
                         RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(
                                 Triggers.endStep(ActivePlayer.ANY), SacrificeSelfEffect.ofTriggeringPermanent())),
                 "{2}{R/G}: Reveal the top card of your library. If it isn't a creature card, put it "

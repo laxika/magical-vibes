@@ -85,7 +85,7 @@ public class PutCardFromHandOrGraveyardOntoBattlefieldSupport {
 
         Permanent permanent = new Permanent(chosen, "hand".equals(zone) ? Zone.HAND : Zone.GRAVEYARD);
         if (grantHaste) {
-            gameData.addEffectOnPermanent(sourceCardName, null, playerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.UNTIL_END_OF_TURN);
+            gameData.addEffectOnPermanent(sourceCardName, null, playerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.PERMANENT);
         }
         EnterWithCountersEffect enterWithCounters = enterWithCounter != null && enterWithCounterCount > 0
                 ? new EnterWithCountersEffect(enterWithCounter, new Fixed(enterWithCounterCount))

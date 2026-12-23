@@ -80,7 +80,7 @@ public class PutTargetCreatureCardFromControllerGraveyardUnderTargetPlayerEffect
         Permanent permanent = new Permanent(targetCard, Zone.GRAVEYARD);
         permanent.setEnteredFromGraveyardOwnerId(entry.getControllerId());
         gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
-                    permanent.getId(), Duration.UNTIL_END_OF_TURN);
+                    permanent.getId(), Duration.PERMANENT);
         Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, targetPlayerId, permanent, enterTappedTypes);
         graveyardReturnSupport.trackStolenCreature(
