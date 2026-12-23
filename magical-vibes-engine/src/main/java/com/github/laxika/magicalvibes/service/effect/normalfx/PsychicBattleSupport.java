@@ -229,8 +229,9 @@ public class PsychicBattleSupport {
         return null;
     }
 
-    public void replaceTarget(StackEntry entry, int targetIndex, UUID targetId) {
+    public void replaceTarget(GameData gameData, StackEntry entry, int targetIndex, UUID targetId) {
         entry.replaceTargetAt(entry.targetSlots().get(targetIndex), targetId);
+        gameData.recordCardStays(entry);
     }
 
     /**

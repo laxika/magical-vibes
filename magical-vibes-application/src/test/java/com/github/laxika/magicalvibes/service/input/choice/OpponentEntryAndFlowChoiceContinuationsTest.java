@@ -424,7 +424,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
                     card("Psychic Battle"), 0, List.of());
 
             assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
-            verify(psychicBattleSupport, never()).replaceTarget(any(), anyInt(), any());
+            verify(psychicBattleSupport, never()).replaceTarget(any(), any(), anyInt(), any());
         }
     }
 

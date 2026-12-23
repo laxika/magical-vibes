@@ -188,23 +188,23 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                 return Epilogue.PUBLISH_STATE;
             }
             for (int i = 0; i < replacements.size(); i++) {
-                psychicBattleSupport.replaceTarget(targetSpell, i, replacements.get(i));
+                psychicBattleSupport.replaceTarget(gameData, targetSpell, i, replacements.get(i));
             }
         } else if (retarget.replaceAllOccurrences() && retarget.targetIndex() != null) {
             List<UUID> currentTargets = psychicBattleSupport.targetIds(targetSpell);
             UUID oldTarget = currentTargets.get(retarget.targetIndex());
             for (int i = 0; i < currentTargets.size(); i++) {
                 if (oldTarget.equals(currentTargets.get(i))) {
-                    psychicBattleSupport.replaceTarget(targetSpell, i, permanentId);
+                    psychicBattleSupport.replaceTarget(gameData, targetSpell, i, permanentId);
                 }
             }
         } else if (retarget.targetIndex() != null) {
-            psychicBattleSupport.replaceTarget(targetSpell, retarget.targetIndex(), permanentId);
+            psychicBattleSupport.replaceTarget(gameData, targetSpell, retarget.targetIndex(), permanentId);
         } else {
             if (targetSpell.targetSlots().isEmpty()) {
                 targetSpell.setTargetId(permanentId);
             } else {
-                psychicBattleSupport.replaceTarget(targetSpell, 0, permanentId);
+                psychicBattleSupport.replaceTarget(gameData, targetSpell, 0, permanentId);
             }
         }
         GameText.ObjectRef spell = FaceDownVisibility.ref(gameData, targetSpell);
@@ -240,7 +240,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
             return Epilogue.MAY_THEN_AUTO_PASS;
         }
 
-        psychicBattleSupport.replaceTarget(targetSpell, retarget.targetIndex(), permanentId);
+        psychicBattleSupport.replaceTarget(gameData, targetSpell, retarget.targetIndex(), permanentId);
         gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, targetSpell))
                 .text(" now targets ").text(getTargetDisplayName(gameData, permanentId)).text(".").build());
 

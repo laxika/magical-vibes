@@ -5896,11 +5896,11 @@ public class GameData {
     }
 
     /**
-     * Records on {@code entry}, put on the stack, which object each card it targets is, by its stay in a graveyard or in
+     * Records on {@code entry}, put on the stack or given a new target, which object each card it targets is, by its stay in a graveyard or in
      * exile, and the exile stay of each card its costs exiled: a card that leaves that zone and comes back is a new
      * object (CR 400.7), so it is no longer the target (CR 608.2b) nor the card the cost exiled (CR 400.7j).
      */
-    private void recordCardStays(StackEntry entry) {
+    public void recordCardStays(StackEntry entry) {
         List<UUID> targets = new ArrayList<>(entry.getDeclaredTargetIds());
         if (entry.getTargetCardIds() != null) {
             targets.addAll(entry.getTargetCardIds());

@@ -2955,14 +2955,16 @@ public class StackEntry {
 
     /**
      * Changes the target {@code slot} keeps to {@code newTargetId} everywhere this entry records it. Its share of a
-     * division stays with the target's position.
+     * division stays with the target's position. The new target is the object it is now, so a stay recorded for an
+     * earlier object of its card is forgotten: {@code GameData.recordCardStays} records the current one.
      */
     public void replaceTargetAt(TargetSlot slot, UUID newTargetId) {
         UUID previous = targetAt(slot);
+        targetCardGraveyardVersions.remove(newTargetId);
+        cardExileVersions.remove(newTargetId);
         switch (slot.store()) {
             case PRIMARY -> {
                 targetId = newTargetId;
-                targetGraveyardEntryVersion = -1;
                 if (damageAssignments.containsKey(previous) && !targetIds.contains(previous)) {
                     damageAssignments.merge(newTargetId, damageAssignments.remove(previous), Integer::sum);
                 }
@@ -2987,7 +2989,6 @@ public class StackEntry {
                 replaceTargetCardIdAt(slot.index(), newTargetId);
                 if (mirrored) {
                     targetId = newTargetId;
-                    targetGraveyardEntryVersion = -1;
                 }
             }
         }

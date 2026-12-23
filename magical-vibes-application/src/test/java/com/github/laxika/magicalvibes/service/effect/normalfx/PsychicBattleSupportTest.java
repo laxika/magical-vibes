@@ -108,6 +108,28 @@ class PsychicBattleSupportTest {
                         scopes));
     }
 
+    @Test
+    @DisplayName("A new target is the object its card is now, not an earlier one that left its graveyard or exile")
+    void newTargetIsTheCurrentObjectOfItsCard() {
+        UUID returned = UUID.randomUUID();
+        gd.graveyardEntryVersions.put(returned, 1L);
+        gd.exileEntryVersions.put(returned, 1L);
+        StackEntry entry = groupSpell(List.of(returned));
+        gd.recordCardStays(entry);
+        gd.graveyardEntryVersions.put(returned, 2L);
+        gd.exileEntryVersions.put(returned, 2L);
+        assertThat(entry.isTargetCardSameGraveyardObject(returned, 2L)).isFalse();
+        assertThat(entry.isSameExiledObject(returned, 2L)).isFalse();
+        sut.replaceTarget(gd, entry, 0, addPermanent());
+
+        sut.replaceTarget(gd, entry, 0, returned);
+
+        assertThat(entry.isTargetCardSameGraveyardObject(returned, 2L)).isTrue();
+        assertThat(entry.isSameExiledObject(returned, 2L)).isTrue();
+        assertThat(entry.isTargetCardSameGraveyardObject(returned, 3L)).isFalse();
+        assertThat(entry.isSameExiledObject(returned, 3L)).isFalse();
+    }
+
     @Nested
     @DisplayName("collectLegalAlternatives for a target-group spell")
     class GroupAlternatives {
