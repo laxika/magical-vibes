@@ -127,6 +127,9 @@ public class GraveyardChoiceHandlerService {
     private final ExileDragonApproachAndSearchSupport exileDragonApproachAndSearchSupport;
     private final StateBasedActionService stateBasedActionService;
     private final DredgeSupport dredgeSupport;
+    private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
+    private final com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry
+            choiceContinuationRegistry;
     private final ObjectProvider<DrawService> drawServiceProvider;
     private final ObjectProvider<com.github.laxika.magicalvibes.service.spell.SpellCastingService>
             spellCastingServiceProvider;
@@ -504,7 +507,8 @@ public class GraveyardChoiceHandlerService {
 
                     if (attachToSourcePermanentId != null) {
                         Permanent sourcePerm = gameQueryService.findPermanentById(gameData, attachToSourcePermanentId);
-                        if (sourcePerm != null) {
+                        // An Equipment that can't be attached to it leaves nothing to choose (CR 608.2d).
+                        if (sourcePerm != null && equipSupport.canAttachEquipment(gameData, perm, sourcePerm)) {
                             gameData.interaction.setPendingEquipmentAttach(perm.getId(), sourcePerm.getId());
                             gameData.pendingMayAbilities.add(new PendingMayAbility(
                                     sourcePerm.getCard(), playerId, List.of(),

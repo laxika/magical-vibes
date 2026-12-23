@@ -232,7 +232,10 @@ public class GraveyardReturnSupport {
                 permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
                 Permanent equipment = putCardOntoBattlefield(gameData, controllerId, targetCard,
                         null, null, effect.enterTapped(), false, null, false);
-                if (sourcePermanent != null && effect.attachToSourceOptional()) {
+                boolean attachable = sourcePermanent != null
+                        && equipSupport.canAttachEquipment(gameData, equipment, sourcePermanent);
+                // An Equipment that can't be attached to it leaves nothing to choose (CR 608.2d).
+                if (attachable && effect.attachToSourceOptional()) {
                     gameData.interaction.setPendingEquipmentAttach(equipment.getId(), sourcePermanent.getId());
                     gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                             sourcePermanent.getCard(), controllerId, List.of(),
@@ -245,7 +248,7 @@ public class GraveyardReturnSupport {
                                     .text("?")
                                     .build()));
                     playerInputService.processNextMayAbility(gameData);
-                } else if (sourcePermanent != null) {
+                } else if (attachable) {
                     equipSupport.attachEquipment(gameData, equipment, sourcePermanent);
                 }
                 return;
