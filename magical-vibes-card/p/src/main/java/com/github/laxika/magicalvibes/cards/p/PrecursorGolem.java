@@ -21,6 +21,7 @@ import java.util.Set;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.controlledBy;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.eachPlayer;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.except;
+import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringPlayer;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringSpellTargets;
 
 @CardRegistration(set = "SOM", collectorNumber = "194")
@@ -44,7 +45,7 @@ public class PrecursorGolem extends Card {
                                 new StackEntryTargetsOnlySinglePermanentOrPlayerPredicate(),
                                 new StackEntryTargetsPermanentPredicate(
                                         new PermanentHasSubtypePredicate(CardSubtype.GOLEM))))),
-                new CopyTriggeringSpellEffect().targetingEach(except(
+                new CopyTriggeringSpellEffect().copiedBy(triggeringPlayer()).targetingEach(except(
                         controlledBy(eachPlayer(), new PermanentHasSubtypePredicate(CardSubtype.GOLEM)),
                         triggeringSpellTargets())));
     }

@@ -15,10 +15,9 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 
 import static com.github.laxika.magicalvibes.model.effect.Subjects.controlledBy;
-import static com.github.laxika.magicalvibes.model.effect.Subjects.controllerOf;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.except;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.source;
-import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringSpell;
+import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringPlayer;
 
 @CardRegistration(set = "INR", collectorNumber = "165")
 @CardRegistration(set = "EMN", collectorNumber = "136")
@@ -38,7 +37,7 @@ public class MirrorwingDragon extends Card {
                         .withStackEntryFilter(new StackEntryAllOfPredicate(List.of(
                                 new StackEntryTargetsOnlySinglePermanentOrPlayerPredicate(),
                                 new StackEntryTargetsSourcePredicate()))),
-                new CopyTriggeringSpellEffect().targetingEach(except(
-                        controlledBy(controllerOf(triggeringSpell()), new PermanentIsCreaturePredicate()), source())));
+                new CopyTriggeringSpellEffect().copiedBy(triggeringPlayer()).targetingEach(except(
+                        controlledBy(triggeringPlayer(), new PermanentIsCreaturePredicate()), source())));
     }
 }

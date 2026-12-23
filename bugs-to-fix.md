@@ -7065,32 +7065,6 @@ must name the one at the mana cost. It has not been run yet; the defect was foun
 
 ---
 
-## 417. A "whenever you cast a spell, copy it" ability gives the copy to an opponent who gained control of the spell before the ability resolved
-
-**Found:** 2026-12-22, card review of WOC 9 (Archmage of Echoes).
-
-Archmage of Echoes (WOC 9) says "Whenever you cast a Faerie or Wizard permanent spell, copy it." A copy of a spell is
-controlled and owned by the player under whose control it was put on the stack (CR 707.10). That player is the
-controller of the resolving ability, whoever controls the original spell by then. If a player casts Hypnotic Sprite and
-the opponent takes the spell with Aethersnatch in response to the ability, the opponent gets the original, and
-Archmage's controller must still get the token copy.
-
-The engine gives both to the opponent. CopyTriggeringSpellEffectHandler.resolve uses the controller of the copied spell
-as the copier whenever the effect's copiers field is null. CopySupport.triggeringSpell returns the live stack entry
-while the spell is still on the stack, and GainControlOfTargetSpellEffectHandler has already changed that entry's
-controller through StackEntry.gainControl. The copy is therefore created under the new controller. copyOntoEachPermanent
-has the same default. Every other card whose "you" ability uses CopyTriggeringSpellEffect without naming its copiers
-should be affected too, including storm and replicate, which are built from the same effect.
-
-The likely fix is to make the resolving entry's controller the default copier. Cards whose text has another player copy
-the spell ("that player copies it") rely on the present default, so they would have to name that player through
-copiedBy. As an immediate fix for this card alone, ArchmageOfEchoes could call copiedBy(Subjects.you()).
-
-The failing test is ArchmageOfEchoesTest, "Archmage's controller gets the copy even if an opponent gained control of the
-original spell". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 421. The original controller instead of the player a creature enters under chooses its card type when Gather Specimens takes it
 
 **Found:** 2026-12-22, card review of C20 202 (Archon of Valor's Reach).

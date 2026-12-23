@@ -51,7 +51,10 @@ class OminousLockboxTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .singleElement()
+                .satisfies(permanent -> assertThat(permanent.getCard().getName()).isEqualTo("Grizzly Bears"));
     }
 
     @Test
@@ -76,7 +79,8 @@ class OminousLockboxTest extends BaseCardTest {
                 .anySatisfy(card -> assertThat(card.getId()).isEqualTo(lockbox.getCard().getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.playerBattlefields.get(player2.getId()))
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
                 .singleElement()
                 .satisfies(permanent -> {
                     assertThat(permanent.getCard().getName()).isEqualTo("Grizzly Bears");

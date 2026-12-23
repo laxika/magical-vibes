@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.a.Aethersnatch;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -50,6 +52,39 @@ class IzzetSteamMazeTest extends BaseCardTest {
         StackEntry copy = gd.stack.stream().filter(StackEntry::isCopy).findFirst().orElseThrow();
         assertThat(copy.getControllerId()).isEqualTo(player2.getId());
         assertThat(copy.getTargetId()).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @CardUsed(Aethersnatch.class)
+    @DisplayName("The player who cast the spell copies it even after another player gained control of it")
+    void casterCopiesAStolenSpell() {
+        LightningBolt bolt = new LightningBolt();
+        harness.setHand(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.setHand(player2, List.of(new Aethersnatch()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, bolt.getId());
+        for (int i = 0; i < 10 && gd.stack.stream().noneMatch(this::isBoltCopy); i++) {
+            PendingInteraction.MayAbilityChoice may =
+                    gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+            if (may == null) {
+                harness.passBothPriorities();
+            } else {
+                harness.handleMayAbilityChosen(may.playerId().equals(player1.getId()) ? player1 : player2, false);
+            }
+        }
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getId().equals(bolt.getId())).singleElement()
+                .satisfies(stolen -> assertThat(stolen.getControllerId()).isEqualTo(player2.getId()));
+        assertThat(gd.stack).filteredOn(this::isBoltCopy).singleElement()
+                .satisfies(copy -> assertThat(copy.getControllerId()).isEqualTo(player1.getId()));
+    }
+
+    private boolean isBoltCopy(StackEntry entry) {
+        return entry.isCopy() && entry.getCard().getName().equals("Lightning Bolt");
     }
 
     @Test

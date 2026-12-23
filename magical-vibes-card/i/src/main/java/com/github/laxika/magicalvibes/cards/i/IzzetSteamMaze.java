@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -19,7 +20,8 @@ public class IzzetSteamMaze extends Card {
         CardAnyOfPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
-        addTrigger(Triggers.playerCastsSpell().withFilter(instantOrSorcery), new CopyTriggeringSpellEffect());
+        addTrigger(Triggers.playerCastsSpell().withFilter(instantOrSorcery),
+                new CopyTriggeringSpellEffect().copiedBy(Subjects.triggeringPlayer()));
         addTrigger(Triggers.chaosEnsues(),
                 new ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect(instantOrSorcery, 3));
     }

@@ -34,9 +34,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * Copies the spell a spell trigger is about ({@link CopyTriggeringSpellEffect}): for its controller, for each copier
- * the effect names in APNAP order (each asked first when the copy is optional), onto the trigger's source, or once for
- * each permanent the effect names that the spell could target.
+ * Copies the spell a spell trigger is about ({@link CopyTriggeringSpellEffect}): for the ability's controller, for
+ * each copier the effect names in APNAP order (each asked first when the copy is optional), onto the trigger's source,
+ * or once for each permanent the effect names that the spell could target.
  */
 @Slf4j
 @Component
@@ -86,7 +86,7 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
         }
 
         List<UUID> copierIds = triggeringSpellEffect.copiers() == null
-                ? List.of(spell.getControllerId())
+                ? List.of(entry.getControllerId())
                 : subjectResolutionService.players(gameData, entry, effect, triggeringSpellEffect.copiers());
         if (copierIds.isEmpty()) {
             return;
@@ -155,14 +155,14 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
      * "Copy the spell for each [permanent] that spell could target. Each copy targets a different one": one copy for
      * each permanent the effect names that the spell, as its controller would target it, could target; each copy has
      * that permanent as every one of its targets, with the whole divided damage, and is put on the stack at once (the
-     * copier chooses no new targets). The copies are controlled by the copier the effect names, else the spell's
+     * copier chooses no new targets). The copies are controlled by the copier the effect names, else the ability's
      * controller, who chooses the order they are put on the stack in (Precursor Golem and Ink-Treader Nephilim rulings),
      * through the trigger-order prompt, unless that player lets the game order their simultaneous stack objects.
      */
     private void copyOntoEachPermanent(GameData gameData, StackEntry entry, CopyTriggeringSpellEffect effect,
                                        StackEntry spell) {
         UUID copierId = effect.copiers() == null
-                ? spell.getControllerId()
+                ? entry.getControllerId()
                 : subjectResolutionService.player(gameData, entry, effect, effect.copiers());
         if (copierId == null) {
             return;

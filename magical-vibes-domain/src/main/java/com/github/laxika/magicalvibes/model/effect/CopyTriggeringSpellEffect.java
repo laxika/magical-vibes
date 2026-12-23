@@ -14,7 +14,7 @@ import java.util.Set;
 /**
  * Creates a copy of the spell that caused the resolving spell-cast trigger: the spell still on the stack, or, once it
  * has left, the spell as it was when the ability triggered (the stack entry's triggering spell, CR 608.2h). The copy is
- * controlled by the spell's controller. Unless {@code mayChooseNewTargets} is cleared (a plain "copy it" with no "you
+ * controlled by the ability's controller, who may no longer control the spell itself (CR 707.10). Unless {@code mayChooseNewTargets} is cleared (a plain "copy it" with no "you
  * may choose new targets"), the copy's controller is asked whether to choose new targets for it.
  * <p>
  * The modifications are the "except …" of the copy and what the ability does to both spells: build them with the
@@ -42,7 +42,8 @@ import java.util.Set;
  *                                   loyalty ("except it has loyalty X", Ob Nixilis, the Adversary)
  * @param copiers                    who copies the spell and controls the copies, each player in APNAP order making
  *                                   and retargeting their copy before the next (CR 101.4; "each other player copies
- *                                   that spell", Hive Mind), or {@code null} for the spell's controller
+ *                                   that spell", Hive Mind), or {@code null} for the ability's controller
+ *                                   ("copy it"); "that player copies it" names {@code triggeringPlayer()}
  * @param eachCopierMay              whether each copier may decline ("each other player may copy that spell", "target
  *                                   opponent may also copy that spell"), asked in APNAP order
  * @param copyTargets                when set, one copy for each permanent this names that the spell could target, each

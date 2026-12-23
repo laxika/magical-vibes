@@ -12,9 +12,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 import java.util.Set;
 
-import static com.github.laxika.magicalvibes.model.effect.Subjects.controllerOf;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.opponentsOf;
-import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringSpell;
+import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringPlayer;
 
 @CardRegistration(set = "DKA", collectorNumber = "34")
 public class CurseOfEchoes extends Card {
@@ -25,6 +24,6 @@ public class CurseOfEchoes extends Card {
         addTrigger(Triggers.playerCastsSpell().withStackEntryFilter(new StackEntryAllOfPredicate(List.of(
                         new StackEntryTypeInPredicate(Set.of(StackEntryType.INSTANT_SPELL, StackEntryType.SORCERY_SPELL)),
                         new StackEntryControlledByEnchantedPlayerPredicate()))),
-                new CopyTriggeringSpellEffect().mayBeCopiedBy(opponentsOf(controllerOf(triggeringSpell()))));
+                new CopyTriggeringSpellEffect().mayBeCopiedBy(opponentsOf(triggeringPlayer())));
     }
 }
