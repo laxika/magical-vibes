@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 
 @CardRegistration(set = "SUM", collectorNumber = "290")
 @CardRegistration(set = "3ED", collectorNumber = "290")
@@ -16,8 +14,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 public class UndergroundSea extends Card {
 
     public UndergroundSea() {
-        // {T}: Add {U} or {B}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLACK));
+        // {T}: Add {U} or {B} comes from its basic land types (CR 305.6).
     }
 }

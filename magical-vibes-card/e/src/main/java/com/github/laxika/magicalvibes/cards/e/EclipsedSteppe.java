@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -25,9 +23,5 @@ public class EclipsedSteppe extends Card {
                         new PermanentIsLandPredicate(),
                         new PermanentHasSupertypePredicate(CardSupertype.BASIC))))),
                 new EntersTappedEffect()));
-
-        // {T}: Add {W} or {B}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLACK));
     }
 }

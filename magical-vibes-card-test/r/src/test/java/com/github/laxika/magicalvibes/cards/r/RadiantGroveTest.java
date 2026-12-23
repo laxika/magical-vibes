@@ -39,7 +39,7 @@ class RadiantGroveTest extends BaseCardTest {
         addGroveReady(player1);
         GameData gd = harness.getGameData();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         assertThat(gd.stack).isEmpty();
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -59,7 +59,7 @@ class RadiantGroveTest extends BaseCardTest {
             GameData gd = harness.getGameData();
             ManaColor manaColor = ManaColor.valueOf(color);
 
-            harness.activateAbility(player1, 0, 0, null, null);
+            harness.tapPermanent(player1, 0);
             harness.handleListChoice(player1, color);
 
             assertThat(gd.playerManaPools.get(player1.getId()).get(manaColor)).isEqualTo(1);
@@ -81,10 +81,10 @@ class RadiantGroveTest extends BaseCardTest {
     @DisplayName("A tapped Radiant Grove cannot produce mana again")
     void cannotActivateAgainWhileTapped() {
         addGroveReady(player1);
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "GREEN");
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(harness.getGameData().playerManaPools.get(player1.getId()).get(ManaColor.GREEN))

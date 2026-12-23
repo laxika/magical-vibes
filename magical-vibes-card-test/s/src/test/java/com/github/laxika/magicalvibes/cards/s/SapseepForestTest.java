@@ -24,7 +24,7 @@ class SapseepForestTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.setLife(player1, 20);
 
-        harness.activateAbility(player1, forestIndex(forest), 1, null, null);
+        harness.activateAbility(player1, forestIndex(forest), 0, null, null);
         assertThat(forest.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -42,7 +42,7 @@ class SapseepForestTest extends BaseCardTest {
         addGreenPermanents(player1, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -51,7 +51,7 @@ class SapseepForestTest extends BaseCardTest {
     void manaAbilityAddsGreen() {
         Permanent forest = addForest(player1);
 
-        harness.activateAbility(player1, forestIndex(forest), 0, null, null);
+        harness.activateAbility(player1, forestIndex(forest), 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(forest.isTapped()).isTrue();
@@ -74,7 +74,7 @@ class SapseepForestTest extends BaseCardTest {
         addGreenPermanents(player2, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -84,7 +84,7 @@ class SapseepForestTest extends BaseCardTest {
         addGreenPermanents(player1, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -95,7 +95,7 @@ class SapseepForestTest extends BaseCardTest {
         addGreenPermanents(player1, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, forestIndex(forest), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -106,7 +106,7 @@ class SapseepForestTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.setLife(player1, 20);
 
-        harness.activateAbility(player1, forestIndex(forest), 1, null, null);
+        harness.activateAbility(player1, forestIndex(forest), 0, null, null);
         List<Permanent> greenPermanents = findPermanents(player1, "Safehold Elite");
         gd.playerBattlefields.get(player1.getId()).removeAll(greenPermanents);
         gd.playerBattlefields.get(player2.getId()).addAll(greenPermanents);

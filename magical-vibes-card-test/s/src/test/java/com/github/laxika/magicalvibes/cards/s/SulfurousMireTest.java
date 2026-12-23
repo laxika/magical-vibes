@@ -39,7 +39,7 @@ class SulfurousMireTest extends BaseCardTest {
             Permanent mire = harness.addToBattlefieldAndReturn(player1, new SulfurousMire());
             GameData gameData = harness.getGameData();
 
-            harness.activateAbility(player1, 0, 0, null, null);
+            harness.tapPermanent(player1, 0);
             harness.handleListChoice(player1, color.name());
 
             assertThat(gameData.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);

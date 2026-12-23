@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -35,8 +33,6 @@ public class MysticSanctuary extends Card {
         addStaticEffect(new ConditionalReplacementEffect(
                 new ControlsPermanentCountAtMost(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
                 new EntersTappedEffect()));
-
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceUntapped()),

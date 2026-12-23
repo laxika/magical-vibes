@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 
 @CardRegistration(set = "SUM", collectorNumber = "282")
 @CardRegistration(set = "LEA", collectorNumber = "277")
@@ -16,8 +14,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 public class Badlands extends Card {
 
     public Badlands() {
-        // {T}: Add {B} or {R}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLACK));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.RED));
+        // {T}: Add {B} or {R} comes from its basic land types (CR 305.6).
     }
 }

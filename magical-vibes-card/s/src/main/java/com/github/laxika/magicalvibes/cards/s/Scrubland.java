@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 
 @CardRegistration(set = "SUM", collectorNumber = "286")
 @CardRegistration(set = "LEB", collectorNumber = "282")
@@ -16,8 +14,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 public class Scrubland extends Card {
 
     public Scrubland() {
-        // {T}: Add {W} or {B}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLACK));
+        // {T}: Add {W} or {B} comes from its basic land types (CR 305.6).
     }
 }

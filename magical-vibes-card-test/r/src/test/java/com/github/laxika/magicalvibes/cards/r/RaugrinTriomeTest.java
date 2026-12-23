@@ -35,7 +35,7 @@ class RaugrinTriomeTest extends BaseCardTest {
     void addsChosenManaColor(String color) {
         Permanent triome = harness.addToBattlefieldAndReturn(player1, new RaugrinTriome());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
         ManaColor manaColor = ManaColor.valueOf(color);
@@ -65,7 +65,7 @@ class RaugrinTriomeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RaugrinTriome()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -79,12 +79,12 @@ class RaugrinTriomeTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.performUntapStep(player1);
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);

@@ -43,7 +43,7 @@ class SunlitMarshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SunlitMarsh()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("tapped");
 
@@ -69,7 +69,7 @@ class SunlitMarshTest extends BaseCardTest {
         Permanent marsh = findPermanent(player1, "Sunlit Marsh");
         marsh.untap();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "BLACK");
 
         assertThat(marsh.isTapped()).isTrue();
@@ -82,7 +82,7 @@ class SunlitMarshTest extends BaseCardTest {
         Permanent marsh = harness.addToBattlefieldAndReturn(player1, new SunlitMarsh());
         marsh.setSummoningSick(false);
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, choice);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(manaColor)).isEqualTo(1);

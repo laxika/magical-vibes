@@ -1636,7 +1636,8 @@ public class GameQueryService {
 
     /**
      * The intrinsic "{T}: Add [mana]" abilities of the permanent's basic land types (CR 305.6) that
-     * {@code present} doesn't already include, in color order. A face-down permanent has none. These come last in
+     * {@code present} doesn't already include: those of the card's type line in its order, then any other in color
+     * order. A face-down permanent has none. These come last in
      * a permanent's activated ability list, after its printed and granted abilities.
      */
     public List<ActivatedAbility> missingIntrinsicManaAbilities(GameData gameData, Permanent permanent,
@@ -1645,13 +1646,20 @@ public class GameQueryService {
             return List.of();
         }
         List<ActivatedAbility> missing = new ArrayList<>();
-        for (ManaColor color : intrinsicBasicLandManaColors(gameData, permanent)) {
-            boolean alreadyPresent = present.stream().anyMatch(ability -> ability.isRequiresTap()
-                    && ability.getEffects().size() == 1
-                    && ability.getEffects().getFirst() instanceof AwardManaEffect mana
+        List<ActivatedAbility> typeLine = ManaAbilities.intrinsic(permanent.getCard());
+        List<ActivatedAbility> intrinsic = intrinsicBasicLandManaColors(gameData, permanent).stream()
+                .map(ManaAbilities::intrinsic)
+                .sorted(Comparator.comparingInt(ability ->
+                        typeLine.contains(ability) ? typeLine.indexOf(ability) : typeLine.size()))
+                .toList();
+        for (ActivatedAbility ability : intrinsic) {
+            ManaColor color = ((AwardManaEffect) ability.getEffects().getFirst()).color();
+            boolean alreadyPresent = present.stream().anyMatch(other -> other.isRequiresTap()
+                    && other.getEffects().size() == 1
+                    && other.getEffects().getFirst() instanceof AwardManaEffect mana
                     && mana.color() == color);
             if (!alreadyPresent) {
-                missing.add(ManaAbilities.intrinsic(color));
+                missing.add(ability);
             }
         }
         return missing;

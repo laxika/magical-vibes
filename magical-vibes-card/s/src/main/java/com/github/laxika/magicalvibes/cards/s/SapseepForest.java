@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -21,9 +19,6 @@ public class SapseepForest extends Card {
     public SapseepForest() {
         // This land enters tapped.
         addStaticEffect(new EntersTappedEffect());
-
-        // {T}: Add {G}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.GREEN));
 
         // {G}, {T}: You gain 1 life. Activate only if you control two or more green permanents.
         addActivatedAbility(new ActivatedAbility(

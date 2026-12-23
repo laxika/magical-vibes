@@ -67,7 +67,7 @@ class MurmuringBoskTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 2, null, null);
 
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -82,7 +82,7 @@ class MurmuringBoskTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -97,7 +97,7 @@ class MurmuringBoskTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.activateAbility(player1, 0, 2, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -179,7 +179,7 @@ class MurmuringBoskTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.activateAbility(player2, 0, 2, null, null);
+        harness.activateAbility(player2, 0, 1, null, null);
 
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);

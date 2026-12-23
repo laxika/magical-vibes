@@ -33,7 +33,7 @@ class FesteringThicketTest extends BaseCardTest {
     void tappingProducesBlackMana() {
         harness.addToBattlefield(player1, new FesteringThicket());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.BLACK.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
@@ -45,7 +45,7 @@ class FesteringThicketTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         harness.addToBattlefield(player1, new FesteringThicket());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -115,7 +115,7 @@ class FesteringThicketTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new FesteringThicket());
         land.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();

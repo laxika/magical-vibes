@@ -20,7 +20,7 @@ class TaigaTest extends BaseCardTest {
     void rejectsUnlistedManaColor() {
         addTaigaReady();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "BLUE"))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -31,7 +31,7 @@ class TaigaTest extends BaseCardTest {
     void producesRedMana() {
         Permanent taiga = addTaigaReady();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -43,7 +43,7 @@ class TaigaTest extends BaseCardTest {
     void producesGreenMana() {
         Permanent taiga = addTaigaReady();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -55,7 +55,7 @@ class TaigaTest extends BaseCardTest {
     void manaAbilityDoesNotUseStack() {
         addTaigaReady();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         assertThat(gd.stack).isEmpty();
 
@@ -70,10 +70,10 @@ class TaigaTest extends BaseCardTest {
     @DisplayName("Taiga cannot produce mana again while tapped")
     void cannotActivateWhileTapped() {
         addTaigaReady();
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "RED");
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -89,7 +89,7 @@ class TaigaTest extends BaseCardTest {
         Permanent taiga = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(taiga.isTapped()).isFalse();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "RED");
 
         assertThat(taiga.isTapped()).isTrue();

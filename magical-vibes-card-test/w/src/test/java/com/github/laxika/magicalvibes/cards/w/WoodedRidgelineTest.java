@@ -40,7 +40,7 @@ class WoodedRidgelineTest extends BaseCardTest {
     private void tapFor(ManaColor color) {
         Permanent ridgeline = addCreatureReady(player1, new WoodedRidgeline());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
@@ -64,7 +64,7 @@ class WoodedRidgelineTest extends BaseCardTest {
     void cannotProduceManaWhileTapped() {
         harness.enterBattlefieldAndReturn(player1, new WoodedRidgeline());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
@@ -77,7 +77,7 @@ class WoodedRidgelineTest extends BaseCardTest {
         Permanent ridgeline = harness.enterBattlefieldAndReturn(player1, new WoodedRidgeline());
         ridgeline.untap();
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(ridgeline.isTapped()).isTrue();
@@ -85,7 +85,7 @@ class WoodedRidgelineTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         assertThat(gd.stack).isEmpty();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }

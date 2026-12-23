@@ -32,7 +32,7 @@ class HauntedMireTest extends BaseCardTest {
     void tappingProducesBlackMana() {
         addCreatureReady(player1, new HauntedMire());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "BLACK");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
@@ -43,7 +43,7 @@ class HauntedMireTest extends BaseCardTest {
     void tappingProducesGreenMana() {
         addCreatureReady(player1, new HauntedMire());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -63,7 +63,7 @@ class HauntedMireTest extends BaseCardTest {
     void cannotProduceManaWhileTapped() {
         harness.enterBattlefieldAndReturn(player1, new HauntedMire());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
@@ -76,7 +76,7 @@ class HauntedMireTest extends BaseCardTest {
         Permanent mire = harness.enterBattlefieldAndReturn(player1, new HauntedMire());
         mire.untap();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(mire.isTapped()).isTrue();
@@ -84,7 +84,7 @@ class HauntedMireTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
         assertThat(gd.stack).isEmpty();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }

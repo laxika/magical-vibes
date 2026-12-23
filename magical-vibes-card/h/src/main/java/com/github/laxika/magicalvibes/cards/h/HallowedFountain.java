@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect;
 
 @CardRegistration(set = "RTR", collectorNumber = "241")
@@ -19,9 +17,5 @@ public class HallowedFountain extends Card {
 
     public HallowedFountain() {
         addStaticEffect(new MayPayLifeOrEntersTappedEffect(2));
-
-        // {T}: Add {W} or {U}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
     }
 }

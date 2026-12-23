@@ -34,7 +34,7 @@ class RaffinesTowerTest extends BaseCardTest {
     void manaAbilityOffersThreeColors() {
         harness.addToBattlefield(player1, new RaffinesTower());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
@@ -46,7 +46,7 @@ class RaffinesTowerTest extends BaseCardTest {
     void choosingManaColorAddsManaAndTapsSource() {
         Permanent tower = harness.addToBattlefieldAndReturn(player1, new RaffinesTower());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -74,7 +74,7 @@ class RaffinesTowerTest extends BaseCardTest {
     void remainingManaChoicesResolveImmediately(ManaColor color) {
         Permanent tower = harness.addToBattlefieldAndReturn(player1, new RaffinesTower());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
@@ -146,7 +146,7 @@ class RaffinesTowerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RaffinesTower()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("tapped");
 

@@ -34,7 +34,7 @@ class SparasHeadquartersTest extends BaseCardTest {
     void manaAbilityOffersThreeColors() {
         addHeadquartersReady(player1);
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
@@ -53,7 +53,7 @@ class SparasHeadquartersTest extends BaseCardTest {
             GameData gd = harness.getGameData();
             ManaColor manaColor = ManaColor.valueOf(color);
 
-            harness.activateAbility(player1, 0, 0, null, null);
+            harness.tapPermanent(player1, 0);
             harness.handleListChoice(player1, color);
 
             assertThat(gd.playerManaPools.get(player1.getId()).get(manaColor)).isEqualTo(1);
@@ -132,7 +132,7 @@ class SparasHeadquartersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SparasHeadquarters()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.interaction.activeInteraction()).isNull();

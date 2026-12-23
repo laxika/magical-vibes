@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
@@ -23,9 +21,6 @@ public class MoonringIsland extends Card {
     public MoonringIsland() {
         // This land enters tapped.
         addStaticEffect(new EntersTappedEffect());
-
-        // {T}: Add {U}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
 
         // {U}, {T}: Look at the top card of target player's library.
         // Activate only if you control two or more blue permanents.

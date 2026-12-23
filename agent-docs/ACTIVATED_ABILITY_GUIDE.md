@@ -106,8 +106,9 @@ Mutavault's "{1}: … becomes a 2/2" is ability 0. One ability that adds several
 `ActivatedAbility` (Gyre Engineer's "{T}: Add {G}{U}." has two `AwardManaEffect`s).
 
 A land with a basic land type doesn't print that type's ability: the type gives it "{T}: Add [mana]"
-(CR 305.6), so a basic land's constructor (Forest, Snow-Covered Forest, Dryad Arbor) adds nothing. The engine
-lists that intrinsic ability after the permanent's printed and granted abilities
+(CR 305.6), so the constructor of a basic land (Forest, Dryad Arbor), a dual land (Badlands, Steam Vents) or a Triome
+adds no mana ability for its types. The engine lists those intrinsic abilities, in type line order, after the
+permanent's printed and granted abilities
 (`GameQueryService.missingIntrinsicManaAbilities`), follows the type when an effect changes it (CR 305.7), and
 `ManaAbilities.intrinsic(card)` / `withIntrinsic(card)` give it for a card that isn't on the battlefield.
 

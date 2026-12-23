@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect;
 
 @CardRegistration(set = "GTC", collectorNumber = "242")
@@ -19,9 +17,5 @@ public class GodlessShrine extends Card {
 
     public GodlessShrine() {
         addStaticEffect(new MayPayLifeOrEntersTappedEffect(2));
-
-        // {T}: Add {W} or {B}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLACK));
     }
 }

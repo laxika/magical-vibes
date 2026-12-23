@@ -31,14 +31,14 @@ class SnowfieldSinkholeTest extends BaseCardTest {
     void manaAbilityAddsWhiteOrBlackMana() {
         Permanent sinkhole = harness.addToBattlefieldAndReturn(player1, new SnowfieldSinkhole());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "WHITE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(sinkhole.isTapped()).isTrue();
 
         sinkhole.untap();
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "BLACK");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
@@ -49,7 +49,7 @@ class SnowfieldSinkholeTest extends BaseCardTest {
     void producesSnowManaWithoutUsingStack() {
         harness.addToBattlefield(player1, new SnowfieldSinkhole());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         assertThat(gd.stack).isEmpty();
         harness.handleListChoice(player1, "WHITE");
 

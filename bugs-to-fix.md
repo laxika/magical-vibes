@@ -12077,33 +12077,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 611. Dual lands keep the mana ability of a basic land type that a text-changing effect replaced
-
-**Found:** 2026-12-23, card review of SUM 282 (Badlands).
-
-Badlands (SUM 282) has only reminder text in its text box. It can tap for {B} or {R} because a land with a basic land
-type has the intrinsic mana ability of that type (CR 305.6). If Magical Hack (SUM 65) changes Mountain to Island in its
-type line (CR 612.1), Badlands is a Swamp Island and is no longer a Mountain, so it must not have "{T}: Add {R}."
-
-The engine still lets its controller activate the red ability. The Badlands constructor adds
-ManaAbilities.tapFor(ManaColor.BLACK) and ManaAbilities.tapFor(ManaColor.RED) as printed abilities.
-ActivationSources.battlefieldAbilities drops printed abilities only when the permanent has lost them, which happens when
-an effect sets the land type (Evil Presence) but not when a text change rewrites one type. It keeps both printed
-abilities, and GameQueryService.missingIntrinsicManaAbilities adds the blue one, so the land can tap for {B}, {R} or
-{U}. Bayou, Scrubland, Savannah, Plateau, Taiga, Tundra, Tropical Island, Underground Sea, Volcanic Island and Blood
-Crypt also add the mana of their basic land types as printed abilities and have the same defect. Other lands with basic
-land types may be written the same way.
-
-The likely fix is to remove the explicit mana abilities from these card classes, as Swamp and the other basic lands
-already do. GameQueryService.missingIntrinsicManaAbilities then gives each land exactly the abilities of its current
-basic land types. Tests and other code that rely on the order of the abilities, or on Taiga's single ability with a
-color choice, need to be adjusted.
-
-The failing test is BadlandsTest, "Badlands whose Mountain type was changed to Island has no red mana ability". It was
-written from reading the code and had not been run when this was reported.
-
----
-
 ## 612. A land can be played from exile while Bad Wolf Bay stops cards from entering from exile, and its enters ability triggers although it stays in exile
 
 **Found:** 2026-12-23, card review of WHO 569 (Bad Wolf Bay).

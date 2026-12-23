@@ -26,7 +26,7 @@ class LeechriddenSwampTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         int swampIdx = gd.playerBattlefields.get(player1.getId()).indexOf(swamp);
-        harness.activateAbility(player1, swampIdx, 1, null, null);
+        harness.activateAbility(player1, swampIdx, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -41,7 +41,7 @@ class LeechriddenSwampTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         int swampIdx = gd.playerBattlefields.get(player1.getId()).indexOf(swamp);
-        assertThatThrownBy(() -> harness.activateAbility(player1, swampIdx, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, swampIdx, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -55,7 +55,7 @@ class LeechriddenSwampTest extends BaseCardTest {
 
         // Neither the colorless swamp nor the green-white creatures count.
         int swampIdx = gd.playerBattlefields.get(player1.getId()).indexOf(swamp);
-        assertThatThrownBy(() -> harness.activateAbility(player1, swampIdx, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, swampIdx, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -65,7 +65,7 @@ class LeechriddenSwampTest extends BaseCardTest {
         Permanent swamp = addSwamp(player1);
 
         int swampIdx = gd.playerBattlefields.get(player1.getId()).indexOf(swamp);
-        harness.activateAbility(player1, swampIdx, 0, null, null);
+        harness.activateAbility(player1, swampIdx, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
     }
@@ -84,7 +84,7 @@ class LeechriddenSwampTest extends BaseCardTest {
         harness.setLife(player1, 15);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(swamp.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
@@ -101,7 +101,7 @@ class LeechriddenSwampTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> p != swamp);
         harness.passBothPriorities();
 
@@ -115,7 +115,7 @@ class LeechriddenSwampTest extends BaseCardTest {
         addBlackPermanents(player2, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -124,7 +124,7 @@ class LeechriddenSwampTest extends BaseCardTest {
         addSwamp(player1);
         addBlackPermanents(player1, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

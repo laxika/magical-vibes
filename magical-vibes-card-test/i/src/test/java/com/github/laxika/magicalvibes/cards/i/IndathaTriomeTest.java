@@ -37,7 +37,7 @@ class IndathaTriomeTest extends BaseCardTest {
         Permanent triome = harness.addToBattlefieldAndReturn(player1, new IndathaTriome());
         triome.setSummoningSick(false);
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
         ManaColor manaColor = ManaColor.valueOf(color);
@@ -104,7 +104,7 @@ class IndathaTriomeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IndathaTriome()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

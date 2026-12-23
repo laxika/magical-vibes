@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 
 @CardRegistration(set = "SUM", collectorNumber = "285")
 @CardRegistration(set = "LEA", collectorNumber = "280")
@@ -16,8 +14,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 public class Savannah extends Card {
 
     public Savannah() {
-        // {T}: Add {G} or {W}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.GREEN));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
+        // {T}: Add {G} or {W} comes from its basic land types (CR 305.6).
     }
 }

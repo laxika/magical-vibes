@@ -83,7 +83,7 @@ class GauntletOfMightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GauntletOfMight());
         harness.addToBattlefield(player2, new Taiga());
 
-        harness.activateAbility(player2, 0, 0, null, null);
+        harness.tapPermanent(player2, 0);
         harness.handleListChoice(player2, "GREEN");
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);

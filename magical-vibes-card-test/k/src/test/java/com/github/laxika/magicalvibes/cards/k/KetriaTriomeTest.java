@@ -36,7 +36,7 @@ class KetriaTriomeTest extends BaseCardTest {
     void addsChosenManaColor(String color) {
         Permanent triome = addCreatureReady(player1, new KetriaTriome());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
         ManaColor manaColor = ManaColor.valueOf(color);
@@ -66,7 +66,7 @@ class KetriaTriomeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KetriaTriome()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();

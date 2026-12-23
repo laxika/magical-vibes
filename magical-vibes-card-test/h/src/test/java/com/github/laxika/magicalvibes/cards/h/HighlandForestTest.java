@@ -46,7 +46,7 @@ class HighlandForestTest extends BaseCardTest {
 
         harness.performUntapStep(player1);
         assertThat(land.isTapped()).isFalse();
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -57,7 +57,7 @@ class HighlandForestTest extends BaseCardTest {
     private void tapFor(ManaColor color) {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new HighlandForest());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);

@@ -32,14 +32,14 @@ class WoodlandChasmTest extends BaseCardTest {
     void manaAbilityAddsBlackOrGreenMana() {
         Permanent chasm = harness.addToBattlefieldAndReturn(player1, new WoodlandChasm());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.BLACK.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(chasm.isTapped()).isTrue();
 
         chasm.untap();
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -60,12 +60,12 @@ class WoodlandChasmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WoodlandChasm()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
 
         harness.performUntapStep(player1);
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);

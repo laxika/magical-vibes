@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -26,11 +24,5 @@ public class TurbulentSteppe extends Card {
                                 new PermanentIsLandPredicate(),
                                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))))),
                 new EntersTappedEffect()));
-
-        // {T}: Add {R}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.RED));
-
-        // {T}: Add {W}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
     }
 }

@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
@@ -27,8 +25,6 @@ public class DwarvenMine extends Card {
         addStaticEffect(new ConditionalReplacementEffect(
                 new NotCondition(new ControlsPermanentCount(3, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))),
                 new EntersTappedEffect()));
-
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.RED));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceUntapped()),

@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -21,11 +19,5 @@ public class RadiantSummit extends Card {
         addStaticEffect(new ConditionalReplacementEffect(
                 new ControlsPermanentCountAtMost(1, new PermanentHasSupertypePredicate(CardSupertype.BASIC)),
                 new EntersTappedEffect()));
-
-        // {T}: Add {R}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.RED));
-
-        // {T}: Add {W}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
     }
 }

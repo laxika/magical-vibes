@@ -1,12 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
-
-import java.util.List;
 
 @CardRegistration(set = "SUM", collectorNumber = "287")
 @CardRegistration(set = "3ED", collectorNumber = "287")
@@ -19,12 +14,6 @@ import java.util.List;
 public class Taiga extends Card {
 
     public Taiga() {
-        // {T}: Add {R} or {G}.
-        addActivatedAbility(new ActivatedAbility(
-                true,
-                null,
-                List.of(new AwardManaOfColorsEffect(List.of(ManaColor.RED, ManaColor.GREEN))),
-                "{T}: Add {R} or {G}."
-        ));
+        // {T}: Add {R} or {G} comes from its basic land types (CR 305.6).
     }
 }

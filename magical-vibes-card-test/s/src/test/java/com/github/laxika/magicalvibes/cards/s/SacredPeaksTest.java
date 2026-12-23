@@ -32,7 +32,7 @@ class SacredPeaksTest extends BaseCardTest {
     void manaAbilityPromptsForRedOrWhite() {
         harness.addToBattlefieldAndReturn(player1, new SacredPeaks());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         GameData gameData = harness.getGameData();
         PendingInteraction.ColorChoice choice =
@@ -45,7 +45,7 @@ class SacredPeaksTest extends BaseCardTest {
     void choosingRedAddsOneRedMana() {
         Permanent peaks = harness.addToBattlefieldAndReturn(player1, new SacredPeaks());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "RED");
 
         assertThat(harness.getGameData().playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -56,7 +56,7 @@ class SacredPeaksTest extends BaseCardTest {
     void choosingWhiteAddsOneWhiteMana() {
         Permanent peaks = harness.addToBattlefieldAndReturn(player1, new SacredPeaks());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "WHITE");
 
         assertThat(harness.getGameData().playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
@@ -75,7 +75,7 @@ class SacredPeaksTest extends BaseCardTest {
     void cannotProduceManaWhileTapped() {
         harness.enterBattlefieldAndReturn(player1, new SacredPeaks());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
@@ -87,7 +87,7 @@ class SacredPeaksTest extends BaseCardTest {
         Permanent peaks = harness.enterBattlefieldAndReturn(player1, new SacredPeaks());
         peaks.untap();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         assertThat(gd.stack).isEmpty();
         harness.handleListChoice(player1, "WHITE");
 
@@ -96,7 +96,7 @@ class SacredPeaksTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         assertThat(gd.stack).isEmpty();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
     }

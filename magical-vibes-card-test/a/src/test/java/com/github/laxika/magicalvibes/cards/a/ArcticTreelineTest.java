@@ -47,7 +47,7 @@ class ArcticTreelineTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ArcticTreeline()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
@@ -59,7 +59,7 @@ class ArcticTreelineTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.performUntapStep(player1);
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -73,7 +73,7 @@ class ArcticTreelineTest extends BaseCardTest {
 
         for (ManaColor color : List.of(ManaColor.GREEN, ManaColor.WHITE)) {
             land.untap();
-            harness.activateAbility(player1, 0, null, null);
+            harness.tapPermanent(player1, 0);
             harness.handleListChoice(player1, color.name());
 
             assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
@@ -93,7 +93,7 @@ class ArcticTreelineTest extends BaseCardTest {
     @DisplayName("Cannot produce a color other than green or white")
     void cannotProduceOtherColors() {
         addLandReady(player1);
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         for (ManaColor color : List.of(ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED)) {
             assertThatThrownBy(() -> harness.handleListChoice(player1, color.name()))
@@ -121,7 +121,7 @@ class ArcticTreelineTest extends BaseCardTest {
         Permanent land = addLandReady(player1);
         GameData gameData = harness.getGameData();
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gameData.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);

@@ -33,7 +33,7 @@ class MoonringIslandTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(island);
-        harness.activateAbility(player1, idx, 1, null, player2.getId());
+        harness.activateAbility(player1, idx, 0, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -55,7 +55,7 @@ class MoonringIslandTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(island);
-        assertThatThrownBy(() -> harness.activateAbility(player1, idx, 1, null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, idx, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -65,7 +65,7 @@ class MoonringIslandTest extends BaseCardTest {
         Permanent island = addMoonring(player1);
 
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(island);
-        harness.activateAbility(player1, idx, 0, null, null);
+        harness.activateAbility(player1, idx, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
     }
@@ -85,7 +85,7 @@ class MoonringIslandTest extends BaseCardTest {
         addBluePermanent(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, 0, 1, null, player2.getId());
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
 
         assertThat(island.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
@@ -100,7 +100,7 @@ class MoonringIslandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(island.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -116,7 +116,7 @@ class MoonringIslandTest extends BaseCardTest {
         addBluePermanent(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, 0, 1, null, player1.getId());
+        harness.activateAbility(player1, 0, 0, null, player1.getId());
         harness.passBothPriorities();
 
         PendingInteraction.LibrarySearch look =
@@ -135,7 +135,7 @@ class MoonringIslandTest extends BaseCardTest {
         addBluePermanent(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, 0, 1, null, player2.getId());
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -152,7 +152,7 @@ class MoonringIslandTest extends BaseCardTest {
         addBluePermanent(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, 0, 1, null, player2.getId());
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
         gd.playerBattlefields.get(player1.getId()).remove(bluePermanent);
         gd.playerGraveyards.get(player1.getId()).add(bluePermanent.getCard());
         harness.passBothPriorities();
@@ -174,7 +174,7 @@ class MoonringIslandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThoughtReflection());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, 0, 1, null, player2.getId());
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
         PendingInteraction.LibrarySearch look =
@@ -191,7 +191,7 @@ class MoonringIslandTest extends BaseCardTest {
         addBluePermanent(player1);
         addBluePermanent(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(island.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();

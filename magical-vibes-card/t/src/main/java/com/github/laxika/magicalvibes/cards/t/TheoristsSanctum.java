@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.EmpowerJaceEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersTappedEffect;
@@ -24,9 +22,6 @@ public class TheoristsSanctum extends Card {
         addStaticEffect(new RevealSubtypeOrEntersTappedEffect(
                 CardSubtype.JACE,
                 new ControlsPermanent(new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.JACE)))));
-
-        // ({T}: Add {U}.)
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
 
         // {2}{U}, {T}: Empower Jace 2.
         addActivatedAbility(new ActivatedAbility(true, "{2}{U}", List.of(new EmpowerJaceEffect(2)),

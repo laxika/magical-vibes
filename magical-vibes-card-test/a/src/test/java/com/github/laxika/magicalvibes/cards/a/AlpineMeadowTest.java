@@ -51,7 +51,7 @@ class AlpineMeadowTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AlpineMeadow()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
@@ -78,7 +78,7 @@ class AlpineMeadowTest extends BaseCardTest {
     @DisplayName("Cannot produce a color other than red or white")
     void cannotProduceOtherColors() {
         harness.addToBattlefield(player1, new AlpineMeadow());
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         for (ManaColor color : List.of(ManaColor.BLUE, ManaColor.BLACK, ManaColor.GREEN)) {
             assertThatThrownBy(() -> harness.handleListChoice(player1, color.name()))
@@ -91,7 +91,7 @@ class AlpineMeadowTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new AlpineMeadow());
         land.setSummoningSick(false);
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);

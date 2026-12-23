@@ -36,7 +36,7 @@ class ZagothTriomeTest extends BaseCardTest {
     void addsChosenManaColor() {
         harness.addToBattlefield(player1, new ZagothTriome());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
@@ -64,7 +64,7 @@ class ZagothTriomeTest extends BaseCardTest {
     void producesEachColorWithoutUsingTheStack(ManaColor color) {
         var land = harness.addToBattlefieldAndReturn(player1, new ZagothTriome());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(land.isTapped()).isTrue();
@@ -80,7 +80,7 @@ class ZagothTriomeTest extends BaseCardTest {
     void tappedLandCannotProduceMana() {
         harness.enterBattlefieldAndReturn(player1, new ZagothTriome());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }

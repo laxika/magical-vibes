@@ -35,7 +35,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GoldenglowMoth(), new DevotedDruid()));
 
         int plainsIdx = gd.playerBattlefields.get(player1.getId()).indexOf(plains);
-        harness.activateAbilityWithGraveyardTargets(player1, plainsIdx, 1, List.of(tucked.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, plainsIdx, 0, List.of(tucked.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -57,7 +57,7 @@ class MistveilPlainsTest extends BaseCardTest {
 
         int plainsIdx = gd.playerBattlefields.get(player1.getId()).indexOf(plains);
         UUID tuckedId = tucked.getId();
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, plainsIdx, 1, List.of(tuckedId)))
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, plainsIdx, 0, List.of(tuckedId)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -73,7 +73,7 @@ class MistveilPlainsTest extends BaseCardTest {
 
         int plainsIdx = gd.playerBattlefields.get(player1.getId()).indexOf(plains);
         UUID tuckedId = tucked.getId();
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, plainsIdx, 1, List.of(tuckedId)))
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, plainsIdx, 0, List.of(tuckedId)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -83,7 +83,7 @@ class MistveilPlainsTest extends BaseCardTest {
         Permanent plains = addPlains(player1);
 
         int plainsIdx = gd.playerBattlefields.get(player1.getId()).indexOf(plains);
-        harness.activateAbility(player1, plainsIdx, 0, null, null);
+        harness.activateAbility(player1, plainsIdx, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
     }
@@ -106,7 +106,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, 0, 1, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId()));
 
         assertThat(plains.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
@@ -129,7 +129,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, 0, 1, List.of(target.getId())))
+                player1, 0, 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -143,7 +143,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, 0, 1, List.of(target.getId())))
+                player1, 0, 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -156,7 +156,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbilityWithGraveyardTargets(player1, 0, 1, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId()));
 
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> p != plains);
         harness.passBothPriorities();
@@ -175,7 +175,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target, other));
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbilityWithGraveyardTargets(player1, 0, 1, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId()));
 
         harness.setGraveyard(player1, List.of(other));
         harness.setExile(player1, List.of(target));
@@ -196,7 +196,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, 0, 1, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -214,7 +214,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, 0, 1, List.of(target.getId())))
+                player1, 0, 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -228,7 +228,7 @@ class MistveilPlainsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, 0, 1, List.of(target.getId())))
+                player1, 0, 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 

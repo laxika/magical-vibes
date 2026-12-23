@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 
 @CardRegistration(set = "SUM", collectorNumber = "291")
 @CardRegistration(set = "3ED", collectorNumber = "291")
@@ -15,8 +13,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 public class VolcanicIsland extends Card {
 
     public VolcanicIsland() {
-        // {T}: Add {U} or {R}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.RED));
+        // {T}: Add {U} or {R} comes from its basic land types (CR 305.6).
     }
 }

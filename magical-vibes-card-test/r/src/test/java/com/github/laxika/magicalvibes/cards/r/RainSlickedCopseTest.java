@@ -31,7 +31,7 @@ class RainSlickedCopseTest extends BaseCardTest {
     void tappingForGreenProducesMana() {
         addReadyCopse();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -42,7 +42,7 @@ class RainSlickedCopseTest extends BaseCardTest {
     void tappingForBlueProducesMana() {
         addReadyCopse();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.BLUE.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -83,7 +83,7 @@ class RainSlickedCopseTest extends BaseCardTest {
     void addsChosenManaColor() {
         harness.addToBattlefield(player1, new RainSlickedCopse());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, ManaColor.BLUE.name());
@@ -138,7 +138,7 @@ class RainSlickedCopseTest extends BaseCardTest {
         Permanent copse = harness.addToBattlefieldAndReturn(player1, new RainSlickedCopse());
         copse.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();

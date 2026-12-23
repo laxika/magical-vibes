@@ -72,7 +72,7 @@ class TheoristsSanctumTest extends BaseCardTest {
     void tapsForBlue() {
         addCreatureReady(player1, new TheoristsSanctum());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
     }
@@ -85,7 +85,7 @@ class TheoristsSanctumTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(land.isTapped()).isTrue();

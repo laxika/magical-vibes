@@ -46,7 +46,7 @@ class TheLonelyMountainTest extends BaseCardTest {
     void tapsForRedMana() {
         Permanent mountain = addReadyMountain(player1);
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(mountain.isTapped()).isTrue();
@@ -60,7 +60,7 @@ class TheLonelyMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(mountain.isTapped()).isTrue();
 
@@ -84,7 +84,7 @@ class TheLonelyMountainTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UPKEEP);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -94,7 +94,7 @@ class TheLonelyMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(mountain.isTapped()).isTrue();
@@ -112,7 +112,7 @@ class TheLonelyMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mountain.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -126,7 +126,7 @@ class TheLonelyMountainTest extends BaseCardTest {
         }
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.passBothPriorities();
@@ -141,7 +141,7 @@ class TheLonelyMountainTest extends BaseCardTest {
         }
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mountain.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -155,7 +155,7 @@ class TheLonelyMountainTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -164,10 +164,10 @@ class TheLonelyMountainTest extends BaseCardTest {
         Permanent mountain = addReadyMountain(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 8);
         harness.addMana(player1, ManaColor.RED, 2);
-        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
         mountain.untap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();

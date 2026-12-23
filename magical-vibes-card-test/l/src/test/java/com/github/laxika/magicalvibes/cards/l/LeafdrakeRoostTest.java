@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.a.ArtificialEvolution;
 import com.github.laxika.magicalvibes.cards.a.AssaultZeppelid;
 import com.github.laxika.magicalvibes.cards.b.BreedingPool;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -29,7 +30,7 @@ class LeafdrakeRoostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, 0, 2, null, null);
+        harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(land.isTapped()).isTrue();
@@ -56,7 +57,7 @@ class LeafdrakeRoostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -66,7 +67,7 @@ class LeafdrakeRoostTest extends BaseCardTest {
         Permanent land = setUpEnchantedLand();
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(land.isTapped()).isFalse();
     }
@@ -78,7 +79,7 @@ class LeafdrakeRoostTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player2, 0, 2, null, null);
+        harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(land.isTapped()).isTrue();
@@ -119,7 +120,7 @@ class LeafdrakeRoostTest extends BaseCardTest {
         assertThat(aura.getAttachedTo()).isEqualTo(land.getId());
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.BLUE, 1);
-        harness.activateAbility(player2, 0, 2, null, null);
+        harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()).stream()
@@ -136,6 +137,7 @@ class LeafdrakeRoostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
+        // Only the land's two mana abilities are left, at indexes 0 and 1.
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(land.isTapped()).isFalse();
@@ -147,7 +149,7 @@ class LeafdrakeRoostTest extends BaseCardTest {
         Permanent land = setUpEnchantedLand(player2, player1);
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.BLUE, 1);
-        harness.activateAbility(player2, 0, 2, null, null);
+        harness.activateAbility(player2, 0, 0, null, null);
         assertThat(gd.playerBattlefields.get(player2.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())).isEmpty();
 
@@ -170,5 +172,50 @@ class LeafdrakeRoostTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(auraController, new LeafdrakeRoost());
         aura.setAttachedTo(land.getId());
         return land;
+    }
+
+    @Test
+    @DisplayName("Changing Drake to Elf on the enchanted land doesn't change the ability the Aura grants (CR 612.3)")
+    @CardUsed(ArtificialEvolution.class)
+    void textChangeOnTheLandLeavesTheGrantedAbilityAlone() {
+        Permanent land = setUpEnchantedLand();
+        changeDrakeToElf(land);
+
+        activateGrantedAbility();
+
+        assertThat(createdToken().getCard().getSubtypes()).containsExactly(CardSubtype.DRAKE);
+    }
+
+    @Test
+    @DisplayName("Changing Drake to Elf on Leafdrake Roost changes the token the granted ability creates")
+    @CardUsed(ArtificialEvolution.class)
+    void textChangeOnTheAuraChangesTheGrantedAbility() {
+        setUpEnchantedLand();
+        changeDrakeToElf(findPermanent(player1, "Leafdrake Roost"));
+
+        activateGrantedAbility();
+
+        assertThat(createdToken().getCard().getSubtypes()).containsExactly(CardSubtype.ELF);
+    }
+
+    private void changeDrakeToElf(Permanent target) {
+        harness.setHand(player1, List.of(new ArtificialEvolution()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.handleListChoice(player1, "DRAKE");
+        harness.handleListChoice(player1, "ELF");
+    }
+
+    private void activateGrantedAbility() {
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+    }
+
+    private Permanent createdToken() {
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
     }
 }

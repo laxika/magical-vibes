@@ -122,7 +122,7 @@ class ZiatorasProvingGroundTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ZiatorasProvingGround()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("tapped");
 
@@ -143,7 +143,7 @@ class ZiatorasProvingGroundTest extends BaseCardTest {
     private void tapFor(ManaColor color) {
         harness.addToBattlefield(player1, new ZiatorasProvingGround());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
     }
 }

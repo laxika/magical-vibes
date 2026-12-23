@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaColor;
 
 @CardRegistration(set = "SUM", collectorNumber = "289")
 @CardRegistration(set = "3ED", collectorNumber = "289")
@@ -16,8 +14,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 public class Tundra extends Card {
 
     public Tundra() {
-        // {T}: Add {W} or {U}.
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
-        addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLUE));
+        // {T}: Add {W} or {U} comes from its basic land types (CR 305.6).
     }
 }

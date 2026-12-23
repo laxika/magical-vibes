@@ -32,7 +32,7 @@ class MoltenTributaryTest extends BaseCardTest {
     void manaAbilityPromptsForBlueOrRed() {
         addCreatureReady(player1, new MoltenTributary());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         GameData gameData = harness.getGameData();
         PendingInteraction.ColorChoice choice =
@@ -45,7 +45,7 @@ class MoltenTributaryTest extends BaseCardTest {
     void choosingBlueAddsOneBlueMana() {
         Permanent tributary = addCreatureReady(player1, new MoltenTributary());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -56,7 +56,7 @@ class MoltenTributaryTest extends BaseCardTest {
     void choosingRedAddsOneRedMana() {
         Permanent tributary = addCreatureReady(player1, new MoltenTributary());
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -68,7 +68,7 @@ class MoltenTributaryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MoltenTributary()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
@@ -80,7 +80,7 @@ class MoltenTributaryTest extends BaseCardTest {
         Permanent tributary = harness.enterBattlefieldAndReturn(player1, new MoltenTributary());
         tributary.untap();
 
-        harness.activateAbility(player1, 0, 0, null, null);
+        harness.tapPermanent(player1, 0);
 
         assertThat(gd.stack).isEmpty();
         harness.handleListChoice(player1, "BLUE");

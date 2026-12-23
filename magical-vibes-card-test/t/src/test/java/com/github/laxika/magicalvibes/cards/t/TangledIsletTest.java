@@ -54,7 +54,7 @@ class TangledIsletTest extends BaseCardTest {
     void cannotActivateWhileTapped() {
         Permanent islet = harness.enterBattlefieldAndReturn(player1, new TangledIslet());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(islet.isTapped()).isTrue();
@@ -68,7 +68,7 @@ class TangledIsletTest extends BaseCardTest {
         Permanent islet = harness.enterBattlefieldAndReturn(player1, new TangledIslet());
         islet.untap();
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(islet.isTapped()).isTrue();
@@ -80,7 +80,7 @@ class TangledIsletTest extends BaseCardTest {
     private void tapFor(ManaColor color) {
         Permanent islet = addCreatureReady(player1, new TangledIslet());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);

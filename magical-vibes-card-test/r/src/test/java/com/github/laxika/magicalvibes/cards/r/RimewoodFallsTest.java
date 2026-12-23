@@ -53,13 +53,13 @@ class RimewoodFallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RimewoodFalls()));
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
 
         harness.performUntapStep(player1);
         assertThat(findPermanent(player1, "Rimewood Falls").isTapped()).isFalse();
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -70,7 +70,7 @@ class RimewoodFallsTest extends BaseCardTest {
     private void tapFor(ManaColor color) {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new RimewoodFalls());
 
-        harness.activateAbility(player1, 0, null, null);
+        harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);

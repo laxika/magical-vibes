@@ -25,7 +25,7 @@ class MadblindMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         int mountainIdx = gd.playerBattlefields.get(player1.getId()).indexOf(mountain);
-        harness.activateAbility(player1, mountainIdx, 1, null, null);
+        harness.activateAbility(player1, mountainIdx, 0, null, null);
         harness.passBothPriorities();
 
         // The {R} cost was paid and the land is tapped.
@@ -42,7 +42,7 @@ class MadblindMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         int mountainIdx = gd.playerBattlefields.get(player1.getId()).indexOf(mountain);
-        assertThatThrownBy(() -> harness.activateAbility(player1, mountainIdx, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, mountainIdx, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -56,7 +56,7 @@ class MadblindMountainTest extends BaseCardTest {
 
         // Neither the colorless mountain nor the two green creatures count — nothing red is here.
         int mountainIdx = gd.playerBattlefields.get(player1.getId()).indexOf(mountain);
-        assertThatThrownBy(() -> harness.activateAbility(player1, mountainIdx, 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, mountainIdx, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -66,7 +66,7 @@ class MadblindMountainTest extends BaseCardTest {
         Permanent mountain = addMountain(player1);
 
         int mountainIdx = gd.playerBattlefields.get(player1.getId()).indexOf(mountain);
-        harness.activateAbility(player1, mountainIdx, 0, null, null);
+        harness.activateAbility(player1, mountainIdx, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
     }
@@ -91,7 +91,7 @@ class MadblindMountainTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
         harness.setLibrary(player2, List.of(opponentCard));
 
-        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 1, null, null);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 0, null, null);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gameLogContains("shuffles their library.")).isFalse();
@@ -112,7 +112,7 @@ class MadblindMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 1, null, null))
+                gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mountain.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -124,7 +124,7 @@ class MadblindMountainTest extends BaseCardTest {
         addRedPermanents(player1, 2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setLibrary(player1, List.of());
-        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 1, null, null);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 0, null, null);
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> p != mountain);
 
         harness.passBothPriorities();
@@ -140,7 +140,7 @@ class MadblindMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 1, null, null))
+                gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mountain.isTapped()).isFalse();
     }
@@ -153,7 +153,7 @@ class MadblindMountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 1, null, null))
+                gd.playerBattlefields.get(player1.getId()).indexOf(mountain), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
