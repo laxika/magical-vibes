@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GerrardsWisdom;
+import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.n.NecromancersMagemark;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -126,6 +127,78 @@ class BarrowGhoulTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Barrow Ghoul")).isEqualTo(1);
         harness.assertInGraveyard(player1, "Barrow Ghoul");
         assertThat(gd.exiledCards).extracting(e -> e.card().getName()).contains("Benalish Infantry");
+    }
+
+    @Test
+    @DisplayName("A Ghoul sacrificed to the first trigger can be exiled to keep the second Ghoul")
+    void sacrificedGhoulPaysForTheOther() {
+        harness.addToBattlefield(player1, new BarrowGhoul());
+        harness.addToBattlefield(player1, new BarrowGhoul());
+        harness.setGraveyard(player1, List.of());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        assertThat(countPermanents(player1, "Barrow Ghoul")).isEqualTo(1);
+        harness.assertInGraveyard(player1, "Barrow Ghoul");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(countPermanents(player1, "Barrow Ghoul")).isEqualTo(1);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.exiledCards).extracting(e -> e.card().getName()).containsExactly("Barrow Ghoul");
+    }
+
+    @Test
+    @DisplayName("A Ghoul owned by an opponent is paid for from its controller's graveyard")
+    void controllerPaysForGhoulOwnedByOpponent() {
+        Permanent ghoul = harness.addToBattlefieldAndReturn(player1, new BarrowGhoul());
+        setOwnerAndController(ghoul, player2, player1);
+        harness.setGraveyard(player1, List.of(new BenalishInfantry()));
+        harness.setGraveyard(player2, List.of(new BenalishInfantry()));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Barrow Ghoul");
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        harness.assertInGraveyard(player2, "Benalish Infantry");
+    }
+
+    @Test
+    @DisplayName("Declining doesn't sacrifice the Ghoul once another player controls it")
+    void decliningDoesNotSacrificeGhoulControlledByAnotherPlayer() {
+        Permanent ghoul = harness.addToBattlefieldAndReturn(player1, new BarrowGhoul());
+        harness.setGraveyard(player1, List.of(new BenalishInfantry()));
+
+        advanceToUpkeep(player1);
+        setOwnerAndController(ghoul, player1, player2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertOnBattlefield(player2, "Barrow Ghoul");
+        harness.assertInGraveyard(player1, "Benalish Infantry");
+        harness.assertNotInGraveyard(player1, "Barrow Ghoul");
+    }
+
+    @Test
+    @CardUsed({GristTheHungerTide.class})
+    @DisplayName("Grist on top of the graveyard is the top creature card and is the one exiled")
+    void gristIsTheTopCreatureCard() {
+        harness.addToBattlefield(player1, new BarrowGhoul());
+        harness.setGraveyard(player1, List.of(new BenalishInfantry(), new GristTheHungerTide()));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Barrow Ghoul");
+        assertThat(gd.exiledCards).extracting(e -> e.card().getName())
+                .containsExactly("Grist, the Hunger Tide");
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .extracting(c -> c.getName())
+                .containsExactly("Benalish Infantry");
     }
 
     @Test
