@@ -5916,33 +5916,6 @@ the play, before the land enters.
 
 ---
 
-## 659. A copy of an adventurer card that an effect lets a player cast can't be cast as its Adventure
-
-**Found:** 2026-12-23, card review of MSH 87 (Baron Helmut Zemo).
-
-Baron Helmut Zemo (MSH 87) says "Copy those exiled cards. You may cast up to three of the copies without paying their
-mana costs." The existence and values of an adventurer card's alternative characteristics are part of its copiable
-values (CR 716.2b), and a player who plays an adventurer card chooses whether to play it normally or as an Adventure (CR
-716.3). The official rulings on Foulmire Knight (2019-10-04) add that an effect that lets a player cast a spell without
-paying its mana cost may be applied to the Adventure. A copy of Foulmire Knight may therefore be cast as Profane
-Insight.
-
-The engine casts the copy as the creature without asking. CopyImprintedCardAndMayCastCopyEffectHandler creates its
-copies with CopySupport.createCardCopyToCast, which keeps the back face of a modal double-faced card but drops an
-adventurer card's Adventure face and its AdventureCast casting option. ExileFreeCastQueueSupport.admittedFaces then
-finds no Adventure and admits only the card itself. Even with the Adventure kept, admittedFaces would offer both faces
-only for a card listed in GameData.pendingFreeCastEitherFaceIds, and queueCopiesForFreeCast never adds the copies to it.
-Other cards that cast copies of adventurer cards through CopyImprintedCardAndMayCastCopyEffect use the same copy method.
-
-The likely fix is for createCardCopyToCast to keep the Adventure as CopySupport.createCopyCardWithAdventure already
-does, and for the copies to be registered through ExileFreeCastQueueSupport.offerFaces before they are queued, so the
-caster chooses the face.
-
-The failing test is BaronHelmutZemoTest, "A copy of an adventurer card may be cast as its Adventure". It has not been
-run; the defect was confirmed by reading the code.
-
----
-
 ## 661. Barret, Avalanche Leader can't choose an Equipment that is also a Rebel for both targets of its beginning of combat ability
 
 **Found:** 2026-12-23, card review of FIC 79 (Barret, Avalanche Leader).

@@ -112,6 +112,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
 
         for (Card imprintedCard : imprintedCards.reversed()) {
             Card copy = copySupport.createCardCopyToCast(imprintedCard);
+            exileFreeCastQueueSupport.offerFaces(gameData, copy, CopyImprintedCardAndMayCastCopyEffectHandler::isSpell);
             exileService.exileCard(gameData, controllerId, copy);
             gameData.castCopyCreationZones.put(copy.getId(), Zone.EXILE);
 
@@ -187,10 +188,12 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
         List<UUID> copyIds = new ArrayList<>();
         Set<String> names = new HashSet<>();
         for (SubjectResolutionService.LocatedCard namedCard : namedCards) {
-            if (!isSpell(namedCard.card())) {
+            Card copy = createCopy(namedCard.card(), copyEffect);
+            // The caster chooses which spell of the copy to cast (CR 712.8b, 716.3, 721.3).
+            if (!exileFreeCastQueueSupport.offerFaces(gameData, copy,
+                    CopyImprintedCardAndMayCastCopyEffectHandler::isSpell)) {
                 continue;
             }
-            Card copy = createCopy(namedCard.card(), copyEffect);
             exileService.exileCard(gameData, casterId, copy);
             recordCreationZone(gameData, copy, namedCard, casterId);
             copyIds.add(copy.getId());
