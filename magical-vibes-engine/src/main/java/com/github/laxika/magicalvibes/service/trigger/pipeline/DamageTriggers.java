@@ -363,15 +363,14 @@ public class DamageTriggers {
     }
 
     /**
-     * A resolution's noncombat damage, each source's added up (CR 603.2c): "whenever an instant or sorcery spell you
+     * A resolution's noncombat damage, what each source deals in one damage event added up (CR 603.2c): "whenever an instant or sorcery spell you
      * control deals damage", "whenever a source deals damage", "whenever a source an opponent controls deals damage to
      * you or a permanent you control", "whenever an instant or sorcery spell you control deals damage to an opponent or
      * a battle", then "whenever damage is dealt to a player" once for each player and damage event.
      */
     private void sourcesDealtDamage(GameData gameData, DamageDealtEvent.SourcesDealtDamage dealt) {
-        for (Map.Entry<UUID, PendingSourceDamage> event : dealt.sources().entrySet()) {
-            PendingSourceDamage batch = event.getValue();
-            if (!event.getKey().equals(batch.getSourceCard().getId())) {
+        for (PendingSourceDamage batch : dealt.sources().values()) {
+            if (batch.isDealtByInstantOrSorcery()) {
                 checkAllyInstantOrSorcerySpellDealsDamageTriggers(gameData, batch);
             }
             queueSourceDealsDamageReflections(gameData,

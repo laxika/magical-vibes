@@ -29,6 +29,7 @@ public final class PendingSourceDamage {
     private final Set<UUID> instantOrSorceryDamageRecipients = new LinkedHashSet<>();
     private ResolutionDamageEvent damageEvent;
     private boolean dealtBySpell;
+    private boolean dealtByInstantOrSorcery;
 
     public PendingSourceDamage(Card sourceCard, UUID controllerId, UUID sourcePermanentId, int amount) {
         this(sourceCard, controllerId, sourcePermanentId, amount, null);
@@ -177,6 +178,19 @@ public final class PendingSourceDamage {
         dealtBySpell = true;
     }
 
+    /**
+     * Whether the batch's damage was dealt as an instant or sorcery spell resolved, by that spell or by another source
+     * it told to deal damage.
+     */
+    public boolean isDealtByInstantOrSorcery() {
+        return dealtByInstantOrSorcery;
+    }
+
+    /** Records that the batch's damage was dealt as an instant or sorcery spell resolved. */
+    public void markDealtByInstantOrSorcery() {
+        dealtByInstantOrSorcery = true;
+    }
+
     public void recordInstantOrSorceryDamageRecipient(UUID recipientId) {
         if (recipientId != null) {
             instantOrSorceryDamageRecipients.add(recipientId);
@@ -211,6 +225,7 @@ public final class PendingSourceDamage {
         copy.instantOrSorceryDamageRecipients.addAll(instantOrSorceryDamageRecipients);
         copy.damageEvent = damageEvent;
         copy.dealtBySpell = dealtBySpell;
+        copy.dealtByInstantOrSorcery = dealtByInstantOrSorcery;
         return copy;
     }
 

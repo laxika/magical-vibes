@@ -66,6 +66,11 @@ The payload entry carries the cards whose replacements already applied to, or we
 Owner: `DrawService` (`resolveDrawReplacementEffects`, `resolveDrawCardInternal`, `replacementsAppliedByResolvingPayload`).
 Why: the payload can park for an answer (Chains' discard, Lamp's look), so the draw it makes later has no call stack that remembers what applied.
 
+### "Whenever a source deals damage" triggers once per source and damage event (CR 603.2c)
+What one source deals by separate instructions of a spell or ability is dealt in separate events, so each triggers with its own amount; the steps of a simultaneous sequence are one event.
+Owner: `DamageSupport.accumulateSourceDamageForReflection` (`damageEventKey`), `PendingSourceDamage`.
+Why: added up per resolution, an ability that deals damage twice would trigger once.
+
 ### "Whenever enchanted creature deals damage" triggers once per damage event (CR 603.2c)
 All the noncombat damage a permanent deals in one damage event is one occurrence for its Auras, whoever is dealt it: add it to `GameData.pendingDamageDealtByPermanents` where the damage is dealt, once per recipient whatever its types. It is matched as `DamageDealtEvent.DealtByCreature` as the event ends, like lifelink. Damage an Equipment deals through the creature's ability is the Equipment's (CR 120.1).
 Owner: `DamageSupport` (`addDamageDealtByPermanent`, `flushDamageDealtByPermanents`, `dealingPermanent`), `CombatDamageTriggers` (`dealt`) for a combat damage step.

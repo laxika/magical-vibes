@@ -2104,7 +2104,7 @@ public class DamageSupport {
 
     /**
      * Records that {@code sourceCard} (controlled by {@code sourceControllerId}) dealt {@code damage}
-     * during the current damage event, batching per source so a global "whenever a [color] source
+     * during the current damage event, batching per source and event so a global "whenever a [color] source
      * deals damage" watcher (Justice) reflects the summed total once (CR ruling). Consumed by
      * {@link #flushSourceDamageReflections} at the end of the resolution.
      */
@@ -2142,10 +2142,7 @@ public class DamageSupport {
         UUID singleCreatureSpellTargetId = singleCreatureSpellTargetId(gameData, sourceEntry);
         boolean spellDamage = sourceEntry != null && (sourceEntry.getEntryType() == StackEntryType.INSTANT_SPELL
                 || sourceEntry.getEntryType() == StackEntryType.SORCERY_SPELL);
-        UUID damageEventKey = spellDamage
-                ? UUID.nameUUIDFromBytes((sourceEntry.getTargetableId() + ":" + sourceCard.getId()
-                        + ":" + sourceEntry.getResolvingDamageEvent()).getBytes(java.nio.charset.StandardCharsets.UTF_8))
-                : sourceCard.getId();
+        UUID damageEventKey = damageEventKey(gameData, sourceCard, sourceEntry, spellDamage);
         PendingSourceDamage batch = gameData.pendingSourceDamageForReflection.get(damageEventKey);
         if (batch == null) {
             batch = new PendingSourceDamage(sourceCard, sourceControllerId, sourcePermanentId, damage,
@@ -2156,6 +2153,9 @@ public class DamageSupport {
             batch.rememberDamageEvent(gameData.openDamageEvent);
             if (sourcePermanentId == null && sourceEntry != null && !sourceEntry.getEntryType().isAbility()) {
                 batch.markDealtBySpell();
+            }
+            if (spellDamage) {
+                batch.markDealtByInstantOrSorcery();
             }
             gameData.pendingSourceDamageForReflection.put(damageEventKey, batch);
         } else {
@@ -2187,6 +2187,27 @@ public class DamageSupport {
                 }
             }
         }
+    }
+
+    /**
+     * The key of the damage {@code sourceCard} deals in the current damage event: what one source deals by separate
+     * instructions of a spell or ability is dealt in separate events, each of which can trigger an ability (CR 603.2c).
+     */
+    private static UUID damageEventKey(GameData gameData, Card sourceCard, StackEntry sourceEntry,
+                                       boolean spellDamage) {
+        UUID stackObjectId;
+        int event;
+        if (spellDamage) {
+            stackObjectId = sourceEntry.getTargetableId();
+            event = sourceEntry.getResolvingDamageEvent();
+        } else if (gameData.openDamageEvent != null) {
+            stackObjectId = gameData.openDamageEvent.stackObjectId();
+            event = gameData.openDamageEvent.event();
+        } else {
+            return sourceCard.getId();
+        }
+        return UUID.nameUUIDFromBytes((stackObjectId + ":" + sourceCard.getId() + ":" + event)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private UUID singleCreatureSpellTargetId(GameData gameData, StackEntry sourceEntry) {

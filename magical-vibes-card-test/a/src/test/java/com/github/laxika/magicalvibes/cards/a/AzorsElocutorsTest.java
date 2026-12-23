@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.cards.c.Cobblebrute;
 import com.github.laxika.magicalvibes.cards.d.DramaticRescue;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -185,5 +190,25 @@ class AzorsElocutorsTest extends BaseCardTest {
         assertThat(first.getCounterCount(CounterType.FILIBUSTER)).isEqualTo(3);
         assertThat(second.getCounterCount(CounterType.FILIBUSTER)).isEqualTo(3);
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+    }
+
+    @Test
+    @DisplayName("One ability that tells its source to deal damage to you twice removes two counters (CR 603.2c)")
+    void damageOfTwoInstructionsOfOneAbilityRemovesTwoCounters() {
+        Permanent elocutors = harness.addToBattlefieldAndReturn(player1, new AzorsElocutors());
+        elocutors.setCounterCount(CounterType.FILIBUSTER, 4);
+        GrizzlyBears bears = new GrizzlyBears();
+        bears.addActivatedAbility(new ActivatedAbility(false, "{0}", List.of(
+                DealDamageEffect.to(Subjects.eachOpponent(), 1), DealDamageEffect.to(Subjects.eachOpponent(), 1)),
+                "{0}: This creature deals 1 damage to each opponent. Then it deals 1 damage to each opponent."));
+        addCreatureReady(player2, bears);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player2, 0, null, null);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 18);
+        assertThat(elocutors.getCounterCount(CounterType.FILIBUSTER)).isEqualTo(2);
     }
 }
