@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.m.MomentaryBlink;
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -12,9 +14,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(BasaltGargoyle.class)
+@CardUsed({BasaltGargoyle.class, MomentaryBlink.class, WordOfSeizing.class})
 class BasaltGargoyleTest extends BaseCardTest {
 
     /** An echo payer is asked only while they could possibly pay (CR 118.3, 608.2d): each player gets a mana source. */
@@ -136,6 +140,83 @@ class BasaltGargoyleTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Basalt Gargoyle");
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @DisplayName("Paying echo spends {2}{R} and leaves no echo ability for the following upkeep")
+    void payingEchoSpendsManaAndLeavesNoLaterTrigger() {
+        castAndResolveGargoyle();
+        advanceToUpkeep(player1);
+        payEcho();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+
+        advanceToUpkeep(player1);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Basalt Gargoyle");
+    }
+
+    @Test
+    @CardUsed({BasaltGargoyle.class, WordOfSeizing.class})
+    @DisplayName("Echo is owed again after an opponent briefly gained control of a Gargoyle whose echo was paid")
+    void echoIsOwedAgainAfterControlReturns() {
+        castAndResolveGargoyle();
+        advanceToUpkeep(player1);
+        payEcho();
+
+        harness.setHand(player2, List.of(new WordOfSeizing()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Basalt Gargoyle"));
+        harness.assertOnBattlefield(player2, "Basalt Gargoyle");
+
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Basalt Gargoyle");
+
+        advanceToUpkeep(player1);
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.assertInGraveyard(player1, "Basalt Gargoyle");
+    }
+
+    @Test
+    @CardUsed({BasaltGargoyle.class, MomentaryBlink.class})
+    @DisplayName("A Gargoyle blinked in response to echo isn't sacrificed to it but owes echo at the next upkeep")
+    void blinkInResponseToEchoMakesANewObject() {
+        castAndResolveGargoyle();
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.setHand(player1, List.of(new MomentaryBlink()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Basalt Gargoyle"));
+        resolveAllTriggers();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+        harness.assertOnBattlefield(player1, "Basalt Gargoyle");
+
+        advanceToUpkeep(player1);
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.assertInGraveyard(player1, "Basalt Gargoyle");
+    }
+
+    private void payEcho() {
+        resolveAllTriggers();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.handleMayAbilityChosen(player1, true);
+    }
+
     private void castAndResolveGargoyle() {
         harness.castFromHand(player1, new BasaltGargoyle(), "{2}{R}");
         harness.passBothPriorities();
