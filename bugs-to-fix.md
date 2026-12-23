@@ -1128,30 +1128,6 @@ was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 462. Arterial Alchemy turns nontoken copies of a Blood token into Equipment
-
-**Found:** 2026-12-22, card review of VOC 23 (Arterial Alchemy).
-
-Arterial Alchemy (VOC 23) says "Blood tokens you control are Equipment in addition to their other types and have
-'Equipped creature gets +2/+0' and equip {2}." Its official ruling of 2025-01-24 says that an effect that refers to a
-Blood token means any artifact token with the subtype Blood. A token is a marker used to represent any permanent that
-isn't represented by a card (CR 111.1), and a copy acquires only the copiable values of the original's characteristics
-(CR 707.2). A Sculpting Steel that entered as a copy of a Blood token therefore has the Blood subtype and the Blood
-ability but is not a token, so Arterial Alchemy must not affect it.
-
-The engine makes such a copy an Equipment, gives it the +2/+0 ability and lets its controller equip it for {2}. The
-ArterialAlchemy constructor builds one filter, new PermanentHasSubtypePredicate(CardSubtype.BLOOD), and passes it to the
-GrantSubtypeEffect, the GrantEffectEffect and the GrantActivatedAbilityEffect. That filter never asks whether the
-permanent is a token.
-
-The likely fix is to combine the filter with PermanentIsTokenPredicate in a PermanentAllOfPredicate, as Voldaren
-Bloodcaster does for its Blood tokens, and to use it for all three static effects.
-
-The failing test is ArterialAlchemyTest, "A nontoken copy of a Blood token doesn't become Equipment". It was not run
-during the review; the defect was confirmed by reading the code.
-
----
-
 ## 484. "The first artifact spell you cast each turn" abilities forget that an earlier spell was an artifact through a type grant, so Ashad, the Lone Cyberman gives casualty to a second artifact spell
 
 **Found:** 2026-12-22, card review of WHO 113 (Ashad, the Lone Cyberman).

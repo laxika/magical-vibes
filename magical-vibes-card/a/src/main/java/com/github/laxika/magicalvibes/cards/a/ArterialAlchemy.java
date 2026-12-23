@@ -13,16 +13,24 @@ import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+
+import java.util.List;
 
 @CardRegistration(set = "VOC", collectorNumber = "23")
 @CardRegistration(set = "VOC", collectorNumber = "61")
 public class ArterialAlchemy extends Card {
 
     public ArterialAlchemy() {
-        PermanentHasSubtypePredicate blood = new PermanentHasSubtypePredicate(CardSubtype.BLOOD);
+        // "Blood tokens": tokens with the subtype, not a nontoken copy of one.
+        PermanentPredicate blood = new PermanentAllOfPredicate(List.of(
+                new PermanentIsTokenPredicate(),
+                new PermanentHasSubtypePredicate(CardSubtype.BLOOD)));
 
         // When this enchantment enters, create a Blood token for each opponent you have.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
