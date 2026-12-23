@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
+import com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreparedSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,6 +63,7 @@ public class PhasingService {
     private final GameLogService gameLogService;
     private final PreparedSupport preparedSupport;
     private final DurationClock durationClock;
+    private final AscendEffectHandler ascendEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<CreatureControlService> creatureControlServiceProvider;
 
     /**
@@ -83,6 +85,7 @@ public class PhasingService {
 
         clearSourceLeavePhaseOuts(gameData, phasingIn.keySet());
         movePhasedOut(gameData, phasingOut);
+        checkAscend(gameData, phasingIn);
 
         logPhasing(gameData, activePlayerId, phasingIn.keySet(), phasingOut);
     }
@@ -108,6 +111,7 @@ public class PhasingService {
 
         clearSourceLeavePhaseOuts(gameData, phasingIn.keySet());
         movePhasedOut(gameData, phasingOut);
+        checkAscend(gameData, phasingIn);
 
         if (!phasingOut.isEmpty()) {
             GameText names = names(gameData, phasingOut);
@@ -202,6 +206,7 @@ public class PhasingService {
                 permanent.tap();
             }
         });
+        checkAscend(gameData, phasingIn);
         if (!phasingIn.isEmpty()) {
             GameText names = names(gameData, phasingIn.keySet());
             gameLogService.append(gameData, GameLog.builder().text(names).text(" phases in.").build());
@@ -305,6 +310,7 @@ public class PhasingService {
                 ? Map.of() : collectSpecificPhasingIn(gameData, targetIds);
         phasingIn.forEach((permanent, phasedOutUnder) -> phaseIn(gameData, permanent, phasedOutUnder));
         clearSourceLeavePhaseOuts(gameData, phasingIn.keySet());
+        checkAscend(gameData, phasingIn);
 
         if (!phasingIn.isEmpty()) {
             GameText names = names(gameData, phasingIn.keySet());
@@ -347,6 +353,16 @@ public class PhasingService {
         preparedSupport.recreatePreparedCopyOnPhaseIn(gameData, permanent, controllerId);
         gameData.rulesEvents.emit(new PermanentChangeEvent(PermanentChange.PHASED_IN, new Permanent(permanent),
                 controllerId));
+    }
+
+    /**
+     * Gives the city's blessing to each player whose ascend permanent now sees ten or more permanents (CR 702.131b),
+     * once everything that phases in and out at the same time has done so.
+     */
+    private void checkAscend(GameData gameData, Map<Permanent, UUID> phasedIn) {
+        if (!phasedIn.isEmpty()) {
+            gameData.orderedPlayerIds.forEach(playerId -> ascendEffectHandler.checkPermanentAscend(gameData, playerId));
+        }
     }
 
     private UUID phaseInController(GameData gameData, Permanent permanent, UUID phasedOutUnder) {

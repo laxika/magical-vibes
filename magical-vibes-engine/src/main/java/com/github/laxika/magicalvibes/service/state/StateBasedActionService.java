@@ -129,6 +129,10 @@ public class StateBasedActionService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler ascendEffectHandler;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
 
     public void performStateBasedActions(GameData gameData) {
@@ -161,8 +165,9 @@ public class StateBasedActionService {
             return;
         }
         initializeSpeedForPlayers(gameData);
-        // CR 702.195a: storied is a static ability that checks continuously, not only on entry.
+        // CR 702.131b, 702.195a: ascend and storied are static abilities that check continuously, not only on entry.
         for (UUID playerId : gameData.orderedPlayerIds) {
+            ascendEffectHandler.checkPermanentAscend(gameData, playerId);
             storiedEffectHandler.checkPermanentStoried(gameData, playerId);
         }
 

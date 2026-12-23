@@ -4653,33 +4653,6 @@ The failing test is in AncientOozeTest: "Counts a noncreature artifact that anot
 
 ---
 
-## 288. Ascend on a permanent doesn't give the city's blessing when a player's tenth permanent phases in
-
-**Found:** 2026-12-22, card review of HOC 40 (Andúril, Narsil Reforged).
-
-Andúril, Narsil Reforged (HOC 40) has ascend. Ascend on a permanent is a static ability that means "Any time you control
-ten or more permanents and you don't have the city's blessing, you get the city's blessing for the rest of the game" (CR
-702.131b). A phased-out permanent is treated as though it does not exist (CR 702.26b), and once it phases in the game
-again treats it as though it exists (CR 702.26c). So a player who controls Andúril, eight other phased-in permanents and
-one phased-out creature must get the blessing as soon as that creature phases in.
-
-The engine does not check ascend continuously. AscendEffectHandler.checkPermanentAscend is called only from
-BattlefieldPlacementService, when a permanent enters the battlefield, and from CreatureControlService, when a permanent
-changes control. PhasingService.phaseIn adds the permanent to playerBattlefields directly and emits a PHASED_IN event,
-but never runs the ascend check. The player controls ten permanents without the blessing until another permanent enters
-or changes control, and never gets it if they drop below ten first. Andúril's attack trigger then puts one +1/+1 counter
-on each creature instead of two. Every permanent with ascend is affected, for example Wayward Swordtooth, Twilight
-Prophet and Arch of Orazca. The same missing check applies when the permanent that phases in is the one with ascend.
-
-The likely fix is to run checkPermanentAscend for each player whenever the game state is checked, for example alongside
-state-based actions, while keeping the immediate check on entry so that a tenth permanent that leaves at once still
-counts. A narrower fix is to call it for the affected controllers in PhasingService once all simultaneous phasing in and
-out has finished, so that a permanent phasing out in the same event isn't counted.
-
-The failing test is AndRilNarsilReforgedTest, "Ascend gives the city's blessing when your tenth permanent phases in".
-
----
-
 ## 289. Andúril, Flame of the West doesn't use the last known information of an equipped attacker that left the battlefield when it checks whether that creature is legendary
 
 **Found:** 2026-12-22, card review of HOC 39 (Andúril, Flame of the West).

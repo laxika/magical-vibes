@@ -140,6 +140,8 @@ class CombatDamageServiceTest {
         // Field-injected (@Lazy) collaborator the SBA check calls on every pass (CR 702.195a storied check).
         org.springframework.test.util.ReflectionTestUtils.setField(stateBasedActionService, "storiedEffectHandler",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.StoriedEffectHandler.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(stateBasedActionService, "ascendEffectHandler",
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler.class));
         damageSupport = org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport.class);
         com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService stackService =
                 new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,

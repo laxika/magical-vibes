@@ -51,6 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.StoriedEffectHandler;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -93,6 +94,8 @@ class StateBasedActionServiceTest {
     private CreatureControlService creatureControlService;
     @Mock
     private StoriedEffectHandler storiedEffectHandler;
+    @Mock
+    private AscendEffectHandler ascendEffectHandler;
 
     @Mock
     private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService
@@ -112,6 +115,7 @@ class StateBasedActionServiceTest {
                 new DepartureService(gameQueryService, permanentRemovalService, graveyardService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService));
         ReflectionTestUtils.setField(sut, "storiedEffectHandler", storiedEffectHandler);
+        ReflectionTestUtils.setField(sut, "ascendEffectHandler", ascendEffectHandler);
         ReflectionTestUtils.setField(sut, "triggeredAbilityStackService", triggeredAbilityStackService);
         // The stack door puts a delayed ability that names its object as it was made.
         lenient().doAnswer(invocation -> {
@@ -1400,5 +1404,14 @@ class StateBasedActionServiceTest {
             assertThat(gd.exiledCardsToGraveyardOnControlLossWatch)
                     .containsEntry(scepterId, new ExiledCardsControlLossWatch(player1Id, sourceCard));
         }
+    }
+
+    @Test
+    @DisplayName("Ascend on a permanent is checked for each player whenever state-based actions are (CR 702.131b)")
+    void checksAscendForEachPlayer() {
+        sut.performStateBasedActions(gd);
+
+        org.mockito.Mockito.verify(ascendEffectHandler).checkPermanentAscend(gd, player1Id);
+        org.mockito.Mockito.verify(ascendEffectHandler).checkPermanentAscend(gd, player2Id);
     }
 }
