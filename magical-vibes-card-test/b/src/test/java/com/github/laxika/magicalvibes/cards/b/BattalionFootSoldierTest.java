@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.y.YokedOx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +15,7 @@ import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BattalionFootSoldier.class, YokedOx.class})
+@CardUsed({BattalionFootSoldier.class, YokedOx.class, Shock.class})
 class BattalionFootSoldierTest extends BaseCardTest {
 
     @Test
@@ -131,6 +132,46 @@ class BattalionFootSoldierTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ox);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Each found copy is revealed and the library is shuffled when the search ends early")
+    void revealsFoundCopiesAndShuffles() {
+        setupAndCast();
+        setupLibraryWithSoldiers(3);
+        resolveMayAbility(true);
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, -1);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.gameLog.stream()
+                .filter(entry -> entry.plainText().contains("reveals Battalion Foot Soldier"))).hasSize(2);
+        assertThat(gameLogContains("Library is shuffled")).isTrue();
+    }
+
+    @Test
+    @CardUsed({BattalionFootSoldier.class, YokedOx.class, Shock.class})
+    @DisplayName("The ability still searches after Battalion Foot Soldier dies in response")
+    void searchesAfterSourceDies() {
+        setupAndCast();
+        setupLibraryWithSoldiers(1);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0,
+                harness.getPermanentId(player1, "Battalion Foot Soldier"));
+        harness.assertInGraveyard(player1, "Battalion Foot Soldier");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId()))
+                .hasSize(1).allMatch(card -> card instanceof BattalionFootSoldier);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
