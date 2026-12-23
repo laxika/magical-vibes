@@ -167,6 +167,54 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Dwarfhold Champion");
     }
 
+    @Test
+    @DisplayName("Entering puts the venture marker on the first room of the chosen dungeon and its room ability resolves")
+    void entersFirstRoomOfChosenDungeon() {
+        harness.setLife(player1, 20);
+        harness.castFromHand(player1, new BarrowinOfClanUndurr(), "{2}{W}{B}");
+        resolveAllTriggers();
+        harness.handleListChoice(player1, "Dungeon of the Mad Mage");
+        resolveAllTriggers();
+
+        assertThat(gd.playerDungeonProgress.get(player1.getId()))
+                .isEqualTo(new DungeonProgress(Dungeon.DUNGEON_OF_THE_MAD_MAGE, 0));
+        harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @DisplayName("Completing a dungeon with the enters ability enables the attack ability")
+    void completingDungeonByEnteringEnablesAttackAbility() {
+        gd.playerDungeonProgress.put(player1.getId(),
+                new DungeonProgress(Dungeon.LOST_MINE_OF_PHANDELVER, 5));
+        harness.setLibrary(player1, List.of(new PortableHole()));
+        harness.setGraveyard(player1, List.of(new DwarfholdChampion()));
+        harness.castFromHand(player1, new BarrowinOfClanUndurr(), "{2}{W}{B}");
+        resolveAllTriggers();
+        assertThat(gd.playerDungeonProgress).doesNotContainKey(player1.getId());
+        findPermanent(player1, "Barrowin of Clan Undurr").setSummoningSick(false);
+
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.assertOnBattlefield(player1, "Dwarfhold Champion");
+    }
+
+    @Test
+    @DisplayName("Venturing from Undercity's Trap! room leads only to Archives (CR 701.49b)")
+    void trapRoomLeadsOnlyToArchives() {
+        gd.playerDungeonProgress.put(player1.getId(), new DungeonProgress(Dungeon.UNDERCITY, 3));
+        harness.setLibrary(player1, List.of(new PortableHole()));
+        harness.castFromHand(player1, new BarrowinOfClanUndurr(), "{2}{W}{B}");
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDungeonProgress.get(player1.getId()))
+                .isEqualTo(new DungeonProgress(Dungeon.UNDERCITY, 6));
+        harness.assertInHand(player1, "Portable Hole");
+    }
+
     private void addAttackingBarrowin() {
         Permanent barrowin = harness.addToBattlefieldAndReturn(player1, new BarrowinOfClanUndurr());
         barrowin.setSummoningSick(false);
