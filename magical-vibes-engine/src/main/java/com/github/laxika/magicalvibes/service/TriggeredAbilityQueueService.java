@@ -599,7 +599,8 @@ public class TriggeredAbilityQueueService {
         if (!triggerTargetCollector.hasLegalSpellTarget(gameData, option, pending.controllerId())) {
             return false;
         }
-        boolean requiresTarget = option.minTargets() > 0 && option.effects().stream().anyMatch(effect ->
+        boolean oneFilterPerTarget = option.targetFilters() != null;
+        boolean requiresTarget = oneFilterPerTarget || option.minTargets() > 0 && option.effects().stream().anyMatch(effect ->
                 effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
                         || effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
         if (!requiresTarget) {
@@ -609,6 +610,11 @@ public class TriggeredAbilityQueueService {
         Permanent source = pending.sourcePermanentId() == null
                 ? null
                 : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
+        if (oneFilterPerTarget) {
+            return triggerTargetCollector.hasLegalTargetForEachFilter(gameData, option, pending.controllerId(),
+                    pending.sourceCard(), TriggerTargetCollector.Options.ATTACK, source,
+                    defendingPlayerId(gameData, pending.attackedTargetId()));
+        }
         TriggerTargetCollector.Result result = triggerTargetCollector.collect(
                 gameData,
                 option.effects(),

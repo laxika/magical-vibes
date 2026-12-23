@@ -29,6 +29,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -135,6 +139,25 @@ class TriggerTargetCollectorTest {
                 player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK);
 
         assertThat(result.validTargets()).containsExactly(legalPermanent.getId());
+    }
+
+    @Test
+    @DisplayName("A mode with one filter per target needs a legal target for each filter (CR 603.3c, 700.2b)")
+    void modeWithSeveralFiltersNeedsATargetForEach() {
+        var yours = new PermanentPredicateTargetFilter(new PermanentControlledBySourceControllerPredicate(), "Yours");
+        var notYours = new PermanentPredicateTargetFilter(
+                new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()), "Not yours");
+        var fight = new ChooseOneEffect.ChooseOneOption("Fight",
+                List.of(FightTargetsEffect.boundTargetGroupAndNext()), List.of(yours, notYours));
+        Permanent own = new Permanent(new Card());
+        gd.playerBattlefields.get(player1Id).add(own);
+        lenient().when(gameQueryService.findPermanentController(eq(gd), any())).thenAnswer(invocation ->
+                own.getId().equals(invocation.getArgument(1)) ? player1Id : player2Id);
+
+        assertThat(collector.hasLegalModeTargets(gd, fight, player1Id, sourceCard)).isFalse();
+
+        gd.playerBattlefields.get(player2Id).add(new Permanent(new Card()));
+        assertThat(collector.hasLegalModeTargets(gd, fight, player1Id, sourceCard)).isTrue();
     }
 
     @Test

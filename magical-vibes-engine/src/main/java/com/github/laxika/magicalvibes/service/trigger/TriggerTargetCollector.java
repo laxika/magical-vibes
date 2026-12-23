@@ -61,6 +61,9 @@ public class TriggerTargetCollector {
     public boolean hasLegalModeTargets(GameData gameData,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option,
             UUID controllerId, Card sourceCard) {
+        if (option.targetFilters() != null) {
+            return hasLegalTargetForEachFilter(gameData, option, controllerId, sourceCard, Options.END_STEP, null, null);
+        }
         if (option.minTargets() == 0) return true;
         if (!hasLegalGraveyardTarget(gameData, option.targetFilter(), controllerId, sourceCard)) return false;
         List<CardEffect> exileEffects = option.effectsForSelection().stream()
@@ -74,6 +77,35 @@ public class TriggerTargetCollector {
                 .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)).toList();
         return permanentEffects.isEmpty() || !collect(gameData, permanentEffects, option.targetFilter(),
                 controllerId, sourceCard, Options.END_STEP).validTargets().isEmpty();
+    }
+
+    /**
+     * Whether each target of a mode with one filter per target ("target Bear you control fights target creature you
+     * don't control", Ayula, Queen Among Bears) has a legal object, so the mode can be chosen (CR 603.3c, 700.2b). As
+     * the targets are then chosen, the effect at a filter's position names that filter's target when it targets at all,
+     * and the mode's effects together name any other.
+     */
+    public boolean hasLegalTargetForEachFilter(GameData gameData,
+            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option, UUID controllerId,
+            Card sourceCard, Options options, Permanent source, UUID defendingPlayerId) {
+        List<TargetFilter> filters = option.targetFilters();
+        for (int i = 0; i < filters.size(); i++) {
+            TargetFilter filter = filters.get(i);
+            if (filter instanceof com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter) {
+                if (!hasLegalGraveyardTarget(gameData, filter, controllerId, sourceCard)) {
+                    return false;
+                }
+                continue;
+            }
+            List<CardEffect> effects = i < option.effects().size()
+                    && option.effects().get(i).targetSpec().declaredTarget() != null
+                    ? List.of(option.effects().get(i)) : option.effects();
+            if (collect(gameData, effects, filter, controllerId, sourceCard, options, source, defendingPlayerId)
+                    .validTargets().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
