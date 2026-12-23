@@ -11497,8 +11497,12 @@ public class SpellCastingService {
         if (hasX && xValue > 0) {
             Card spellWithAnnouncedX = face.createRuntimeCopy();
             spellWithAnnouncedX.setManaCost(gameData.baseManaCostOf(face).replace("{X}", "{" + xValue + "}"));
-            if (!predicateEvaluationService.matchesCardPredicate(spellWithAnnouncedX, permission.filter(), null,
-                    gameData, playerId)) {
+            Permanent granting = source.grantSourceId() == null ? null
+                    : gameQueryService.findPermanentById(gameData, source.grantSourceId());
+            if (!predicateEvaluationService.matchesCardPredicate(spellWithAnnouncedX, permission.filter(),
+                    granting == null ? null : granting.getOriginalCard().getId(), gameData,
+                    source.ownerId() == null ? playerId : source.ownerId(),
+                    granting == null ? null : granting.getId(), null)) {
                 throw new IllegalStateException(
                         "The announced X makes the spell ineligible for this graveyard permission");
             }

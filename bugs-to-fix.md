@@ -7829,32 +7829,6 @@ combat" and "Deals no damage if the equipped attacker is removed from combat in 
 
 ---
 
-## 380. A graveyard permission limited by counters on its source refuses every spell cast with X greater than 0
-
-**Found:** 2026-12-22, card review of PIP 92 (Arcade Gannon).
-
-Arcade Gannon (PIP 92) says "Once during each of your turns, you may cast an artifact or Human spell from your graveyard
-with mana value less than or equal to the number of quest counters on Arcade Gannon." While a spell is on the stack, X
-in its mana cost counts as the chosen number for its mana value (CR 202.3e). With two quest counters, Walking Ballista
-({X}{X}) may therefore be cast from the graveyard with X = 1, because its mana value is 2.
-
-The engine refuses that cast. The first check, CastingPermissionService.findFilteredGraveyardPermission, passes the
-granting permanent's card id to the filter and allows the card with X as 0.
-SpellCastingService.checkFilteredPermissionCosts then repeats the filter for an announced X above 0, but passes null as
-the source card id to PredicateEvaluationService.matchesCardPredicate. The CardManaValueAtMostSourceCountersPredicate
-case returns false whenever the source card id is null, so the cast always fails with "The announced X makes the spell
-ineligible for this graveyard permission", however many quest counters there are. Any other filter that reads the source
-would fail the same way in this check.
-
-The likely fix is to pass the granting permanent to that second check. The cast source already carries its id as
-grantSourceId, so the permanent can be looked up and its original card id and permanent id given to
-matchesCardPredicate.
-
-The failing test is ArcadeGannonTest, "An artifact with X in its cost can be cast when its mana value with the chosen X
-equals the quest counters". It has not been run yet; the defect was found by reading the code.
-
----
-
 ## 381. When two permanents each let a player cast the same card from their graveyard, the engine picks which once-per-turn permission is spent
 
 **Found:** 2026-12-22, card review of PIP 92 (Arcade Gannon).
