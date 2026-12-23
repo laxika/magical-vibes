@@ -475,6 +475,16 @@ public class CopySupport {
         copy.setCastForForetell(source.isCastForForetell());
         copy.setRepeatedAdditionalCosts(source.getRepeatedAdditionalCosts());
         copy.setRevealCardFromHandCostPaid(source.isRevealCardFromHandCostPaid());
+        copy.setCollectEvidenceCostPaid(source.isCollectEvidenceCostPaid());
+        copy.setTeamworkCostPaid(source.isTeamworkCostPaid());
+        copy.setPutCounterCostPaid(source.isPutCounterCostPaid());
+        // ... with what a behold cost beheld and the creature type it named, which the copy's effects read.
+        copy.setBeholdCostPaid(source.isBeholdCostPaid());
+        copy.setBeholdChosenSubtype(source.getBeholdChosenSubtype());
+        copy.setBeholdPower(source.getBeholdPower());
+        copy.setBeholdPermanentId(source.getBeholdPermanentId());
+        copy.setBeholdCardId(source.getBeholdCardId());
+        copy.setBeholdCardHandEntryVersion(source.getBeholdCardHandEntryVersion());
         copy.setAdditionalEnterCounters(source.getAdditionalEnterCounters());
         copy.setTargetFilters(source.getTargetFilters());
         copy.setOpponentChosenTargetPlayerId(source.getOpponentChosenTargetPlayerId());

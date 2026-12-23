@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.d.DragonWhelp;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -183,5 +184,28 @@ class OsseousExhaleTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+    @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy of the spell cast with a Dragon beheld also gains 2 life")
+    void copyKeepsBeheldDragon() {
+        Permanent dragon = harness.addToBattlefieldAndReturn(player1, new DragonWhelp());
+        Permanent attacker = attackingCreature();
+        OsseousExhale exhale = new OsseousExhale();
+        harness.setHand(player1, List.of(exhale, new Twincast()));
+        addMana();
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.castInstantWithBehold(player1, 0, attacker.getId(), List.of(dragon.getId()), List.of());
+        harness.castAndResolveInstant(player1, 0, exhale.getId());
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 22);
     }
 }

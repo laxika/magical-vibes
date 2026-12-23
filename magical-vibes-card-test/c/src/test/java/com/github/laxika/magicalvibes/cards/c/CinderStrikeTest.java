@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.f.FlourishingDefenses;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import org.junit.jupiter.api.DisplayName;
@@ -137,4 +138,26 @@ class CinderStrikeTest extends BaseCardTest {
         }
     }
 
+    @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy of the spell cast with the blight cost paid also deals 4 damage")
+    void copyKeepsPaidBlight() {
+        Permanent blightCreature = addCreatureReady(player1, new HillGiant());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        PermanentGrants.setToughnessBoost(gd, target, 8);
+        CinderStrike strike = new CinderStrike();
+        harness.setHand(player1, List.of(strike, new Twincast()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castSorceryWithSacrifice(player1, 0, target.getId(), blightCreature.getId());
+        harness.castAndResolveInstant(player1, 0, strike.getId());
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(target.getMarkedDamage()).isEqualTo(4);
+    }
 }

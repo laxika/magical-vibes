@@ -2,16 +2,19 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -141,5 +144,28 @@ class HelicarrierStrikeTest extends BaseCardTest {
             permanent.addBlockingTargetId(UUID.randomUUID());
         }
         return permanent;
+    }
+
+    @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy of the spell cast using teamwork also deals 4 damage")
+    void copyKeepsPaidTeamwork() {
+        Permanent target = addCombatCreature(player2, new CrawWurm(), false);
+        PermanentGrants.setToughnessBoost(gd, target, 8);
+        Permanent teammate = addCreatureReady(player1, new GrizzlyBears());
+        HelicarrierStrike strike = new HelicarrierStrike();
+        harness.setHand(player1, List.of(strike, new Twincast()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castInstantWithSacrifices(player1, 0, target.getId(), List.of(teammate.getId()));
+        harness.castAndResolveInstant(player1, 0, strike.getId());
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(target.getMarkedDamage()).isEqualTo(4);
     }
 }

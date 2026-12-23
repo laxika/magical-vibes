@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -236,5 +238,29 @@ class CelestialReunionTest extends BaseCardTest {
     private void chooseLibraryCard(int index) {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
         harness.handleCardChosen(player1, index);
+    }
+
+    @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy of the spell cast with two creatures beheld puts a creature of the chosen type onto the battlefield")
+    void copyKeepsBeheldType() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AirElemental());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new AirElemental());
+        Card found = new AirElemental();
+        harness.setLibrary(player1, List.of(found));
+        CelestialReunion reunion = new CelestialReunion();
+        harness.setHand(player1, List.of(reunion, new Twincast()));
+        harness.addMana(player1, ManaColor.GREEN, 6);
+        harness.castSorceryWithBehold(player1, 0, 5, CardSubtype.ELEMENTAL,
+                List.of(first.getId(), second.getId()), List.of());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, reunion.getId());
+
+        harness.passBothPriorities();
+        chooseLibraryCard(0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == found);
     }
 }
