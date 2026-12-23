@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BronzeGuardian;
 import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Card;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({OsgirTheReconstructor.class, DarksteelRelic.class, GrizzlyBears.class,
-        SolRing.class, Spellbook.class, BronzeGuardian.class, Cloudshift.class, AltarOfTheBrood.class})
+        SolRing.class, Spellbook.class, BronzeGuardian.class, Cloudshift.class, AltarOfTheBrood.class, PullFromEternity.class})
 class OsgirTheReconstructorTest extends BaseCardTest {
 
     @Test
@@ -252,5 +253,31 @@ class OsgirTheReconstructorTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The tokens are created even if the exiled card leaves exile in response")
+    void createsTokensAfterTheExiledCardLeavesExile() {
+        Permanent osgir = harness.addToBattlefieldAndReturn(player1, new OsgirTheReconstructor());
+        osgir.setSummoningSick(false);
+        DarksteelRelic relic = new DarksteelRelic();
+        harness.setGraveyard(player1, List.of(relic));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, 0, 1, 0, null);
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleGraveyardCardChosen(player1, 0);
+        }
+        assertThat(gd.findExiledCard(relic.getId())).isNotNull();
+
+        harness.setHand(player1, List.of(new PullFromEternity()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, relic.getId());
+        harness.assertInGraveyard(player1, "Darksteel Relic");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(p -> p.getCard().getName().equals("Darksteel Relic") && p.getCard().isToken())
+                .hasSize(2);
     }
 }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -23,7 +24,8 @@ import org.springframework.stereotype.Component;
  * Resolves {@link CreateTokenCopyOfCardEffect}: the copies of every card its subject names (or of its fixed or
  * triggering card) are created as one ordered token creation event (CR 616.1). A card the subject no longer finds where
  * it was put (CR 400.7) is not copied, so "exile it. Create a token that's a copy of it" copies nothing when nothing was
- * exiled. A card in exile face down has no characteristics to copy (CR 406.3a).
+ * exiled; the card exiled to pay the ability's cost is copied as it last existed in exile (CR 608.2h). A card in exile
+ * face down has no characteristics to copy (CR 406.3a).
  */
 @Component
 @RequiredArgsConstructor
@@ -77,6 +79,10 @@ public class CreateTokenCopyOfCardEffectHandler implements NormalEffectHandlerBe
     private void copyNamedCards(GameData gameData, StackEntry entry, CreateTokenCopyOfCardEffect copyEffect,
                                 int copyCount) {
         List<Card> named = subjectResolutionService.cards(gameData, entry, copyEffect, copyEffect.cards());
+        if (named.isEmpty() && copyEffect.cards() instanceof CardSubject.ExiledAsCost
+                && entry.getExiledCostCardSnapshot() != null) {
+            named = List.of(entry.getExiledCostCardSnapshot());
+        }
         if (named.isEmpty()) {
             return;
         }

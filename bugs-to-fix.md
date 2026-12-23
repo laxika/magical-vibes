@@ -10675,32 +10675,6 @@ creature card to hand". It was added without being run; the defect was confirmed
 
 ---
 
-## 596. Back from the Brink creates no token if the card exiled for its cost leaves exile before the ability resolves
-
-**Found:** 2026-12-23, card review of ISD 44 (Back from the Brink).
-
-Back from the Brink (ISD 44) says "Exile a creature card from your graveyard and pay its mana cost: Create a token
-that's a copy of that card." The card is not a target. CR 608.2h says that an effect that needs information from a
-specific object uses that object's last known information if it is no longer in the public zone it was expected to be
-in. So if an opponent or the controller puts the exiled card into its owner's graveyard in response, for example with
-Pull from Eternity, the ability must still create a token that's a copy of the card as it last existed in exile.
-
-The engine creates nothing. The ability uses CreateTokenCopyOfCardEffect.of(Subjects.exiledAsCost(), ...), and
-CreateTokenCopyOfCardEffectHandler.copyNamedCards returns without a token when the subject names no card.
-SubjectResolutionService.exiledAsCost looks up the recorded card id with GameData.findExiledCard and drops a card that
-is no longer in exile. The stack entry already keeps the card in exiledCostCardSnapshot, but this path never reads it.
-Osgir, the Reconstructor creates its token copies through the same subject and is affected in the same way.
-
-The likely fix is for CreateTokenCopyOfCardEffectHandler to fall back to the stack entry's exiledCostCardSnapshot when
-its subject is CardSubject.ExiledAsCost and the card has left exile. The subject itself should keep naming only cards
-still in exile, because effects that move or play the exiled card, such as Coin of Fate and Chitinous Crawler, must not
-find it once it has become a new object (CR 400.7).
-
-The failing test is BackFromTheBrinkTest, "The token is created even if the exiled card leaves exile in response". It
-was written from reading the code and had not been run when this was reported.
-
----
-
 ## 597. A spell that returns exactly X target cards from a graveyard to the battlefield opens an unanswerable target choice while cards in graveyards can't be targeted
 
 **Found:** 2026-12-23, card review of OTC 18 (Back in Town).
