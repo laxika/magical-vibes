@@ -43,7 +43,7 @@ public class SuspectAndPerpetuallyGrantAbilityToTargetCreatureEffectHandler
                 continue;
             }
             if (!target.isSuspected() && !gameQueryService.cantBecomeSuspected(gameData, target)) {
-                target.setSuspected(true);
+                target.becomeSuspected(gameData.nextTimestamp());
                 gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is suspected."));
             }
             perpetuallyGrantAbility(gameData, target,

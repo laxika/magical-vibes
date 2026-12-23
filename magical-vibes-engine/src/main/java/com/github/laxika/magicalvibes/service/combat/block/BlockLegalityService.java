@@ -220,8 +220,7 @@ public class BlockLegalityService {
         if (!gameQueryService.isCreature(context.gameData, creature)
                 || (context.gameData.isTappedAsDeclared(creature) && !canBlockAsThoughUntapped(context, creature))
                 || context.gameData.hasFloatingEffectOnPermanent(creature.getId(), CantBlockEffect.class)
-                || gameQueryService.isLockedFromBlocking(context.gameData, creature.getId())
-                || gameQueryService.hasSuspectedAbilities(context.gameData, creature)) {
+                || gameQueryService.isLockedFromBlocking(context.gameData, creature.getId())) {
             return false;
         }
         if (blockerFacts(context, creature).prohibitedFromBlocking() || cantBlockAnyCreature(context, creature)) {
@@ -421,9 +420,6 @@ public class BlockLegalityService {
         }
         if (gameData.hasFloatingEffectOnPermanent(blocker.getId(), CantBlockEffect.class)) {
             return BlockDenial.CANT_BLOCK_THIS_TURN;
-        }
-        if (gameQueryService.hasSuspectedAbilities(gameData, blocker)) {
-            return BlockDenial.CANT_BLOCK;
         }
         if (gameQueryService.isLockedFromBlocking(gameData, blocker.getId())) {
             return BlockDenial.CANT_BLOCK;

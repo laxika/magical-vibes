@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEf
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCreatureEffect;
@@ -1060,6 +1061,7 @@ public class LayerSystemService {
         h = mix(h, System.identityHashCode(p));
         h = mix(h, p.getId().hashCode());
         h = mix(h, p.getTimestamp());
+        h = mix(h, p.getSuspectedTimestamp());
         h = hashCard(h, p.getCard());
         h = mix(h, System.identityHashCode(p.getOriginalCard()));
         h = mix(h, p.getOriginalCard().getColorIdentity().hashCode());
@@ -1562,6 +1564,18 @@ public class LayerSystemService {
         if (layer == Layer.L6_ABILITIES) {
             for (PermanentSlot slot : slots) {
                 Permanent permanent = slot.permanent();
+                if (permanent.isSuspected()) {
+                    // CR 701.60c: the abilities it has while suspected, given when it became suspected (CR 613.7b).
+                    for (CardEffect grant : List.of(
+                            new GrantKeywordEffect(Keyword.MENACE, Subjects.target(), Duration.PERMANENT),
+                            new GrantEffectEffect(new CantBlockEffect(), Subjects.target()))) {
+                        FloatingContinuousEffect suspected = new FloatingContinuousEffect(
+                                UUID.randomUUID(), "suspected", null, slot.controllerId(), grant, permanent.getId(),
+                                null, null, Duration.PERMANENT, permanent.getSuspectedTimestamp());
+                        instances.add(new EffectInstance(null, grant, grant, suspected, false,
+                                suspected.timestamp(), slot.position()));
+                    }
+                }
                 if (permanent.getCounterCount(CounterType.PRIMEVAL) > 0) {
                     PrimevalCounterEffect primeval = new PrimevalCounterEffect();
                     FloatingContinuousEffect counterEffect = new FloatingContinuousEffect(

@@ -253,8 +253,11 @@ public class Permanent {
     /** Effective color count of the permanent sacrificed to pay an ability cost, read while it was still on the battlefield. */
     @Setter private int chosenSacrificedColorCount;
     /** True while this permanent has the suspected designation. Cleared only by a leave-and-return
-     *  event or an effect that specifically makes it no longer suspected. */
+     *  event or an effect that specifically makes it no longer suspected. An effect suspects it through
+     *  {@link #becomeSuspected(long)}; without a timestamp its abilities precede every other effect. */
     @Setter private boolean suspected;
+    /** When it became suspected: the CR 613.7 timestamp of the menace and "can't block" it has while suspected. */
+    private long suspectedTimestamp;
     /** True while this permanent represents a commander. */
     @Setter private boolean commander;
     /** When true, this attacking creature is blocked even though no creature is blocking it
@@ -676,6 +679,7 @@ public class Permanent {
         this.chosenSacrificedToughness = source.chosenSacrificedToughness;
         this.chosenSacrificedColorCount = source.chosenSacrificedColorCount;
         this.suspected = source.suspected;
+        this.suspectedTimestamp = source.suspectedTimestamp;
         this.commander = source.commander;
         this.blockedWithoutBlockers = source.blockedWithoutBlockers;
         this.prepared = source.prepared;
@@ -1571,6 +1575,15 @@ public class Permanent {
         }
         CardColor single = card.getColor();
         return single != null ? List.of(single) : List.of();
+    }
+
+    /**
+     * An effect suspects it at {@code timestamp}: it has menace and "This creature can't block" from then on for as long
+     * as it's suspected (CR 701.60c), which the layered pass orders against other effects by that timestamp.
+     */
+    public void becomeSuspected(long timestamp) {
+        this.suspected = true;
+        this.suspectedTimestamp = timestamp;
     }
 
     public boolean hasKeyword(Keyword keyword) {

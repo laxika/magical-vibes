@@ -196,9 +196,6 @@ public class CharacteristicState {
                 this.keywords.add(Keyword.HASTE);
             }
         }
-        if (permanent.isSuspected()) {
-            this.keywords.add(Keyword.MENACE);
-        }
         this.basePower = permanent.isFaceDown() ? permanent.getFaceDownPower()
                 : card.getPower() != null ? card.getPower() : 0;
         this.baseToughness = permanent.isFaceDown() ? permanent.getFaceDownToughness()

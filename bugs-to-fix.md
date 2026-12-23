@@ -144,30 +144,6 @@ Abomination gets the power-up discount".
 
 ---
 
-## 43. A creature suspected after it lost all abilities doesn't gain menace or "can't block"
-
-**Found:** 2026-12-22, card review of MKM 2 (Absolving Lammasu).
-
-A suspected permanent has menace and "This creature can't block" for as long as it's suspected (CR 701.60c), and the
-official rulings for Absolving Lammasu (MKM 2) say a creature gains both when an effect suspects it. Adding and removing
-abilities both happen in layer 6 (CR 613.1f), in timestamp order (CR 613.7), and an effect from a resolving spell or
-ability gets its timestamp when it is created (CR 613.7b). So an earlier "loses all abilities" effect doesn't remove the
-abilities of a creature that is suspected later. Only a later one does.
-
-The engine ignores that order. Permanent.suspected is a plain boolean without a timestamp. The CharacteristicState
-constructor seeds menace for a suspected permanent among its printed keywords, so CharacteristicState.loseAllAbilities
-clears it whichever came first. GameQueryService.hasSuspectedAbilities, which BlockLegalityService reads for "can't
-block", returns false whenever any effect makes the permanent lose all abilities. If Turn to Frog resolves on a creature
-and Absolving Lammasu's death ability then suspects it, the creature is marked suspected but has no menace and can
-block. Every card that suspects is affected, as are lasting ability removers such as Frogify.
-
-The likely fix is to record a timestamp when a permanent becomes suspected, grant menace and the block restriction in
-layer 6 at that timestamp, and have hasSuspectedAbilities read the layered result or compare the timestamps. The
-timestamp must also be copied with the permanent and be part of the hash in LayerSystemService.hashPermanent. Failing
-test: AbsolvingLammasuTest, "A creature suspected after losing all abilities has menace and can't block".
-
----
-
 ## 44. Absorb Identity doesn't make noncreature Shapeshifters you control become copies of the returned creature.
 
 **Found:** 2026-12-22, card review of KHM 383 (Absorb Identity).

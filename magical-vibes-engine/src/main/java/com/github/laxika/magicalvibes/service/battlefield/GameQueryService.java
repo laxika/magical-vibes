@@ -15013,15 +15013,6 @@ public class GameQueryService {
                 || computeStaticBonus(gameData, target).printedProtectionRemoved();
     }
 
-    /** Whether a suspected permanent still has the menace and can't-block abilities. */
-    public boolean hasSuspectedAbilities(GameData gameData, Permanent permanent) {
-        if (!permanent.isSuspected() || gameData.losesAllAbilitiesByEffect(permanent)) {
-            return false;
-        }
-        StaticBonus bonus = computeStaticBonus(gameData, permanent);
-        return !bonus.losesAllAbilities() && !bonus.losesAllNonManaAbilities();
-    }
-
     /**
      * Returns {@code true} if the permanent's mana abilities can currently be activated,
      * i.e. no static lock (Stony Silence, Pithing Needle with blocksManaAbilities, Phyrexian Revoker)
