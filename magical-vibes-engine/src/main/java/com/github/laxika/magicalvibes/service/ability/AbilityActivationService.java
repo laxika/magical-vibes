@@ -2189,7 +2189,7 @@ public class AbilityActivationService {
         }
         ManaCost cost = new ManaCost(abilityManaCost);
         if (ability.isPowerUpAbility()
-                && EntryHistory.entered(gameData.turnHistory(), permanent.getCard().getId())
+                && EntryHistory.permanentEntered(gameData.turnHistory(), permanent)
                 && gameQueryService.getPermanentManaCost(gameData, permanent) != null) {
             cost = cost.reducedBy(gameQueryService.getPermanentManaCost(gameData, permanent));
         }

@@ -4434,13 +4434,9 @@ public class PredicateEvaluationService {
         if (gameData == null) {
             return false;
         }
-        UUID currentCardId = permanent.getCard().getId();
-        UUID originalCardId = permanent.getOriginalCard().getId();
         TurnHistory history = gameData.turnHistory();
-        return enteredUnderControlOf == null
-                ? EntryHistory.entered(history, currentCardId) || EntryHistory.entered(history, originalCardId)
-                : EntryHistory.enteredUnder(history, currentCardId, enteredUnderControlOf)
-                        || EntryHistory.enteredUnder(history, originalCardId, enteredUnderControlOf);
+        return enteredUnderControlOf == null ? EntryHistory.permanentEntered(history, permanent)
+                : EntryHistory.permanentEnteredUnder(history, permanent, enteredUnderControlOf);
     }
 
     /**

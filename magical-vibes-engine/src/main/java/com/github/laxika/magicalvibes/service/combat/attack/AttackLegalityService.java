@@ -146,7 +146,7 @@ public class AttackLegalityService {
         }
         if (permissions.isEmpty()) return false;
         if (permissions.stream().anyMatch(permission -> !permission.unlessEnteredThisTurn())) return true;
-        return !EntryHistory.entered(gameData.turnHistory(), creature.getCard().getId());
+        return !EntryHistory.permanentEntered(gameData.turnHistory(), creature);
     }
 
     /**

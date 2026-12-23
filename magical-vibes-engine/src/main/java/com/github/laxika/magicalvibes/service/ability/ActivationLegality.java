@@ -587,7 +587,7 @@ public class ActivationLegality {
         AmountContext capContext = permanent != null
                 ? new AmountContext(playerId, permanent, null, 0, 0)
                 : new AmountContext(playerId, null, null, 0, 0, false, null, List.of(), source.card());
-        activationUseLedger.validate(gameData, playerId, source.useKey(), ability,
+        activationUseLedger.validate(gameData, playerId, source.useKey(), copyScopeId(source), ability,
                 () -> useIndex(gameData, source, ability, abilityIndex), capContext);
     }
 
@@ -607,10 +607,15 @@ public class ActivationLegality {
             return null;
         }
         int useIndex = useIndex(gameData, source, ability, abilityIndex);
-        activationUseLedger.record(gameData, source.useKey(), ability, useIndex);
+        activationUseLedger.record(gameData, source.useKey(), copyScopeId(source), ability, useIndex);
         return source.useKey().isPermanent()
                 && ability.getEffects().stream().anyMatch(CardEffect::hasAbilityResolutionCondition)
                 ? "activated:" + useIndex + ":" + ability.getDescription() : null;
+    }
+
+    /** The copy a permanent shows, whose abilities it didn't have before it became one. */
+    private static UUID copyScopeId(ActivationSources.ResolvedSource source) {
+        return source.permanent() == null ? null : source.permanent().getCard().getCopyScopeId();
     }
 
     /**

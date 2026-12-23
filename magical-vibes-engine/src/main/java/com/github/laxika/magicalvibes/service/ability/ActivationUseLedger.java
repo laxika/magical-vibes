@@ -97,11 +97,13 @@ public class ActivationUseLedger {
      * times each turn" (one more for boast with an extra boast activation, a cap recomputed at every activation for a
      * dynamic one). {@code useIndex} is read only when a restriction needs it.
      *
-     * @param capContext what a dynamic per-turn cap is evaluated with
+     * @param copyScopeId the copy whose printed abilities the object has now ({@code Card.getCopyScopeId()}), else
+     *                    {@code null}
+     * @param capContext  what a dynamic per-turn cap is evaluated with
      */
-    public void validate(GameData gameData, UUID playerId, ActivationUseKey key, ActivatedAbility ability,
-                         IntSupplier useIndex, AmountContext capContext) {
-        validatePerGame(gameData, playerId, key, ability, useIndex);
+    public void validate(GameData gameData, UUID playerId, ActivationUseKey key, UUID copyScopeId,
+                         ActivatedAbility ability, IntSupplier useIndex, AmountContext capContext) {
+        validatePerGame(gameData, playerId, key, copyScopeId, ability, useIndex);
 
         Integer maxActivationsPerTurn = ability.getMaxActivationsPerTurn();
         if (ability.isBoast() && maxActivationsPerTurn != null
@@ -142,15 +144,19 @@ public class ActivationUseLedger {
         }
     }
 
-    /** Counts one activation of {@code ability} of the object {@code key} this turn and this game. */
-    public void record(GameData gameData, ActivationUseKey key, ActivatedAbility ability, int useIndex) {
+    /**
+     * Counts one activation of {@code ability} of the object {@code key} this turn and this game; {@code copyScopeId} as
+     * for {@link #validate}.
+     */
+    public void record(GameData gameData, ActivationUseKey key, UUID copyScopeId, ActivatedAbility ability,
+                       int useIndex) {
         Map<Integer, Integer> turnCounts = key.isPermanent()
                 ? gameData.activatedAbilityUsesThisTurn.computeIfAbsent(key.objectId(),
                         ignored -> new ConcurrentHashMap<>())
                 : gameData.zoneObjectAbilityUsesThisTurn.computeIfAbsent(key, ignored -> new ConcurrentHashMap<>());
         turnCounts.merge(useIndex, 1, Integer::sum);
 
-        ActivationUseKey gameKey = wholeGameKey(key, ability);
+        ActivationUseKey gameKey = wholeGameKey(key, copyScopeId, ability, useIndex);
         Map<Integer, Integer> gameCounts = gameKey.isPermanent()
                 ? gameData.activatedAbilityUsesThisGame.computeIfAbsent(gameKey.objectId(),
                         ignored -> new ConcurrentHashMap<>())
@@ -159,8 +165,8 @@ public class ActivationUseLedger {
         gameCounts.merge(wholeGameIndex(ability, useIndex), 1, Integer::sum);
     }
 
-    private void validatePerGame(GameData gameData, UUID playerId, ActivationUseKey key, ActivatedAbility ability,
-                                 IntSupplier useIndex) {
+    private void validatePerGame(GameData gameData, UUID playerId, ActivationUseKey key, UUID copyScopeId,
+                                 ActivatedAbility ability, IntSupplier useIndex) {
         Integer maxActivationsPerGame = ability.getMaxActivationsPerGame();
         if (maxActivationsPerGame == null) {
             return;
@@ -179,12 +185,13 @@ public class ActivationUseLedger {
             return;
         }
 
-        ActivationUseKey gameKey = wholeGameKey(key, ability);
+        int index = ability.getAcquisitionId() != null ? 0 : useIndex.getAsInt();
+        ActivationUseKey gameKey = wholeGameKey(key, copyScopeId, ability, index);
         Map<Integer, Integer> perAbilityCounts = gameKey.isPermanent()
                 ? gameData.activatedAbilityUsesThisGame.get(gameKey.objectId())
                 : gameData.zoneObjectAbilityUsesThisGame.get(gameKey);
         int currentCount = perAbilityCounts != null
-                ? perAbilityCounts.getOrDefault(ability.getAcquisitionId() != null ? 0 : useIndex.getAsInt(), 0)
+                ? perAbilityCounts.getOrDefault(index, 0)
                 : 0;
         if (currentCount >= maxActivationsPerGame) {
             throw new IllegalStateException(maxActivationsPerGame == 1
@@ -201,12 +208,14 @@ public class ActivationUseLedger {
 
     /**
      * The object an ability's whole-game uses are counted under: an acquired ability under its own acquisition
-     * (CR 602.5c), any other under the object.
+     * (CR 602.5c), a printed ability of an object that became a copy under that copy, since it isn't the ability the
+     * object had in the same place before, and any other under the object.
      */
-    private static ActivationUseKey wholeGameKey(ActivationUseKey key, ActivatedAbility ability) {
-        return ability.getAcquisitionId() != null
-                ? new ActivationUseKey(ability.getAcquisitionId(), key.zone(), key.zoneEntryVersion())
-                : key;
+    private static ActivationUseKey wholeGameKey(ActivationUseKey key, UUID copyScopeId, ActivatedAbility ability,
+                                                 int useIndex) {
+        UUID acquired = ability.getAcquisitionId() != null ? ability.getAcquisitionId()
+                : useIndex < NON_PRINTED_USE_KEY_OFFSET ? copyScopeId : null;
+        return acquired != null ? new ActivationUseKey(acquired, key.zone(), key.zoneEntryVersion()) : key;
     }
 
     private static int wholeGameIndex(ActivatedAbility ability, int useIndex) {

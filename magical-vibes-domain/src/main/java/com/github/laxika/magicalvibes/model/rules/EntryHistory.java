@@ -75,6 +75,27 @@ public final class EntryHistory {
         }
     };
 
+    /** The ids of the permanents that entered, each with the player whose control it entered under. */
+    private static final TurnHistory.Fold<Map<UUID, UUID>> CONTROLLER_BY_ENTERED_PERMANENT = new TurnHistory.Fold<>() {
+        @Override
+        public Map<UUID, UUID> empty() {
+            return new HashMap<>();
+        }
+
+        @Override
+        public Map<UUID, UUID> copy(Map<UUID, UUID> answer) {
+            return new HashMap<>(answer);
+        }
+
+        @Override
+        public void add(Map<UUID, UUID> answer, TurnHistory.Entry entry) {
+            if (entry.event() instanceof ZoneChangeEvent entered && entered.enteredBattlefield()
+                    && entered.permanent() != null) {
+                answer.put(entered.permanent().getId(), entered.controllerId());
+            }
+        }
+    };
+
     private EntryHistory() {
     }
 
@@ -126,6 +147,24 @@ public final class EntryHistory {
     /** Whether a permanent entered as the card {@code cardId}, under any player's control. */
     public static boolean entered(TurnHistory history, UUID cardId) {
         return cardId != null && history.fold(ENTERED_CARD_IDS).contains(cardId);
+    }
+
+    /**
+     * Whether {@code permanent} entered, under any player's control. It is the same permanent whatever it became a copy
+     * of since (CR 707.4), so its current card doesn't matter.
+     */
+    public static boolean permanentEntered(TurnHistory history, Permanent permanent) {
+        return history.fold(CONTROLLER_BY_ENTERED_PERMANENT).containsKey(permanent.getId())
+                || entered(history, permanent.getCard().getId())
+                || entered(history, permanent.getOriginalCard().getId());
+    }
+
+    /** Whether {@code permanent} entered under {@code controllerId}'s control ({@link #permanentEntered}). */
+    public static boolean permanentEnteredUnder(TurnHistory history, Permanent permanent, UUID controllerId) {
+        return controllerId != null
+                && (controllerId.equals(history.fold(CONTROLLER_BY_ENTERED_PERMANENT).get(permanent.getId()))
+                || enteredUnder(history, permanent.getCard().getId(), controllerId)
+                || enteredUnder(history, permanent.getOriginalCard().getId(), controllerId));
     }
 
     /** Whether a permanent entered as the card {@code cardId} under {@code controllerId}'s control. */

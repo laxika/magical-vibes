@@ -136,4 +136,18 @@ class EntryHistoryTest {
     private static ZoneChangeEvent entry(Card card, UUID ownerId, UUID controllerId, ZoneChangeCause cause) {
         return new ZoneChangeEvent(card, ownerId, null, Zone.BATTLEFIELD, cause, new Permanent(card), controllerId);
     }
+
+    @Test
+    @DisplayName("A permanent that became a copy since it entered still entered, under the player it entered under")
+    void permanentThatBecameACopyStillEntered() {
+        Permanent permanent = new Permanent(new Card());
+        TurnHistory history = TurnHistory.EMPTY.append(new ZoneChangeEvent(permanent.getCard(), alice, null,
+                Zone.BATTLEFIELD, ZoneChangeCause.OTHER, permanent, alice), alice);
+        permanent.setCard(new Card());
+
+        assertThat(EntryHistory.permanentEntered(history, permanent)).isTrue();
+        assertThat(EntryHistory.permanentEnteredUnder(history, permanent, alice)).isTrue();
+        assertThat(EntryHistory.permanentEnteredUnder(history, permanent, bob)).isFalse();
+        assertThat(EntryHistory.permanentEntered(history, new Permanent(new Card()))).isFalse();
+    }
 }

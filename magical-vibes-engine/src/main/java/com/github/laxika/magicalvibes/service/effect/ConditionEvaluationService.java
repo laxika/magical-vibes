@@ -5050,9 +5050,8 @@ public class ConditionEvaluationService {
      */
     private boolean sourceEnteredThisTurn(GameData gameData, ConditionContext ctx) {
         Permanent source = sourcePermanent(gameData, ctx);
-        Card sourceCard = source != null ? source.getCard() : ctx.sourceCard();
-        if (sourceCard == null) return false;
-        return EntryHistory.entered(gameData.turnHistory(), sourceCard.getId());
+        if (source != null) return EntryHistory.permanentEntered(gameData.turnHistory(), source);
+        return ctx.sourceCard() != null && EntryHistory.entered(gameData.turnHistory(), ctx.sourceCard().getId());
     }
 
     private long countPermanentsEnteredThisTurn(GameData gameData, ConditionContext ctx, PermanentEnteredThisTurn c) {
@@ -5094,10 +5093,9 @@ public class ConditionEvaluationService {
             // not when a later object of the same card did.
             return source.getEnteredBattlefieldTurnNumber() == gameData.turnNumber;
         }
-        UUID cardId = source.getCard().getId();
         return ctx.controllerId() == null
-                ? EntryHistory.entered(gameData.turnHistory(), cardId)
-                : EntryHistory.enteredUnder(gameData.turnHistory(), cardId, ctx.controllerId());
+                ? EntryHistory.permanentEntered(gameData.turnHistory(), source)
+                : EntryHistory.permanentEnteredUnder(gameData.turnHistory(), source, ctx.controllerId());
     }
 
     private boolean sourceHasSubtype(GameData gameData, ConditionContext ctx, CardSubtype subtype) {

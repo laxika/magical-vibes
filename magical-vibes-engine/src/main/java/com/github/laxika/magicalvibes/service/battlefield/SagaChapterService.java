@@ -219,7 +219,7 @@ public class SagaChapterService {
     private boolean readAheadPreventsChapter(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId,
                                              int loreCount) {
         return sagaPermanent != null && loreCount != sagaPermanent.getCounterCount(CounterType.LORE)
-                && EntryHistory.entered(gameData.turnHistory(), card.getId())
+                && EntryHistory.permanentEntered(gameData.turnHistory(), sagaPermanent)
                 && hasReadAhead(gameData, controllerId, sagaPermanent);
     }
 
