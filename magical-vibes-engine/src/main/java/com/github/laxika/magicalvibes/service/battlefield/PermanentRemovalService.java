@@ -121,10 +121,6 @@ import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 @Component
 public class PermanentRemovalService {
 
-    /** The keywords a departing permanent's last known information keeps for damage it deals after it left. */
-    private static final List<Keyword> LAST_KNOWN_DAMAGE_KEYWORDS =
-            List.of(Keyword.LIFELINK, Keyword.DEATHTOUCH, Keyword.INFECT, Keyword.WITHER);
-
     /** Undying (CR 702.93a), the ability a permanent with the keyword has once for each instance of it. */
     private static final TriggeredAbility UNDYING_ABILITY = new TriggeredAbility(
             Triggers.dies(ObjectRelation.THIS), PersistReturnEffect.undying());
@@ -269,6 +265,20 @@ public class PermanentRemovalService {
     }
 
     /**
+     * Records on {@code lastKnown}, {@code permanent} itself or a copy of it, which of the keywords that shape damage
+     * {@code permanent} has right now, none included (CR 608.2h).
+     */
+    public void recordLastKnownDamageKeywords(GameData gameData, Permanent lastKnown, Permanent permanent) {
+        Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
+        for (Keyword keyword : GameQueryService.LAST_KNOWN_DAMAGE_KEYWORDS) {
+            if (gameQueryService.hasKeyword(gameData, permanent, keyword)) {
+                keywords.add(keyword);
+            }
+        }
+        lastKnown.setLastKnownKeywords(Set.copyOf(keywords));
+    }
+
+    /**
      * Records on {@code permanent} how many Auras and Equipment are attached to it right now, so
      * a snapshot taken before it leaves can later answer "as long as it is equipped" from last-known
      * information (CR 608.2h).
@@ -324,6 +334,7 @@ public class PermanentRemovalService {
                 Permanent snapshot = new Permanent(permanent);
                 snapshot.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, permanent));
                 recordLastKnownPowerAndToughness(gameData, snapshot, permanent);
+                recordLastKnownDamageKeywords(gameData, snapshot, permanent);
                 recordLastKnownAttachmentCounts(gameData, snapshot);
                 snapshot.setCard(snapshotEffectivePermanentCard(gameData, permanent));
                 snapshotEffectiveSubtypes(gameData, snapshot);
@@ -2324,16 +2335,12 @@ public class PermanentRemovalService {
                         : Set.copyOf(gameQueryService.getEffectiveColors(gameData, target)));
                 rememberAttachmentsOfDepartingPermanent(gameData, target);
                 recordLastKnownAttachmentCounts(gameData, target);
-                Set<Keyword> lastKnownDamageKeywords = EnumSet.noneOf(Keyword.class);
-                for (Keyword keyword : LAST_KNOWN_DAMAGE_KEYWORDS) {
-                    if (gameQueryService.hasKeyword(gameData, target, keyword)) {
-                        lastKnownDamageKeywords.add(keyword);
-                    }
-                }
-                if (!lastKnownDamageKeywords.isEmpty()) {
-                    // Keywords granted by an attachment fall off with it, so the permanent's last known
-                    // information keeps the ones that shape damage it deals afterwards (CR 608.2h).
-                    target.setLastKnownKeywords(Set.copyOf(lastKnownDamageKeywords));
+                // Which of the keywords that shape damage it deals afterwards it had, as it was before anything left in
+                // the same event (CR 608.2h): one an attachment granted, not one a counter couldn't give it.
+                if (removalSnapshot != null && removalSnapshot.getLastKnownKeywords() != null) {
+                    target.setLastKnownKeywords(removalSnapshot.getLastKnownKeywords());
+                } else {
+                    recordLastKnownDamageKeywords(gameData, target, target);
                 }
                 Card lastKnownCard = removalSnapshot != null ? removalSnapshot.getCard()
                         : snapshotEffectivePermanentCard(gameData, target);

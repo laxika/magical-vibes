@@ -4159,6 +4159,22 @@ class GameQueryServiceTest {
         }
 
         @Test
+        @DisplayName("a source that left has the damage keyword of its counter only if it had it as it left")
+        void departedSourceAnswersFromTheKeywordsItHadAsItLeft() {
+            Permanent source = new Permanent(createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
+            source.setCounterCount(CounterType.LIFELINK, 1);
+            StackEntry entry = TestStackDoor.triggered(source.getCard(), player1Id, "Test", List.of());
+
+            source.setLastKnownKeywords(Set.of());
+            assertThat(gqs.hasKeyword(gd, source, Keyword.LIFELINK)).isFalse();
+            assertThat(gqs.sourceHasKeyword(gd, entry, source, Keyword.LIFELINK)).isFalse();
+
+            source.setLastKnownKeywords(Set.of(Keyword.LIFELINK));
+            assertThat(gqs.hasKeyword(gd, source, Keyword.LIFELINK)).isTrue();
+            assertThat(gqs.sourceHasKeyword(gd, entry, source, Keyword.LIFELINK)).isTrue();
+        }
+
+        @Test
         @DisplayName("returns false when no source permanent")
         void returnsFalseWhenNoSource() {
             StackEntry entry = TestStackDoor.triggered(createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)), player1Id,

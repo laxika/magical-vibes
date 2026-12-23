@@ -2246,7 +2246,7 @@ public class DamageTriggers {
     private Permanent lastKnownDamageSource(GameData gameData, Permanent creature) {
         Permanent snapshot = new Permanent(creature);
         Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-        for (Keyword keyword : List.of(Keyword.LIFELINK, Keyword.DEATHTOUCH, Keyword.INFECT, Keyword.WITHER)) {
+        for (Keyword keyword : GameQueryService.LAST_KNOWN_DAMAGE_KEYWORDS) {
             if (gameQueryService.hasKeyword(gameData, creature, keyword)) {
                 keywords.add(keyword);
             }

@@ -145,6 +145,22 @@ class PerilousMyrTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Myr that died with a lifelink counter still has lifelink for its damage")
+    void lifelinkCounterStillCountsAfterDeath() {
+        Permanent myr = harness.addToBattlefieldAndReturn(player1, new PerilousMyr());
+        myr.setCounterCount(CounterType.LIFELINK, 1);
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new WrathOfGod()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 22);
+    }
+
+    @Test
     @DisplayName("Death trigger still targets a player after Wrath of God destroys all creatures")
     void deathTriggerAfterWrathTargetsPlayer() {
         harness.addToBattlefield(player1, new PerilousMyr());

@@ -354,6 +354,9 @@ public class GameQueryService {
 
     public static final List<String> TEXT_CHANGE_COLOR_WORDS = List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN");
     public static final List<String> TEXT_CHANGE_LAND_TYPES = List.of("PLAINS", "ISLAND", "SWAMP", "MOUNTAIN", "FOREST");
+    /** The keywords a departing permanent's last known information keeps for damage it deals after it left. */
+    public static final List<Keyword> LAST_KNOWN_DAMAGE_KEYWORDS =
+            List.of(Keyword.LIFELINK, Keyword.DEATHTOUCH, Keyword.INFECT, Keyword.WITHER);
     private static final PermanentIsLandPredicate LAND_FILTER = new PermanentIsLandPredicate();
     private static final Set<CardSubtype> NON_CREATURE_SUBTYPES = EnumSet.of(
             CardSubtype.FOREST,
@@ -4627,11 +4630,24 @@ public class GameQueryService {
      * answer stands.
      */
     public boolean hasKeyword(GameData gameData, Permanent permanent, Keyword keyword) {
+        if (lastKnownKeywordsAnswer(gameData, permanent, keyword)) {
+            return permanent.getLastKnownKeywords().contains(keyword);
+        }
         StaticBonus bonus = computeStaticBonus(gameData, permanent);
         if (bonus == StaticBonus.NONE && permanentPerpetuallyLostKeyword(gameData, permanent, keyword)) {
             return false;
         }
         return hasKeyword(permanent, bonus, keyword);
+    }
+
+    /**
+     * Whether {@code permanent} is a last-known copy of one that left the battlefield and recorded whether it had
+     * {@code keyword}, one of the {@link #LAST_KNOWN_DAMAGE_KEYWORDS}. The record answers alone (CR 608.2h): a keyword
+     * counter still on the copy gives nothing the permanent couldn't have as it left (CR 113.11).
+     */
+    private boolean lastKnownKeywordsAnswer(GameData gameData, Permanent permanent, Keyword keyword) {
+        return permanent.getLastKnownKeywords() != null && LAST_KNOWN_DAMAGE_KEYWORDS.contains(keyword)
+                && findPermanentById(gameData, permanent.getId()) == null;
     }
 
     /**
@@ -9998,7 +10014,8 @@ public class GameQueryService {
         if (source != null) {
             // A source that already left the battlefield is read from its last known information, which
             // includes keywords it had from counters (CR 608.2h).
-            return hasKeyword(gameData, source, keyword) || lastKnownSource && source.hasKeyword(keyword);
+            return hasKeyword(gameData, source, keyword) || lastKnownSource
+                    && !lastKnownKeywordsAnswer(gameData, source, keyword) && source.hasKeyword(keyword);
         }
         // No permanent source: the stack entry itself is the source (e.g. an instant/sorcery
         // spell like Puncture Blast). Its printed keywords (wither, etc.) apply. CR 702.80.

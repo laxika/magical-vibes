@@ -5535,36 +5535,6 @@ leaves". It was written from reading the code and had not been run when this was
 
 ---
 
-## 410. A source that has left the battlefield deals damage with the keyword of its keyword counter even though it couldn't have that keyword when it left
-
-**Found:** 2026-12-22, card review of BNG 58 (Archetype of Finality).
-
-Archetype of Finality (BNG 58) says creatures your opponents control can't have or gain deathtouch. While an effect says
-that, a keyword counter can't add the ability to the creature either (CR 113.11). An effect that needs information about
-an object that is no longer in the zone it was expected to be in uses its last known information (CR 608.2h). So if an
-opponent's Perilous Myr (SOM 192) with a deathtouch counter dies while the Archetype is on the battlefield, its ability
-deals 2 damage without deathtouch, and the undamaged 2/3 Archetype survives it.
-
-The engine destroys the Archetype. DamageSupport asks GameQueryService.sourceHasKeyword whether the source has
-deathtouch. For a source that has left, that method returns true when source.hasKeyword(keyword) is true on the source
-snapshot. Permanent.hasKeyword returns true whenever the matching keyword counter is on the snapshot, and the Permanent
-copy constructor copies the counters. The snapshot's card does hold the correct effective keywords, because
-PermanentRemovalService.snapshotEffectivePermanentCard stores them, but the counter check overrides them.
-GameQueryService.hasKeyword has the same problem when no static bonus is computed for the snapshot, because it then
-falls back to Permanent.hasKeyword. Lifelink counters use the same path, so an effect that makes a creature lose
-lifelink, or stops it from having it, is probably ignored in the same way.
-
-The likely fix is to record the complete set of damage keywords the permanent really had as it left, including an empty
-set, and to let sourceHasKeyword and hasKeyword answer from that record for a departed permanent instead of reading the
-counters again. PermanentRemovalService already collects these keywords for setLastKnownKeywords, but it skips the call
-when the set is empty, and the readers only add those keywords and never use them to rule one out. A creature whose
-keyword counter was working as it left must keep the keyword.
-
-The failing test is ArchetypeOfFinalityTest, "An opposing creature with a deathtouch counter that died deals damage
-without deathtouch". It was written from reading the code and had not been run when this was reported.
-
----
-
 ## 411. A creature that can't have flying because of Archetype of Imagination still gets bonuses for creatures with flying when a later effect grants it flying
 
 **Found:** 2026-12-22, card review of BNG 32 (Archetype of Imagination).

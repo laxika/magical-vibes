@@ -383,8 +383,9 @@ public class Permanent {
      *  supertypes, colors and keywords), recorded on its departure snapshot: "if it was a Soldier" reads it once the
      *  permanent is gone (CR 608.2h). {@code null} on a permanent that hasn't left. */
     @Setter private Card lastKnownCard;
-    /** Keywords this permanent had from continuous effects that end as it leaves the battlefield (an Aura's or another
-     *  permanent's static grant), kept so a last-known-information copy still has them (CR 608.2h). */
+    /** Which of lifelink, deathtouch, infect and wither this permanent had immediately before it left the battlefield
+     *  (an Aura's grant, a keyword counter unless something stopped it from having the keyword), kept so a
+     *  last-known-information copy has exactly those (CR 608.2h, 113.11). {@code null} when nothing was recorded. */
     @Setter private Set<Keyword> lastKnownKeywords;
     /** Whether this permanent had lost its printed abilities as it left the battlefield (a "loses all abilities"
      *  effect, or a land type change, CR 305.7), recorded on its last-known-information copy (CR 603.10a). */
