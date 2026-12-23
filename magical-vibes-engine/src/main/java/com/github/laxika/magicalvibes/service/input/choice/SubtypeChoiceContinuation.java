@@ -114,7 +114,7 @@ public class SubtypeChoiceContinuation implements ListChoiceContinuation<ChoiceC
         Permanent source = gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (source != null) {
             source.updateChoices(ChoiceHandlerService.resolvingGainLink(gameData, source),
-                    choices -> choices.withSubtype(subtype));
+                    choices -> choices.withSubtypeChosenSecretly(player.getId(), subtype));
             log.info("Game {} - {} secretly chooses creature type {} for {}", gameData.id,
                     player.getUsername(), subtype, source.getCard().getName());
             if (gameData.pendingEffectResolutionEntry == null) {

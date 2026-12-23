@@ -71,32 +71,6 @@ during its resolution".
 
 ---
 
-## 18. A Killer Among Us's "Reveal the creature type you chose" cost can be paid by a player who didn't choose the type, or when no type was chosen
-
-**Found:** 2026-12-22, card review of MKM 167 (A Killer Among Us).
-
-A Killer Among Us's last ability costs "Sacrifice this enchantment, Reveal the creature type you chose". Its official
-ruling (2024-02-02) says that only the player who secretly chose the creature type can reveal it, so another player who
-gains control of the enchantment is unable to activate the ability. If no type was chosen, for example because the
-enters ability was countered or is still on the stack, there is nothing to reveal and the cost is unpayable. CR 601.2h,
-which CR 602.2b applies to activated abilities, says unpayable costs can't be paid.
-
-RevealSourceChosenSubtypeCostHandler.canPay always returns true and its validate method is empty. Its pay method logs
-the type if there is one and otherwise does nothing. The player who made the choice is never recorded:
-SubtypeChoiceContinuation.sourceSubtype stores only the subtype in the permanent's choices. After Steal Enchantment, the
-new controller can therefore sacrifice the enchantment, reveal the former controller's secret choice and put the
-counters on a matching token. With no type chosen, the enchantment is sacrificed with no possible effect.
-
-The likely fix is to follow RevealChosenPlayerCostHandler, which already handles the same wording for a chosen player.
-Record who chose the subtype in ScopedChoices when SubtypeChoiceContinuation.sourceSubtype stores it, and have canPay
-and validate in RevealSourceChosenSubtypeCostHandler reject the cost when no subtype was chosen or when the payer isn't
-the chooser.
-
-The failing tests are in AKillerAmongUsTest: "A player who gains control of the enchantment can't reveal the type its
-former controller chose" and "The ability can't be activated when no creature type was chosen".
-
----
-
 ## 20. Aang, Airbending Master gives an experience counter for each creature that leaves the battlefield without dying instead of one for the whole event
 
 **Found:** 2026-12-22, card review of TLE 74 (Aang, Airbending Master).

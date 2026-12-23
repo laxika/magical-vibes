@@ -32,6 +32,7 @@ import java.util.UUID;
  * @param secondName            the second card name chosen when two players each name one (Null Chamber: the
  *                              controller's pick is {@code name}, the opponent's is here)
  * @param subtype               the subtype chosen
+ * @param subtypeChooser        the player who secretly chose the subtype (A Killer Among Us); only they can reveal it
  * @param secondSubtype         the second subtype chosen when the card chooses two (Illusionary Terrain)
  * @param cardType              the card type chosen
  * @param number                the number chosen or noted (Shapeshifter, a noted life total); {@code null} until one
@@ -52,14 +53,14 @@ import java.util.UUID;
 @With
 public record ScopedChoices(CardColor color, Set<CardColor> colors, boolean colorChoiceMade, long colorTimestamp,
                             String name, Set<String> namesAtResolution, String secondName, CardSubtype subtype,
-                            CardSubtype secondSubtype, CardType cardType, Integer number,
+                            UUID subtypeChooser, CardSubtype secondSubtype, CardType cardType, Integer number,
                             ManaValueParity manaValueParity, Set<String> modes, Map<UUID, String> modeByPlayer,
                             List<UUID> players, UUID player, UUID playerChooser, List<Integer> digits,
                             Set<Integer> crossedDigitPositions) {
 
     /** No choice made. */
     public static final ScopedChoices NONE = new ScopedChoices(null, Set.of(), false, 0L, null, Set.of(), null, null,
-            null, null, null, null, Set.of(), Map.of(), List.of(), null, null, List.of(), Set.of());
+            null, null, null, null, null, Set.of(), Map.of(), List.of(), null, null, List.of(), Set.of());
 
     public ScopedChoices {
         colors = colors.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(colors));
@@ -83,8 +84,8 @@ public record ScopedChoices(CardColor color, Set<CardColor> colors, boolean colo
 
     private ScopedChoices withColorAndColors(CardColor single, Set<CardColor> all) {
         return new ScopedChoices(single, all, colorChoiceMade, colorTimestamp, name, namesAtResolution, secondName,
-                subtype, secondSubtype, cardType, number, manaValueParity, modes, modeByPlayer, players, player,
-                playerChooser, digits, crossedDigitPositions);
+                subtype, subtypeChooser, secondSubtype, cardType, number, manaValueParity, modes, modeByPlayer,
+                players, player, playerChooser, digits, crossedDigitPositions);
     }
 
     /** These choices with {@code chosen} added to the names chosen at resolution. */
@@ -115,6 +116,11 @@ public record ScopedChoices(CardColor color, Set<CardColor> colors, boolean colo
     public ScopedChoices withPlayersChosen(UUID chooser, List<UUID> chosen) {
         ScopedChoices updated = withPlayers(chosen).withPlayerChooser(chooser);
         return chosen.size() == 1 ? updated.withPlayer(chosen.getFirst()) : updated;
+    }
+
+    /** These choices with {@code chosen} as the subtype {@code chooser} secretly chose. */
+    public ScopedChoices withSubtypeChosenSecretly(UUID chooser, CardSubtype chosen) {
+        return withSubtype(chosen).withSubtypeChooser(chooser);
     }
 
     /** These choices with {@code written} as the digits written down, none of them crossed out. */

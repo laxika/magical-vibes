@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaVa
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
 import com.github.laxika.magicalvibes.model.effect.PayMulticoloredSourceManaCost;
 import com.github.laxika.magicalvibes.model.effect.RevealChosenPlayerCost;
+import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -292,6 +293,7 @@ public class ActivationCosts {
             case RevealXCardsFromHandCost reveal -> requireCanPay(handler, context, cost, xValue,
                     ((RevealXCardsFromHandCostHandler) handler).cannotPayMessage(context, reveal, xValue));
             case RevealChosenPlayerCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
+            case RevealSourceChosenSubtypeCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
             case SacrificePermanentCost sacrifice when sacrifice.halfForm() -> throw new IllegalStateException(
                     "Sacrificing half the matching permanents is a spell's additional cost only");
             default -> {
