@@ -4200,8 +4200,9 @@ public class SpellCastingService {
                     damageAssignments == null ? Map.of() : damageAssignments,
                     validatedDividedDamage != null ? validatedDividedDamage : castTimeDividedDamage);
         }
-        // A prohibition is judged by a face-down spell's face-down characteristics (CR 708.4).
-        Card restrictedCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
+        // A prohibition is judged by a face-down spell's face-down characteristics (CR 708.4), and by a double-faced
+        // card's face that is cast alone (CR 712.8c).
+        Card restrictedCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : castFace;
         if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
                 gameData, playerId, restrictedCard, effectiveXValue)
                 || castingPermissionService.isSpellRestrictedByResolvedFilter(

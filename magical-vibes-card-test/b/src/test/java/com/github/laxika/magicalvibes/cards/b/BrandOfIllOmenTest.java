@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
+import com.github.laxika.magicalvibes.cards.e.EgonGodOfDeath;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.u.UrzasBauble;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BrandOfIllOmen.class, BalduvianBears.class, DarkRitual.class, UrzasBauble.class, RayOfCommand.class})
+@CardUsed({BrandOfIllOmen.class, BalduvianBears.class, DarkRitual.class, UrzasBauble.class, RayOfCommand.class, EgonGodOfDeath.class})
 class BrandOfIllOmenTest extends BaseCardTest {
 
     @BeforeEach
@@ -208,5 +209,26 @@ class BrandOfIllOmenTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(aura.getCounterCount(CounterType.AGE)).isZero();
         harness.assertOnBattlefield(player1, "Brand of Ill Omen");
+    }
+
+    @Test
+    @DisplayName("Enchanted creature's controller can cast a modal double-faced creature card as its artifact back face")
+    void backFaceIsJudgedByItsOwnType() {
+        attachToOpponentCreature();
+
+        harness.setHand(player2, List.of(new EgonGodOfDeath()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castCreature(player2, 0, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+
+        // Only the face that will be face up on the stack decides whether it can be cast (CR 712.8c).
+        harness.castCreature(player2, 0, 1);
+
+        assertThat(gd.stack).hasSize(1);
     }
 }
