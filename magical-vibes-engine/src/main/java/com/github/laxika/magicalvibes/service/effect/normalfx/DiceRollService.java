@@ -52,6 +52,7 @@ public class DiceRollService {
                 ? null : gameData.playerBattlefields.get(rollingPlayerId);
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
+                if (permanent.isFaceDown()) continue;
                 if (gameQueryService != null && gameQueryService.hasLostAllAbilities(gameData, permanent)) continue;
                 for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                     if (effect instanceof RollWithAdvantageEffect) {
