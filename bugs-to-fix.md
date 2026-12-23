@@ -4162,35 +4162,6 @@ chosen color". It has not been run yet.
 
 ---
 
-## 401. A creature type added by an effect stays on a permanent after it stops being a creature
-
-**Found:** 2026-12-22, card review of MOM 6 (Archangel Elspeth).
-
-Archangel Elspeth (MOM 6) says "Put two +1/+1 counters on target creature. It becomes an Angel in addition to its other
-types and gains flying." The effect has no duration. An object can't gain a subtype that doesn't correspond to one of
-its types (CR 205.3d). The official ruling for this card says that if the target stops being a creature after the
-ability has resolved, it also stops being an Angel until it becomes a creature again. A crewed Flywheel Racer that was
-targeted must therefore stop being an Angel when the crew effect ends, and be an Angel again the next time it is crewed.
-
-The engine keeps the Angel type on the noncreature Vehicle. GrantSubtypeUntilEndOfTurnEffectHandler adds a floating
-GrantSubtypeEffect with Duration.PERMANENT. The GrantSubtypeEffect case in LayerSystemService.applyL4Effect then calls
-CharacteristicState.addSubtype for a non-overriding grant without checking that the permanent has a card type the
-subtype belongs to. No later step of layer 4 removes it, so GameQueryService.hasEffectiveSubtype and
-effectiveCreatureSubtypes report Angel for a permanent that is only an artifact. The same happens to an animated land
-once its animation ends, and to other effects that add a creature type through a non-overriding GrantSubtypeEffect that
-outlasts the animation.
-
-The likely fix is to drop creature types at the end of layer 4 from every permanent that is neither a creature nor a
-kindred, as LayerSystemService.removeSubtypesOfLostCardTypes already does after an effect sets the card types. Checking
-only when the grant is applied would depend on timestamps, because the effect that makes the permanent a creature can be
-newer than the grant. The recorded layer 4 contributions that are replayed while static bonuses are assembled should
-follow the same rule.
-
-The failing test is ArchangelElspethTest, "-2 on a crewed Vehicle stops making it an Angel once it is no longer a
-creature (CR 205.3d)". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 404. A one-shot keyword grant from Spry and Mighty, Ride Down or a boost that also gives a keyword is stored on a creature that can't gain the keyword, and appears once the restriction leaves
 
 **Found:** 2026-12-22, card review of BNG 88 (Archetype of Aggression).

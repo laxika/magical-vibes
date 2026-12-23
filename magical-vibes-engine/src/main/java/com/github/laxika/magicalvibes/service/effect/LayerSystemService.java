@@ -112,6 +112,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The CR 613 layered computation engine (see {@code agent-docs/LAYER_SYSTEM.md}).
@@ -181,6 +182,15 @@ public class LayerSystemService {
 
     /** Battle types represented in the {@code CardSubtype} enum (CR 205.3q). */
     private static final Set<CardSubtype> BATTLE_SUBTYPES = EnumSet.of(CardSubtype.SIEGE);
+
+    /** Each class of subtypes by the card types it is correlated with (CR 205.3d). */
+    private static final Map<Set<CardType>, Predicate<CardSubtype>> SUBTYPES_BY_CARD_TYPES = Map.of(
+            Set.of(CardType.CREATURE, CardType.KINDRED), StaticEffectSupport::isCreatureSubtype,
+            Set.of(CardType.ARTIFACT), ARTIFACT_SUBTYPES::contains,
+            Set.of(CardType.PLANESWALKER), PLANESWALKER_SUBTYPES::contains,
+            Set.of(CardType.LAND), LAND_SUBTYPES::contains,
+            Set.of(CardType.ENCHANTMENT), ENCHANTMENT_SUBTYPES::contains,
+            Set.of(CardType.BATTLE), BATTLE_SUBTYPES::contains);
 
     private static final ThreadLocal<Pass> ACTIVE_PASS = new ThreadLocal<>();
 
@@ -2120,6 +2130,7 @@ public class LayerSystemService {
         applyInstances(gameData, collectInstances(gameData, slots, slotsById, Layer.L4_TYPE),
                 slots, slotsById, board, this::applyL4Instance);
         applyMatchCreatureTypeErrata(gameData, board);
+        removeSubtypesWithoutCardTypes(slots, board);
     }
 
     /**
@@ -2272,11 +2283,7 @@ public class LayerSystemService {
                         slots, slotsById, board)) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     state.removeCardType(remove.cardType());
-                    if (remove.cardType() == CardType.CREATURE && !state.hasCardType(CardType.CREATURE)
-                            && !state.hasCardType(CardType.KINDRED)) {
-                        // CR 205.1a: creature types stay only while the object has a type that uses them.
-                        state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
-                    }
+                    removeSubtypesOfLostCardTypes(state);
                     List<CardType> retainedTypes = List.copyOf(state.getCardTypes());
                     state.overrideCardTypes(retainedTypes);
                     record(board, instance, target, new L4Contribution(
@@ -2295,6 +2302,7 @@ public class LayerSystemService {
                         continue;
                     }
                     state.overrideCardTypes(Set.of(CardType.CREATURE));
+                    removeSubtypesOfLostCardTypes(state);
                     board.recordStaticAnimation(instance.original(), target.permanent().getId());
                     record(board, instance, target, new L4Contribution(
                             List.of(), false, false, null, null, true,
@@ -2499,7 +2507,9 @@ public class LayerSystemService {
             }
             case RemoveCardTypeFromTargetPermanentEffect remove -> {
                 for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
-                    states.get(target.permanent().getId()).removeCardType(remove.cardType());
+                    CharacteristicState state = states.get(target.permanent().getId());
+                    state.removeCardType(remove.cardType());
+                    removeSubtypesOfLostCardTypes(state);
                 }
             }
             case GrantKeywordEffect grant -> {
@@ -2593,12 +2603,7 @@ public class LayerSystemService {
                         Set<CardType> types = EnumSet.of(CardType.CREATURE);
                         types.addAll(animate.grantedCardTypes());
                         state.overrideCardTypes(types);
-                        if (!state.hasCardType(CardType.ARTIFACT)) {
-                            state.removeSubtypesIf(ARTIFACT_SUBTYPES::contains);
-                        }
-                        if (!state.hasCardType(CardType.PLANESWALKER)) {
-                            state.removeSubtypesIf(PLANESWALKER_SUBTYPES::contains);
-                        }
+                        removeSubtypesOfLostCardTypes(state);
                     }
                     state.addCardType(CardType.CREATURE);
                     for (CardType grantedType : animate.grantedCardTypes()) {
@@ -3023,28 +3028,62 @@ public class LayerSystemService {
     }
 
     /**
-     * After an effect set the card types: the subtypes correlated with a card type the permanent no longer has go with
-     * it (CR 205.1a).
+     * The subtypes correlated with a card type the permanent doesn't have are gone while it doesn't have it (CR 205.1a),
+     * and it can't gain one either (CR 205.3d).
      */
     private static void removeSubtypesOfLostCardTypes(CharacteristicState state) {
-        if (!state.hasCardType(CardType.CREATURE) && !state.hasCardType(CardType.KINDRED)) {
-            state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
+        SUBTYPES_BY_CARD_TYPES.forEach(state::removeSubtypesWithoutCardType);
+    }
+
+    /**
+     * Once every layer-4 effect has applied: a subtype given to a permanent without a card type it corresponds to isn't
+     * gained (CR 205.3d). Judged here rather than as each effect applies, since the effect that gives the permanent
+     * the card type may be newer ("it becomes an Angel in addition to its other types" on a Vehicle crewed again
+     * later).
+     */
+    private static void removeSubtypesWithoutCardTypes(List<PermanentSlot> slots, LayeredBoardState board) {
+        for (PermanentSlot slot : slots) {
+            CharacteristicState state = board.states().get(slot.permanent().getId());
+            boolean animatedOutsideTheBoard = maybeCreatureOutsideTheBoard(slot.permanent());
+            SUBTYPES_BY_CARD_TYPES.forEach((cardTypes, subtypes) -> {
+                if (!animatedOutsideTheBoard || !cardTypes.contains(CardType.CREATURE)) {
+                    state.removeSubtypesWithoutCardType(cardTypes, subtypes);
+                }
+            });
         }
-        if (!state.hasCardType(CardType.ARTIFACT)) {
-            state.removeSubtypesIf(ARTIFACT_SUBTYPES::contains);
+    }
+
+    /**
+     * Whether the permanent can be a creature without its layered state showing it: an awakened land, or one that prints
+     * an "as long as ..., it's a creature" ability whose condition the board can't bake in
+     * ({@link #admitsConditionalWrapper}).
+     */
+    private static boolean maybeCreatureOutsideTheBoard(Permanent permanent) {
+        if (isOneShotAnimated(permanent)) {
+            return true;
         }
-        if (!state.hasCardType(CardType.PLANESWALKER)) {
-            state.removeSubtypesIf(PLANESWALKER_SUBTYPES::contains);
+        for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            if (effect instanceof ConditionalEffect conditional
+                    && conditional.wrapped() instanceof AnimatePermanentsEffect
+                    && !admitsConditionalWrapper(effect, Layer.L4_TYPE)) {
+                return true;
+            }
         }
-        if (!state.hasCardType(CardType.LAND)) {
-            state.removeSubtypesIf(LAND_SUBTYPES::contains);
+        return false;
+    }
+
+    /**
+     * Whether the finished layer 4 left the permanent without a card type the subtype corresponds to, so that it
+     * doesn't have the subtype whatever effect gives it one (CR 205.3d).
+     */
+    public static boolean lacksCardTypeFor(Permanent permanent, CharacteristicState state, CardSubtype subtype) {
+        for (Map.Entry<Set<CardType>, Predicate<CardSubtype>> entry : SUBTYPES_BY_CARD_TYPES.entrySet()) {
+            if (entry.getValue().test(subtype)) {
+                return entry.getKey().stream().noneMatch(state::hasCardType)
+                        && !(entry.getKey().contains(CardType.CREATURE) && maybeCreatureOutsideTheBoard(permanent));
+            }
         }
-        if (!state.hasCardType(CardType.ENCHANTMENT)) {
-            state.removeSubtypesIf(ENCHANTMENT_SUBTYPES::contains);
-        }
-        if (!state.hasCardType(CardType.BATTLE)) {
-            state.removeSubtypesIf(BATTLE_SUBTYPES::contains);
-        }
+        return false;
     }
 
     /**

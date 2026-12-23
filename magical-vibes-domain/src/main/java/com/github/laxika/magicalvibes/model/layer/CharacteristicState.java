@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -24,10 +25,12 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * The mutable working copy of one permanent's characteristics used during the CR 613 layered
@@ -53,6 +56,12 @@ public class CharacteristicState {
     private final Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
     /** Ordered, as printed subtypes are (CR 205.3). */
     private final List<CardSubtype> subtypes = new ArrayList<>();
+    /**
+     * The subtypes removed because the object lost the card types they are correlated with, each with those card
+     * types. They are gone only while the card type is (CR 205.1a): an effect that gives it back brings them back.
+     */
+    @Getter(AccessLevel.NONE)
+    private final Map<CardSubtype, Set<CardType>> subtypesOfLostCardTypes = new LinkedHashMap<>();
     /** Always a set: the layer engine works on color sets even though {@link Card} holds one color. */
     private final Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
     /** True once a layer-5 color-setting effect ("becomes red", CR 105.3) replaced the colors. */
@@ -201,6 +210,7 @@ public class CharacteristicState {
         this.cardTypesOverridden = source.cardTypesOverridden;
         this.supertypes.addAll(source.supertypes);
         this.subtypes.addAll(source.subtypes);
+        this.subtypesOfLostCardTypes.putAll(source.subtypesOfLostCardTypes);
         this.colors.addAll(source.colors);
         this.colorsOverridden = source.colorsOverridden;
         this.seededColors.addAll(source.seededColors);
@@ -241,6 +251,7 @@ public class CharacteristicState {
 
     public void addCardType(CardType type) {
         cardTypes.add(type);
+        restoreSubtypesOfRegainedCardTypes();
     }
 
     public void removeCardType(CardType type) {
@@ -252,6 +263,37 @@ public class CharacteristicState {
         cardTypes.clear();
         cardTypes.addAll(replacement);
         this.cardTypesOverridden = true;
+        restoreSubtypesOfRegainedCardTypes();
+    }
+
+    /**
+     * Removes the subtypes matching the filter if the object has none of the card types they are correlated with
+     * (CR 205.1a, 205.3d). They come back as soon as it has one of them again, unless an effect that sets that class
+     * of subtypes applies in between.
+     */
+    public void removeSubtypesWithoutCardType(Set<CardType> correlated, Predicate<CardSubtype> filter) {
+        if (!Collections.disjoint(cardTypes, correlated)) {
+            return;
+        }
+        subtypes.removeIf(subtype -> {
+            if (!filter.test(subtype)) {
+                return false;
+            }
+            subtypesOfLostCardTypes.put(subtype, correlated);
+            return true;
+        });
+    }
+
+    private void restoreSubtypesOfRegainedCardTypes() {
+        subtypesOfLostCardTypes.entrySet().removeIf(lost -> {
+            if (Collections.disjoint(cardTypes, lost.getValue())) {
+                return false;
+            }
+            if (!subtypes.contains(lost.getKey())) {
+                subtypes.add(lost.getKey());
+            }
+            return true;
+        });
     }
 
     public void addSupertype(CardSupertype supertype) {
@@ -271,6 +313,7 @@ public class CharacteristicState {
     /** "Becomes a [subtype]" override: replaces the existing subtypes (e.g. Lignify). */
     public void overrideSubtypes(Collection<CardSubtype> replacement) {
         subtypes.clear();
+        subtypesOfLostCardTypes.clear();
         for (CardSubtype subtype : replacement) {
             addSubtype(subtype);
         }
@@ -281,8 +324,9 @@ public class CharacteristicState {
      * type class (creature types, land types) before adding the new type — the classification
      * of subtypes into classes lives in the engine, not here.
      */
-    public void removeSubtypesIf(java.util.function.Predicate<CardSubtype> filter) {
+    public void removeSubtypesIf(Predicate<CardSubtype> filter) {
         subtypes.removeIf(filter);
+        subtypesOfLostCardTypes.keySet().removeIf(filter);
     }
 
     /**

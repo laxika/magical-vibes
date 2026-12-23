@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -142,6 +143,7 @@ class RecordingCharacteristicStateTest {
         if (type == String.class) return "Probe";
         if (type == UUID.class) return UUID.randomUUID();
         if (type.isEnum()) return type.getEnumConstants()[0];
+        if (type == Set.class) return Set.of();
         if (Collection.class.isAssignableFrom(type)) return List.of();
         if (type == Predicate.class) return (Predicate<Object>) ignored -> false;
         if (type == CardEffect.class) return new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.source());

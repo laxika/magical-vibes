@@ -232,8 +232,8 @@ cover; the assembly evaluates the condition fresh on every query
 Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` admits a
 `ConditionalEffect` to **layer 4** (plus layer 6 for a keyword grant and sublayer 7b for the base P/T part of an
 admitted animation), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
-fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types and
-subtypes, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
+fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types,
+subtypes and ownership, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
 with a volatile condition — stays legacy-additive as before. An `EnchantedPermanentConditionalEffect` carries a
 permanent predicate, not a condition: it is admitted to layer 4 when all its branches change nothing but types
 (Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a creature"), so that other effects see the
@@ -714,6 +714,14 @@ Reasoning behind the non-obvious mappings:
   `possibleLayers` union is L4–L7d (conditions never wrap copy/control/text effects here).
   Classification alone does not admit a wrapper to the pass — see `admitsConditionalWrapper`
   (§5, step 17).
+- **Subtypes follow their card type** (CR 205.1a, 205.3d). A layer-4 effect that sets or removes a card type calls
+  `removeSubtypesOfLostCardTypes`: subtypes correlated with a missing card type are put aside in the
+  `CharacteristicState` and return as soon as an effect gives that card type back (a Theros God that a newer Opalescence
+  makes a creature is a God again), unless an effect that sets the same class of subtypes came in between. Once every
+  layer-4 effect has applied, the same check runs over the whole board, so a creature type granted to a Vehicle with no
+  duration is there only while the Vehicle is a creature. "Isn't a creature" is therefore
+  `RemoveCardTypeFrom(Attached|Target)PermanentEffect(CREATURE, ...)`, never `SetCardTypesEffect` with the other types:
+  that would also wipe card types other effects gave it.
 - **`AnimatePermanentsEffect` is L4** (step 17): "~ becomes a P/T creature" from an object's own
   static ability, always behind a condition today (Rusted Relic, Warden of the Wall). The creature
   card type and the granted subtypes/card types are the layer-4 contribution; base P/T (7b),

@@ -8463,6 +8463,10 @@ public class GameQueryService {
             accumulator.getGrantedCardTypes().addAll(state.getCardTypes());
             accumulator.setCardTypeOverriding(true);
         }
+        if (state != null) {
+            accumulator.getGrantedSubtypes()
+                    .removeIf(subtype -> LayerSystemService.lacksCardTypeFor(target, state, subtype));
+        }
 
         // Sublayer 7d: the parity of the active floating switch effects, resolved by the
         // layered pass; the effective-P/T queries swap the finished 7a-7c values when set.

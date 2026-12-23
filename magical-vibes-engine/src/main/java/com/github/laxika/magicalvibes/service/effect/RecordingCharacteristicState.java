@@ -197,6 +197,14 @@ final class RecordingCharacteristicState extends CharacteristicState {
     }
 
     @Override
+    public void removeSubtypesWithoutCardType(Set<CardType> correlated, Predicate<CardSubtype> filter) {
+        // Whether the object still has a correlated card type is the outcome, not what the effect attempts.
+        log("removeSubtypesWithoutCardType:" + sorted(correlated));
+        write(Characteristic.TYPES);
+        super.removeSubtypesWithoutCardType(correlated, filter);
+    }
+
+    @Override
     public Set<CardColor> getColors() {
         read(Characteristic.COLORS);
         return super.getColors();
