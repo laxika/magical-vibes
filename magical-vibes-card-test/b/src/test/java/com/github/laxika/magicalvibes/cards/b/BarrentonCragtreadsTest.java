@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
+import com.github.laxika.magicalvibes.cards.c.CrimsonWisps;
 import com.github.laxika.magicalvibes.cards.m.MudbrawlerCohort;
 import com.github.laxika.magicalvibes.cards.s.SafeholdElite;
 import com.github.laxika.magicalvibes.cards.t.TattermungeManiac;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,73 +18,88 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarrentonCragtreads.class, MudbrawlerCohort.class, SafeholdElite.class, TattermungeManiac.class})
+@CardUsed({BarrentonCragtreads.class, CeruleanWisps.class, CrimsonWisps.class, MudbrawlerCohort.class,
+        SafeholdElite.class, TattermungeManiac.class})
 class BarrentonCragtreadsTest extends BaseCardTest {
 
     @Test
     @DisplayName("Barrenton Cragtreads can't be blocked by a red creature")
     void cannotBeBlockedByRedCreature() {
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new MudbrawlerCohort());
-        blockerPerm.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(player2, new MudbrawlerCohort());
+        Permanent attacker = addCreatureReady(player1, new BarrentonCragtreads());
 
-        Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new BarrentonCragtreads());
-        atkPerm.setSummoningSick(false);
-        atkPerm.setAttacking(true);
-
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-
-        int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(blockerPerm);
-        int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(atkPerm);
-
-        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx))))
-                .isInstanceOf(IllegalStateException.class);
+        assertBlockIsIllegal(blocker, attacker);
     }
 
     @Test
     @DisplayName("Barrenton Cragtreads can be blocked by a non-red creature")
     void canBeBlockedByNonRedCreature() {
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new SafeholdElite());
-        blockerPerm.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(player2, new SafeholdElite());
+        Permanent attacker = addCreatureReady(player1, new BarrentonCragtreads());
 
-        Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new BarrentonCragtreads());
-        atkPerm.setSummoningSick(false);
-        atkPerm.setAttacking(true);
+        declareBlock(blocker, attacker);
 
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-
-        int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(blockerPerm);
-        int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(atkPerm);
-
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
-
-        assertThat(blockerPerm.isBlocking()).isTrue();
+        assertThat(blocker.isBlocking()).isTrue();
     }
 
     @Test
     @DisplayName("Barrenton Cragtreads can't be blocked by a red and green creature")
     void cannotBeBlockedByMulticoloredRedCreature() {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new TattermungeManiac());
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new BarrentonCragtreads());
-        attacker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(player2, new TattermungeManiac());
+        Permanent attacker = addCreatureReady(player1, new BarrentonCragtreads());
+
+        assertBlockIsIllegal(blocker, attacker);
+    }
+
+    @Test
+    @DisplayName("Barrenton Cragtreads can't be blocked by a creature that became red this turn")
+    void cannotBeBlockedByCreatureThatBecameRed() {
+        Permanent blocker = addCreatureReady(player2, new SafeholdElite());
+        Permanent attacker = addCreatureReady(player1, new BarrentonCragtreads());
+        harness.setHand(player1, List.of(new CrimsonWisps()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, blocker.getId());
+
+        assertBlockIsIllegal(blocker, attacker);
+    }
+
+    @Test
+    @DisplayName("Barrenton Cragtreads can be blocked by a red creature that became blue this turn")
+    void canBeBlockedByRedCreatureThatBecameBlue() {
+        Permanent blocker = addCreatureReady(player2, new MudbrawlerCohort());
+        Permanent attacker = addCreatureReady(player1, new BarrentonCragtreads());
+        harness.setHand(player1, List.of(new CeruleanWisps()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, blocker.getId());
+
+        declareBlock(blocker, attacker);
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Barrenton Cragtreads can block a red creature")
+    void canBlockRedCreature() {
+        Permanent blocker = addCreatureReady(player2, new BarrentonCragtreads());
+        Permanent attacker = addCreatureReady(player1, new MudbrawlerCohort());
+
+        declareBlock(blocker, attacker);
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    private void assertBlockIsIllegal(Permanent blocker, Permanent attacker) {
+        assertThatThrownBy(() -> declareBlock(blocker, attacker))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cannot block");
+        assertThat(blocker.isBlocking()).isFalse();
+    }
+
+    private void declareBlock(Permanent blocker, Permanent attacker) {
         attacker.setAttacking(true);
-
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-
+        prepareDeclareBlockers();
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-
-        assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(blockerIndex, attackerIndex))))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(blocker.isBlocking()).isFalse();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 }
