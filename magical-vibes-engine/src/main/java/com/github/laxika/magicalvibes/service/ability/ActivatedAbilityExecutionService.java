@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -379,6 +380,10 @@ public class ActivatedAbilityExecutionService {
         boolean artifactSource = activatedPermanentControllerId != null
                 && gameQueryService.isArtifact(gameData, permanent);
 
+        // Read before the costs are paid: a source that leaves paying one takes its text changes with it (CR 400.7).
+        List<TextReplacement> textReplacements = TextChangeTransformer.inOrder(
+                gameData.textReplacements(permanent.getId()), TextChangeTransformer.globalColorWordReplacements(gameData));
+
         UUID effectiveTargetId = targetId;
         if (effectiveTargetId == null && (targetIds == null || targetIds.isEmpty()) && targetZone == null) {
             boolean capturesAttachedPermanent = (permanent.getCard().isAura()
@@ -544,7 +549,7 @@ public class ActivatedAbilityExecutionService {
         log.info("Game {} - {} activates {}'s ability", gameData.id, player.getUsername(), permanent.getCard().getName());
 
         List<CardEffect> snapshotEffects = snapshotEffects(gameData, abilityEffects, permanent, ability,
-                activatedPermanentControllerId);
+                activatedPermanentControllerId, textReplacements);
         snapshotEffects = snapshotActivationCountConditions(gameData, permanent, snapshotEffects);
         if (chosenCostPermanentIds != null && !chosenCostPermanentIds.isEmpty()) {
             // "That land" (Benthic Explorers): the land this activation's cost untapped.
@@ -704,7 +709,8 @@ public class ActivatedAbilityExecutionService {
                         costResults.discardedCard(), exiledCostCardSnapshot, costResults.exiledCardIds(),
                         // The source of the damage of an ability an Equipment grants is that Equipment when a cost
                         // sacrificed or unattached it ("The source of the damage is Blazing Torch").
-                        sacrificedEquipmentCard != null ? sacrificedEquipmentCard : costResults.unattachedEquipment()));
+                        sacrificedEquipmentCard != null ? sacrificedEquipmentCard : costResults.unattachedEquipment(),
+                        textReplacements));
         if (!costResults.milledCards().isEmpty()) {
             abilityEntry.setCardsMilledAsActivationCost(costResults.milledCards());
         }
@@ -825,11 +831,11 @@ public class ActivatedAbilityExecutionService {
 
     private List<CardEffect> snapshotEffects(GameData gameData, List<CardEffect> abilityEffects,
                                              Permanent permanent, ActivatedAbility ability,
-                                             UUID activatedPermanentControllerId) {
+                                             UUID activatedPermanentControllerId,
+                                             List<TextReplacement> textReplacements) {
         List<CardEffect> snapshotEffects = new ArrayList<>();
         for (CardEffect printedEffect : abilityEffects) {
-            CardEffect effect = TextChangeTransformer.transform(printedEffect,
-                    gameData.textReplacements(permanent.getId()), TextChangeTransformer.globalColorWordReplacements(gameData));
+            CardEffect effect = TextChangeTransformer.transform(printedEffect, textReplacements);
             if (effect instanceof CostEffect) {
                 continue;
             }

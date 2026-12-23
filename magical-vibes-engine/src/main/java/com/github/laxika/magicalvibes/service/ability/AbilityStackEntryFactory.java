@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
+import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -262,6 +264,7 @@ public class AbilityStackEntryFactory {
      * @param exiledCardIds          the cards its graveyard-exile cost exiled that its effects read
      * @param damageSourceCard       the card that is the source of its damage when it isn't the permanent (the
      *                               sacrificed or unattached Equipment), or {@code null}
+     * @param textReplacements       the text changes the ability was activated with, which its effects already show
      */
     record PermanentActivation(Permanent permanent, UUID controllerId, UUID sourceControllerId,
                                ActivatedAbility ability, List<CardEffect> effects, int xValue, UUID targetId,
@@ -269,7 +272,8 @@ public class AbilityStackEntryFactory {
                                boolean nonTargeting, List<UUID> chosenCostPermanentIds,
                                Permanent sacrificedSourceSnapshot, List<UUID> sacrificedAttachedEquipmentIds,
                                List<UUID> sacrificedCardIds, Card discardedCardSnapshot,
-                               Card exiledCostCardSnapshot, List<UUID> exiledCardIds, Card damageSourceCard) {
+                               Card exiledCostCardSnapshot, List<UUID> exiledCardIds, Card damageSourceCard,
+                               List<TextReplacement> textReplacements) {
     }
 
     /**
@@ -290,7 +294,12 @@ public class AbilityStackEntryFactory {
             targetZone = null;
         }
         List<UUID> targetIds = activation.targetIds() != null ? activation.targetIds() : List.of();
-        List<TargetFilter> slotFilters = ability.getMultiTargetFilters();
+        // The ability keeps the text it was activated with, whatever happens to its source (CR 602.2a, 113.7a).
+        TargetFilter targetFilter = TextChangeTransformer.transformTargetFilter(
+                ability.getTargetFilter(), activation.textReplacements());
+        List<TargetFilter> slotFilters = ability.getMultiTargetFilters().stream()
+                .map(filter -> TextChangeTransformer.transformTargetFilter(filter, activation.textReplacements()))
+                .toList();
         boolean mixedBattlefieldAndGraveyardTargets = targetZone == null && targetId == null && !targetIds.isEmpty()
                 && slotFilters.stream().anyMatch(GraveyardCardPredicateTargetFilter.class::isInstance);
         // Graveyard-card targets are target card ids, for the graveyard handlers to find and fizzle one by one.
@@ -305,8 +314,7 @@ public class AbilityStackEntryFactory {
                     graveyardTargetIds.add(targetIds.get(i));
                 } else {
                     battlefieldTargetIds.add(targetIds.get(i));
-                    mixedPermanentSlotFilters.add(i < slotFilters.size() ? slotFilters.get(i)
-                            : ability.getTargetFilter());
+                    mixedPermanentSlotFilters.add(i < slotFilters.size() ? slotFilters.get(i) : targetFilter);
                 }
             }
             if (!battlefieldTargetIds.isEmpty()) {
@@ -331,7 +339,7 @@ public class AbilityStackEntryFactory {
         // an effect's "if" included, names the permanent that granted it as it was activated.
         entry.setGrantingPermanentId(ability.getGrantSourcePermanentId());
         entry.setGainLink(ability.getGainLink());
-        entry.setTargetFilter(ability.getTargetFilter());
+        entry.setTargetFilter(targetFilter);
         if (mixedBattlefieldAndGraveyardTargets) {
             // The first battlefield target rides as the primary target, so its own slot filter is rechecked on
             // resolution (CR 608.2b); the remaining ones follow in their slot order.
@@ -342,7 +350,7 @@ public class AbilityStackEntryFactory {
             }
         } else if (!slotFilters.isEmpty()) {
             entry.setTargetFilters(slotFiltersForTargets(gameData, activation.controllerId(), permanent, ability,
-                    permanentTargetIds, activation.xValue()));
+                    slotFilters, targetFilter, permanentTargetIds, activation.xValue()));
         }
         entry.setMultiTargetConstraint(ability.getMultiTargetConstraint());
         entry.setTargetCardIdsByEffect(targetCardIdsByEffect(ability, activation.effects(), targetIds, targetZone));
@@ -481,8 +489,8 @@ public class AbilityStackEntryFactory {
      * rechecks each target against its own slot on resolution.
      */
     private List<TargetFilter> slotFiltersForTargets(GameData gameData, UUID playerId, Permanent source,
-                                                     ActivatedAbility ability, List<UUID> targetIds, int xValue) {
-        List<TargetFilter> slots = ability.getMultiTargetFilters();
+                                                     ActivatedAbility ability, List<TargetFilter> slots,
+                                                     TargetFilter targetFilter, List<UUID> targetIds, int xValue) {
         List<Integer> assignedSlots = null;
         if (slots.size() >= 2 && ability.getEffectiveMinTargets(xValue) == 0) {
             FilterContext context = FilterContext.of(gameData)
@@ -494,7 +502,7 @@ public class AbilityStackEntryFactory {
         List<TargetFilter> result = new ArrayList<>(targetIds.size());
         for (int i = 0; i < targetIds.size(); i++) {
             int slot = assignedSlots != null ? assignedSlots.get(i) : i;
-            result.add(slot < slots.size() ? slots.get(slot) : ability.getTargetFilter());
+            result.add(slot < slots.size() ? slots.get(slot) : targetFilter);
         }
         return result;
     }

@@ -4300,7 +4300,7 @@ public class TargetLegalityService {
                     }
                     if (!targetFizzled) {
                         targetFizzled = !isBattlefieldTargetLegalOnResolution(gameData, entry,
-                                entry.getTargetId(), primaryTargetFilter(entry));
+                                entry.getTargetId(), primaryTargetFilter(gameData, entry));
                     }
                     }
                 } else if (targetPerm != null) {
@@ -4336,12 +4336,10 @@ public class TargetLegalityService {
                         // ETB "target creature you control") and must not fizzle this trigger, whose
                         // own effect targets any creature. Cast spells / activated abilities are
                         // unaffected — their effects are always bound to their target group.
-                        TargetFilter effectiveTargetFilter = primaryTargetFilter(entry);
+                        TargetFilter effectiveTargetFilter = primaryTargetFilter(gameData, entry);
                         effectiveTargetFilter = targetFilterForCast(
                                 effectiveTargetFilter, entry.isKicked(), entry.isGiftPromised(),
                                 entry.isTeamworkCostPaid());
-                        effectiveTargetFilter = TextChangeTransformer.transformTargetFilter(
-                                effectiveTargetFilter, resolutionTextReplacements(gameData, entry));
                         if (effectiveTargetFilter != null) {
                             try {
                                 predicateEvaluationService.validateTargetFilter(effectiveTargetFilter, targetPerm,
@@ -4661,7 +4659,7 @@ public class TargetLegalityService {
             if (target == null) {
                 return false;
             }
-            TargetFilter primaryFilter = primaryTargetFilter(entry);
+            TargetFilter primaryFilter = primaryTargetFilter(gameData, entry);
             TargetFilter effectiveTargetFilter = primaryFilter instanceof StackEntryPredicateTargetFilter
                     ? targetFilterForCast(primaryFilter, entry.isKicked(), entry.isGiftPromised(), entry.isTeamworkCostPaid())
                     : null;
@@ -4679,7 +4677,7 @@ public class TargetLegalityService {
             return matchesStackEntryPredicate(gameData, target, filter.predicate(), entry.getControllerId(),
                     entry.getSourcePermanentSnapshot(), entry.getXValue(), null, entry.getGainLink());
         }
-        return isBattlefieldTargetLegalOnResolution(gameData, entry, targetId, primaryTargetFilter(entry));
+        return isBattlefieldTargetLegalOnResolution(gameData, entry, targetId, primaryTargetFilter(gameData, entry));
     }
 
     private boolean isHandTargetLegalOnResolution(GameData gameData, StackEntry entry, UUID targetId) {
@@ -4689,7 +4687,7 @@ public class TargetLegalityService {
         if (target == null) {
             return false;
         }
-        TargetFilter filter = primaryTargetFilter(entry);
+        TargetFilter filter = primaryTargetFilter(gameData, entry);
         if (filter instanceof HandCardPredicateTargetFilter handFilter) {
             return predicateEvaluationService.matchesCardPredicate(
                     target, handFilter.predicate(), entry.getCard().getId(), gameData, entry.getControllerId(),
@@ -4748,40 +4746,34 @@ public class TargetLegalityService {
         if (source == null || gameData.textReplacements(source.getId()).isEmpty()) {
             return global;
         }
-        List<TextReplacement> combined = new ArrayList<>(gameData.textReplacements(source.getId()));
-        combined.addAll(global);
-        return combined;
+        return TextChangeTransformer.inOrder(gameData.textReplacements(source.getId()), global);
     }
 
     /**
      * The text changes a resolving entry's target restriction is read through (CR 612.1): those
      * made to the spell itself while it was on the stack (Glamerdye), then any global color-word
-     * change. Abilities on the stack are independent of their source, so only spells carry their own.
+     * change. Abilities on the stack are independent of their source (CR 113.7a), so only spells carry their own; an
+     * activated ability's restriction already reads as its text did when it was activated (CR 602.2a).
      */
     private List<TextReplacement> resolutionTextReplacements(GameData gameData, StackEntry entry) {
         List<TextReplacement> global = TextChangeTransformer.globalColorWordReplacements(gameData);
-        if (entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY && entry.getCard() != null) {
-            return abilitySourceTextReplacements(gameData, entry.getSourcePermanentId());
+        if (entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY) {
+            return List.of();
         }
-        if (entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY || entry.getCard() == null) {
+        if (entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY || entry.getCard() == null) {
             return global;
         }
         List<TextReplacement> own = gameData.spellTextReplacements.get(entry.getCard().getId());
         if (own == null || own.isEmpty()) {
             return global;
         }
-        List<TextReplacement> combined = new ArrayList<>(own);
-        combined.addAll(global);
-        return combined;
+        return TextChangeTransformer.inOrder(own, global);
     }
 
     private boolean isBattlefieldTargetLegalOnResolution(GameData gameData, StackEntry entry, UUID targetId,
                                                           TargetFilter targetFilter) {
         targetFilter = targetFilterForCast(targetFilter, entry.isKicked(), entry.isGiftPromised(),
                 entry.isTeamworkCostPaid());
-        targetFilter = TextChangeTransformer.transformTargetFilter(
-                targetFilter, resolutionTextReplacements(gameData, entry));
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target == null) {
             if (!gameData.playerIds.contains(targetId)) {
@@ -4925,7 +4917,13 @@ public class TargetLegalityService {
         return entry.getControllerId();
     }
 
-    private TargetFilter primaryTargetFilter(StackEntry entry) {
+    /** The restriction on the entry's primary target, as its text reads now ({@link #resolutionTextReplacements}). */
+    private TargetFilter primaryTargetFilter(GameData gameData, StackEntry entry) {
+        return TextChangeTransformer.transformTargetFilter(
+                declaredPrimaryTargetFilter(entry), resolutionTextReplacements(gameData, entry));
+    }
+
+    private TargetFilter declaredPrimaryTargetFilter(StackEntry entry) {
         if (entry.getTargetFilter() != null) {
             return entry.getTargetFilter();
         }
@@ -4953,8 +4951,16 @@ public class TargetLegalityService {
                 : targetingCard.getTargetFilter(entry.isKicked());
     }
 
+    /** The restriction on each declared target, as the entry's text reads now ({@link #resolutionTextReplacements}). */
     private List<TargetFilter> targetFiltersForDeclaredPositions(GameData gameData, StackEntry entry,
                                                                   int targetCount) {
+        List<TargetFilter> filters = declaredTargetFilters(gameData, entry, targetCount);
+        List<TextReplacement> replacements = resolutionTextReplacements(gameData, entry);
+        filters.replaceAll(filter -> TextChangeTransformer.transformTargetFilter(filter, replacements));
+        return filters;
+    }
+
+    private List<TargetFilter> declaredTargetFilters(GameData gameData, StackEntry entry, int targetCount) {
         List<TargetFilter> filters = new ArrayList<>(targetCount);
         if (!entry.getTargetFilters().isEmpty()) {
             for (int i = 0; i < targetCount; i++) {

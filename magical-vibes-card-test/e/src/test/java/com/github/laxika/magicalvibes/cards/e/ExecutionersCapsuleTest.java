@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import java.util.List;
+import com.github.laxika.magicalvibes.cards.n.NantukoShade;
+import com.github.laxika.magicalvibes.cards.a.AlterReality;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -212,5 +215,26 @@ class ExecutionersCapsuleTest extends BaseCardTest {
 
     private Permanent addReadyCapsule(Player player) {
         return harness.addToBattlefieldAndReturn(player, new ExecutionersCapsule());
+    }
+
+    @Test
+    @DisplayName("With black changed to green, the sacrificed Capsule still destroys the black creature it targets")
+    @CardUsed({ExecutionersCapsule.class, AlterReality.class, NantukoShade.class})
+    void keepsChangedTextAfterItsSourceIsSacrificed() {
+        Permanent capsule = harness.addToBattlefieldAndReturn(player1, new ExecutionersCapsule());
+        capsule.setSummoningSick(false);
+        Permanent shade = harness.addToBattlefieldAndReturn(player2, new NantukoShade());
+        harness.setHand(player1, List.of(new AlterReality()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, capsule.getId());
+        harness.handleListChoice(player1, "BLACK");
+        harness.handleListChoice(player1, "GREEN");
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.activateAbility(player1, 0, null, shade.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Executioner's Capsule");
+        harness.assertInGraveyard(player2, "Nantuko Shade");
     }
 }

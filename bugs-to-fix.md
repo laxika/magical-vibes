@@ -4892,36 +4892,6 @@ before Nefarious Lich replaces it".
 
 ---
 
-## 203. An activated ability on the stack rechecks its target through its source permanent's current text changes instead of the text it was activated with.
-
-**Found:** 2026-12-22, card review of 4ED 175 (Ali Baba).
-
-Ali Baba (4ED 175) says "{R}: Tap target Wall." Artificial Evolution (ONS 67) says "Change the text of target spell or
-permanent by replacing all instances of one creature type with another." An activated ability is created on the stack
-with the text of the ability that created it (CR 602.2a) and exists there independently of its source (CR 113.7a).
-Changing Ali Baba's text after activation must therefore not change what the ability on the stack may target, and an
-ability activated while Ali Baba says "Bear" must keep saying "Bear" after Ali Baba leaves the battlefield. The target
-check on resolution (CR 608.2b) has to use that text.
-
-The engine stores the printed filter on the stack entry: AbilityStackEntryFactory.forPermanent calls
-entry.setTargetFilter(ability.getTargetFilter()) without applying the source's text changes. On resolution,
-TargetLegalityService.resolutionTextReplacements sends every activated ability to abilitySourceTextReplacements, which
-looks up the source on the battlefield and reads the text changes it has at that moment. If Wall becomes Bear on Ali
-Baba in response to its ability, the recheck demands a Bear and the ability does not resolve, so the targeted Wall stays
-untapped. If Wall became Bear before the activation and Ali Baba dies in response, the source is no longer found, the
-filter goes back to Wall, and the ability does not tap the targeted Bear. Both the single-target recheck and
-isBattlefieldTargetLegalOnResolution use this method, so any activated ability of a permanent with a text-changeable
-target restriction is affected.
-
-The likely fix is to record the source's text replacements on the stack entry as the ability is activated, or to store
-target filters already transformed by them, and to have resolutionTextReplacements use that record plus the global
-color-word changes instead of reading the live source permanent.
-
-The failing tests are in AliBabaTest: "Changing Ali Baba's text does not change an ability already on the stack" and "An
-ability activated with changed text keeps that text after Ali Baba dies".
-
----
-
 ## 204. Combat damage doubled by Bloodletter of Aclazotz can reduce a player below the life floor of Ali from Cairo or Worship.
 
 **Found:** 2026-12-22, card review of ME4 107 (Ali from Cairo).
@@ -5847,32 +5817,6 @@ before the optional card type choice, so that both ways of completing the return
 
 The failing test is in AltarOfTheWretchedTest: "Don't Blink shuffles the crafted Bonemass into its owner's library as it
 would enter from exile". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 244. Changing the text of a spell that targets a spell, such as Gainsay, doesn't change which spells are legal targets for it
-
-**Found:** 2026-12-22, card review of TOR 22 (Alter Reality).
-
-Alter Reality (TOR 22) says "Change the text of target spell or permanent by replacing all instances of one color word
-with another." Gainsay (PLS 26) says "Counter target blue spell." CR 608.2b says a target can become illegal because an
-effect changed the text of the spell, and a spell whose targets are all illegal doesn't resolve. If blue becomes red on
-a Gainsay that targets a blue spell that isn't red, Gainsay must not resolve and the blue spell must stay on the stack.
-
-The engine still counters the blue spell. For a target on the stack,
-TargetLegalityService.isPrimaryTargetLegalOnResolution takes the declared StackEntryPredicateTargetFilter from
-primaryTargetFilter and checks its predicate without applying resolutionTextReplacements, which the battlefield branches
-do apply. Applying them there would not be enough either, because TextChangeTransformer.transformTargetFilter returns
-every filter that isn't a PermanentPredicateTargetFilter unchanged. Global color-word changes such as Swirl the Mists
-are missed on this path for the same reason.
-
-The likely fix is to make transformTargetFilter also rewrite a StackEntryPredicateTargetFilter with the existing
-apply(StackEntryPredicate, Substitution), and to pass the filter through it with resolutionTextReplacements in the stack
-branch of isPrimaryTargetLegalOnResolution. The entry about Ali Baba's activated ability is related, but it concerns
-which text changes an ability reads, not a filter that is never transformed.
-
-The failing test is in AlterRealityTest: "Changing blue to red in Gainsay's text makes its blue target spell illegal".
-It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
