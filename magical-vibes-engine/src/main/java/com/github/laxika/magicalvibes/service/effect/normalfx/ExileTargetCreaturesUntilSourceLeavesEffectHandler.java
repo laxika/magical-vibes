@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,9 +26,9 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 
 /**
  * Resolves the mixed-zone exile half of Angel of Serenity. The chosen ids ride on the trigger's
- * {@code targetCardIds} (they were picked from one pool spanning battlefields and graveyards), so
- * each one is looked up on the battlefield first and in the graveyards second. A target that has
- * since changed zones is simply skipped (CR 608.2b).
+ * {@code targetCardIds} (they were picked from one pool spanning battlefields and graveyards), and the
+ * entry records which permanent, or which stay in a graveyard, each one was. A target that has since
+ * changed zones or can't be targeted any more is skipped (CR 608.2b).
  */
 @Slf4j
 @Component
@@ -68,59 +69,62 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
                 || gameData.findPhasedOutPermanent(entry.getSourcePermanentId()) != null)
                 ? entry.getSourcePermanentId() : null;
 
+        // Every target is judged before any of them leaves (CR 608.2b), and those still legal are exiled together
+        // (CR 608.2f): a creature another target animated is one of them.
+        List<Permanent> legalPermanents = new ArrayList<>();
+        List<Card> legalGraveyardCards = new ArrayList<>();
         for (UUID cardId : chosenCardIds) {
-            UUID originalPermanentId = entry.getMixedZoneTargetPermanentIds().get(cardId);
-            if (originalPermanentId != null) {
-                Permanent originalTarget = gameQueryService.findPermanentById(gameData, originalPermanentId);
-                if (originalTarget != null && gameQueryService.isCreature(gameData, originalTarget)
+            UUID permanentId = entry.getMixedZoneTargetPermanentIds().get(cardId);
+            if (permanentId != null) {
+                Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
+                if (target != null && gameQueryService.isCreature(gameData, target)
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, originalTarget, entry.getCard(), entry.getControllerId()).isEmpty()) {
-                    exileFromBattlefield(gameData, entry, e, sourcePermanentId, originalTarget);
+                        gameData, target, entry.getCard(), entry.getControllerId()).isEmpty()) {
+                    legalPermanents.add(target);
                 }
                 continue;
             }
             Long graveyardVersion = entry.getMixedZoneTargetGraveyardVersions().get(cardId);
-            if (graveyardVersion != null) {
-                Card graveyardTarget = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (graveyardTarget != null && graveyardVersion == gameData.graveyardEntryVersion(cardId)) {
-                    exileFromGraveyard(gameData, entry, e, sourcePermanentId, cardId, graveyardTarget);
-                }
-                continue;
-            }
-            Permanent permanent = findCreaturePermanentByCardId(gameData, cardId);
-            if (permanent != null) {
-                exileFromBattlefield(gameData, entry, e, sourcePermanentId, permanent);
-                continue;
-            }
-            Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            if (graveyardCard != null) {
-                exileFromGraveyard(gameData, entry, e, sourcePermanentId, cardId, graveyardCard);
+            Card target = gameQueryService.findCardInGraveyardById(gameData, cardId);
+            if (graveyardVersion != null && target != null
+                    && graveyardVersion == gameData.graveyardEntryVersion(cardId)
+                    && gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
+                legalGraveyardCards.add(target);
             }
         }
 
+        permanentRemovalService.removeTogether(gameData, legalPermanents, () -> {
+            legalPermanents.forEach(target -> exileFromBattlefield(gameData, entry, e, sourcePermanentId, target));
+            legalGraveyardCards.forEach(target -> exileFromGraveyard(gameData, entry, e, sourcePermanentId, target));
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
     private void exileFromBattlefield(GameData gameData, StackEntry entry,
             ExileTargetCreaturesUntilSourceLeavesEffect e, UUID sourcePermanentId, Permanent permanent) {
-        Card card = permanent.getOriginalCard();
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         UUID ownerId = gameData.stolenCreatures.getOrDefault(permanent.getId(), controllerId);
-        boolean token = permanent.getCard().isToken();
+        // A melded or merged permanent leaves as several cards, and each of them is returned (CR 713.8c, 731.3c).
+        List<Card> leavingCards = List.copyOf(permanent.cardsLeavingBattlefield());
 
-        permanentRemovalService.removePermanentToExile(gameData, permanent);
-        gameLogService.append(gameData, GameLog.cardTextCard(card, " is exiled by ", entry.getCard(), "."));
+        if (!permanentRemovalService.removePermanentToExile(gameData, permanent)) {
+            return;
+        }
+        gameLogService.append(gameData, GameLog.cardTextCard(permanent.getOriginalCard(), " is exiled by ",
+                entry.getCard(), "."));
 
-        // A token that leaves the battlefield ceases to exist (CR 111.7) — nothing to return.
-        if (sourcePermanentId != null && !token) {
-            registerReturn(gameData, e, sourcePermanentId, card, ownerId);
+        for (Card card : leavingCards) {
+            // A token that leaves the battlefield ceases to exist (CR 111.7) — nothing to return.
+            if (sourcePermanentId != null && !card.isToken()) {
+                registerReturn(gameData, e, sourcePermanentId, card, ownerId);
+            }
         }
     }
 
     private void exileFromGraveyard(GameData gameData, StackEntry entry,
-            ExileTargetCreaturesUntilSourceLeavesEffect e, UUID sourcePermanentId, UUID cardId, Card card) {
-        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-        permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, cardId);
+            ExileTargetCreaturesUntilSourceLeavesEffect e, UUID sourcePermanentId, Card card) {
+        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
+        permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
         exileService.exileCard(gameData, ownerId, card, sourcePermanentId);
         gameLogService.append(gameData, GameLog.cardTextCard(card, " is exiled from a graveyard by ",
                 entry.getCard(), "."));
@@ -135,18 +139,5 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
         gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
                 new PendingExileReturn(card, ownerId, false, e.returnToHand()).throughLeavesAbility(true));
         log.info("Game {} - {} exiled until its exiler leaves the battlefield", gameData.id, card.getName());
-    }
-
-    private Permanent findCreaturePermanentByCardId(GameData gameData, UUID cardId) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (permanent.getCard().getId().equals(cardId)) {
-                    return permanent;
-                }
-            }
-        }
-        return null;
     }
 }
