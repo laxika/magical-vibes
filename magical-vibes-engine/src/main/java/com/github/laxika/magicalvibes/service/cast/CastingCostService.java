@@ -1423,6 +1423,7 @@ public class CastingCostService {
                     && sourceMatcher.matches(taxEffect.affectedPermanents(),
                             FilterContext.of(gameData)
                                     .withSourceCardId(perm.getOriginalCard().getId())
+                                    .withSourcePermanentId(perm.getId())
                                     .withSourceControllerId(pid), perm)) {
                 tax += taxEffect.additionalGenericCost();
             }
@@ -1476,6 +1477,7 @@ public class CastingCostService {
                     sourcePermanent, taxEffect.affectedPermanents(),
                     FilterContext.of(gameData)
                             .withSourceCardId(perm.getOriginalCard().getId())
+                            .withSourcePermanentId(perm.getId())
                             .withSourceControllerId(pid))) {
                 taxes.merge(pid, taxEffect.additionalGenericCost(), Integer::sum);
             }
@@ -1501,6 +1503,7 @@ public class CastingCostService {
                             sourcePermanent, costEffect.affectedPermanents(),
                             FilterContext.of(gameData)
                                     .withSourceCardId(permanent.getOriginalCard().getId())
+                                    .withSourcePermanentId(permanent.getId())
                                     .withSourceControllerId(pid))) {
                         increase += costEffect.additionalLoyaltyCost();
                     }
@@ -1527,6 +1530,7 @@ public class CastingCostService {
                             sourcePermanent, additionalCost.affectedPermanents(),
                             FilterContext.of(gameData)
                                     .withSourceCardId(perm.getOriginalCard().getId())
+                                    .withSourcePermanentId(perm.getId())
                                     .withSourceControllerId(pid))) {
                 costs.add(additionalCost.additionalCost());
             }

@@ -2211,37 +2211,6 @@ ability triggers once (CR 603.2c)". It has not been run; the defect was confirme
 
 ---
 
-## 326. A copy of a permanent that taxes activated abilities of sources with the chosen name doesn't tax the abilities of permanents with that name
-
-**Found:** 2026-12-22, card review of DMU 2 (Anointed Peacekeeper).
-
-Anointed Peacekeeper (DMU 2) says "Activated abilities of sources with the chosen name cost {2} more to activate unless
-they're mana abilities." A Clone that is a copy of it has that ability (CR 707.2), and the copied choice and the copied
-tax are linked to one another on the Clone (CR 707.7). The Clone must therefore add {2} to the total cost of abilities
-of sources with the name chosen for the Clone (CR 601.2f, 602.2b).
-
-The engine adds nothing when the source of the ability is a permanent. CastingCostService.activationTax builds the
-filter context with only withSourceCardId(perm.getOriginalCard().getId()) and the source's controller. For
-PermanentHasSourceChosenNamePredicate, PredicateEvaluationService then has no source permanent id and falls back to
-findPermanentByCurrentCardId, which compares that id with p.getCard().getId(). PermanentCopierService.applyCloneCopy
-gives a copy a new Card with its own id, so for a copy the current card's id differs from the original card's id. No
-source is found, the chosen name is read as missing and the predicate is false. The spell tax and the tax on cards
-outside the battlefield pass the source permanent's id and aren't affected.
-
-CastingCostService.getActivatedAbilityTaxByController builds its context the same way. Skyseer's Chariot has the same
-kind of tax, so a copy of it, for example by Sculpting Steel, is affected too. For Peacekeeper the defect is currently
-hidden by entry 200, because a Clone of it isn't asked for a name, but it remains once that entry is fixed.
-
-The likely fix is to add the taxing permanent's id to the filter context with withSourcePermanentId(perm.getId()) in
-activationTax and getActivatedAbilityTaxByController, and in the other cost methods of CastingCostService that identify
-their source only by its original card's id.
-
-The failing test is in AnointedPeacekeeperTest: "A Clone copying Peacekeeper taxes abilities of sources with the name
-chosen for the Clone". It sets the Clone's chosen name directly so that it doesn't depend on entry 200. It was not run
-during the review; the defect was confirmed by reading the code.
-
----
-
 ## 336. Antique Collector's death ability shuffles away and investigates for a creature in an opponent's graveyard, though it must be in your graveyard
 
 **Found:** 2026-12-22, card review of YMID 46 (Antique Collector).

@@ -142,6 +142,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenColor
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestPowerAmongControllerCreaturesPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenNamePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -3452,6 +3453,23 @@ class PredicateEvaluationServiceTest {
             PermanentHasSameNameAsSourcePredicate predicate = new PermanentHasSameNameAsSourcePredicate();
             assertThat(evaluator.matchesStaticFilter(sameName, predicate, sourceContext)).isTrue();
             assertThat(evaluator.matchesStaticFilter(differentName, predicate, sourceContext)).isFalse();
+        }
+
+        @Test
+        @DisplayName("a copy is found as the source both by its physical card's id and by the id of the card it shows")
+        void copySourceIsFoundByEitherCardId() {
+            Permanent copy = addPermanent(player1Id, createCreature("Clone", 0, 0, CardColor.BLUE));
+            copy.setCard(createCreature("Marvin", 2, 2, CardColor.GREEN));
+            copy.setChosenName("Marvin");
+            Permanent marvin = addPermanent(player1Id, createCreature("Marvin", 2, 2, CardColor.GREEN));
+
+            for (UUID cardId : List.of(copy.getOriginalCard().getId(), copy.getCard().getId())) {
+                FilterContext context = ctx().withSourceCardId(cardId);
+                assertThat(evaluator.matchesStaticFilter(marvin, new PermanentHasSameNameAsSourcePredicate(), context))
+                        .isTrue();
+                assertThat(evaluator.matchesPermanentPredicate(marvin, new PermanentHasSourceChosenNamePredicate(),
+                        context)).isTrue();
+            }
         }
 
         @Test

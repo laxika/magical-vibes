@@ -1439,7 +1439,7 @@ public class PredicateEvaluationService {
                         List<Card> exiledWith = source != null
                                 ? gameData.getCardsExiledWith(linkedSourceId, source.getCard())
                                 : gameData.getCardsExiledByPermanent(linkedSourceId);
-                        Card recorded = gameData.imprintedCards.get(sourceCardId);
+                        Card recorded = imprintedOn(gameData, sourceCardId);
                         if (recorded != null && gameData.findExiledCard(recorded.getId()) != null
                                 && exiledWith.stream().noneMatch(exiled -> exiled.getId().equals(recorded.getId()))) {
                             exiledWith.add(recorded);
@@ -1451,7 +1451,7 @@ public class PredicateEvaluationService {
                                                 exiled.getOwnerId())));
                     }
                 }
-                Card imprintedCard = gameData.imprintedCards.get(sourceCardId);
+                Card imprintedCard = imprintedOn(gameData, sourceCardId);
                 if (imprintedCard == null || imprintedTypePredicate.requireImprintedCard()
                         && gameData.findExiledCard(imprintedCard.getId()) == null) {
                     yield !imprintedTypePredicate.requireImprintedCard();
@@ -3345,9 +3345,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                // Find the source permanent by its current card ID (important for clones
-                // where card differs from originalCard)
-                Permanent sourcePermanent = findPermanentByCurrentCardId(gameData, sourceCardId);
+                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 if (sourcePermanent == null && filterContext != null) {
                     sourcePermanent = filterContext.sourcePermanentSnapshot();
                 }
@@ -3431,7 +3429,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
                 }
                 if (sourcePermanent == null && gameData != null && sourceCardId != null) {
-                    sourcePermanent = findPermanentByCurrentCardId(gameData, sourceCardId);
+                    sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 }
                 CardSubtype chosenSubtype = sourcePermanent == null ? null
                         : sourceChoices(sourcePermanent, filterContext).subtype();
@@ -3445,7 +3443,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
                 }
                 if (sourcePermanent == null && gameData != null && sourceCardId != null) {
-                    sourcePermanent = findPermanentByCurrentCardId(gameData, sourceCardId);
+                    sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 }
                 ScopedChoices choices = sourcePermanent == null ? ScopedChoices.NONE
                         : sourceChoices(sourcePermanent, filterContext);
@@ -3461,7 +3459,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
                 }
                 if (sourcePermanent == null && gameData != null && sourceCardId != null) {
-                    sourcePermanent = findPermanentByCurrentCardId(gameData, sourceCardId);
+                    sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 }
                 if (sourcePermanent == null) {
                     yield false;
@@ -4123,7 +4121,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = findPermanentByCurrentCardId(gameData, sourceCardId);
+                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 if (sourcePermanent == null && context != null) {
                     sourcePermanent = context.sourcePermanentSnapshot();
                 }
@@ -5011,7 +5009,7 @@ public class PredicateEvaluationService {
             return gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
         }
         return context.sourceCardId() == null ? null
-                : findPermanentByCurrentCardId(context.gameData(), context.sourceCardId());
+                : findPermanentByOriginalCardId(context.gameData(), context.sourceCardId());
     }
 
     private CardColor sourceChosenColor(FilterContext context) {
@@ -5597,6 +5595,17 @@ public class PredicateEvaluationService {
         return source != null ? source : snapshot;
     }
 
+    /**
+     * The card imprinted on the source {@code sourceCardId} names: recorded under the card it shows, which for a copy
+     * isn't its physical card.
+     */
+    private Card imprintedOn(GameData gameData, UUID sourceCardId) {
+        Card recorded = gameData.imprintedCards.get(sourceCardId);
+        Permanent source = recorded != null ? null : findPermanentByOriginalCardId(gameData, sourceCardId);
+        return source == null ? recorded : gameData.getImprintedCard(source.getCard());
+    }
+
+    /** The permanent {@code cardId} is the physical card of, or the card a copy or a back face shows. */
     private Permanent findPermanentByOriginalCardId(GameData gameData, UUID cardId) {
         for (UUID playerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -5784,20 +5793,6 @@ public class PredicateEvaluationService {
                 ? entry.getCard().getBackFaceCard() : entry.getCard();
         ManaCost cost = card.getParsedManaCost();
         return card.getManaValue() + entry.getXValue() * (cost == null ? 0 : cost.getXSymbolCount());
-    }
-
-    private Permanent findPermanentByCurrentCardId(GameData gameData, UUID cardId) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield != null) {
-                for (Permanent p : battlefield) {
-                    if (p.getCard().getId().equals(cardId)) {
-                        return p;
-                    }
-                }
-            }
-        }
-        return null;
     }
 
     // --- Stack entry predicate matching ---
@@ -6139,7 +6134,7 @@ public class PredicateEvaluationService {
     }
 
     /**
-     * Whether {@code permanent} has the same name as the card imprinted on the source (by its current card id) while that
+     * Whether {@code permanent} has the same name as the card imprinted on the source while that
      * card is still in exile ("a land with the same name as the exiled card": Extraplanar Lens).
      */
     private boolean sharesNameWithImprintedCard(GameData gameData, Permanent permanent, UUID sourceCardId,
@@ -6147,7 +6142,7 @@ public class PredicateEvaluationService {
         if (gameData == null || sourceCardId == null) {
             return false;
         }
-        Permanent source = findPermanentByCurrentCardId(gameData, sourceCardId);
+        Permanent source = findPermanentByOriginalCardId(gameData, sourceCardId);
         Card imprinted = source == null ? null : gameData.getImprintedCard(source.getCard());
         return imprinted != null && gameData.findExiledCard(imprinted.getId()) != null
                 && namesMatch(effectiveName(permanent, filterContext), imprinted.getName());
